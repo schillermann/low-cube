@@ -4,6 +4,7 @@ use crate::quad_batch::QuadBatch;
 use crate::upload_ring::BufferSlot;
 use crate::{BlendPassMode, FirmamentUniform, FramePass};
 use super::pipelines::StagePipelines;
+use super::camera_span::CameraSpan;
 use super::scratch::{CapturedPassState, FrameStreamScratch, RecordedOp};
 use super::storage_arena::{WgpuBufferArena, STREAM_FREE_CAP, STREAM_MODULE_CAP, STREAM_PACKED_CAP};
 
@@ -91,9 +92,38 @@ impl PassDraft {
         }
     }
 
-    /// Replays recorded sky, `8-Byte` `PackedQuad`, `ModuleInstance`, actor, and UI draw ops into `targets`.
+    /// Splits recorded ops into consecutive spans sharing one `bind_camera` view (ops before the first bind use the initial camera).
+    pub fn camera_spans(&self) -> Vec<CameraSpan> {
+        let mut spans = Vec::new();
+        let mut open = CameraSpan::opening(Mat4::IDENTITY, Vec3::Y, 0);
+        for (i, op) in self.ops.iter().enumerate() {
+            if let RecordedOp::SetCamera(vp, light) = *op {
+                spans.push(open.closed_at(i));
+                open = CameraSpan::opening(vp, light, i + 1);
+            }
+        }
+        spans.push(open.closed_at(self.ops.len()));
+        spans.retain(|span| !span.empty());
+        spans
+    }
+
+    /// Replays every recorded op into `targets` (see `execute_color_span`).
     pub fn execute_color_pass(
         &self,
+        encoder: &mut wgpu::CommandEncoder,
+        targets: (&wgpu::TextureView, &wgpu::TextureView),
+        flags: (bool, Option<[u32; 4]>),
+        pipelines: &StagePipelines,
+        binds: (&wgpu::BindGroup, &wgpu::BindGroup),
+        arena: &WgpuBufferArena,
+    ) {
+        self.execute_color_span(0..self.ops.len(), encoder, targets, flags, pipelines, binds, arena);
+    }
+
+    /// Replays recorded sky, `8-Byte` `PackedQuad`, `ModuleInstance`, actor, and UI draw ops of `span` into `targets`.
+    pub fn execute_color_span(
+        &self,
+        span: std::ops::Range<usize>,
         encoder: &mut wgpu::CommandEncoder,
         targets: (&wgpu::TextureView, &wgpu::TextureView),
         (preserve_color, viewport_scissor): (bool, Option<[u32; 4]>),
@@ -101,7 +131,12 @@ impl PassDraft {
         binds: (&wgpu::BindGroup, &wgpu::BindGroup),
         arena: &WgpuBufferArena,
     ) {
-        let clear = self.ops.iter().find_map(|op| match *op {
+        let carried_blend = self.ops[..span.start].iter().rev().find_map(|op| match *op {
+            RecordedOp::SelectBlend(m) => Some(m),
+            _ => None,
+        }).unwrap_or(BlendPassMode::OpaqueDepth);
+        let ops = &self.ops[span];
+        let clear = ops.iter().find_map(|op| match *op {
             RecordedOp::ClearSky(c) => Some(c),
             _ => None,
         }).unwrap_or(Vec4::new(0.085, 0.125, 0.175, 1.0));
@@ -115,15 +150,15 @@ impl PassDraft {
 
         let mut segments: Vec<&[RecordedOp]> = Vec::new();
         let mut seg_start = 0usize;
-        for (i, op) in self.ops.iter().enumerate() {
+        for (i, op) in ops.iter().enumerate() {
             if matches!(op, RecordedOp::ClearDepth) {
                 if i > seg_start || !preserve_color {
-                    segments.push(&self.ops[seg_start..i]);
+                    segments.push(&ops[seg_start..i]);
                 }
                 seg_start = i + 1;
             }
         }
-        segments.push(&self.ops[seg_start..]);
+        segments.push(&ops[seg_start..]);
 
         for (seg_idx, seg_ops) in segments.iter().enumerate() {
             let c_load = if seg_idx == 0 { init_color_load } else { wgpu::LoadOp::Load };
@@ -147,7 +182,7 @@ impl PassDraft {
                 rp.set_viewport(vx as f32, vy as f32, vw as f32, vh as f32, 0.0, 1.0);
                 rp.set_scissor_rect(vx, vy, vw, vh);
             }
-            let mut blend = BlendPassMode::OpaqueDepth;
+            let mut blend = if seg_idx == 0 { carried_blend } else { BlendPassMode::OpaqueDepth };
             for &op in *seg_ops {
                 match op {
                     RecordedOp::DrawSkyLut => {
@@ -213,7 +248,10 @@ impl PassDraft {
 impl FramePass for PassDraft {
     fn clear_sky(&mut self, sky_rgba: Vec4) { self.ops.push(RecordedOp::ClearSky(sky_rgba)); }
     fn clear_depth_layer(&mut self) { self.ops.push(RecordedOp::ClearDepth); }
-    fn bind_camera(&mut self, view_proj: Mat4, light_dir: Vec3) { self.state.record_camera(view_proj, light_dir); }
+    fn bind_camera(&mut self, view_proj: Mat4, light_dir: Vec3) {
+        self.state.record_camera(view_proj, light_dir);
+        self.ops.push(RecordedOp::SetCamera(view_proj, light_dir));
+    }
     fn apply_model(&mut self, model: Mat4) { self.state.record_model(model); }
     fn select_blend(&mut self, mode: BlendPassMode) { self.ops.push(RecordedOp::SelectBlend(mode)); }
     fn upload_sky_lut(&mut self, texels: &[u8]) { self.state.record_lut(texels); }

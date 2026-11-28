@@ -10,6 +10,7 @@ use super::uniforms::AlignedPatchUniform;
 pub enum RecordedOp {
     ClearSky(Vec4),
     ClearDepth,
+    SetCamera(Mat4, Vec3),
     DrawSkyLut,
     SelectBlend(BlendPassMode),
     DrawSlotPacked { slot: BufferSlot, count: u32, patch_idx: u32 },

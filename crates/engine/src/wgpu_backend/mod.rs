@@ -1,4 +1,5 @@
 mod binds;
+mod camera_span;
 mod canvas;
 mod layouts;
 mod pipelines;
@@ -143,7 +144,7 @@ impl WgpuStage {
         draft.flush_streams(queue, &self.arena_binds.0);
 
         let mut enc = self.core.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("main_enc") });
-        draft.execute_shadow_pass(&mut enc, self.targets.shadow_lut().shadow_view(), &self.pipelines, binds.scene_bg(), &self.arena_binds.0);
+        draft.execute_shadow_pass(&mut enc, self.targets.shadow_lut().shadow_view(), &self.pipelines, binds.scene_shadow_bg(), &self.arena_binds.0);
         draft.execute_color_pass(
             &mut enc,
             (target_view, self.targets.main_depth()),
@@ -225,23 +226,25 @@ impl WgpuStage {
 
     /// Submits an overlay/intercom `PassDraft` onto `target_view` preserving prior color.
     pub fn submit_overlay_draft(&self, target_view: &wgpu::TextureView, scissor: Option<[u32; 4]>, draft: &mut PassDraft, lights: &PointLightCluster) {
-        let (vp, sun_dir) = draft.state_mut().camera();
-        let globals = SceneUniformBlock::composed((vp, Mat4::IDENTITY), (sun_dir, 0.0), (Vec3::ZERO, Vec3::Y, 0.0), lights);
         let queue = self.core.queue();
         let binds = &self.arena_binds.1;
-        binds.write_scene(queue, globals.raw_bytes());
         draft.flush_streams(queue, &self.arena_binds.0);
-
-        let mut enc = self.core.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("overlay_enc") });
-        draft.execute_color_pass(
-            &mut enc,
-            (target_view, self.targets.main_depth()),
-            (true, scissor),
-            &self.pipelines,
-            (binds.scene_bg(), binds.firmament_bg()),
-            &self.arena_binds.0,
-        );
-        queue.submit(core::iter::once(enc.finish()));
+        for span in draft.camera_spans() {
+            let (vp, sun_dir) = span.camera();
+            let globals = SceneUniformBlock::composed((vp, Mat4::IDENTITY), (sun_dir, 0.0), (Vec3::ZERO, Vec3::Y, 0.0), lights);
+            binds.write_scene(queue, globals.raw_bytes());
+            let mut enc = self.core.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("overlay_enc") });
+            draft.execute_color_span(
+                span.ops(),
+                &mut enc,
+                (target_view, self.targets.main_depth()),
+                (true, scissor),
+                &self.pipelines,
+                (binds.scene_bg(), binds.firmament_bg()),
+                &self.arena_binds.0,
+            );
+            queue.submit(core::iter::once(enc.finish()));
+        }
     }
 
     /// Renders `draft` into an offscreen Polaroid plate and reads back bottom-up RGBA8 bytes.

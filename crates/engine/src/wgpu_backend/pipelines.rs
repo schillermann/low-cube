@@ -104,6 +104,16 @@ impl StagePipelines {
             bind_group_layouts: &[layouts.scene()],
             push_constant_ranges: &[],
         });
+        let quad_shadow_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("quad_shadow_pl"),
+            bind_group_layouts: &[layouts.scene_shadow(), layouts.patch()],
+            push_constant_ranges: &[],
+        });
+        let module_shadow_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("module_shadow_pl"),
+            bind_group_layouts: &[layouts.scene_shadow()],
+            push_constant_ranges: &[],
+        });
         let firm_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("firm_pl"),
             bind_group_layouts: &[layouts.firmament()],
@@ -147,6 +157,13 @@ impl StagePipelines {
             depth_compare: wgpu::CompareFunction::LessEqual,
             stencil: wgpu::StencilState::default(),
             bias: wgpu::DepthBiasState { constant: 2, slope_scale: 2.0, clamp: 0.0 },
+        });
+        let depth_overlay = Some(wgpu::DepthStencilState {
+            format: wgpu::TextureFormat::Depth32Float,
+            depth_write_enabled: false,
+            depth_compare: wgpu::CompareFunction::Always,
+            stencil: wgpu::StencilState::default(),
+            bias: wgpu::DepthBiasState::default(),
         });
         let depth_sky = Some(wgpu::DepthStencilState {
             format: wgpu::TextureFormat::Depth32Float,
@@ -258,12 +275,12 @@ impl StagePipelines {
                 mk_quad(&sh_packed, None, depth_opaque.clone(), Some(wgpu::Face::Back)),
                 mk_quad(&sh_free, None, depth_opaque, None),
                 mk_quad(&sh_free, Some(alpha_blend), depth_plume, None),
-                mk_quad(&sh_free, Some(alpha_blend), None, None),
+                mk_quad(&sh_free, Some(alpha_blend), depth_overlay, None),
             ),
             ShadowPipelines::new(
-                mk_shadow(&quad_layout, &sh_packed, &[]),
-                mk_shadow(&quad_layout, &sh_free, &[]),
-                mk_shadow(&module_layout, &sh_module, &mod_vbuf),
+                mk_shadow(&quad_shadow_layout, &sh_packed, &[]),
+                mk_shadow(&quad_shadow_layout, &sh_free, &[]),
+                mk_shadow(&module_shadow_layout, &sh_module, &mod_vbuf),
             ),
             module_opaque,
             (firm_rp, mon_rp),

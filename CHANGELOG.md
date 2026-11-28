@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.138.0] - 2026-11-28
+
+### Added
+- Space-Age rocket parts in the starter kit: `PilotSeat`, `PhosphorConsole`, `DockingRing` x2, `PropulsionBell`, `PropellantTank` x2, `ThermalFin` x4.
+- `CameraSpan` splitting recorded overlay ops at every `bind_camera` so layered overlays keep their own camera.
+
+### Fixed
+- Satchel inspection tray was invisible after pressing Tab because later HUD layers rebound the identity camera for the whole overlay draft.
+
 ## [0.137.0] - 2026-11-27
 
 ### Added

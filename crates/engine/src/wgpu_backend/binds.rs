@@ -34,7 +34,7 @@ impl WgpuDeviceQueue {
 
 /// Global `@group(0)` uniform buffers and bind groups (`4` strictly private fields).
 pub struct WgpuBindGroups {
-    scene: (wgpu::Buffer, wgpu::BindGroup),
+    scene: (wgpu::Buffer, wgpu::BindGroup, wgpu::BindGroup),
     firmament: (wgpu::Buffer, wgpu::BindGroup),
     monitor: (wgpu::Buffer, wgpu::BindGroup),
     layouts: SceneBindLayouts,
@@ -43,7 +43,7 @@ pub struct WgpuBindGroups {
 impl WgpuBindGroups {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        scene: (wgpu::Buffer, wgpu::BindGroup),
+        scene: (wgpu::Buffer, wgpu::BindGroup, wgpu::BindGroup),
         firmament: (wgpu::Buffer, wgpu::BindGroup),
         monitor: (wgpu::Buffer, wgpu::BindGroup),
         layouts: SceneBindLayouts,
@@ -53,6 +53,7 @@ impl WgpuBindGroups {
 
     pub const fn layouts(&self) -> &SceneBindLayouts { &self.layouts }
     pub const fn scene_bg(&self) -> &wgpu::BindGroup { &self.scene.1 }
+    pub const fn scene_shadow_bg(&self) -> &wgpu::BindGroup { &self.scene.2 }
     pub const fn firmament_bg(&self) -> &wgpu::BindGroup { &self.firmament.1 }
     pub const fn monitor_bg(&self) -> &wgpu::BindGroup { &self.monitor.1 }
     pub fn write_scene(&self, queue: &wgpu::Queue, bytes: &[u8]) { queue.write_buffer(&self.scene.0, 0, bytes); }
@@ -86,6 +87,12 @@ impl WgpuBindGroups {
                 wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(targets.shadow_lut().lut_view()) },
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(targets.linear_sampler()) },
             ],
+        });
+
+        let sc_shadow_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("scene_shadow_bg"),
+            layout: layouts.scene_shadow(),
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: sc_buf.as_entire_binding() }],
         });
 
         let fi_buf = device.create_buffer(&wgpu::BufferDescriptor {
@@ -126,7 +133,7 @@ impl WgpuBindGroups {
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(targets.linear_sampler()) },
             ],
         });
-        Self::new((sc_buf, sc_bg), (fi_buf, fi_bg), (mo_buf, mo_bg), layouts)
+        Self::new((sc_buf, sc_bg, sc_shadow_bg), (fi_buf, fi_bg), (mo_buf, mo_bg), layouts)
     }
 }
 

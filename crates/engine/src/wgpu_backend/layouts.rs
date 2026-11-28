@@ -3,7 +3,7 @@ use super::uniforms::{AlignedMonitorUniform, AlignedPatchUniform, FirmamentUnifo
 
 /// Shared `wgpu::BindGroupLayout` set across `PackedQuad`, `FreeQuad`, `ModuleInstance`, `FirmamentLut`, and `MonitorBlit` (`4` fields).
 pub struct SceneBindLayouts {
-    scene: wgpu::BindGroupLayout,
+    scene: (wgpu::BindGroupLayout, wgpu::BindGroupLayout),
     patch: wgpu::BindGroupLayout,
     firmament: wgpu::BindGroupLayout,
     monitor: wgpu::BindGroupLayout,
@@ -12,7 +12,7 @@ pub struct SceneBindLayouts {
 impl SceneBindLayouts {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        scene: wgpu::BindGroupLayout,
+        scene: (wgpu::BindGroupLayout, wgpu::BindGroupLayout),
         patch: wgpu::BindGroupLayout,
         firmament: wgpu::BindGroupLayout,
         monitor: wgpu::BindGroupLayout,
@@ -69,6 +69,20 @@ impl SceneBindLayouts {
             ],
         });
 
+        let scene_shadow = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("scene_shadow_bgl"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: NonZeroU64::new(core::mem::size_of::<SceneUniformBlock>() as u64),
+                },
+                count: None,
+            }],
+        });
+
         let patch = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("patch_storage_bgl"),
             entries: &[
@@ -88,7 +102,7 @@ impl SceneBindLayouts {
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Storage { read_only: true },
                         has_dynamic_offset: false,
-                        min_binding_size: NonZeroU64::new(8),
+                        min_binding_size: None,
                     },
                     count: None,
                 },
@@ -159,10 +173,11 @@ impl SceneBindLayouts {
             ],
         });
         let _ = (core::mem::size_of::<AlignedPatchUniform>(), core::mem::size_of::<AlignedMonitorUniform>());
-        Self::new(scene, patch, firmament, monitor)
+        Self::new((scene, scene_shadow), patch, firmament, monitor)
     }
 
-    pub const fn scene(&self) -> &wgpu::BindGroupLayout { &self.scene }
+    pub const fn scene(&self) -> &wgpu::BindGroupLayout { &self.scene.0 }
+    pub const fn scene_shadow(&self) -> &wgpu::BindGroupLayout { &self.scene.1 }
     pub const fn patch(&self) -> &wgpu::BindGroupLayout { &self.patch }
     pub const fn firmament(&self) -> &wgpu::BindGroupLayout { &self.firmament }
     pub const fn monitor(&self) -> &wgpu::BindGroupLayout { &self.monitor }
