@@ -72,6 +72,11 @@ impl SceneRadiance {
     }
 
     #[cfg(test)]
+    pub fn revision(&self) -> u64 {
+        self.volume.revision()
+    }
+
+    #[cfg(test)]
     pub fn sample_voxel(&self, world_pos: Vec3) -> [u8; 4] {
         self.volume.sample_voxel(world_pos)
     }
@@ -164,5 +169,23 @@ mod tests {
             [0, 0, 0, 0],
             "Sealed deep shaft without light sources must bake to exact [0, 0, 0, 0] (pitch black)"
         );
+
+        // Rotating 360 degrees in place (eye_origin orbiting cranium by ~0.1m) must trigger ZERO rebakes (zero stutter).
+        let stable_rev = radiance.revision();
+        for step in 0..36 {
+            let angle = (step as f32) * (std::f32::consts::TAU / 36.0);
+            let orbit_eye = deep_eye + Vec3::new(angle.cos() * 0.12, 0.0, angle.sin() * 0.12);
+            let _ = radiance.sync(&surface, &world, orbit_eye, &lights);
+            assert_eq!(
+                radiance.revision(),
+                stable_rev,
+                "Head rotation inside hysteresis deadzone must never rebake the 3D radiance volume"
+            );
+            assert_eq!(
+                radiance.sample_voxel(orbit_eye),
+                [0, 0, 0, 0],
+                "Every angle inside sealed chamber must stay completely pitch black"
+            );
+        }
     }
 }

@@ -11,6 +11,7 @@ pub const RADIANCE_STEP: f32 = 0.5;
 pub const RADIANCE_SPAN: f32 = (RADIANCE_DIM as f32) * RADIANCE_STEP;
 pub const RADIANCE_VOXELS: usize = RADIANCE_DIM * RADIANCE_DIM * RADIANCE_DIM;
 pub const RADIANCE_BYTES: usize = RADIANCE_VOXELS * 4;
+const RADIANCE_RECENTER_MARGIN: f32 = 2.0;
 
 /// World solidity and atmospheric medium contract queried during 3D radiance baking.
 pub trait VoxelOcclusion {
@@ -54,6 +55,14 @@ impl RadianceAnchor {
 
     pub const fn active(self) -> bool {
         self.active
+    }
+
+    pub fn within_deadzone(self, viewer: Vec3) -> bool {
+        if !self.active {
+            return false;
+        }
+        let center = self.origin + Vec3::splat(RADIANCE_SPAN * 0.5);
+        (viewer - center).abs().max_element() < RADIANCE_RECENTER_MARGIN
     }
 
     pub fn recentered(self, shift: impl FnOnce(Vec3) -> Vec3) -> Self {
@@ -124,7 +133,11 @@ impl RadianceVolume {
         occlusion: &dyn VoxelOcclusion,
         field: &dyn RadianceField,
     ) {
-        let next_anchor = RadianceAnchor::snapped(viewer);
+        let next_anchor = if self.anchor.within_deadzone(viewer) {
+            self.anchor
+        } else {
+            RadianceAnchor::snapped(viewer)
+        };
         let axis = occlusion.sky_axis();
         let axis_bits = ((axis.x * 4.0).round() as i64 as u64)
             ^ (((axis.y * 4.0).round() as i64 as u64).rotate_left(16))

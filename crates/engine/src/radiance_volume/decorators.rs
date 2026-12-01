@@ -5,7 +5,7 @@ use super::{
     voxel_index, RadianceField, VoxelOcclusion, RADIANCE_DIM, RADIANCE_STEP, RADIANCE_VOXELS,
 };
 
-const SKY_OVERHEAD_PROBES: usize = 48;
+const SKY_OVERHEAD_PROBES: usize = 24;
 const SKY_SPILL_DECAY: u8 = 38;
 const NEIGHBORS: [(isize, isize, isize); 6] = [
     (1, 0, 0),
@@ -103,7 +103,9 @@ impl<F: RadianceField> RadianceField for SkyColumnField<F> {
             for v in 0..RADIANCE_DIM {
                 let top_h = if sign > 0 { RADIANCE_DIM - 1 } else { 0 };
                 let top_xyz = Self::axis_coords(axis, u, v, top_h);
-                if !Self::overhead_clear(origin, up_step, top_xyz, occlusion) {
+                if solid[voxel_index(top_xyz.0, top_xyz.1, top_xyz.2)]
+                    || !Self::overhead_clear(origin, up_step, top_xyz, occlusion)
+                {
                     continue;
                 }
                 for step in 0..RADIANCE_DIM {

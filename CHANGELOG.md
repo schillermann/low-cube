@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.141.1] - 2026-12-01
+
+### Fixed
+- Eliminated camera-rotation stutter inside underground chambers by adding a `2.0 m` hysteresis deadzone (`RadianceAnchor::within_deadzone`) to `RadianceVolume::refresh` so `eye_origin` brow-orbit movement during head turns never triggers full `32³` CPU re-bakes.
+- Short-circuited `SkyColumnField::overhead_clear` when a column's top voxel is already solid and tightened `SKY_OVERHEAD_PROBES` from `48` to `24`.
+
 ## [0.141.0] - 2026-12-01
 
 ### Added
