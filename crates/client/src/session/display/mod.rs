@@ -1,5 +1,6 @@
 mod pass;
 mod shaded;
+mod stage_cues;
 mod vessel_stage;
 
 use world::PlanetaryWorld;

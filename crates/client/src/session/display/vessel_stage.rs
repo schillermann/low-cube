@@ -161,6 +161,14 @@ impl SceneActors {
         f(&mut harvested);
     }
 
+    pub(super) fn emit_diegetic_cues<F>(&mut self, f: F)
+    where
+        F: FnOnce(&mut dyn MeshTarget),
+    {
+        let mut split = PlumeSplitTarget::new(&mut self.figures, &mut self.plumes);
+        f(&mut split);
+    }
+
     pub(super) fn collect_vessels<F>(&mut self, surface: &dyn PlatformSurface, f: F)
     where
         F: FnOnce(&mut dyn VesselSink),

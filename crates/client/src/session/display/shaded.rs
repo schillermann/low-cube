@@ -6,10 +6,10 @@ use engine::{
 use world::{MeadowRing, PlanetaryWorld, MEADOW_RING_SLOTS};
 use crate::attire::SightMode;
 use crate::avatar::Avatar;
-use crate::companion::CompanionFigure;
 use crate::menu::SessionModal;
 use crate::surface::PlatformSurface;
 use super::pass::ScenePass;
+use super::stage_cues::{DiegeticCueStage, DynamicStage, PhysicalFigureStage, StageLens};
 use super::vessel_stage::{SceneActors, VesselStage};
 
 /// Primary `wgpu` diurnal scene pass using `8-Byte` `PackedQuad`s, `16×16` sector grids, `VesselStage`, and `<= 16` lights (`4` fields).
@@ -64,20 +64,13 @@ impl ShadedScenePass {
         avatar: &dyn Avatar,
         sight_scale: f32,
     ) {
-        let cone = avatar.sight_cone().scaled(sight_scale);
-        let viewer = cone.observe_from(|eye| eye);
-        self.actors.reset(viewer);
-        self.actors.collect_vessels(surface, |sink| {
-            avatar.present_vessel(sink);
-            world.present_vessels_near(viewer, 2_400.0, sink);
-        });
-        self.actors.emit_actors(|figures| {
-            avatar.emit_figure(figures);
-            avatar.emit_placement_preview(world, figures);
-            world.emit_dig_cracks(figures);
-            CompanionFigure::emit_figures(world, figures);
-            world.emit_cosmic_field(cone, figures);
-        });
+        DiegeticCueStage::new(PhysicalFigureStage::new()).populate(
+            StageLens::Live(sight_scale),
+            surface,
+            world,
+            avatar,
+            &mut self.actors,
+        );
     }
 
     fn populate_sight_actors(
@@ -88,19 +81,13 @@ impl ShadedScenePass {
         sight: SightMode,
         sight_scale: f32,
     ) {
-        let cone = avatar.sight_cone_for_mode(sight).scaled(sight_scale);
-        let viewer = cone.observe_from(|eye| eye);
-        self.actors.reset(viewer);
-        self.actors.collect_vessels(surface, |sink| {
-            avatar.present_vessel(sink);
-            world.present_vessels_near(viewer, 2_400.0, sink);
-        });
-        self.actors.emit_actors(|figures| {
-            avatar.emit_figure_for_sight(sight, figures);
-            world.emit_dig_cracks(figures);
-            CompanionFigure::emit_figures(world, figures);
-            world.emit_cosmic_field(cone, figures);
-        });
+        DiegeticCueStage::new(PhysicalFigureStage::new()).populate(
+            StageLens::Capture(sight, sight_scale),
+            surface,
+            world,
+            avatar,
+            &mut self.actors,
+        );
     }
 
     fn ensure_horizon_slices(&mut self, surface: &dyn PlatformSurface, world: &dyn PlanetaryWorld, mask: u32) {

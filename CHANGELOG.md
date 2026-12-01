@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.140.2] - 2026-12-01
+
+### Fixed
+- Prevented enclosed underground chamber walls from flashing dark and bright while turning the camera by isolating non-physical diegetic overlays (`avatar.emit_placement_preview`, `world.emit_dig_cracks`, `world.emit_cosmic_field`) from `LuminanceHarvestTarget` via the `DiegeticCueStage<PhysicalFigureStage>` decorator (`crates/client/src/session/display/stage_cues.rs`), stopping placement hologram brackets (`glow = 0.94` / `1.9`) from injecting phantom `PointLightEntry` floodlights into `PointLightCluster`.
+
 ## [0.140.1] - 2026-12-01
 
 ### Fixed
