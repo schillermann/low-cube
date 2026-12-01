@@ -123,18 +123,30 @@ fn test_sector_patch_grid_and_toroidal_meadow_ring_update_o1_subpatches() {
 
     let g = world.constrain_to_surface(Vec3::new(0.25, 50.0, 0.25), 0.0).y;
     assert!(world.loosen_surface(Vec3::new(0.25, g + 1.5, 0.25), Vec3::NEG_Y, 2).is_some());
+    assert!(!world.pending_slices(), "Dig-crack loosening must not dirty terrain slices");
+    assert!(world.drain_modified_patch(&mut QuadLedger::empty()).is_none(), "Dig-crack loosening must trigger 0 terrain patch rebuilds");
+    assert!(world.drain_stale_meadow_patch(center0, &mut ring, &mut QuadLedger::empty()).is_none(), "Dig-crack loosening must trigger 0 meadow rebuilds");
+    let mut crack_buf = QuadLedger::empty();
+    world.emit_dig_cracks(&mut crack_buf);
+    assert!(!crack_buf.quads.is_empty(), "Active dig crack must emit dynamic fracture overlay quads");
+
+    assert!(world.harvest_surface(Vec3::new(0.25, g + 1.5, 0.25), Vec3::NEG_Y).is_some());
+    let mut crack_after = QuadLedger::empty();
+    world.emit_dig_cracks(&mut crack_after);
+    assert!(crack_after.quads.is_empty(), "Harvesting a block must immediately clear its crack overlay");
+
     let mut dirty_terrain = 0usize;
     while world.drain_modified_patch(&mut QuadLedger::empty()).is_some() {
         dirty_terrain += 1;
     }
-    assert_eq!(dirty_terrain, 1, "Single dig crack must invalidate only 1 of 64 sectors");
+    assert!(dirty_terrain >= 1 && dirty_terrain <= 4, "Single block harvest must invalidate only local sectors (got {dirty_terrain})");
     assert!(!world.pending_slices(), "Draining sector patches must clear terrain slice bit");
 
     let mut dig_meadow = 0usize;
     while world.drain_stale_meadow_patch(center0, &mut ring, &mut QuadLedger::empty()).is_some() {
         dig_meadow += 1;
     }
-    assert_eq!(dig_meadow, 1, "Single dig crack must refresh only 1 of 81 toroidal meadow slots");
+    assert!(dig_meadow >= 1 && dig_meadow <= 4, "Single block harvest must refresh only local toroidal meadow slots (got {dig_meadow})");
 
     let center1 = Vec3::new(9.0, 34.0, 0.25);
     let mut step_meadow = 0usize;

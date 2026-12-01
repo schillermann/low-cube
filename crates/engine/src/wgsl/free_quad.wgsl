@@ -23,7 +23,7 @@ struct PatchFrame {
 @group(0) @binding(3) var t_sky_lut: texture_2d<f32>;
 @group(0) @binding(4) var s_sky_lut: sampler;
 
-@group(1) @binding(0) var<uniform> u_patch: PatchFrame;
+@group(1) @binding(0) var<storage, read> u_patches: array<PatchFrame>;
 @group(1) @binding(1) var<storage, read> free_quads: array<vec4<f32>>;
 
 struct VsOut {
@@ -49,7 +49,8 @@ fn apply_log_depth(clip_in: vec4<f32>) -> vec4<f32> {
 }
 
 @vertex
-fn vs_shadow(@builtin(vertex_index) vid: u32) -> @builtin(position) vec4<f32> {
+fn vs_shadow(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: u32) -> @builtin(position) vec4<f32> {
+    let pf = u_patches[patch_idx];
     let base = (vid / 6u) * 5u;
     let corner_lut = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u);
     let c = corner_lut[vid % 6u];
@@ -58,11 +59,12 @@ fn vs_shadow(@builtin(vertex_index) vid: u32) -> @builtin(position) vec4<f32> {
         return vec4<f32>(0.0, 0.0, -2.0, 1.0);
     }
     let pos = free_quads[base + c].xyz;
-    return u_scene.light_view_proj * (u_patch.model * vec4<f32>(pos, 1.0));
+    return u_scene.light_view_proj * (pf.model * vec4<f32>(pos, 1.0));
 }
 
 @vertex
-fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: u32) -> VsOut {
+    let pf = u_patches[patch_idx];
     let base = (vid / 6u) * 5u;
     let corner_lut = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u);
     let c = corner_lut[vid % 6u];
@@ -79,8 +81,8 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
 
     let raw_n = vec3<f32>(c0.w, c1.w, c2.w);
     let glow = c3.w;
-    let world = u_patch.model * vec4<f32>(local_p, 1.0);
-    let xform_n = (u_patch.model * vec4<f32>(raw_n, 0.0)).xyz;
+    let world = pf.model * vec4<f32>(local_p, 1.0);
+    let xform_n = (pf.model * vec4<f32>(raw_n, 0.0)).xyz;
     let eff_n = select(xform_n, raw_n, glow < 0.0 && glow > -1.5);
     let uv = vec2<f32>(
         select(0.0, 1.0, c == 1u || c == 2u),

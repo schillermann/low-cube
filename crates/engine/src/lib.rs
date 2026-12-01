@@ -41,7 +41,8 @@ pub use self::quad_batch::{AxisQuadPack, QuadBatch};
 pub use self::sector_mesh::SectorGridMesh;
 pub use self::streaming_mesh::StreamingMesh;
 pub use self::upload_ring::{
-    BufferSlot, StagingTarget, UploadBudgetRing, PCIE_FRAME_UPLOAD_CAP_BYTES,
+    BufferSlot, PriorityUploadRing, StagingTarget, UploadBudgetRing, UploadRing,
+    INTERACTIVE_URGENT_CAP_BYTES, PCIE_FRAME_UPLOAD_CAP_BYTES,
 };
 pub use self::vram_ledger::{
     StrictVramGuard, VramAccount, VramLedger, THINKPAD_VRAM_BUDGET_BYTES,
@@ -66,6 +67,11 @@ pub trait SlotReclamation {
     fn reclaim_slot(&mut self, slot: BufferSlot);
 }
 
+/// Focused contract atomically double-buffer-swapping existing GPU patch slots without exposing raw buffers.
+pub trait SlotExchange {
+    fn swap_slots(&mut self, prior: (BufferSlot, BufferSlot)) -> Box<dyn Mesh>;
+}
+
 /// Pure-OOP command target for `wgpu` and headless rendering passes (`0` raw driver handles exposed).
 pub trait FramePass {
     fn clear_sky(&mut self, sky_rgba: Vec4);
@@ -85,6 +91,9 @@ pub trait FramePass {
 pub trait Mesh {
     fn draw(&self, pass: &mut dyn FramePass);
     fn release(&self, _reclaim: &mut dyn SlotReclamation) {}
+    fn replace_with(&self, _exchange: &mut dyn SlotExchange) -> Option<Box<dyn Mesh>> {
+        None
+    }
     fn patch_at(&self, _slot: usize) -> Option<&dyn Mesh> {
         None
     }

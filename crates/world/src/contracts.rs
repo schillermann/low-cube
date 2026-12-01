@@ -85,6 +85,7 @@ pub trait TerrainMesh {
     fn drain_modified_patch(&mut self, _target: &mut dyn MeshTarget) -> Option<(usize, usize)> { None }
     fn drain_stale_meadow_patch(&self, _center: Vec3, _ring: &mut MeadowRing, _target: &mut dyn MeshTarget) -> Option<usize> { None }
     fn emit_meadow_around(&self, _center: Vec3, _view_dir: Vec3, _target: &mut dyn MeshTarget) {}
+    fn emit_dig_cracks(&self, _target: &mut dyn MeshTarget) {}
     fn emit_cosmic_field(&self, _cone: SightCone, _target: &mut dyn MeshTarget) {}
     fn visible_slice_mask(&self, _position: Vec3) -> u32 { u32::MAX }
     fn drain_disclosures(&mut self, _out: &mut Vec<(u8, ExposedStratum)>) {}

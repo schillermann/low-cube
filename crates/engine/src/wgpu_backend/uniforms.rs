@@ -53,23 +53,22 @@ impl SceneUniformBlock {
     }
 }
 
-/// `256-Byte` dynamic-offset `@group(1) @binding(0)` patch transform & quantization step (`2` private fields).
+/// `80-Byte` storage-buffer `@group(1) @binding(0)` patch transform & quantization step (`1` private field).
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct AlignedPatchUniform {
+pub struct PatchFrameUniform {
     model_and_origin: [[f32; 4]; 5],
-    alignment_pad: [[f32; 4]; 11],
 }
 
-impl AlignedPatchUniform {
+impl PatchFrameUniform {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(model_and_origin: [[f32; 4]; 5], alignment_pad: [[f32; 4]; 11]) -> Self {
-        Self { model_and_origin, alignment_pad }
+    pub const fn new(model_and_origin: [[f32; 4]; 5]) -> Self {
+        Self { model_and_origin }
     }
 
     pub fn from_pose(model: Mat4, origin_step: [f32; 4]) -> Self {
         let m = model.to_cols_array_2d();
-        Self::new([m[0], m[1], m[2], m[3], origin_step], [[0.0; 4]; 11])
+        Self::new([m[0], m[1], m[2], m[3], origin_step])
     }
 }
 

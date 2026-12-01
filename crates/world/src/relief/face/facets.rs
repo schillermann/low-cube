@@ -63,6 +63,15 @@ impl Face for FacetedReliefFace {
         self.cache.emit_meadow_around(center, view_dir, &self.domain.frame, self.domain.relief.as_ref(), &self.palette, target);
     }
 
+    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) {
+        super::super::crack_overlay::CrackOverlay::new(
+            &self.domain.frame,
+            self.domain.relief.as_ref(),
+            &self.palette,
+        )
+        .emit(target);
+    }
+
     fn harvest(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
         let half = self.cache.half_blocks();
         let (cu, cv, harvested) = self.domain.harvest(half, eye, direction)?;
@@ -73,8 +82,7 @@ impl Face for FacetedReliefFace {
 
     fn loosen(&mut self, eye: Vec3, direction: Vec3, stage: u8) -> Option<BlockMedium> {
         let half = self.cache.half_blocks();
-        let (cu, cv, loosened) = self.domain.loosen(half, eye, direction, stage)?;
-        self.refresh_neighborhood(cu, cv, half, 0);
+        let (_cu, _cv, loosened) = self.domain.loosen(half, eye, direction, stage)?;
         Some(loosened)
     }
 

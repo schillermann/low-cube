@@ -82,6 +82,9 @@ pub trait ReliefElevation: Send + Sync {
     /// Marks or clears partial digging progress (0..=3) at a specific vertical layer within (u, v).
     fn mark_dig_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32, _stage: u8) -> Option<BlockMedium> { None }
 
+    /// Visits all active partial digging cracks `(u, v, layer_step, stage)` for dynamic overlay rendering.
+    fn visit_active_cracks(&self, _visitor: &mut dyn FnMut(i32, i32, i32, u8)) {}
+
     /// Indicates whether the targeted block layer at (u, v) yields to `edge`.
     fn layer_yields_to(&self, _u: i32, _v: i32, _layer_elev: f32, _edge: MiningEdge) -> bool { true }
 

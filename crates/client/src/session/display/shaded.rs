@@ -74,6 +74,7 @@ impl ShadedScenePass {
         self.actors.emit_actors(|figures| {
             avatar.emit_figure(figures);
             avatar.emit_placement_preview(world, figures);
+            world.emit_dig_cracks(figures);
             CompanionFigure::emit_figures(world, figures);
             world.emit_cosmic_field(cone, figures);
         });
@@ -96,6 +97,7 @@ impl ShadedScenePass {
         });
         self.actors.emit_actors(|figures| {
             avatar.emit_figure_for_sight(sight, figures);
+            world.emit_dig_cracks(figures);
             CompanionFigure::emit_figures(world, figures);
             world.emit_cosmic_field(cone, figures);
         });

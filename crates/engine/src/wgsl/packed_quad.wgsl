@@ -23,7 +23,7 @@ struct PatchFrame {
 @group(0) @binding(3) var t_sky_lut: texture_2d<f32>;
 @group(0) @binding(4) var s_sky_lut: sampler;
 
-@group(1) @binding(0) var<uniform> u_patch: PatchFrame;
+@group(1) @binding(0) var<storage, read> u_patches: array<PatchFrame>;
 @group(1) @binding(1) var<storage, read> packed_quads: array<vec2<u32>>;
 
 struct VsOut {
@@ -35,7 +35,7 @@ struct VsOut {
     @location(4) @interpolate(flat) ao_tag: u32,
 };
 
-fn decode_quad_vertex(vid: u32, out_norm: ptr<function, vec3<f32>>, out_uv: ptr<function, vec2<f32>>, out_col: ptr<function, vec3<f32>>, out_ao_tag: ptr<function, u32>) -> vec3<f32> {
+fn decode_quad_vertex(vid: u32, origin_step: vec4<f32>, out_norm: ptr<function, vec3<f32>>, out_uv: ptr<function, vec2<f32>>, out_col: ptr<function, vec3<f32>>, out_ao_tag: ptr<function, u32>) -> vec3<f32> {
     let q = packed_quads[vid / 6u];
     let corner_lut = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u);
     let corner = corner_lut[vid % 6u];
@@ -69,8 +69,8 @@ fn decode_quad_vertex(vid: u32, out_norm: ptr<function, vec3<f32>>, out_uv: ptr<
         default: { au = vec3<f32>(0.0, 1.0, 0.0); av = vec3<f32>(1.0, 0.0, 0.0); n = vec3<f32>(0.0, 0.0, -1.0); }
     }
     *out_norm = n;
-    let step = u_patch.origin_step.w;
-    let base_pos = u_patch.origin_step.xyz + vec3<f32>(qx, qy, qz) * step;
+    let step = origin_step.w;
+    let base_pos = origin_step.xyz + vec3<f32>(qx, qy, qz) * step;
     return base_pos + au * (cu * w_steps * step) + av * (cv * h_steps * step);
 }
 
@@ -88,25 +88,27 @@ fn apply_log_depth(clip_in: vec4<f32>) -> vec4<f32> {
 }
 
 @vertex
-fn vs_shadow(@builtin(vertex_index) vid: u32) -> @builtin(position) vec4<f32> {
+fn vs_shadow(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: u32) -> @builtin(position) vec4<f32> {
+    let pf = u_patches[patch_idx];
     var n = vec3<f32>(0.0);
     var uv = vec2<f32>(0.0);
     var col = vec3<f32>(0.0);
     var ao_tag = 0u;
-    let local_pos = decode_quad_vertex(vid, &n, &uv, &col, &ao_tag);
-    let world = u_patch.model * vec4<f32>(local_pos, 1.0);
+    let local_pos = decode_quad_vertex(vid, pf.origin_step, &n, &uv, &col, &ao_tag);
+    let world = pf.model * vec4<f32>(local_pos, 1.0);
     return u_scene.light_view_proj * world;
 }
 
 @vertex
-fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: u32) -> VsOut {
+    let pf = u_patches[patch_idx];
     var n = vec3<f32>(0.0);
     var uv = vec2<f32>(0.0);
     var col = vec3<f32>(0.0);
     var ao_tag = 0u;
-    let local_pos = decode_quad_vertex(vid, &n, &uv, &col, &ao_tag);
-    let world = u_patch.model * vec4<f32>(local_pos, 1.0);
-    let world_n = normalize((u_patch.model * vec4<f32>(n, 0.0)).xyz);
+    let local_pos = decode_quad_vertex(vid, pf.origin_step, &n, &uv, &col, &ao_tag);
+    let world = pf.model * vec4<f32>(local_pos, 1.0);
+    let world_n = normalize((pf.model * vec4<f32>(n, 0.0)).xyz);
 
     var out: VsOut;
     out.clip_pos = apply_log_depth(u_scene.view_proj * world);

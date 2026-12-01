@@ -5,7 +5,7 @@ use winit::window::Window;
 
 use engine::{
     CameraAnchor, CameraRelativePass, GraphicPipeline, Mesh, PassDraft, PointLightCluster,
-    QuadBatch, SlotReclamation, WgpuStage,
+    QuadBatch, WgpuStage,
 };
 use crate::attire::SightMode;
 use crate::aurora_cadence::AuroraCadence;
@@ -145,10 +145,7 @@ impl PlatformSurface for WgpuPlatformSurface {
     }
 
     fn replace_mesh(&self, previous: &dyn Mesh, batch: &QuadBatch) -> Box<dyn Mesh> {
-        let mut guard = self.state.borrow_mut();
-        let stage: &mut dyn SlotReclamation = &mut guard.0.stage;
-        previous.release(stage);
-        guard.0.stage.upload_patch(batch)
+        self.state.borrow_mut().0.stage.replace_patch(previous, batch)
     }
 
     fn assemble_diurnal_pipeline(

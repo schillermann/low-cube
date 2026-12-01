@@ -1,5 +1,5 @@
 use crate::upload_ring::BufferSlot;
-use crate::{FramePass, Mesh, SlotReclamation};
+use crate::{FramePass, Mesh, SlotExchange, SlotReclamation};
 
 /// Paired GPU storage-buffer handles for `8-Byte` `PackedQuad`s and index-free `FreeQuad`s (`2` private fields).
 #[derive(Clone, Copy, Debug)]
@@ -45,5 +45,11 @@ impl Mesh for UploadedPatchMesh {
         if self.slots.free.1 > 0 {
             reclaim.reclaim_slot(self.slots.free.0);
         }
+    }
+
+    fn replace_with(&self, exchange: &mut dyn SlotExchange) -> Option<Box<dyn Mesh>> {
+        let pk = if self.slots.packed.1 > 0 { self.slots.packed.0 } else { BufferSlot::new(0) };
+        let fr = if self.slots.free.1 > 0 { self.slots.free.0 } else { BufferSlot::new(0) };
+        Some(exchange.swap_slots((pk, fr)))
     }
 }

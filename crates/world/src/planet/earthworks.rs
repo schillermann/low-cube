@@ -11,7 +11,18 @@ impl WorldEarthworks for CubePlanet {
     }
 
     fn loosen_surface(&mut self, eye: Vec3, direction: Vec3, stage: u8) -> Option<BlockMedium> {
-        self.try_aimed_faces(eye, direction, false, |f| f.loosen(eye, direction, stage))
+        let (primary, secondary) = self.aimed_indices(eye, direction);
+        for idx in [primary, secondary] {
+            if let Some(face) = self.faces.get_mut(idx) {
+                if let Some(med) = face.loosen(eye, direction, stage) {
+                    return Some(med);
+                }
+            }
+            if secondary == primary {
+                break;
+            }
+        }
+        None
     }
 
     fn surface_yields_to(&self, eye: Vec3, direction: Vec3, edge: MiningEdge) -> bool {

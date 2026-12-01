@@ -128,6 +128,11 @@ impl<G> TerrainMesh for BinaryPlanet<G> {
         }
     }
 
+    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) {
+        self.home.emit_dig_cracks(target);
+        self.moon.emit_dig_cracks(target);
+    }
+
     fn visible_slice_mask(&self, position: Vec3) -> u32 {
         let mut mask = self.moon.visible_faces_from(position, LunarWorld::HALF_SIZE) << 6;
         let show_flora = position.length() <= self.home_half + 420.0;

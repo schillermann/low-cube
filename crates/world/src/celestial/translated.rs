@@ -171,6 +171,10 @@ impl<W: TerrainMesh> TerrainMesh for TranslatedWorld<W> {
         let mut shifted = TranslatedTarget { shift: self.center, inner: target };
         self.origin.emit_meadow_around(center - self.center, view_dir, &mut shifted);
     }
+    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) {
+        let mut shifted = TranslatedTarget { shift: self.center, inner: target };
+        self.origin.emit_dig_cracks(&mut shifted);
+    }
     fn drain_disclosures(&mut self, out: &mut Vec<(u8, ExposedStratum)>) { self.origin.drain_disclosures(out); }
     fn allocated_brick_bytes(&self) -> usize { self.origin.allocated_brick_bytes() }
 }

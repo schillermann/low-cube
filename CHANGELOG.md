@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.140.0] - 2026-12-01
+
+### Added
+- `CrackOverlay` (`crates/world/src/relief/crack_overlay.rs`) emitting progressive stage `1..=3` digging fractures per frame via `TerrainMesh::emit_dig_cracks` without triggering terrain or meadow sector rebuilds.
+- `PriorityUploadRing` (`UploadRing` decorator in `crates/engine/src/upload_ring.rs`) prioritizing interactive live edits (`<= 256 KB`) ahead of background streaming within the shared `<= 1.5 MB / Frame` ThinkPad T480 PCIe budget, with `StagingTarget::seal_slot` completion seals.
+- `SlotExchange` (`crates/engine/src/lib.rs`) and polymorphic `StorageSlotEntry` (`Vacant` / `Priming` / `Resident` / `Swapping`) in `WgpuBufferArena` for atomic double-buffered GPU patch replacement.
+- `DynamicFrameBelt` (`crates/engine/src/wgpu_backend/frame_belt.rs`) backing `16,384` compact `80-Byte` `PatchFrameUniform` slots in a read-only storage buffer indexed by `@builtin(instance_index)`.
+
+### Fixed
+- First-person hands and actors were silently dropped on planar `CubePlanet` worlds when `PackedQuad + FreeQuad` terrain draws exceeded the old `2,048` dynamic-uniform `MAX_PATCH_DRAWS` limit.
+- Brief see-through world holes on every mining strike caused by destroying the live GPU sector buffer before `UploadBudgetRing` finished uploading the replacement buffer and by rebuilding full sectors on every crack stage.
+
 ## [0.139.0] - 2026-12-01
 
 ### Changed

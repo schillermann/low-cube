@@ -122,6 +122,16 @@ impl TerrainMesh for HeliosphereWorld {
         }
     }
 
+    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) {
+        self.earth.emit_dig_cracks(target);
+        let vic = self.vicinity.borrow();
+        for slot in 0..2 {
+            if let Some(body) = vic.slot_body(slot) {
+                body.planet().emit_dig_cracks(target);
+            }
+        }
+    }
+
     fn emit_cosmic_field(&self, cone: SightCone, target: &mut dyn MeshTarget) {
         let viewer = cone.observe_from(|eye| eye);
         let snaps = self.ephemeris.snapshot_all(0.0);

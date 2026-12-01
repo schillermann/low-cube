@@ -140,6 +140,10 @@ impl ReliefElevation for TerracedRelief {
         self.molds.layer_dig_stage_at(u, v, layer_elev)
     }
 
+    fn visit_active_cracks(&self, visitor: &mut dyn FnMut(i32, i32, i32, u8)) {
+        self.molds.visit_active_cracks(visitor);
+    }
+
     fn mark_dig_layer(&mut self, u: i32, v: i32, layer_elev: f32, stage: u8) -> Option<BlockMedium> {
         if stage > 0
             && (!self.shafts.diggable_at(&self.strata, u, v, layer_elev) && !self.molds.present_at(u, v)

@@ -6,12 +6,13 @@ use world::{
     SpaceModule,
 };
 use crate::{
-    ArenaNeighbors, AtmosphereSkyLut, BufferSlot, GpuPowerProfile, GreedyBrickQuads,
-    LuminanceHarvestTarget, ModuleArchetypeBank, ModuleInstance, PackedQuad, PointLightCluster,
-    QuadBatch, Rgb565Swatch, SkyLutMedium, StagingTarget, StrictVramGuard, UploadBudgetRing,
-    VacantNeighbors, VramAccount, VramLedger, FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL, MAX_POINT_LIGHTS,
-    MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL, PCIE_FRAME_UPLOAD_CAP_BYTES,
-    SKY_LUT_HEIGHT, SKY_LUT_WIDTH, THINKPAD_VRAM_BUDGET_BYTES,
+    ArenaNeighbors, AtmosphereSkyLut, BufferSlot, FramePass, GpuPowerProfile, GreedyBrickQuads,
+    LuminanceHarvestTarget, ModuleArchetypeBank, ModuleInstance, PackedQuad, PassDraft,
+    PointLightCluster, PriorityUploadRing, QuadBatch, Rgb565Swatch, SkyLutMedium, StagingTarget,
+    StrictVramGuard, UploadBudgetRing, UploadRing, VacantNeighbors, VramAccount, VramLedger,
+    FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL, MAX_POINT_LIGHTS, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL,
+    PACKED_QUAD_WGSL, PCIE_FRAME_UPLOAD_CAP_BYTES, SKY_LUT_HEIGHT, SKY_LUT_WIDTH,
+    THINKPAD_VRAM_BUDGET_BYTES,
 };
 
 struct ByteCountStaging {
@@ -265,4 +266,29 @@ fn test_all_five_wgsl_pipelines_pass_naga_full_validation() {
     ] {
         shader.verify();
     }
+}
+
+#[test]
+fn test_priority_upload_ring_seals_interactive_edits_and_draft_exceeds_2048_patches() {
+    struct SealedSink { bytes: usize, sealed: Vec<BufferSlot> }
+    impl StagingTarget for SealedSink {
+        fn write_chunk(&mut self, _: BufferSlot, _: u64, payload: &[u8]) { self.bytes += payload.len(); }
+        fn seal_slot(&mut self, slot: BufferSlot) { self.sealed.push(slot); }
+    }
+    let mut sink = SealedSink { bytes: 0, sealed: Vec::new() };
+    let mut ring = PriorityUploadRing::new(UploadBudgetRing::with_cap(1_024), 256);
+    ring.submit(BufferSlot::new(1), 0, &vec![1u8; 800], &mut sink);
+    assert_eq!(sink.sealed, vec![BufferSlot::new(1)]);
+    ring.submit(BufferSlot::new(2), 0, &vec![2u8; 600], &mut sink);
+    assert_eq!(sink.sealed, vec![BufferSlot::new(1)], "Partial streaming slot must not seal before final byte");
+    ring.submit_interactive(BufferSlot::new(3), &vec![3u8; 128], &mut sink);
+    assert_eq!(ring.begin_frame(&mut sink), 504);
+    assert_eq!(sink.sealed, vec![BufferSlot::new(1), BufferSlot::new(3), BufferSlot::new(2)]);
+
+    let mut draft = PassDraft::empty();
+    for i in 1..=3_000u32 {
+        draft.draw_packed_quads(BufferSlot::new(i), 4, [0.0, 0.0, 0.0, 0.25]);
+    }
+    draft.draw_free_quads(BufferSlot::new(3_001), 12);
+    assert_eq!(draft.camera_spans()[0].ops().len(), 3_001, "Storage patch belt must retain all >2048 terrain + actor draws");
 }

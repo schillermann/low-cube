@@ -1,6 +1,7 @@
 mod binds;
 mod camera_span;
 mod canvas;
+mod frame_belt;
 mod layouts;
 mod pipelines;
 mod scratch;
@@ -15,7 +16,7 @@ use crate::power_profile::GpuPowerProfile;
 use crate::quad_batch::QuadBatch;
 use crate::upload_ring::BufferSlot;
 use crate::vram_ledger::{StrictVramGuard, VramLedger};
-use crate::{Mesh, SlotReclamation};
+use crate::{Mesh, SlotExchange, SlotReclamation};
 use self::binds::{PolaroidReadback, WgpuBindGroups, WgpuDeviceQueue};
 use self::layouts::SceneBindLayouts;
 use self::pipelines::StagePipelines;
@@ -101,12 +102,34 @@ impl WgpuStage {
     }
 
     pub fn begin_frame_uploads(&mut self) {
-        self.arena_binds.0.begin_frame(self.core.queue());
+        let (_, queue, vram) = self.core.split_mut();
+        self.arena_binds.0.begin_frame(queue, vram);
     }
 
     pub fn upload_patch(&mut self, batch: &QuadBatch) -> Box<dyn Mesh> {
         let (dev, queue, vram) = self.core.split_mut();
         Box::new(self.arena_binds.0.upload_patch(dev, queue, self.arena_binds.1.layouts(), vram, batch))
+    }
+
+    /// Atomically double-buffer-swaps `previous` when it is an uploaded patch, keeping live geometry until upload seals.
+    pub fn replace_patch(&mut self, previous: &dyn Mesh, batch: &QuadBatch) -> Box<dyn Mesh> {
+        struct StageExchange<'a> {
+            stage: &'a mut WgpuStage,
+            batch: &'a QuadBatch,
+        }
+        impl SlotExchange for StageExchange<'_> {
+            fn swap_slots(&mut self, prior: (BufferSlot, BufferSlot)) -> Box<dyn Mesh> {
+                let (dev, queue, vram) = self.stage.core.split_mut();
+                let (arena, binds) = &mut self.stage.arena_binds;
+                Box::new(arena.swap_patch(prior, (dev, queue, binds.layouts()), vram, self.batch))
+            }
+        }
+        let mut exchange = StageExchange { stage: self, batch };
+        if let Some(swapped) = previous.replace_with(&mut exchange) {
+            return swapped;
+        }
+        previous.release(self);
+        self.upload_patch(batch)
     }
 
     fn upload_lut_if_present(&self, draft: &mut PassDraft) {

@@ -1,5 +1,5 @@
 use std::num::NonZeroU64;
-use super::uniforms::{AlignedMonitorUniform, AlignedPatchUniform, FirmamentUniform, SceneUniformBlock};
+use super::uniforms::{AlignedMonitorUniform, FirmamentUniform, PatchFrameUniform, SceneUniformBlock};
 
 /// Shared `wgpu::BindGroupLayout` set across `PackedQuad`, `FreeQuad`, `ModuleInstance`, `FirmamentLut`, and `MonitorBlit` (`4` fields).
 pub struct SceneBindLayouts {
@@ -90,9 +90,9 @@ impl SceneBindLayouts {
                     binding: 0,
                     visibility: wgpu::ShaderStages::VERTEX,
                     ty: wgpu::BindingType::Buffer {
-                        ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: true,
-                        min_binding_size: NonZeroU64::new(80),
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: NonZeroU64::new(core::mem::size_of::<PatchFrameUniform>() as u64),
                     },
                     count: None,
                 },
@@ -172,7 +172,7 @@ impl SceneBindLayouts {
                 },
             ],
         });
-        let _ = (core::mem::size_of::<AlignedPatchUniform>(), core::mem::size_of::<AlignedMonitorUniform>());
+        let _ = (core::mem::size_of::<PatchFrameUniform>(), core::mem::size_of::<AlignedMonitorUniform>());
         Self::new((scene, scene_shadow), patch, firmament, monitor)
     }
 

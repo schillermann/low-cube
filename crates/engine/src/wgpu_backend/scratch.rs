@@ -3,8 +3,9 @@ use crate::instanced_module::ModuleInstance;
 use crate::packed_quad::{FreeQuad, PackedQuad};
 use crate::upload_ring::BufferSlot;
 use crate::{BlendPassMode, FirmamentUniform};
-use super::storage_arena::{WgpuBufferArena, MAX_PATCH_DRAWS};
-use super::uniforms::AlignedPatchUniform;
+use super::frame_belt::MAX_PATCH_DRAWS;
+use super::storage_arena::WgpuBufferArena;
+use super::uniforms::PatchFrameUniform;
 
 #[derive(Clone, Copy)]
 pub enum RecordedOp {
@@ -13,8 +14,8 @@ pub enum RecordedOp {
     SetCamera(Mat4, Vec3),
     DrawSkyLut,
     SelectBlend(BlendPassMode),
-    DrawSlotPacked { slot: BufferSlot, count: u32, patch_idx: u32 },
-    DrawSlotFree { slot: BufferSlot, count: u32, patch_idx: u32 },
+    DrawSlotPacked { slot: BufferSlot, patch_idx: u32 },
+    DrawSlotFree { slot: BufferSlot, patch_idx: u32 },
     DrawStreamPacked { start: u32, count: u32, patch_idx: u32 },
     DrawStreamFree { start: u32, count: u32, patch_idx: u32 },
     DrawModules { code_idx: usize, start: u32, count: u32 },
@@ -22,7 +23,7 @@ pub enum RecordedOp {
 
 /// Streaming payload buffers accumulated during a `FramePass` prior to GPU submission (`4` private fields).
 pub struct FrameStreamScratch {
-    patches: Vec<AlignedPatchUniform>,
+    patches: Vec<PatchFrameUniform>,
     packed: Vec<PackedQuad>,
     free: Vec<FreeQuad>,
     modules: Vec<ModuleInstance>,
@@ -45,13 +46,14 @@ impl FrameStreamScratch {
         self.modules.clear();
     }
 
-    pub fn push_patch(&mut self, model: Mat4, origin: [f32; 4]) -> Option<u32> {
-        if self.patches.len() >= MAX_PATCH_DRAWS {
-            return None;
-        }
+    pub fn push_patch(&mut self, model: Mat4, origin: [f32; 4]) -> u32 {
+        assert!(
+            self.patches.len() < MAX_PATCH_DRAWS,
+            "PatchFrame storage belt capacity exceeded ({MAX_PATCH_DRAWS} draws)"
+        );
         let idx = self.patches.len() as u32;
-        self.patches.push(AlignedPatchUniform::from_pose(model, origin));
-        Some(idx)
+        self.patches.push(PatchFrameUniform::from_pose(model, origin));
+        idx
     }
 
     pub fn append_packed(&mut self, slice: &[PackedQuad], cap: usize) -> Option<u32> {
@@ -88,10 +90,10 @@ impl FrameStreamScratch {
             let bytes = unsafe {
                 core::slice::from_raw_parts(
                     self.patches.as_ptr().cast::<u8>(),
-                    self.patches.len() * core::mem::size_of::<AlignedPatchUniform>(),
+                    self.patches.len() * core::mem::size_of::<PatchFrameUniform>(),
                 )
             };
-            queue.write_buffer(belt.patch_uniforms(), 0, bytes);
+            queue.write_buffer(belt.patch_frames(), 0, bytes);
         }
         if !self.packed.is_empty() {
             let bytes = unsafe {

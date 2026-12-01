@@ -3,10 +3,11 @@ use crate::instanced_module::ModuleInstance;
 use crate::quad_batch::QuadBatch;
 use crate::upload_ring::BufferSlot;
 use crate::{BlendPassMode, FirmamentUniform, FramePass};
-use super::pipelines::StagePipelines;
 use super::camera_span::CameraSpan;
+use super::frame_belt::{STREAM_FREE_CAP, STREAM_MODULE_CAP, STREAM_PACKED_CAP};
+use super::pipelines::StagePipelines;
 use super::scratch::{CapturedPassState, FrameStreamScratch, RecordedOp};
-use super::storage_arena::{WgpuBufferArena, STREAM_FREE_CAP, STREAM_MODULE_CAP, STREAM_PACKED_CAP};
+use super::storage_arena::WgpuBufferArena;
 
 /// Decoupled `FramePass` recorder eliminating mid-pass borrow conflicts (`3` private fields).
 pub struct PassDraft {
@@ -62,22 +63,22 @@ impl PassDraft {
             match op {
                 RecordedOp::SelectBlend(m) => blend = m,
                 _ if !matches!(blend, BlendPassMode::OpaqueDepth) => {}
-                RecordedOp::DrawSlotPacked { slot, count, patch_idx } => {
-                    if let Some(bg) = arena.bind_group_at(slot) {
+                RecordedOp::DrawSlotPacked { slot, patch_idx } => {
+                    if let Some((bg, live_count)) = arena.active_binding(slot) {
                         rp.set_pipeline(pipelines.shadows().packed_shadow());
-                        rp.set_bind_group(1, bg, &[patch_idx * 256]);
-                        rp.draw(0..(count * 6), 0..1);
+                        rp.set_bind_group(1, bg, &[]);
+                        rp.draw(0..(live_count * 6), patch_idx..(patch_idx + 1));
                     }
                 }
                 RecordedOp::DrawStreamPacked { start, count, patch_idx } => {
                     rp.set_pipeline(pipelines.shadows().packed_shadow());
-                    rp.set_bind_group(1, &arena.belt().packed_stream().1, &[patch_idx * 256]);
-                    rp.draw((start * 6)..((start + count) * 6), 0..1);
+                    rp.set_bind_group(1, &arena.belt().packed_stream().1, &[]);
+                    rp.draw((start * 6)..((start + count) * 6), patch_idx..(patch_idx + 1));
                 }
                 RecordedOp::DrawStreamFree { start, count, patch_idx } => {
                     rp.set_pipeline(pipelines.shadows().free_shadow());
-                    rp.set_bind_group(1, &arena.belt().free_stream().1, &[patch_idx * 256]);
-                    rp.draw((start * 6)..((start + count) * 6), 0..1);
+                    rp.set_bind_group(1, &arena.belt().free_stream().1, &[]);
+                    rp.draw((start * 6)..((start + count) * 6), patch_idx..(patch_idx + 1));
                 }
                 RecordedOp::DrawModules { code_idx, start, count } => {
                     let sl = arena.modules().slice_at(code_idx);
@@ -191,16 +192,16 @@ impl PassDraft {
                         rp.draw(0..3, 0..1);
                     }
                     RecordedOp::SelectBlend(m) => blend = m,
-                    RecordedOp::DrawSlotPacked { slot, count, patch_idx } => {
-                        if let Some(bg) = arena.bind_group_at(slot) {
+                    RecordedOp::DrawSlotPacked { slot, patch_idx } => {
+                        if let Some((bg, live_count)) = arena.active_binding(slot) {
                             rp.set_pipeline(pipelines.quads().packed_opaque());
                             rp.set_bind_group(0, binds.0, &[]);
-                            rp.set_bind_group(1, bg, &[patch_idx * 256]);
-                            rp.draw(0..(count * 6), 0..1);
+                            rp.set_bind_group(1, bg, &[]);
+                            rp.draw(0..(live_count * 6), patch_idx..(patch_idx + 1));
                         }
                     }
-                    RecordedOp::DrawSlotFree { slot, count, patch_idx } => {
-                        if let Some(bg) = arena.bind_group_at(slot) {
+                    RecordedOp::DrawSlotFree { slot, patch_idx } => {
+                        if let Some((bg, live_count)) = arena.active_binding(slot) {
                             let pl = match blend {
                                 BlendPassMode::OpaqueDepth => pipelines.quads().free_opaque(),
                                 BlendPassMode::TranslucentPlume => pipelines.quads().free_plume(),
@@ -208,15 +209,15 @@ impl PassDraft {
                             };
                             rp.set_pipeline(pl);
                             rp.set_bind_group(0, binds.0, &[]);
-                            rp.set_bind_group(1, bg, &[patch_idx * 256]);
-                            rp.draw(0..(count * 6), 0..1);
+                            rp.set_bind_group(1, bg, &[]);
+                            rp.draw(0..(live_count * 6), patch_idx..(patch_idx + 1));
                         }
                     }
                     RecordedOp::DrawStreamPacked { start, count, patch_idx } => {
                         rp.set_pipeline(pipelines.quads().packed_opaque());
                         rp.set_bind_group(0, binds.0, &[]);
-                        rp.set_bind_group(1, &arena.belt().packed_stream().1, &[patch_idx * 256]);
-                        rp.draw((start * 6)..((start + count) * 6), 0..1);
+                        rp.set_bind_group(1, &arena.belt().packed_stream().1, &[]);
+                        rp.draw((start * 6)..((start + count) * 6), patch_idx..(patch_idx + 1));
                     }
                     RecordedOp::DrawStreamFree { start, count, patch_idx } => {
                         let pl = match blend {
@@ -226,8 +227,8 @@ impl PassDraft {
                         };
                         rp.set_pipeline(pl);
                         rp.set_bind_group(0, binds.0, &[]);
-                        rp.set_bind_group(1, &arena.belt().free_stream().1, &[patch_idx * 256]);
-                        rp.draw((start * 6)..((start + count) * 6), 0..1);
+                        rp.set_bind_group(1, &arena.belt().free_stream().1, &[]);
+                        rp.draw((start * 6)..((start + count) * 6), patch_idx..(patch_idx + 1));
                     }
                     RecordedOp::DrawModules { code_idx, start, count } => {
                         let sl = arena.modules().slice_at(code_idx);
@@ -259,27 +260,23 @@ impl FramePass for PassDraft {
         self.state.record_firmament(uniform);
         self.ops.push(RecordedOp::DrawSkyLut);
     }
-    fn draw_packed_quads(&mut self, slot: BufferSlot, count: u32, patch_origin: [f32; 4]) {
-        if let Some(patch_idx) = self.scratch.push_patch(self.state.current_model(), patch_origin) {
-            self.ops.push(RecordedOp::DrawSlotPacked { slot, count, patch_idx });
-        }
+    fn draw_packed_quads(&mut self, slot: BufferSlot, _count: u32, patch_origin: [f32; 4]) {
+        let patch_idx = self.scratch.push_patch(self.state.current_model(), patch_origin);
+        self.ops.push(RecordedOp::DrawSlotPacked { slot, patch_idx });
     }
-    fn draw_free_quads(&mut self, slot: BufferSlot, count: u32) {
-        if let Some(patch_idx) = self.scratch.push_patch(self.state.current_model(), [0.0, 0.0, 0.0, 0.25]) {
-            self.ops.push(RecordedOp::DrawSlotFree { slot, count, patch_idx });
-        }
+    fn draw_free_quads(&mut self, slot: BufferSlot, _count: u32) {
+        let patch_idx = self.scratch.push_patch(self.state.current_model(), [0.0, 0.0, 0.0, 0.25]);
+        self.ops.push(RecordedOp::DrawSlotFree { slot, patch_idx });
     }
     fn stream_quads(&mut self, batch: &QuadBatch) {
         let model = self.state.current_model();
         if let Some(start) = self.scratch.append_packed(batch.packed_slice(), STREAM_PACKED_CAP) {
-            if let Some(patch_idx) = self.scratch.push_patch(model, batch.patch_origin()) {
-                self.ops.push(RecordedOp::DrawStreamPacked { start, count: batch.packed_slice().len() as u32, patch_idx });
-            }
+            let patch_idx = self.scratch.push_patch(model, batch.patch_origin());
+            self.ops.push(RecordedOp::DrawStreamPacked { start, count: batch.packed_slice().len() as u32, patch_idx });
         }
         if let Some(start) = self.scratch.append_free(batch.free_slice(), STREAM_FREE_CAP) {
-            if let Some(patch_idx) = self.scratch.push_patch(model, [0.0, 0.0, 0.0, 0.25]) {
-                self.ops.push(RecordedOp::DrawStreamFree { start, count: batch.free_slice().len() as u32, patch_idx });
-            }
+            let patch_idx = self.scratch.push_patch(model, [0.0, 0.0, 0.0, 0.25]);
+            self.ops.push(RecordedOp::DrawStreamFree { start, count: batch.free_slice().len() as u32, patch_idx });
         }
     }
     fn draw_module_instances(&mut self, instances: &[ModuleInstance]) {
