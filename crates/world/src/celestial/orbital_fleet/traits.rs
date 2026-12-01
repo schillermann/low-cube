@@ -182,6 +182,7 @@ impl<W: PlanetaryWorld> PlanetaryWorld for OrbitalFleetWorld<W> {
     }
     fn step_local_flora(&mut self, dt: f32) -> bool { self.inner_mut().step_local_flora(dt) }
     fn lethal_at(&self, position: Vec3) -> bool { self.inner().lethal_at(position) }
+    fn opaque_at(&self, position: Vec3) -> bool { self.inner().opaque_at(position) }
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 { self.inner().confine_beneath_crust(position) }
     fn local_body_point(&self, position: Vec3) -> Vec3 { self.inner().local_body_point(position) }
     fn celestial_atlas(&self) -> crate::CelestialAtlas { self.inner().celestial_atlas() }

@@ -9,6 +9,7 @@ struct SceneGlobals {
     sun_dir_shadow: vec4<f32>,
     cam_pos_lights: vec4<f32>,
     up_axis_haze: vec4<f32>,
+    vol_origin_inv: vec4<f32>,
     point_lights: array<PointLight, 16>,
 };
 
@@ -22,6 +23,8 @@ struct PatchFrame {
 @group(0) @binding(2) var s_shadow: sampler_comparison;
 @group(0) @binding(3) var t_sky_lut: texture_2d<f32>;
 @group(0) @binding(4) var s_sky_lut: sampler;
+@group(0) @binding(5) var t_radiance: texture_3d<f32>;
+@group(0) @binding(6) var s_radiance: sampler;
 
 @group(1) @binding(0) var<storage, read> u_patches: array<PatchFrame>;
 @group(1) @binding(1) var<storage, read> packed_quads: array<vec2<u32>>;
@@ -145,7 +148,7 @@ fn sample_sun_shadow(world_pos: vec3<f32>, world_norm: vec3<f32>) -> f32 {
     let ndc = ls.xyz / max(ls.w, 0.0001);
     let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
     let in_bounds = uv.x >= 0.01 && uv.x <= 0.99 && uv.y >= 0.01 && uv.y <= 0.99 && ndc.z >= 0.0 && ndc.z <= 0.995;
-    let raw = textureSampleCompareLevel(t_shadow, s_shadow, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0018, 0.0, 1.0));
+    let raw = textureSampleCompareLevel(t_shadow, s_shadow, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0010, 0.0, 1.0));
     let edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
     let fade = smoothstep(0.01, 0.08, edge) * strength;
     return select(1.0, mix(1.0, raw, fade), in_bounds);
@@ -167,6 +170,21 @@ fn evaluate_point_lights(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
         }
     }
     return acc;
+}
+
+fn sample_radiance_field(world_pos: vec3<f32>, norm: vec3<f32>, fallback_pt: vec3<f32>) -> vec4<f32> {
+    let inv_span = u_scene.vol_origin_inv.w;
+    if (inv_span <= 0.0) {
+        return vec4<f32>(fallback_pt, 1.0);
+    }
+    let uvw = (world_pos + norm * 0.25 - u_scene.vol_origin_inv.xyz) * inv_span;
+    let d_edge = min(min(uvw.x, 1.0 - uvw.x), min(min(uvw.y, 1.0 - uvw.y), min(uvw.z, 1.0 - uvw.z)));
+    if (d_edge <= 0.0) {
+        return vec4<f32>(fallback_pt, 1.0);
+    }
+    let rad = textureSampleLevel(t_radiance, s_radiance, clamp(uvw, vec3<f32>(0.015625), vec3<f32>(0.984375)), 0.0);
+    let inside = smoothstep(0.0, 0.12, d_edge);
+    return vec4<f32>(mix(fallback_pt, rad.rgb * 1.4, inside), mix(1.0, rad.a, inside));
 }
 
 @fragment
@@ -195,10 +213,13 @@ fn fs_main(in: VsOut) -> FsOut {
     let ndotl = max(dot(norm, sun_dir), 0.0);
     let shadow = sample_sun_shadow(in.world_pos, norm);
     let shade = 1.0 - sun_beam;
-    let amb = mix(vec3<f32>(0.34), vec3<f32>(0.21, 0.24, 0.30), shade) * ao;
-    let direct = vec3<f32>(0.66 * sun_beam * ndotl * shadow);
-    let pt_light = evaluate_point_lights(in.world_pos, norm);
-    var lit = albedo * (amb + direct) + albedo * pt_light;
+    let raw_pt = evaluate_point_lights(in.world_pos, norm);
+    let rad = sample_radiance_field(in.world_pos, norm, raw_pt);
+    let sky_vis = rad.a;
+    let amb = mix(vec3<f32>(0.34), vec3<f32>(0.21, 0.24, 0.30), shade) * ao * sky_vis;
+    let sun_gate = smoothstep(0.0, 0.12, sky_vis);
+    let direct = vec3<f32>(0.66 * sun_beam * ndotl * shadow * sun_gate);
+    var lit = albedo * (amb + direct) + albedo * rad.rgb;
 
     let cam_vec = in.world_pos - u_scene.cam_pos_lights.xyz;
     let cam_dist = length(cam_vec);

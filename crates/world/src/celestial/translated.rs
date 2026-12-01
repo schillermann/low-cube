@@ -227,6 +227,7 @@ impl<W: PlanetaryWorld> PlanetaryWorld for TranslatedWorld<W> {
         self.origin.step_active_zones(dt, earth_zone_mask, active_bodies)
     }
     fn lethal_at(&self, position: Vec3) -> bool { self.origin.lethal_at(position - self.center) }
+    fn opaque_at(&self, position: Vec3) -> bool { self.origin.opaque_at(position - self.center) }
     fn vacuum_medium_at(&self, probe: Vec3) -> bool { self.origin.vacuum_medium_at(probe - self.center) }
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         self.origin.confine_beneath_crust(position - self.center) + self.center

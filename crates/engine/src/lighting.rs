@@ -40,6 +40,13 @@ impl PointLightEntry {
         self.pos_radius[3]
     }
 
+    pub fn radiance(self) -> (Vec3, f32) {
+        (
+            Vec3::new(self.color_intensity[0], self.color_intensity[1], self.color_intensity[2]),
+            self.color_intensity[3],
+        )
+    }
+
     pub fn recentered(self, shift: impl FnOnce(Vec3) -> Vec3) -> Self {
         let rel = shift(self.position());
         Self::new([rel.x, rel.y, rel.z, self.pos_radius[3]], self.color_intensity)
@@ -159,7 +166,7 @@ impl SunShadowCascade {
     }
 
     pub const fn near_field() -> Self {
-        Self::new(48.0, 160.0)
+        Self::new(48.0, 96.0)
     }
 
     /// Builds a `[0, 1]` WebGPU depth orthographic light-space matrix snapped to `1024²` shadow texels.

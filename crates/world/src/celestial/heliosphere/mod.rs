@@ -206,6 +206,16 @@ impl PlanetaryWorld for HeliosphereWorld {
         false
     }
 
+    fn opaque_at(&self, position: Vec3) -> bool {
+        if self.near_earth(position) {
+            return self.earth.opaque_at(position);
+        }
+        if let Some(body) = self.vicinity.borrow().body_near(position, 36.0) {
+            return body.planet().opaque_at(position);
+        }
+        false
+    }
+
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         if self.near_earth(position) {
             return self.earth.confine_beneath_crust(position);

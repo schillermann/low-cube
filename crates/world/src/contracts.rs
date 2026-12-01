@@ -187,6 +187,7 @@ pub trait PlanetaryWorld:
     }
     fn step_local_flora(&mut self, dt: f32) -> bool { self.step_surface(dt) }
     fn lethal_at(&self, _position: Vec3) -> bool { false }
+    fn opaque_at(&self, _position: Vec3) -> bool { false }
     fn vacuum_medium_at(&self, probe: Vec3) -> bool {
         if matches!(self.surface_contact(probe, 0.0), SurfaceContact::Vacuum) {
             return true;

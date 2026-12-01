@@ -1,4 +1,5 @@
 mod pass;
+mod radiance;
 mod shaded;
 mod stage_cues;
 mod vessel_stage;

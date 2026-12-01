@@ -1,0 +1,168 @@
+use glam::Vec3;
+use engine::{
+    DarkCavityField, OccludedEmitterField, PointLightCluster, RadianceAnchor, RadianceVolume,
+    SkyColumnField, VoxelOcclusion,
+};
+use world::{MeadowRing, PlanetaryWorld};
+use crate::surface::PlatformSurface;
+
+/// Adapts a `PlanetaryWorld` into a `VoxelOcclusion` source for 3D radiance baking (`2` private fields).
+pub struct WorldOcclusion<'a> {
+    world: &'a dyn PlanetaryWorld,
+    viewer: Vec3,
+}
+
+impl<'a> WorldOcclusion<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(world: &'a dyn PlanetaryWorld, viewer: Vec3) -> Self {
+        Self { world, viewer }
+    }
+}
+
+impl VoxelOcclusion for WorldOcclusion<'_> {
+    fn opaque_voxel(&self, world_pos: Vec3) -> bool {
+        self.world.opaque_at(world_pos)
+    }
+
+    fn sky_axis(&self) -> Vec3 {
+        self.world.surface_up_at(self.viewer)
+    }
+
+    fn vacuum_ambient(&self) -> bool {
+        self.world.vacuum_medium_at(self.viewer)
+    }
+}
+
+/// Dirty-tracked `32³` scene radiance cache uploading to `PlatformSurface` only on changes (`3` private fields).
+pub struct SceneRadiance {
+    volume: RadianceVolume,
+    world_revision: u64,
+    uploaded_revision: u64,
+}
+
+impl SceneRadiance {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(volume: RadianceVolume, world_revision: u64, uploaded_revision: u64) -> Self {
+        Self { volume, world_revision, uploaded_revision }
+    }
+
+    pub fn dormant() -> Self {
+        Self::new(RadianceVolume::dormant(), 1, 0)
+    }
+
+    pub fn mark_world_changed(&mut self) {
+        self.world_revision = self.world_revision.wrapping_add(1);
+    }
+
+    pub fn sync(
+        &mut self,
+        surface: &dyn PlatformSurface,
+        world: &dyn PlanetaryWorld,
+        viewer: Vec3,
+        lights: &PointLightCluster,
+    ) -> RadianceAnchor {
+        let occlusion = WorldOcclusion::new(world, viewer);
+        let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), lights);
+        self.volume.refresh(viewer, self.world_revision, &occlusion, &field);
+        if self.volume.revision() != self.uploaded_revision {
+            surface.upload_radiance_volume(self.volume.texels());
+            self.uploaded_revision = self.volume.revision();
+        }
+        self.volume.anchor()
+    }
+
+    #[cfg(test)]
+    pub fn sample_voxel(&self, world_pos: Vec3) -> [u8; 4] {
+        self.volume.sample_voxel(world_pos)
+    }
+}
+
+/// Cohesive local terrain ring and 3D radiance cache keeping `ShadedScenePass` within 4 fields (`2` private fields).
+pub struct LocalRadianceRing {
+    meadow: MeadowRing,
+    radiance: SceneRadiance,
+}
+
+impl LocalRadianceRing {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(meadow: MeadowRing, radiance: SceneRadiance) -> Self {
+        Self { meadow, radiance }
+    }
+
+    pub fn meadow_mut(&mut self) -> &mut MeadowRing {
+        &mut self.meadow
+    }
+
+    pub fn radiance_mut(&mut self) -> &mut SceneRadiance {
+        &mut self.radiance
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use glam::Vec3;
+    use engine::PointLightCluster;
+    use world::{BlockMold, PlanetaryWorld, WorldEarthworks, WorldSeed};
+    use crate::session::headless::HeadlessSurface;
+    use super::*;
+
+    #[test]
+    fn test_real_sealed_shaft_in_biomed_cube_world_is_completely_pitch_black() {
+        let mut world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
+        let probe = Vec3::new(1.25, 12.0, 1.25);
+        let ground = world.constrain_to_surface(probe, 0.0);
+
+        // Excavate a 6-layer (3.0m) deep vertical shaft straight down.
+        for step in 0..6 {
+            let dig_eye = ground + Vec3::new(0.0, 1.5 - (step as f32) * 0.5, 0.0);
+            let _ = world.harvest_surface(dig_eye, Vec3::NEG_Y);
+        }
+        let shaft_floor = world.constrain_to_surface(Vec3::new(ground.x, ground.y - 3.5, ground.z), 0.0);
+        assert!(
+            shaft_floor.y <= ground.y - 1.9,
+            "Shaft must be excavated at least 2m deep (ground={}, floor={})",
+            ground.y,
+            shaft_floor.y
+        );
+
+        let deep_eye = shaft_floor + Vec3::new(0.0, 0.75, 0.0);
+        let lights = PointLightCluster::centered_on(deep_eye);
+        let surface = HeadlessSurface::hd(Rc::new(RefCell::new(Vec::new())));
+        let mut radiance = SceneRadiance::dormant();
+
+        // While open from above, sky visibility reaches the bottom of the shaft.
+        let _ = radiance.sync(&surface, &world, deep_eye, &lights);
+        let open_sample = radiance.sample_voxel(deep_eye);
+        assert_eq!(open_sample[3], 255, "Open vertical shaft must receive full sky visibility from above");
+
+        // Now seal the shaft from above by aiming at the upper shaft wall from inside and placing a roof block.
+        let placed = world.place_molded_surface_block(
+            Vec3::new(ground.x, ground.y - 0.25, ground.z),
+            Vec3::X,
+            shaft_floor + Vec3::new(0.0, 0.25, 0.0),
+            BlockMold::cube(),
+        );
+        assert!(placed, "Roof block placement against upper shaft wall must succeed");
+
+        // Verify overhead voxel is solid above the shaft interior.
+        let mut has_roof = false;
+        for dy in 1..12 {
+            if world.opaque_at(deep_eye + Vec3::new(0.0, (dy as f32) * 0.5, 0.0)) {
+                has_roof = true;
+                break;
+            }
+        }
+        assert!(has_roof, "Roof block must seal the shaft overhead");
+
+        radiance.mark_world_changed();
+        let _ = radiance.sync(&surface, &world, deep_eye, &lights);
+        let sealed_sample = radiance.sample_voxel(deep_eye);
+        assert_eq!(
+            sealed_sample,
+            [0, 0, 0, 0],
+            "Sealed deep shaft without light sources must bake to exact [0, 0, 0, 0] (pitch black)"
+        );
+    }
+}

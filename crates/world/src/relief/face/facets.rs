@@ -198,6 +198,14 @@ impl Face for FacetedReliefFace {
         self.domain.relief.lethal_at(u, v, self.domain.frame.elevation_of(point))
     }
 
+    fn opaque_at(&self, point: Vec3) -> bool {
+        let (u, v) = self.domain.frame.decompose(point);
+        let elev = self.domain.frame.elevation_of(point);
+        let (cu, cv) = crate::block::GridCell::at_planar(u, v).feed_coordinates(|cu, cv| (cu, cv));
+        let core_top = (self.domain.relief.crust_floor_at(cu, cv) as f32) * crate::block::GridCell::SPAN;
+        elev <= core_top || self.domain.relief.hit_top_at(u, v, elev).is_some()
+    }
+
     fn confine_beneath_crust(&self, point: Vec3) -> Vec3 {
         let ((u, v), elev) = (self.domain.frame.decompose(point), self.domain.frame.elevation_of(point));
         let (cu, cv, z) = self.domain.relief.confine(u, v, elev);

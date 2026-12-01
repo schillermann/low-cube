@@ -1,5 +1,6 @@
 use crate::atmosphere_lut::{SKY_LUT_HEIGHT, SKY_LUT_WIDTH};
 use crate::lighting::SUN_SHADOW_MAP_DIM;
+use crate::radiance_volume::{RADIANCE_BYTES, RADIANCE_DIM};
 use crate::vram_ledger::VramAccount;
 
 /// Resolution (`240 × 160`) of each Round-Robin diegetic phosphor flight monitor tile.
@@ -56,28 +57,26 @@ impl DepthAttachment {
     pub const fn view(&self) -> &wgpu::TextureView { &self.view }
 }
 
-/// `1024²` Sun shadow map (`4 MB`) + `128 × 64` Atmosphere Sky-LUT (`32 KB`, `4` private fields).
+/// `1024²` Sun shadow map (`4 MB`) + `128 × 64` Sky-LUT (`32 KB`) + `32³` 3D Radiance Volume (`128 KB`, `3` private fields).
 pub struct ShadowLutPair {
-    shadow_tex: wgpu::Texture,
-    shadow_view: wgpu::TextureView,
-    lut_tex: wgpu::Texture,
-    lut_view: wgpu::TextureView,
+    shadow: (wgpu::Texture, wgpu::TextureView),
+    lut: (wgpu::Texture, wgpu::TextureView),
+    radiance: (wgpu::Texture, wgpu::TextureView),
 }
 
 impl ShadowLutPair {
     pub const fn new(
-        shadow_tex: wgpu::Texture,
-        shadow_view: wgpu::TextureView,
-        lut_tex: wgpu::Texture,
-        lut_view: wgpu::TextureView,
+        shadow: (wgpu::Texture, wgpu::TextureView),
+        lut: (wgpu::Texture, wgpu::TextureView),
+        radiance: (wgpu::Texture, wgpu::TextureView),
     ) -> Self {
-        Self { shadow_tex, shadow_view, lut_tex, lut_view }
+        Self { shadow, lut, radiance }
     }
 
     pub fn allocate(device: &wgpu::Device, vram: &mut dyn VramAccount) -> Self {
         let shadow_bytes = (SUN_SHADOW_MAP_DIM as u64) * (SUN_SHADOW_MAP_DIM as u64) * 4;
         let lut_bytes = (SKY_LUT_WIDTH as u64) * (SKY_LUT_HEIGHT as u64) * 4;
-        vram.credit_allocation(shadow_bytes + lut_bytes);
+        vram.credit_allocation(shadow_bytes + lut_bytes + (RADIANCE_BYTES as u64));
 
         let shadow_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("sun_shadow_1024"),
@@ -102,12 +101,56 @@ impl ShadowLutPair {
             view_formats: &[],
         });
         let lut_view = lut_tex.create_view(&wgpu::TextureViewDescriptor::default());
-        Self::new(shadow_tex, shadow_view, lut_tex, lut_view)
+
+        let dim = RADIANCE_DIM as u32;
+        let rad_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("radiance_volume_32"),
+            size: wgpu::Extent3d { width: dim, height: dim, depth_or_array_layers: dim },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D3,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let rad_view = rad_tex.create_view(&wgpu::TextureViewDescriptor::default());
+        Self::new((shadow_tex, shadow_view), (lut_tex, lut_view), (rad_tex, rad_view))
     }
 
-    pub const fn shadow_view(&self) -> &wgpu::TextureView { &self.shadow_view }
-    pub const fn lut_texture(&self) -> &wgpu::Texture { &self.lut_tex }
-    pub const fn lut_view(&self) -> &wgpu::TextureView { &self.lut_view }
+    pub const fn shadow_view(&self) -> &wgpu::TextureView { &self.shadow.1 }
+    pub const fn lut_texture(&self) -> &wgpu::Texture { &self.lut.0 }
+    pub const fn lut_view(&self) -> &wgpu::TextureView { &self.lut.1 }
+    pub const fn radiance_texture(&self) -> &wgpu::Texture { &self.radiance.0 }
+    pub const fn radiance_view(&self) -> &wgpu::TextureView { &self.radiance.1 }
+
+    pub fn upload_lut(&self, queue: &wgpu::Queue, bytes: &[u8]) {
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.lut.0,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            bytes,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(SKY_LUT_WIDTH * 4), rows_per_image: Some(SKY_LUT_HEIGHT) },
+            wgpu::Extent3d { width: SKY_LUT_WIDTH, height: SKY_LUT_HEIGHT, depth_or_array_layers: 1 },
+        );
+    }
+
+    pub fn upload_radiance(&self, queue: &wgpu::Queue, bytes: &[u8]) {
+        let dim = RADIANCE_DIM as u32;
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.radiance.0,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            bytes,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(dim * 4), rows_per_image: Some(dim) },
+            wgpu::Extent3d { width: dim, height: dim, depth_or_array_layers: dim },
+        );
+    }
 }
 
 /// Offscreen `240 × 160` Round-Robin monitor tile + `(240 * 8) × 160` phosphor atlas (`3` private fields).
@@ -180,7 +223,7 @@ pub struct WgpuTargets {
     main_depth: DepthAttachment,
     shadow_lut: ShadowLutPair,
     monitors: MonitorTarget,
-    samplers: (wgpu::Sampler, wgpu::Sampler),
+    samplers: (wgpu::Sampler, wgpu::Sampler, wgpu::Sampler),
 }
 
 impl WgpuTargets {
@@ -188,7 +231,7 @@ impl WgpuTargets {
         main_depth: DepthAttachment,
         shadow_lut: ShadowLutPair,
         monitors: MonitorTarget,
-        samplers: (wgpu::Sampler, wgpu::Sampler),
+        samplers: (wgpu::Sampler, wgpu::Sampler, wgpu::Sampler),
     ) -> Self {
         Self { main_depth, shadow_lut, monitors, samplers }
     }
@@ -216,13 +259,22 @@ impl WgpuTargets {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
+        let radiance_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("radiance_3d_sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
         let shadow_lut = ShadowLutPair::allocate(device, vram);
-        let _ = &shadow_lut.shadow_tex;
+        let _ = &shadow_lut.shadow.0;
         Self::new(
             DepthAttachment::allocate(device, width, height, vram),
             shadow_lut,
             MonitorTarget::allocate(device, color_fmt, vram),
-            (shadow_sampler, linear_sampler),
+            (shadow_sampler, linear_sampler, radiance_sampler),
         )
     }
 
@@ -236,4 +288,5 @@ impl WgpuTargets {
     pub const fn monitors(&self) -> &MonitorTarget { &self.monitors }
     pub const fn shadow_sampler(&self) -> &wgpu::Sampler { &self.samplers.0 }
     pub const fn linear_sampler(&self) -> &wgpu::Sampler { &self.samplers.1 }
+    pub const fn radiance_sampler(&self) -> &wgpu::Sampler { &self.samplers.2 }
 }

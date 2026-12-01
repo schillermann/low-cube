@@ -36,7 +36,7 @@ impl PlatformSurface for MockSurface {
     fn normalize_cursor(&self, x: f64, y: f64) -> ScreenPoint { ScreenPoint::new(x as f32, y as f32) }
     fn upload_mesh(&self, _b: &QuadBatch) -> Box<dyn Mesh> { panic!("unused") }
     fn assemble_diurnal_pipeline(&self, _c: Box<dyn CelestialCadence>, _a: Box<dyn AuroraCadence>, _p: Box<dyn AuroraCanopy>) -> Box<dyn GraphicPipeline> { panic!("unused") }
-    fn render_frame(&self, _p: &dyn GraphicPipeline, _m: (&dyn Mesh, &dyn Mesh), _l: &PointLightCluster, _a: &dyn Avatar, _mo: &dyn SessionModal) {}
+    fn render_frame(&self, _p: &dyn GraphicPipeline, _m: (&dyn Mesh, &dyn Mesh), _l: (&PointLightCluster, engine::RadianceAnchor), _a: &dyn Avatar, _mo: &dyn SessionModal) {}
 }
 
 pub(super) struct QuadCapture { quads: Vec<Quad> }

@@ -1,12 +1,12 @@
 use glam::{Mat4, Vec3};
 use crate::lighting::PointLightCluster;
 
-/// `688-Byte` (`43 × vec4<f32>`) `@group(0) @binding(0)` scene globals uniform block (`3` private fields).
+/// `704-Byte` (`44 × vec4<f32>`) `@group(0) @binding(0)` scene globals uniform block (`3` private fields).
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct SceneUniformBlock {
     matrices: [[f32; 4]; 8],
-    vectors: [[f32; 4]; 3],
+    vectors: [[f32; 4]; 4],
     lights: [[f32; 4]; 32],
 }
 
@@ -14,7 +14,7 @@ impl SceneUniformBlock {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
         matrices: [[f32; 4]; 8],
-        vectors: [[f32; 4]; 3],
+        vectors: [[f32; 4]; 4],
         lights: [[f32; 4]; 32],
     ) -> Self {
         Self { matrices, vectors, lights }
@@ -24,6 +24,7 @@ impl SceneUniformBlock {
         (view_proj, light_vp): (Mat4, Mat4),
         (sun_dir, shadow_strength): (Vec3, f32),
         (cam_pos, up_axis, haze): (Vec3, Vec3, f32),
+        vol_origin_inv: [f32; 4],
         cluster: &PointLightCluster,
     ) -> Self {
         let vp_c = view_proj.to_cols_array_2d();
@@ -33,6 +34,7 @@ impl SceneUniformBlock {
             [sun_dir.x, sun_dir.y, sun_dir.z, shadow_strength],
             [cam_pos.x, cam_pos.y, cam_pos.z, cluster.active_count() as f32],
             [up_axis.x, up_axis.y, up_axis.z, haze],
+            vol_origin_inv,
         ];
         let mut lights = [[0.0; 4]; 32];
         for (i, entry) in cluster.entries().iter().enumerate() {

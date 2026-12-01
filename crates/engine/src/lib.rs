@@ -10,6 +10,7 @@ mod packed_quad;
 mod patch_mesh;
 mod power_profile;
 mod quad_batch;
+mod radiance_volume;
 mod sector_mesh;
 mod streaming_mesh;
 mod upload_ring;
@@ -38,6 +39,10 @@ pub use self::packed_quad::{FreeQuad, PackedQuad, Rgb565Swatch};
 pub use self::patch_mesh::{SlotPair, UploadedPatchMesh};
 pub use self::power_profile::GpuPowerProfile;
 pub use self::quad_batch::{AxisQuadPack, QuadBatch};
+pub use self::radiance_volume::{
+    DarkCavityField, OccludedEmitterField, RadianceAnchor, RadianceField, RadianceVolume,
+    SkyColumnField, VoxelOcclusion, RADIANCE_BYTES, RADIANCE_DIM, RADIANCE_SPAN, RADIANCE_STEP,
+};
 pub use self::sector_mesh::SectorGridMesh;
 pub use self::streaming_mesh::StreamingMesh;
 pub use self::upload_ring::{

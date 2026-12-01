@@ -247,6 +247,10 @@ impl<G: GravityField + Send> PlanetaryWorld for BinaryPlanet<G> {
         if self.near_moon(position) { self.moon.lethal_at(position) } else { self.home.lethal_at(position) }
     }
 
+    fn opaque_at(&self, position: Vec3) -> bool {
+        if self.near_moon(position) { self.moon.opaque_at(position) } else { self.home.opaque_at(position) }
+    }
+
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         if self.near_moon(position) {
             self.moon.confine_beneath_crust(position)

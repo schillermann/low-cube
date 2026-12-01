@@ -9,15 +9,16 @@ use crate::avatar::Avatar;
 use crate::menu::SessionModal;
 use crate::surface::PlatformSurface;
 use super::pass::ScenePass;
+use super::radiance::{LocalRadianceRing, SceneRadiance};
 use super::stage_cues::{DiegeticCueStage, DynamicStage, PhysicalFigureStage, StageLens};
 use super::vessel_stage::{SceneActors, VesselStage};
 
-/// Primary `wgpu` diurnal scene pass using `8-Byte` `PackedQuad`s, `16×16` sector grids, `VesselStage`, and `<= 16` lights (`4` fields).
+/// Primary `wgpu` diurnal scene pass using `8-Byte` `PackedQuad`s, `16×16` sector grids, `VesselStage`, and `32³` radiance (`4` fields).
 pub struct ShadedScenePass {
     pipeline: Box<dyn GraphicPipeline>,
     mesh: PlanetaryMesh,
     actors: SceneActors,
-    meadow_ring: MeadowRing,
+    horizon: LocalRadianceRing,
 }
 
 impl ShadedScenePass {
@@ -26,9 +27,9 @@ impl ShadedScenePass {
         pipeline: Box<dyn GraphicPipeline>,
         mesh: PlanetaryMesh,
         actors: SceneActors,
-        meadow_ring: MeadowRing,
+        horizon: LocalRadianceRing,
     ) -> Self {
-        Self { pipeline, mesh, actors, meadow_ring }
+        Self { pipeline, mesh, actors, horizon }
     }
 
     pub fn new(
@@ -43,7 +44,7 @@ impl ShadedScenePass {
             VesselStage::empty(),
             PointLightCluster::centered_on(Vec3::ZERO),
         );
-        Self::with_stage(pipeline, mesh, actors, meadow_ring)
+        Self::with_stage(pipeline, mesh, actors, LocalRadianceRing::new(meadow_ring, SceneRadiance::dormant()))
     }
 
     fn ensure_meadow_grid(&mut self, surface: &dyn PlatformSurface, meadow_idx: usize) {
@@ -54,7 +55,7 @@ impl ShadedScenePass {
         }
         let patches = (0..MEADOW_RING_SLOTS).map(|_| surface.upload_mesh(&empty)).collect();
         self.mesh.store_slice(meadow_idx, Box::new(SectorGridMesh::new(patches)));
-        self.meadow_ring.invalidate_all();
+        self.horizon.meadow_mut().invalidate_all();
     }
 
     fn populate_actors(
@@ -108,6 +109,7 @@ impl ScenePass for ShadedScenePass {
 
     fn reset_horizon(&mut self) {
         self.mesh.reset_uploaded();
+        self.horizon.radiance_mut().mark_world_changed();
     }
 
     fn refresh_face_slice(&mut self, surface: &dyn PlatformSurface, world: &dyn PlanetaryWorld, idx: usize) {
@@ -117,7 +119,7 @@ impl ScenePass for ShadedScenePass {
         let patch_count = world.face_patch_count(idx);
         if patch_count > 0 {
             if idx == 0 {
-                self.meadow_ring.invalidate_all();
+                self.horizon.meadow_mut().invalidate_all();
             }
             let mut patch_buf = QuadBatch::with_quad_capacity(2_048);
             let mut patches = Vec::with_capacity(patch_count);
@@ -140,9 +142,9 @@ impl ScenePass for ShadedScenePass {
     fn refresh_meadow_slice(&mut self, surface: &dyn PlatformSurface, world: &dyn PlanetaryWorld, avatar: &dyn Avatar) {
         let meadow_idx = world.face_count() * 2;
         self.ensure_meadow_grid(surface, meadow_idx);
-        self.meadow_ring.reopen();
+        self.horizon.meadow_mut().reopen();
         let mut patch_buf = QuadBatch::with_quad_capacity(2_048);
-        while let Some(slot) = avatar.drain_meadow(world, &mut self.meadow_ring, &mut patch_buf) {
+        while let Some(slot) = avatar.drain_meadow(world, self.horizon.meadow_mut(), &mut patch_buf) {
             if let Some(prev) = self.mesh.patch_at(meadow_idx, slot) {
                 let next = surface.replace_mesh(prev, &patch_buf);
                 self.mesh.store_patch(meadow_idx, slot, next);
@@ -159,16 +161,16 @@ impl ScenePass for ShadedScenePass {
         reopen: bool,
     ) {
         if reopen {
-            self.meadow_ring.reopen();
+            self.horizon.meadow_mut().reopen();
         }
-        if !self.meadow_ring.streaming() {
+        if !self.horizon.meadow_mut().streaming() {
             return;
         }
         let meadow_idx = world.face_count() * 2;
         self.ensure_meadow_grid(surface, meadow_idx);
         let mut patch_buf = QuadBatch::with_quad_capacity(2_048);
         for _ in 0..4 {
-            let Some(slot) = avatar.drain_meadow(world, &mut self.meadow_ring, &mut patch_buf) else {
+            let Some(slot) = avatar.drain_meadow(world, self.horizon.meadow_mut(), &mut patch_buf) else {
                 break;
             };
             if let Some(prev) = self.mesh.patch_at(meadow_idx, slot) {
@@ -180,6 +182,7 @@ impl ScenePass for ShadedScenePass {
     }
 
     fn refresh_modified_face(&mut self, surface: &dyn PlatformSurface, world: &mut dyn PlanetaryWorld) {
+        self.horizon.radiance_mut().mark_world_changed();
         let mut updated_patch = false;
         let mut patch_buf = QuadBatch::with_quad_capacity(2_048);
         while let Some((slice_idx, patch_slot)) = world.drain_modified_patch(&mut patch_buf) {
@@ -221,6 +224,7 @@ impl ScenePass for ShadedScenePass {
         self.ensure_horizon_slices(surface, world, mask);
         self.populate_sight_actors(surface, world, avatar, sight, sight_scale);
         let viewer = avatar.sight_cone_for_mode(sight).observe_from(|eye| eye);
+        let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.lights());
         use crate::rayleigh_shell::{EphemerisSync, SkyProjection, StormDarkenedProjection};
         StormDarkenedProjection::solar(world.celestial_atlas())
             .project_from(viewer)
@@ -229,7 +233,7 @@ impl ScenePass for ShadedScenePass {
         surface.capture_sight_frame(
             self.pipeline.as_ref(),
             &composed,
-            self.actors.lights(),
+            (self.actors.lights(), radiance),
             avatar,
             sight,
             sight.photo_label(),
@@ -247,6 +251,7 @@ impl ScenePass for ShadedScenePass {
         self.ensure_horizon_slices(surface, world, mask);
         self.populate_actors(surface, world, avatar, sight_scale);
         let viewer = avatar.sight_cone().observe_from(|eye| eye);
+        let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.lights());
         use crate::rayleigh_shell::{EphemerisSync, SkyProjection, StormDarkenedProjection};
         StormDarkenedProjection::solar(world.celestial_atlas())
             .project_from(viewer)
@@ -257,7 +262,7 @@ impl ScenePass for ShadedScenePass {
         surface.render_frame(
             self.pipeline.as_ref(),
             (&composed, &coarse_composed),
-            self.actors.lights(),
+            (self.actors.lights(), radiance),
             avatar,
             modal,
         );

@@ -209,6 +209,7 @@ pub trait Face: Send + Sync {
     fn step_flora(&mut self, _dt: f32) -> bool { false }
     fn active_simulation(&self) -> bool { false }
     fn lethal_at(&self, _point: Vec3) -> bool { false }
+    fn opaque_at(&self, _point: Vec3) -> bool { false }
     fn confine_beneath_crust(&self, point: Vec3) -> Vec3 { point }
     fn accept_disclosure(&mut self, _stratum: ExposedStratum) {}
     fn drain_disclosures(&mut self, _out: &mut Vec<ExposedStratum>) {}

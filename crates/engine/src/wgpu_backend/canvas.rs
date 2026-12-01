@@ -70,6 +70,13 @@ impl PassDraft {
                         rp.draw(0..(live_count * 6), patch_idx..(patch_idx + 1));
                     }
                 }
+                RecordedOp::DrawSlotFree { slot, patch_idx } => {
+                    if let Some((bg, live_count)) = arena.active_binding(slot) {
+                        rp.set_pipeline(pipelines.shadows().free_shadow());
+                        rp.set_bind_group(1, bg, &[]);
+                        rp.draw(0..(live_count * 6), patch_idx..(patch_idx + 1));
+                    }
+                }
                 RecordedOp::DrawStreamPacked { start, count, patch_idx } => {
                     rp.set_pipeline(pipelines.shadows().packed_shadow());
                     rp.set_bind_group(1, &arena.belt().packed_stream().1, &[]);

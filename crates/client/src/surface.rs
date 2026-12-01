@@ -5,7 +5,7 @@ use winit::window::Window;
 
 use engine::{
     CameraAnchor, CameraRelativePass, GraphicPipeline, Mesh, PassDraft, PointLightCluster,
-    QuadBatch, WgpuStage,
+    QuadBatch, RadianceAnchor, WgpuStage,
 };
 use crate::attire::SightMode;
 use crate::aurora_cadence::AuroraCadence;
@@ -31,6 +31,7 @@ pub trait PlatformSurface {
     fn replace_mesh(&self, _previous: &dyn Mesh, batch: &QuadBatch) -> Box<dyn Mesh> {
         self.upload_mesh(batch)
     }
+    fn upload_radiance_volume(&self, _texels: &[u8]) {}
     fn assemble_diurnal_pipeline(
         &self,
         cadence: Box<dyn CelestialCadence>,
@@ -41,7 +42,7 @@ pub trait PlatformSurface {
         &self,
         pipeline: &dyn GraphicPipeline,
         scenes: (&dyn Mesh, &dyn Mesh),
-        lights: &PointLightCluster,
+        lighting: (&PointLightCluster, RadianceAnchor),
         avatar: &dyn Avatar,
         modal: &dyn SessionModal,
     );
@@ -51,7 +52,7 @@ pub trait PlatformSurface {
         &self,
         _pipeline: &dyn GraphicPipeline,
         _mesh: &dyn Mesh,
-        _lights: &PointLightCluster,
+        _lighting: (&PointLightCluster, RadianceAnchor),
         _avatar: &dyn Avatar,
         _sight: SightMode,
         _angle_label: &str,
@@ -148,6 +149,10 @@ impl PlatformSurface for WgpuPlatformSurface {
         self.state.borrow_mut().0.stage.replace_patch(previous, batch)
     }
 
+    fn upload_radiance_volume(&self, texels: &[u8]) {
+        self.state.borrow().0.stage.upload_radiance_volume(texels);
+    }
+
     fn assemble_diurnal_pipeline(
         &self,
         cadence: Box<dyn CelestialCadence>,
@@ -161,7 +166,7 @@ impl PlatformSurface for WgpuPlatformSurface {
         &self,
         pipeline: &dyn GraphicPipeline,
         (mesh, coarse_mesh): (&dyn Mesh, &dyn Mesh),
-        lights: &PointLightCluster,
+        (lights, radiance): (&PointLightCluster, RadianceAnchor),
         avatar: &dyn Avatar,
         modal: &dyn SessionModal,
     ) {
@@ -185,6 +190,7 @@ impl PlatformSurface for WgpuPlatformSurface {
 
         let anchor = CameraAnchor::from_eye_f32(viewer);
         let rel_lights = anchor.recenter_lights(lights);
+        let rel_radiance = radiance.recentered(|pos| anchor.relative_from_f32(pos));
 
         draft.reset();
         let view_proj = avatar.view_projection_matrix(aspect);
@@ -192,7 +198,7 @@ impl PlatformSurface for WgpuPlatformSurface {
             let mut rel_pass = CameraRelativePass::new(draft, anchor);
             pipeline.render(&mut rel_pass, mesh, &view_proj);
         }
-        swap.stage.submit_main_draft(&target_view, draft, (Vec3::ZERO, up, 1.0), &rel_lights);
+        swap.stage.submit_main_draft(&target_view, draft, (Vec3::ZERO, up, 1.0), rel_radiance, &rel_lights);
 
         if !modal.open() {
             let mut views = Vec::new();
@@ -232,7 +238,7 @@ impl PlatformSurface for WgpuPlatformSurface {
         &self,
         pipeline: &dyn GraphicPipeline,
         mesh: &dyn Mesh,
-        lights: &PointLightCluster,
+        (lights, radiance): (&PointLightCluster, RadianceAnchor),
         avatar: &dyn Avatar,
         sight: SightMode,
         angle_label: &str,
@@ -246,6 +252,7 @@ impl PlatformSurface for WgpuPlatformSurface {
 
         let anchor = CameraAnchor::from_eye_f32(viewer);
         let rel_lights = anchor.recenter_lights(lights);
+        let rel_radiance = radiance.recentered(|pos| anchor.relative_from_f32(pos));
         let mut guard = self.state.borrow_mut();
         let (ref swap, _, ref mut draft) = *guard;
         draft.reset();
@@ -253,7 +260,7 @@ impl PlatformSurface for WgpuPlatformSurface {
             let mut rel_pass = CameraRelativePass::new(draft, anchor);
             pipeline.render(&mut rel_pass, mesh, &view_proj);
         }
-        let raw_rgba = swap.stage.capture_polaroid_rgba((width, height), draft, (Vec3::ZERO, up, 1.0), &rel_lights);
+        let raw_rgba = swap.stage.capture_polaroid_rgba((width, height), draft, (Vec3::ZERO, up, 1.0), rel_radiance, &rel_lights);
         let plate = PhotoPlate::new(width, height, raw_rgba);
         let _ = plate.develop_to_disk(angle_label);
         plate.sample_mosaic()

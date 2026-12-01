@@ -192,6 +192,10 @@ impl PlanetaryWorld for CubePlanet {
         self.active_face(position).lethal_at(position)
     }
 
+    fn opaque_at(&self, position: Vec3) -> bool {
+        self.active_face(position).opaque_at(position)
+    }
+
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         self.active_face(position).confine_beneath_crust(position)
     }

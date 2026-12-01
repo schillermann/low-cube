@@ -224,6 +224,10 @@ impl PlanetaryWorld for SavedPlanet {
         self.world.lethal_at(position)
     }
 
+    fn opaque_at(&self, position: Vec3) -> bool {
+        self.world.opaque_at(position)
+    }
+
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         self.world.confine_beneath_crust(position)
     }

@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use glam::Vec3;
-use engine::{FramePass, GraphicPipeline, Mesh, PointLightCluster, QuadBatch};
+use engine::{FramePass, GraphicPipeline, Mesh, PointLightCluster, QuadBatch, RadianceAnchor};
 use world::{ClimateZone, MeshTarget, Quad};
 use crate::attire::SightMode;
 use crate::aurora_cadence::AuroraCadence;
@@ -95,7 +95,7 @@ impl PlatformSurface for HeadlessSurface {
         &self,
         _pipeline: &dyn GraphicPipeline,
         _scenes: (&dyn Mesh, &dyn Mesh),
-        _lights: &PointLightCluster,
+        _lighting: (&PointLightCluster, RadianceAnchor),
         avatar: &dyn Avatar,
         modal: &dyn SessionModal,
     ) {
@@ -112,7 +112,7 @@ impl PlatformSurface for HeadlessSurface {
         &self,
         _pipeline: &dyn GraphicPipeline,
         _mesh: &dyn Mesh,
-        _lights: &PointLightCluster,
+        _lighting: (&PointLightCluster, RadianceAnchor),
         avatar: &dyn Avatar,
         sight: SightMode,
         angle_label: &str,

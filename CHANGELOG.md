@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.141.0] - 2026-12-01
+
+### Added
+- Camera-anchored `32³` (`16 m³`, `128 KB` `Rgba8Unorm`) 3D `RadianceVolume` (`crates/engine/src/radiance_volume/`) composed via the Yegor decorator chain `OccludedEmitterField(SkyColumnField(DarkCavityField))` for true pitch-black (`#000000`) enclosed underground chambers, soft cave-mouth sky-visibility falloff across all 6 `CubePlanet` faces, and wall-occluded local RGB emitter lighting.
+- `Face::opaque_at` and `PlanetaryWorld::opaque_at` (`crates/world`) with `WorldOcclusion`, `SceneRadiance`, and `LocalRadianceRing` (`crates/client/src/session/display/radiance.rs`) updating the GPU 3D radiance texture only on snapped-anchor, terrain-edit, or emitter changes.
+- `@group(0) @binding(5..6)` 3D radiance sampling across `packed_quad.wgsl`, `free_quad.wgsl`, and `module_instance.wgsl`, gating ambient sky light and direct sunlight on `sky_vis` so sealed rooms without light sources render completely dark from every camera angle.
+
+### Fixed
+- Added the missing `RecordedOp::DrawSlotFree` arm to `PassDraft::execute_shadow_pass` (`crates/engine/src/wgpu_backend/canvas.rs`) so `FreeQuad` terrain facets, slopes, and earth clods cast directional Sun shadows, and tightened `SunShadowCascade::near_field()` depth span (`96 m`) and shader depth bias (`0.0010`) to stop sunlight from leaking through `0.5 m` ceilings.
+
 ## [0.140.2] - 2026-12-01
 
 ### Fixed

@@ -9,6 +9,7 @@ struct SceneGlobals {
     sun_dir_shadow: vec4<f32>,
     cam_pos_lights: vec4<f32>,
     up_axis_haze: vec4<f32>,
+    vol_origin_inv: vec4<f32>,
     point_lights: array<PointLight, 16>,
 };
 
@@ -17,6 +18,8 @@ struct SceneGlobals {
 @group(0) @binding(2) var s_shadow: sampler_comparison;
 @group(0) @binding(3) var t_sky_lut: texture_2d<f32>;
 @group(0) @binding(4) var s_sky_lut: sampler;
+@group(0) @binding(5) var t_radiance: texture_3d<f32>;
+@group(0) @binding(6) var s_radiance: sampler;
 
 struct VertexIn {
     @location(0) pos_glow: vec4<f32>,
@@ -93,7 +96,7 @@ fn fs_main(in: VsOut) -> FsOut {
     let ndc = ls.xyz / max(ls.w, 0.0001);
     let suv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
     let in_sb = suv.x >= 0.01 && suv.x <= 0.99 && suv.y >= 0.01 && suv.y <= 0.99 && ndc.z >= 0.0 && ndc.z <= 0.995;
-    let raw_sh = textureSampleCompareLevel(t_shadow, s_shadow, clamp(suv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0018, 0.0, 1.0));
+    let raw_sh = textureSampleCompareLevel(t_shadow, s_shadow, clamp(suv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0010, 0.0, 1.0));
     let sh = select(1.0, mix(1.0, raw_sh, u_scene.sun_dir_shadow.w), in_sb);
 
     let count = min(u32(u_scene.cam_pos_lights.w), 16u);
@@ -110,9 +113,23 @@ fn fs_main(in: VsOut) -> FsOut {
         }
     }
 
+    var sky_vis = 1.0;
+    var local_pt = pt_acc;
+    let inv_span = u_scene.vol_origin_inv.w;
+    if (inv_span > 0.0) {
+        let uvw = (in.world_pos + norm * 0.25 - u_scene.vol_origin_inv.xyz) * inv_span;
+        let d_edge = min(min(uvw.x, 1.0 - uvw.x), min(min(uvw.y, 1.0 - uvw.y), min(uvw.z, 1.0 - uvw.z)));
+        if (d_edge > 0.0) {
+            let rad_s = textureSampleLevel(t_radiance, s_radiance, clamp(uvw, vec3<f32>(0.015625), vec3<f32>(0.984375)), 0.0);
+            let inside = smoothstep(0.0, 0.12, d_edge);
+            sky_vis = mix(1.0, rad_s.a, inside);
+            local_pt = mix(pt_acc, rad_s.rgb * 1.4, inside);
+        }
+    }
+    let sun_gate = smoothstep(0.0, 0.12, sky_vis);
     let col = in.color_glow.xyz;
     let glow = in.color_glow.w;
-    let lit = col * (vec3<f32>(0.34) + vec3<f32>(0.66 * sun_beam * ndotl * sh)) + col * pt_acc;
+    let lit = col * (vec3<f32>(0.34 * sky_vis) + vec3<f32>(0.66 * sun_beam * ndotl * sh * sun_gate)) + col * local_pt;
     let radiant = min(col * 1.16, vec3<f32>(1.0));
     return FsOut(vec4<f32>(mix(lit, radiant, clamp(glow, 0.0, 1.0)), 1.0), depth);
 }

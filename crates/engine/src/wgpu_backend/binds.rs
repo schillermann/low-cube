@@ -86,6 +86,8 @@ impl WgpuBindGroups {
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(targets.shadow_sampler()) },
                 wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(targets.shadow_lut().lut_view()) },
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(targets.linear_sampler()) },
+                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(targets.shadow_lut().radiance_view()) },
+                wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::Sampler(targets.radiance_sampler()) },
             ],
         });
 
@@ -138,6 +140,7 @@ impl WgpuBindGroups {
 }
 
 /// Ephemeral Polaroid shutter readback extracting bottom-up RGBA8 pixels from an offscreen `wgpu::Texture` (`2` fields).
+#[derive(Clone, Copy)]
 pub struct PolaroidReadback {
     width: u32,
     height: u32,
@@ -146,6 +149,21 @@ pub struct PolaroidReadback {
 impl PolaroidReadback {
     pub const fn new(width: u32, height: u32) -> Self {
         Self { width, height }
+    }
+
+    pub fn create_plate(self, device: &wgpu::Device, format: wgpu::TextureFormat) -> (wgpu::Texture, wgpu::TextureView) {
+        let tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("polaroid_target"),
+            size: wgpu::Extent3d { width: self.width, height: self.height, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+        (tex, view)
     }
 
     pub fn read_bottom_up_rgba(self, device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, bgra: bool) -> Vec<u8> {
