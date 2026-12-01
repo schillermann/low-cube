@@ -1,11 +1,11 @@
 use std::collections::VecDeque;
 use glam::Vec3;
 use crate::lighting::PointLightCluster;
+use super::scan::{axis_voxel, dominant_sky_axis};
 use super::{
     voxel_index, RadianceField, VoxelOcclusion, RADIANCE_DIM, RADIANCE_STEP, RADIANCE_VOXELS,
 };
 
-const SKY_OVERHEAD_PROBES: usize = 24;
 const SKY_SPILL_DECAY: u8 = 38;
 const NEIGHBORS: [(isize, isize, isize); 6] = [
     (1, 0, 0),
@@ -16,7 +16,7 @@ const NEIGHBORS: [(isize, isize, isize); 6] = [
     (0, 0, -1),
 ];
 
-/// Pitch-black sealed cavity core initializing all `32³` radiance voxels to `[0, 0, 0, 0]`.
+/// Pitch-black sealed cavity core initializing `32³` sky alpha (`0` solid, `1` dark air) and zero RGB.
 #[derive(Clone, Copy, Debug)]
 pub struct DarkCavityField;
 
@@ -28,10 +28,23 @@ impl DarkCavityField {
 }
 
 impl RadianceField for DarkCavityField {
-    fn bake_into(&self, _origin: Vec3, _occlusion: &dyn VoxelOcclusion, solid: &[bool], texels: &mut [u8]) {
-        texels.fill(0);
-        for (idx, &is_solid) in solid.iter().enumerate() {
-            texels[idx * 4 + 3] = if is_solid { 0 } else { 1 };
+    fn bake_sky(
+        &self,
+        _occlusion: &dyn VoxelOcclusion,
+        solid: &[bool],
+        _overhead_clear: &[bool],
+        sky_alpha: &mut [u8],
+    ) {
+        for (dst, &occupied) in sky_alpha.iter_mut().zip(solid.iter()) {
+            *dst = if occupied { 0 } else { 1 };
+        }
+    }
+
+    fn bake_emitters(&self, _origin: Vec3, _solid: &[bool], texels: &mut [u8]) {
+        for px in texels.chunks_exact_mut(4) {
+            px[0] = 0;
+            px[1] = 0;
+            px[2] = 0;
         }
     }
 
@@ -52,81 +65,64 @@ impl<F> SkyColumnField<F> {
         Self { origin }
     }
 
-    fn dominant_axis(up: Vec3) -> (usize, i32) {
-        let ax = up.x.abs();
-        let ay = up.y.abs();
-        let az = up.z.abs();
-        if ay >= ax && ay >= az {
-            (1, if up.y >= 0.0 { 1 } else { -1 })
-        } else if ax >= az {
-            (0, if up.x >= 0.0 { 1 } else { -1 })
-        } else {
-            (2, if up.z >= 0.0 { 1 } else { -1 })
-        }
-    }
-
-    fn axis_coords(axis: usize, u: usize, v: usize, h: usize) -> (usize, usize, usize) {
-        match axis {
-            0 => (h, u, v),
-            1 => (u, h, v),
-            _ => (u, v, h),
-        }
-    }
-
-    fn overhead_clear(origin: Vec3, up_step: Vec3, top_voxel: (usize, usize, usize), occlusion: &dyn VoxelOcclusion) -> bool {
-        let base = origin
-            + Vec3::new(
-                top_voxel.0 as f32 + 0.5,
-                top_voxel.1 as f32 + 0.5,
-                top_voxel.2 as f32 + 0.5,
-            ) * RADIANCE_STEP;
-        for step in 1..=SKY_OVERHEAD_PROBES {
-            if occlusion.opaque_voxel(base + up_step * (step as f32)) {
-                return false;
+    fn borders_shaded_air(x: usize, y: usize, z: usize, sky_alpha: &[u8]) -> bool {
+        for (dx, dy, dz) in NEIGHBORS {
+            let nx = x as isize + dx;
+            let ny = y as isize + dy;
+            let nz = z as isize + dz;
+            if nx < 0 || ny < 0 || nz < 0 || nx >= RADIANCE_DIM as isize || ny >= RADIANCE_DIM as isize || nz >= RADIANCE_DIM as isize {
+                continue;
+            }
+            if sky_alpha[voxel_index(nx as usize, ny as usize, nz as usize)] == 1 {
+                return true;
             }
         }
-        true
+        false
     }
 }
 
 impl<F: RadianceField> RadianceField for SkyColumnField<F> {
-    fn bake_into(&self, origin: Vec3, occlusion: &dyn VoxelOcclusion, solid: &[bool], texels: &mut [u8]) {
-        self.origin.bake_into(origin, occlusion, solid, texels);
-        let (axis, sign) = Self::dominant_axis(occlusion.sky_axis());
-        let up_step = match (axis, sign) {
-            (0, 1) => Vec3::new(RADIANCE_STEP, 0.0, 0.0),
-            (0, _) => Vec3::new(-RADIANCE_STEP, 0.0, 0.0),
-            (1, 1) => Vec3::new(0.0, RADIANCE_STEP, 0.0),
-            (1, _) => Vec3::new(0.0, -RADIANCE_STEP, 0.0),
-            (_, 1) => Vec3::new(0.0, 0.0, RADIANCE_STEP),
-            _ => Vec3::new(0.0, 0.0, -RADIANCE_STEP),
-        };
-        let mut queue = VecDeque::with_capacity(4_096);
+    fn bake_sky(
+        &self,
+        occlusion: &dyn VoxelOcclusion,
+        solid: &[bool],
+        overhead_clear: &[bool],
+        sky_alpha: &mut [u8],
+    ) {
+        self.origin.bake_sky(occlusion, solid, overhead_clear, sky_alpha);
+        let (axis, sign) = dominant_sky_axis(occlusion.sky_axis());
         for u in 0..RADIANCE_DIM {
             for v in 0..RADIANCE_DIM {
-                let top_h = if sign > 0 { RADIANCE_DIM - 1 } else { 0 };
-                let top_xyz = Self::axis_coords(axis, u, v, top_h);
-                if solid[voxel_index(top_xyz.0, top_xyz.1, top_xyz.2)]
-                    || !Self::overhead_clear(origin, up_step, top_xyz, occlusion)
-                {
+                if !overhead_clear[u * RADIANCE_DIM + v] {
                     continue;
                 }
                 for step in 0..RADIANCE_DIM {
                     let h = if sign > 0 { RADIANCE_DIM - 1 - step } else { step };
-                    let (x, y, z) = Self::axis_coords(axis, u, v, h);
+                    let (x, y, z) = axis_voxel(axis, u, v, h);
                     let idx = voxel_index(x, y, z);
                     if solid[idx] {
                         break;
                     }
-                    texels[idx * 4 + 3] = 255;
-                    if !occlusion.vacuum_ambient() {
+                    sky_alpha[idx] = 255;
+                }
+            }
+        }
+        if occlusion.vacuum_ambient() {
+            return;
+        }
+        let mut queue = VecDeque::with_capacity(512);
+        for z in 0..RADIANCE_DIM {
+            for y in 0..RADIANCE_DIM {
+                for x in 0..RADIANCE_DIM {
+                    let idx = voxel_index(x, y, z);
+                    if sky_alpha[idx] == 255 && Self::borders_shaded_air(x, y, z, sky_alpha) {
                         queue.push_back((x as u8, y as u8, z as u8));
                     }
                 }
             }
         }
         while let Some((cx, cy, cz)) = queue.pop_front() {
-            let cur_val = texels[voxel_index(cx as usize, cy as usize, cz as usize) * 4 + 3];
+            let cur_val = sky_alpha[voxel_index(cx as usize, cy as usize, cz as usize)];
             let next_val = cur_val.saturating_sub(SKY_SPILL_DECAY);
             if next_val <= 1 {
                 continue;
@@ -139,13 +135,17 @@ impl<F: RadianceField> RadianceField for SkyColumnField<F> {
                     continue;
                 }
                 let nidx = voxel_index(nx as usize, ny as usize, nz as usize);
-                if solid[nidx] || texels[nidx * 4 + 3] >= next_val {
+                if solid[nidx] || sky_alpha[nidx] >= next_val {
                     continue;
                 }
-                texels[nidx * 4 + 3] = next_val;
+                sky_alpha[nidx] = next_val;
                 queue.push_back((nx as u8, ny as u8, nz as u8));
             }
         }
+    }
+
+    fn bake_emitters(&self, origin: Vec3, solid: &[bool], texels: &mut [u8]) {
+        self.origin.bake_emitters(origin, solid, texels);
     }
 
     fn fingerprint(&self) -> u64 {
@@ -187,8 +187,18 @@ impl<'a, F> OccludedEmitterField<'a, F> {
 }
 
 impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
-    fn bake_into(&self, origin: Vec3, occlusion: &dyn VoxelOcclusion, solid: &[bool], texels: &mut [u8]) {
-        self.origin.bake_into(origin, occlusion, solid, texels);
+    fn bake_sky(
+        &self,
+        occlusion: &dyn VoxelOcclusion,
+        solid: &[bool],
+        overhead_clear: &[bool],
+        sky_alpha: &mut [u8],
+    ) {
+        self.origin.bake_sky(occlusion, solid, overhead_clear, sky_alpha);
+    }
+
+    fn bake_emitters(&self, origin: Vec3, solid: &[bool], texels: &mut [u8]) {
+        self.origin.bake_emitters(origin, solid, texels);
         let count = self.lights.active_count();
         if count == 0 {
             return;
@@ -248,10 +258,10 @@ impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
         h ^= (count as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
         for entry in &self.lights.entries()[..count] {
             let p = entry.position();
-            let qx = (p.x * 4.0).round() as i64 as u64;
-            let qy = (p.y * 4.0).round() as i64 as u64;
-            let qz = (p.z * 4.0).round() as i64 as u64;
-            let qr = (entry.radius() * 4.0).round() as i64 as u64;
+            let qx = (p.x / RADIANCE_STEP).floor() as i64 as u64;
+            let qy = (p.y / RADIANCE_STEP).floor() as i64 as u64;
+            let qz = (p.z / RADIANCE_STEP).floor() as i64 as u64;
+            let qr = (entry.radius() * 2.0).round() as i64 as u64;
             h = h.rotate_left(13) ^ qx ^ qy.rotate_left(17) ^ qz.rotate_left(31) ^ qr.rotate_left(47);
         }
         h

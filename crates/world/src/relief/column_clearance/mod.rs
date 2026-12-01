@@ -109,4 +109,45 @@ impl<'a> ColumnClearance<'a> {
         let (cu, cv) = cell.feed_coordinates(|cu, cv| (cu, cv));
         self.decorated_column(cu, cv).hit_top(cell, u, v, ray_elev)
     }
+
+    /// Scans vertical opacity for a column of `out_solid.len()` steps starting at `elev0`,
+    /// returning whether `overhead_probes` steps above the column top are unobstructed.
+    pub fn scan_column_opacity(
+        &self,
+        u: f32,
+        v: f32,
+        elev0: f32,
+        d_elev: f32,
+        overhead_probes: usize,
+        out_solid: &mut [bool],
+    ) -> bool {
+        let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|cu, cv| (cu, cv));
+        let core_top = (self.shafts.crust_floor_at(self.strata, cu, cv) as f32) * BLOCK_STEP;
+        let ground_top = if self.shafts.reworked_at(cu, cv) {
+            (self.shafts.elevation_at(self.strata, cu, cv) as f32) * BLOCK_STEP
+        } else {
+            self.strata.surface_height_at(u, v)
+        };
+        let solid_ceil = (ground_top + SURFACE_HIT_TOLERANCE).max(core_top);
+        let has_molds = self.molds.present_at(cu, cv);
+        for (step, slot) in out_solid.iter_mut().enumerate() {
+            let elev = elev0 + d_elev * (step as f32);
+            *slot = elev <= solid_ceil || (has_molds && self.molds.hit_top_at(cu, cv, u, v, elev).is_some());
+        }
+        if out_solid.last().copied().unwrap_or(false) {
+            return false;
+        }
+        let top_start = elev0 + d_elev * (out_solid.len() as f32);
+        if !has_molds {
+            let top_end = top_start + d_elev * (overhead_probes.saturating_sub(1) as f32);
+            return top_start > solid_ceil && top_end > solid_ceil;
+        }
+        for probe in 0..overhead_probes {
+            let elev = top_start + d_elev * (probe as f32);
+            if elev <= solid_ceil || self.molds.hit_top_at(cu, cv, u, v, elev).is_some() {
+                return false;
+            }
+        }
+        true
+    }
 }

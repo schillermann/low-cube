@@ -38,12 +38,6 @@ struct VsOut {
     @location(2) normal: vec3<f32>,
     @location(3) color: vec3<f32>,
     @location(4) uv_glow: vec3<f32>,
-    @location(5) view_w: f32,
-};
-
-struct FsOut {
-    @location(0) color: vec4<f32>,
-    @builtin(frag_depth) depth: f32,
 };
 
 fn perspective_camera() -> bool {
@@ -51,20 +45,14 @@ fn perspective_camera() -> bool {
     return dot(w, w) > 0.25;
 }
 
-fn linear_infinite_clip(clip_in: vec4<f32>) -> vec4<f32> {
+fn reversed_infinite_clip(clip_in: vec4<f32>) -> vec4<f32> {
     var clip = clip_in;
     if (perspective_camera()) {
-        clip.z = (clip.w - 0.03) * 0.99999;
+        clip.z = 0.03;
+    } else {
+        clip.z = clip.w - clip.z;
     }
     return clip;
-}
-
-fn logarithmic_depth(clip_z: f32, view_w: f32) -> f32 {
-    if (perspective_camera()) {
-        let logz = 1.0 + max(view_w - 0.03, 0.0);
-        return clamp(log2(logz) * 0.030103, 0.0, 0.999999);
-    }
-    return clip_z;
 }
 
 @vertex
@@ -110,13 +98,12 @@ fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: 
 
     let raw_clip = u_scene.view_proj * world;
     var out: VsOut;
-    out.clip_pos = linear_infinite_clip(raw_clip);
+    out.clip_pos = reversed_infinite_clip(raw_clip);
     out.local_pos = local_p;
     out.world_pos = world.xyz;
     out.normal = eff_n;
     out.color = col;
     out.uv_glow = vec3<f32>(uv.x, uv.y, glow);
-    out.view_w = raw_clip.w;
     return out;
 }
 
@@ -135,16 +122,27 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
     let ndotl = max(dot(norm, l_dir), 0.0);
     if (ndotl <= 0.001) { return vec3<f32>(0.0); }
     var beam_shadow = 1.0;
-    let inv_span = u_scene.vol_origin_inv.w;
-    if (inv_span > 0.0 && dist > 0.35) {
-        let p0 = world_pos + norm * 0.16;
-        let ray = lamp_pos - p0;
-        let scale = inv_span * 32.0;
-        for (var s = 1u; s < 14u; s = s + 1u) {
-            let p = p0 + ray * (f32(s) / 14.0);
-            let iv = vec3<i32>(floor((p - u_scene.vol_origin_inv.xyz) * scale));
-            if (iv.x >= 0 && iv.y >= 0 && iv.z >= 0 && iv.x < 32 && iv.y < 32 && iv.z < 32) {
-                if (textureLoad(t_radiance, iv, 0).a < 0.002) { beam_shadow = 0.0; break; }
+    if (u_scene.sun_dir_shadow.w < -0.5) {
+        let ls = u_scene.light_view_proj * vec4<f32>(world_pos + norm * 0.04, 1.0);
+        if (ls.w > 0.001) {
+            let ndc = ls.xyz / ls.w;
+            let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+            let in_b = uv.x >= 0.01 && uv.x <= 0.99 && uv.y >= 0.01 && uv.y <= 0.99 && ndc.z >= 0.0 && ndc.z <= 0.998;
+            let raw = textureSampleCompareLevel(t_shadow, s_shadow, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0018, 0.0, 1.0));
+            beam_shadow = select(1.0, raw, in_b);
+        }
+    } else {
+        let inv_span = u_scene.vol_origin_inv.w;
+        if (inv_span > 0.0 && dist > 0.35) {
+            let p0 = world_pos + norm * 0.16;
+            let ray = lamp_pos - p0;
+            let scale = inv_span * 32.0;
+            for (var s = 1u; s < 9u; s = s + 1u) {
+                let p = p0 + ray * (f32(s) / 9.0);
+                let iv = vec3<i32>(floor((p - u_scene.vol_origin_inv.xyz) * scale));
+                if (iv.x >= 0 && iv.y >= 0 && iv.z >= 0 && iv.x < 32 && iv.y < 32 && iv.z < 32) {
+                    if (textureLoad(t_radiance, iv, 0).a < 0.002) { beam_shadow = 0.0; break; }
+                }
             }
         }
     }
@@ -155,8 +153,7 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment
-fn fs_main(in: VsOut) -> FsOut {
-    let depth = logarithmic_depth(in.clip_pos.z, in.view_w);
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let v_uv = in.uv_glow.xy;
     let v_glow = in.uv_glow.z;
     let raw_sun = u_scene.sun_dir_shadow.xyz;
@@ -164,7 +161,7 @@ fn fs_main(in: VsOut) -> FsOut {
 
     if (v_glow < -7.5) {
         let base_a = clamp(-v_glow - 8.0, 0.01, 0.58);
-        return FsOut(vec4<f32>(in.color, base_a), depth);
+        return vec4<f32>(in.color, base_a);
     }
     if (v_glow < -5.5) {
         let p = v_uv * 2.0 - 1.0;
@@ -173,7 +170,7 @@ fn fs_main(in: VsOut) -> FsOut {
         let soft = 1.0 - r2;
         let alpha = clamp(-v_glow - 6.0, 0.02, 0.85) * soft * soft;
         if (alpha < 0.005) { discard; }
-        return FsOut(vec4<f32>(in.color, alpha), depth);
+        return vec4<f32>(in.color, alpha);
     }
     if (v_glow < -3.5) {
         let p = v_uv * 2.0 - 1.0;
@@ -182,19 +179,19 @@ fn fs_main(in: VsOut) -> FsOut {
         let soft = 1.0 - (r / 0.92) * (r / 0.92);
         let alpha = clamp(-v_glow - 4.0, 0.01, 0.92) * soft * soft;
         if (alpha < 0.004) { discard; }
-        return FsOut(vec4<f32>(in.color, alpha), depth);
+        return vec4<f32>(in.color, alpha);
     }
     if (v_glow < -1.5) {
         let base_alpha = clamp(-v_glow - 2.0, 0.0, 1.0);
         let axial = clamp(1.0 - 0.72 * v_uv.y * v_uv.y, 0.08, 1.0);
         let mach = 0.88 + 0.12 * cos(v_uv.y * 12.56637);
         let hot = min(in.color * (1.10 + 0.22 * (1.0 - v_uv.y)) * mach, vec3<f32>(1.0));
-        return FsOut(vec4<f32>(hot, clamp(base_alpha * axial, 0.03, 0.90)), depth);
+        return vec4<f32>(hot, clamp(base_alpha * axial, 0.03, 0.90));
     }
     if (v_glow < 0.0) {
         let ramp = clamp((length(in.local_pos.xy) - in.normal.x) / max(in.normal.y, 0.0001), 0.0, 1.0);
         let alpha = clamp(-v_glow * mix(in.normal.z, 1.0, ramp), 0.0, 1.0);
-        return FsOut(vec4<f32>(in.color, alpha), depth);
+        return vec4<f32>(in.color, alpha);
     }
     if (v_glow >= 2.0) {
         let cam_dist = distance(in.world_pos, u_scene.cam_pos_lights.xyz);
@@ -215,18 +212,21 @@ fn fs_main(in: VsOut) -> FsOut {
         let sun_beam = clamp(length(raw_sun), 0.25, 1.0);
         let diff = abs(dot(normalize(in.normal), sun_dir)) * (0.45 * sun_beam) + 0.48;
         let blade = in.color * vec3<f32>(0.75 + 0.42 * t, 0.84 + 0.34 * t, 0.70 + 0.18 * t) * ridge * diff;
-        return FsOut(vec4<f32>(min(blade, vec3<f32>(1.0)), 1.0), depth);
+        return vec4<f32>(min(blade, vec3<f32>(1.0)), 1.0);
     }
 
     let norm = normalize(select(vec3<f32>(0.0, 1.0, 0.0), in.normal, dot(in.normal, in.normal) > 1e-6));
     let sun_beam = clamp(length(raw_sun), 0.25, 1.0);
     let ndotl = max(dot(norm, sun_dir), 0.0);
-    let ls = u_scene.light_view_proj * vec4<f32>(in.world_pos + norm * 0.045, 1.0);
-    let ndc = ls.xyz / max(ls.w, 0.0001);
-    let suv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
-    let in_sb = suv.x >= 0.01 && suv.x <= 0.99 && suv.y >= 0.01 && suv.y <= 0.99 && ndc.z >= 0.0 && ndc.z <= 0.995;
-    let raw_sh = textureSampleCompareLevel(t_shadow, s_shadow, clamp(suv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0010, 0.0, 1.0));
-    let sh = select(1.0, mix(1.0, raw_sh, u_scene.sun_dir_shadow.w), in_sb);
+    var sh = 1.0;
+    if (u_scene.sun_dir_shadow.w > 0.01) {
+        let ls = u_scene.light_view_proj * vec4<f32>(in.world_pos + norm * 0.045, 1.0);
+        let ndc = ls.xyz / max(ls.w, 0.0001);
+        let suv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+        let in_sb = suv.x >= 0.01 && suv.x <= 0.99 && suv.y >= 0.01 && suv.y <= 0.99 && ndc.z >= 0.0 && ndc.z <= 0.995;
+        let raw_sh = textureSampleCompareLevel(t_shadow, s_shadow, clamp(suv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0010, 0.0, 1.0));
+        sh = select(1.0, mix(1.0, raw_sh, u_scene.sun_dir_shadow.w), in_sb);
+    }
 
     let count = min(u32(u_scene.cam_pos_lights.w), 16u);
     var pt_acc = vec3<f32>(0.0);
@@ -261,5 +261,5 @@ fn fs_main(in: VsOut) -> FsOut {
     let lit = in.color * (vec3<f32>(0.34 * sky_vis) + vec3<f32>(0.66 * sun_beam * ndotl * sh * sun_gate)) + in.color * (local_pt + beam);
     let radiant = min(in.color * 1.15, vec3<f32>(1.0));
     let glow_mix = select(0.0, clamp(v_glow, 0.0, 1.0), v_glow >= 0.05);
-    return FsOut(vec4<f32>(mix(lit, radiant, glow_mix), 1.0), depth);
+    return vec4<f32>(mix(lit, radiant, glow_mix), 1.0);
 }

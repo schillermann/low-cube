@@ -251,6 +251,15 @@ impl<G: GravityField + Send> PlanetaryWorld for BinaryPlanet<G> {
         if self.near_moon(position) { self.moon.opaque_at(position) } else { self.home.opaque_at(position) }
     }
 
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        let mid = base + up_step * ((out_solid.len() as f32) * 0.5);
+        if self.near_moon(mid) {
+            self.moon.scan_opaque_column(base, up_step, overhead_probes, out_solid)
+        } else {
+            self.home.scan_opaque_column(base, up_step, overhead_probes, out_solid)
+        }
+    }
+
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         if self.near_moon(position) {
             self.moon.confine_beneath_crust(position)

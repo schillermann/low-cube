@@ -33,7 +33,7 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     let dir = far_world.xyz / max(far_world.w, 1e-5) - near_world.xyz / max(near_world.w, 1e-5);
 
     var out: VsOut;
-    out.clip_pos = vec4<f32>(ndc, 0.999999, 1.0);
+    out.clip_pos = vec4<f32>(ndc, 0.0, 1.0);
     out.ray_dir = dir;
     out.v_cam_pos = u_firm.cam_pos_half.xyz;
     return out;

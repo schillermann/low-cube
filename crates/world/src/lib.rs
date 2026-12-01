@@ -212,6 +212,21 @@ pub trait Face: Send + Sync {
     fn active_simulation(&self) -> bool { false }
     fn lethal_at(&self, _point: Vec3) -> bool { false }
     fn opaque_at(&self, _point: Vec3) -> bool { false }
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        for (step, slot) in out_solid.iter_mut().enumerate() {
+            *slot = self.opaque_at(base + up_step * (step as f32));
+        }
+        if out_solid.last().copied().unwrap_or(false) {
+            return false;
+        }
+        let top_step = out_solid.len();
+        for probe in 0..overhead_probes {
+            if self.opaque_at(base + up_step * ((top_step + probe) as f32)) {
+                return false;
+            }
+        }
+        true
+    }
     fn confine_beneath_crust(&self, point: Vec3) -> Vec3 { point }
     fn accept_disclosure(&mut self, _stratum: ExposedStratum) {}
     fn drain_disclosures(&mut self, _out: &mut Vec<ExposedStratum>) {}

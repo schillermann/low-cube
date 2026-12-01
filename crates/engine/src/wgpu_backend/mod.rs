@@ -10,7 +10,8 @@ mod targets;
 mod uniforms;
 
 use glam::{Mat4, Vec3};
-use crate::lighting::{PointLightCluster, SpotlightBeam, SunShadowCascade};
+use crate::lighting::{PointLightCluster, SpotlightBeam};
+use crate::shadow_cast::{NocturnalLampCast, ShadowCast, SunShadowCast};
 use crate::power_profile::GpuPowerProfile;
 use crate::quad_batch::QuadBatch;
 use crate::radiance_volume::RadianceAnchor;
@@ -153,8 +154,10 @@ impl WgpuStage {
     ) {
         self.upload_lut_if_present(draft);
         let (vp, sun_dir) = draft.state_mut().camera();
-        let light_vp = SunShadowCascade::near_field().light_view_proj(viewer_up_haze.0, sun_dir);
-        let globals = SceneUniformBlock::composed((vp, light_vp), (sun_dir, 1.0), viewer_up_haze, radiance.uniform_vec(), beam, lights);
+        let dispatch = NocturnalLampCast::new(SunShadowCast::near_field(), beam)
+            .resolve(viewer_up_haze.0, sun_dir, viewer_up_haze.1);
+        let (light_vp, shadow_mode) = dispatch.uniform_pair();
+        let globals = SceneUniformBlock::composed((vp, light_vp), (sun_dir, shadow_mode), viewer_up_haze, radiance.uniform_vec(), beam, lights);
         let queue = self.core.queue();
         let binds = &self.arena_binds.1;
         binds.write_scene(queue, globals.raw_bytes());
@@ -162,7 +165,9 @@ impl WgpuStage {
         draft.flush_streams(queue, &self.arena_binds.0);
 
         let mut enc = self.core.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("main_enc") });
-        draft.execute_shadow_pass(&mut enc, self.targets.shadow_lut().shadow_view(), &self.pipelines, binds.scene_shadow_bg(), &self.arena_binds.0);
+        if dispatch.active() {
+            draft.execute_shadow_pass(&mut enc, self.targets.shadow_lut().shadow_view(), &self.pipelines, binds.scene_shadow_bg(), &self.arena_binds.0);
+        }
         draft.execute_color_pass(
             &mut enc,
             (target_view, self.targets.main_depth()),

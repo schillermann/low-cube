@@ -188,6 +188,21 @@ pub trait PlanetaryWorld:
     fn step_local_flora(&mut self, dt: f32) -> bool { self.step_surface(dt) }
     fn lethal_at(&self, _position: Vec3) -> bool { false }
     fn opaque_at(&self, _position: Vec3) -> bool { false }
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        for (step, slot) in out_solid.iter_mut().enumerate() {
+            *slot = self.opaque_at(base + up_step * (step as f32));
+        }
+        if out_solid.last().copied().unwrap_or(false) {
+            return false;
+        }
+        let top_step = out_solid.len();
+        for probe in 0..overhead_probes {
+            if self.opaque_at(base + up_step * ((top_step + probe) as f32)) {
+                return false;
+            }
+        }
+        true
+    }
     fn vacuum_medium_at(&self, probe: Vec3) -> bool {
         if matches!(self.surface_contact(probe, 0.0), SurfaceContact::Vacuum) {
             return true;

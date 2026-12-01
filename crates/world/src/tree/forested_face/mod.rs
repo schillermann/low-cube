@@ -252,6 +252,9 @@ impl Face for ForestedFace {
 
     fn lethal_at(&self, point: Vec3) -> bool { self.origin.lethal_at(point) }
     fn opaque_at(&self, point: Vec3) -> bool { self.origin.opaque_at(point) }
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        self.origin.scan_opaque_column(base, up_step, overhead_probes, out_solid)
+    }
     fn confine_beneath_crust(&self, point: Vec3) -> Vec3 { self.origin.confine_beneath_crust(point) }
     fn accept_disclosure(&mut self, stratum: crate::ExposedStratum) { self.origin.accept_disclosure(stratum); }
     fn drain_disclosures(&mut self, out: &mut Vec<crate::ExposedStratum>) { self.origin.drain_disclosures(out); }

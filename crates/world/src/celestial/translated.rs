@@ -228,6 +228,9 @@ impl<W: PlanetaryWorld> PlanetaryWorld for TranslatedWorld<W> {
     }
     fn lethal_at(&self, position: Vec3) -> bool { self.origin.lethal_at(position - self.center) }
     fn opaque_at(&self, position: Vec3) -> bool { self.origin.opaque_at(position - self.center) }
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        self.origin.scan_opaque_column(base - self.center, up_step, overhead_probes, out_solid)
+    }
     fn vacuum_medium_at(&self, probe: Vec3) -> bool { self.origin.vacuum_medium_at(probe - self.center) }
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         self.origin.confine_beneath_crust(position - self.center) + self.center

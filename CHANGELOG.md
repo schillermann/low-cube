@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.147.0] - 2026-12-01
+
+### Added
+- `ShadowCast` Pure-OOP decorator chain (`NocturnalLampCast<SunShadowCast>` in `crates/engine/src/shadow_cast.rs`) reusing the idle `1024²` depth shadow map at night for a tight perspective EVA helmet spotlight frustum (`SpotlightBeam::shadow_view_proj`) and skipping the shadow pass entirely when both sun and lamp are dormant.
+- Column-batched opacity scanning (`PlanetaryWorld::scan_opaque_column`, `ColumnClearance::scan_column_opacity`, `VoxelOcclusion::scan_column`) and incremental border-slice scrolling (`ColumnScan` in `crates/engine/src/radiance_volume/scan.rs`) that reuses overlapping columns across horizontal `2.0 m` walks (`128` border column scans instead of `57,344` point queries).
+
+### Changed
+- Switched main color and sky pipelines (`packed_quad.wgsl`, `free_quad.wgsl`, `module_instance.wgsl`, `firmament_lut.wgsl`, `pipelines.rs`, `canvas.rs`) from fragment `@builtin(frag_depth)` logarithmic depth to vertex-stage Reversed-Z (`GreaterEqual`, clear `0.0`), restoring Hardware Early-Z / HiZ for low-power GPUs (MX150, Intel UHD 620).
+- Replaced nocturnal 13-step voxel raymarching in `evaluate_helmet_beam` with a single hardware `textureSampleCompareLevel` lookup against the nocturnal spotlight shadow map.
+- Decoupled `RadianceVolume` geometry/sky caching from moving `PointLightCluster` emitter updates (`RadianceStamp`), eliminating full world-geometry rebakes when walking with an active third-person or companion helmet lamp, and switched `SkyColumnField` to boundary-only BFS queueing.
+
 ## [0.146.0] - 2026-12-01
 
 ### Added

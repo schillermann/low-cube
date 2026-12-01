@@ -154,7 +154,7 @@ impl PassDraft {
         } else {
             wgpu::LoadOp::Clear(wgpu::Color { r: clear.x as f64, g: clear.y as f64, b: clear.z as f64, a: 1.0 })
         };
-        let init_depth_load = if preserve_color { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(1.0) };
+        let init_depth_load = if preserve_color { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(0.0) };
 
         let mut segments: Vec<&[RecordedOp]> = Vec::new();
         let mut seg_start = 0usize;
@@ -170,7 +170,7 @@ impl PassDraft {
 
         for (seg_idx, seg_ops) in segments.iter().enumerate() {
             let c_load = if seg_idx == 0 { init_color_load } else { wgpu::LoadOp::Load };
-            let d_load = if seg_idx == 0 && seg_start == 0 { init_depth_load } else { wgpu::LoadOp::Clear(1.0) };
+            let d_load = if seg_idx == 0 && seg_start == 0 { init_depth_load } else { wgpu::LoadOp::Clear(0.0) };
             let mut rp = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("scene_color_pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {

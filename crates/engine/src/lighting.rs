@@ -94,6 +94,24 @@ impl SpotlightBeam {
     pub const fn raw_pair(self) -> [[f32; 4]; 2] {
         [self.origin_range, self.dir_intensity]
     }
+
+    /// Builds a tight `[0, 1]` WebGPU perspective shadow matrix covering the `spot_cos > 0.80` helmet cone.
+    pub fn shadow_view_proj(self, up_hint: Vec3) -> Mat4 {
+        let origin = Vec3::new(self.origin_range[0], self.origin_range[1], self.origin_range[2]);
+        let dir = Vec3::new(self.dir_intensity[0], self.dir_intensity[1], self.dir_intensity[2])
+            .try_normalize()
+            .unwrap_or(Vec3::NEG_Z);
+        let up_norm = up_hint.try_normalize().unwrap_or(Vec3::Y);
+        let up = if dir.dot(up_norm).abs() > 0.96 {
+            if dir.y.abs() > 0.96 { Vec3::Z } else { Vec3::Y }
+        } else {
+            up_norm
+        };
+        let range = self.origin_range[3].max(1.0);
+        let view = Mat4::look_at_rh(origin, origin + dir, up);
+        let proj = Mat4::perspective_rh(78.0_f32.to_radians(), 1.0, 0.18, range);
+        proj * view
+    }
 }
 
 /// Bounded `<= 16` dynamic point-light cluster ranked by viewer proximity (`3` private fields).

@@ -216,6 +216,18 @@ impl PlanetaryWorld for HeliosphereWorld {
         false
     }
 
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        let mid = base + up_step * ((out_solid.len() as f32) * 0.5);
+        if self.near_earth(mid) {
+            return self.earth.scan_opaque_column(base, up_step, overhead_probes, out_solid);
+        }
+        if let Some(body) = self.vicinity.borrow().body_near(mid, 36.0) {
+            return body.planet().scan_opaque_column(base, up_step, overhead_probes, out_solid);
+        }
+        out_solid.fill(false);
+        true
+    }
+
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         if self.near_earth(position) {
             return self.earth.confine_beneath_crust(position);

@@ -87,29 +87,19 @@ impl ReliefElevation for TerracedRelief {
         self.molds.resolve_planned_site(u, v, ground_top, sub, base, medium)
     }
 
-    fn present_vessels(&self, sink: &mut dyn VesselSink) {
-        self.molds.present_vessels(sink);
-    }
-
+    fn present_vessels(&self, sink: &mut dyn VesselSink) { self.molds.present_vessels(sink); }
     fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
         self.molds.seat_backrest_cell(u, v, layer_elev)
     }
-
     fn hit_top_at(&self, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.clearance().hit_top_at(u, v, ray_elev)
     }
-
-    fn reworked_at(&self, u: i32, v: i32) -> bool {
-        self.shafts.reworked_at(u, v)
+    fn scan_column_opacity(&self, u: f32, v: f32, elev0: f32, d_elev: f32, probes: usize, out: &mut [bool]) -> bool {
+        self.clearance().scan_column_opacity(u, v, elev0, d_elev, probes, out)
     }
-
-    fn crust_floor_at(&self, u: i32, v: i32) -> i32 {
-        self.shafts.crust_floor_at(&self.strata, u, v)
-    }
-
-    fn lethal_at(&self, u: f32, v: f32, elev: f32) -> bool {
-        self.clearance().lethal_at(u, v, elev)
-    }
+    fn reworked_at(&self, u: i32, v: i32) -> bool { self.shafts.reworked_at(u, v) }
+    fn crust_floor_at(&self, u: i32, v: i32) -> i32 { self.shafts.crust_floor_at(&self.strata, u, v) }
+    fn lethal_at(&self, u: f32, v: f32, elev: f32) -> bool { self.clearance().lethal_at(u, v, elev) }
 
     fn confine(&self, u: f32, v: f32, elev: f32) -> (f32, f32, f32) {
         self.clearance().confine(u, v, elev)

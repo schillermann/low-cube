@@ -1,9 +1,11 @@
 mod decorators;
+mod scan;
 #[cfg(test)]
 mod tests;
 
 use glam::Vec3;
 pub use decorators::{DarkCavityField, OccludedEmitterField, SkyColumnField};
+pub use scan::ColumnScan;
 
 /// Side length (`32` voxels = `16.0 m` at `0.5 m` step) of the camera-anchored 3D radiance volume (`128 KB` `Rgba8Unorm`).
 pub const RADIANCE_DIM: usize = 32;
@@ -18,11 +20,41 @@ pub trait VoxelOcclusion {
     fn opaque_voxel(&self, world_pos: Vec3) -> bool;
     fn sky_axis(&self) -> Vec3;
     fn vacuum_ambient(&self) -> bool;
+
+    /// Scans a sky-aligned column of `out_solid.len()` voxels along `up_step`, returning overhead sky clearance.
+    fn scan_column(
+        &self,
+        base: Vec3,
+        up_step: Vec3,
+        overhead_probes: usize,
+        out_solid: &mut [bool],
+    ) -> bool {
+        for (step, slot) in out_solid.iter_mut().enumerate() {
+            *slot = self.opaque_voxel(base + up_step * (step as f32));
+        }
+        if out_solid.last().copied().unwrap_or(false) {
+            return false;
+        }
+        let top_step = out_solid.len();
+        for probe in 0..overhead_probes {
+            if self.opaque_voxel(base + up_step * ((top_step + probe) as f32)) {
+                return false;
+            }
+        }
+        true
+    }
 }
 
 /// Composable 3D radiance field contract layered via Yegor decorators.
 pub trait RadianceField {
-    fn bake_into(&self, origin: Vec3, occlusion: &dyn VoxelOcclusion, solid: &[bool], texels: &mut [u8]);
+    fn bake_sky(
+        &self,
+        occlusion: &dyn VoxelOcclusion,
+        solid: &[bool],
+        overhead_clear: &[bool],
+        sky_alpha: &mut [u8],
+    );
+    fn bake_emitters(&self, origin: Vec3, solid: &[bool], texels: &mut [u8]);
     fn fingerprint(&self) -> u64;
 }
 
@@ -92,18 +124,36 @@ impl RadianceAnchor {
     }
 }
 
+/// Separate geometry-sky and emitter-light cache signatures with upload revision (`3` private fields).
+#[derive(Clone, Copy, Debug)]
+struct RadianceStamp {
+    geometry_sig: u64,
+    emitter_sig: u64,
+    revision: u64,
+}
+
+impl RadianceStamp {
+    const fn new(geometry_sig: u64, emitter_sig: u64, revision: u64) -> Self {
+        Self { geometry_sig, emitter_sig, revision }
+    }
+
+    const fn dormant() -> Self {
+        Self::new(0, 0, 0)
+    }
+}
+
 /// Cached `32³` `Rgba8Unorm` 3D radiance volume (`RGB` = occluded local light, `A` = sky visibility, `4` private fields).
 pub struct RadianceVolume {
     anchor: RadianceAnchor,
+    scan: ColumnScan,
     texels: Vec<u8>,
-    signature: u64,
-    revision: u64,
+    stamp: RadianceStamp,
 }
 
 impl RadianceVolume {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(anchor: RadianceAnchor, texels: Vec<u8>, signature: u64, revision: u64) -> Self {
-        Self { anchor, texels, signature, revision }
+    fn new(anchor: RadianceAnchor, scan: ColumnScan, texels: Vec<u8>, stamp: RadianceStamp) -> Self {
+        Self { anchor, scan, texels, stamp }
     }
 
     pub fn dormant() -> Self {
@@ -111,7 +161,7 @@ impl RadianceVolume {
         for px in texels.chunks_exact_mut(4) {
             px[3] = 255;
         }
-        Self::new(RadianceAnchor::dormant(), texels, 0, 0)
+        Self::new(RadianceAnchor::dormant(), ColumnScan::vacant(), texels, RadianceStamp::dormant())
     }
 
     pub const fn anchor(&self) -> RadianceAnchor {
@@ -123,7 +173,7 @@ impl RadianceVolume {
     }
 
     pub const fn revision(&self) -> u64 {
-        self.revision
+        self.stamp.revision
     }
 
     pub fn refresh(
@@ -142,33 +192,34 @@ impl RadianceVolume {
         let axis_bits = ((axis.x * 4.0).round() as i64 as u64)
             ^ (((axis.y * 4.0).round() as i64 as u64).rotate_left(16))
             ^ (((axis.z * 4.0).round() as i64 as u64).rotate_left(32));
-        let next_sig = next_anchor
+        let next_geo_sig = next_anchor
             .grid_hash()
             .wrapping_mul(0x517C_C1B7_2722_0A95)
             ^ world_edit_rev.rotate_left(7)
-            ^ field.fingerprint().rotate_left(19)
             ^ axis_bits
             ^ u64::from(occlusion.vacuum_ambient());
-        if self.anchor.active() && next_sig == self.signature {
+        let next_emitter_sig = field.fingerprint();
+
+        let geo_dirty = !self.anchor.active() || next_geo_sig != self.stamp.geometry_sig;
+        let emitter_dirty = geo_dirty || next_emitter_sig != self.stamp.emitter_sig;
+        if !emitter_dirty {
             return;
         }
         self.anchor = next_anchor;
-        self.signature = next_sig;
         let origin = next_anchor.origin();
-        let mut solid = vec![false; RADIANCE_VOXELS];
-        for z in 0..RADIANCE_DIM {
-            let wz = origin.z + (z as f32 + 0.5) * RADIANCE_STEP;
-            for y in 0..RADIANCE_DIM {
-                let wy = origin.y + (y as f32 + 0.5) * RADIANCE_STEP;
-                let row = (z * RADIANCE_DIM + y) * RADIANCE_DIM;
-                for x in 0..RADIANCE_DIM {
-                    let wx = origin.x + (x as f32 + 0.5) * RADIANCE_STEP;
-                    solid[row + x] = occlusion.opaque_voxel(Vec3::new(wx, wy, wz));
-                }
+        if geo_dirty {
+            self.scan.capture(origin, world_edit_rev, occlusion);
+            self.scan.rebake_sky(|solid, overhead, sky_alpha| {
+                field.bake_sky(occlusion, solid, overhead, sky_alpha);
+            });
+            for (idx, &alpha) in self.scan.sky_alpha().iter().enumerate() {
+                self.texels[idx * 4 + 3] = alpha;
             }
+            self.stamp.geometry_sig = next_geo_sig;
         }
-        field.bake_into(origin, occlusion, &solid, &mut self.texels);
-        self.revision = self.revision.wrapping_add(1);
+        field.bake_emitters(origin, self.scan.solid(), &mut self.texels);
+        self.stamp.emitter_sig = next_emitter_sig;
+        self.stamp.revision = self.stamp.revision.wrapping_add(1);
     }
 
     pub fn sample_voxel(&self, world_pos: Vec3) -> [u8; 4] {

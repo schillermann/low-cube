@@ -196,6 +196,11 @@ impl PlanetaryWorld for CubePlanet {
         self.active_face(position).opaque_at(position)
     }
 
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        let mid = base + up_step * ((out_solid.len() as f32) * 0.5);
+        self.active_face(mid).scan_opaque_column(base, up_step, overhead_probes, out_solid)
+    }
+
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 {
         self.active_face(position).confine_beneath_crust(position)
     }

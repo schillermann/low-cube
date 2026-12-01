@@ -24,6 +24,16 @@ impl VoxelOcclusion for WorldOcclusion<'_> {
         self.world.opaque_at(world_pos)
     }
 
+    fn scan_column(
+        &self,
+        base: Vec3,
+        up_step: Vec3,
+        overhead_probes: usize,
+        out_solid: &mut [bool],
+    ) -> bool {
+        self.world.scan_opaque_column(base, up_step, overhead_probes, out_solid)
+    }
+
     fn sky_axis(&self) -> Vec3 {
         self.world.surface_up_at(self.viewer)
     }

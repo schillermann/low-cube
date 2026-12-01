@@ -52,6 +52,35 @@ pub trait ReliefElevation: Send + Sync {
         if ray_elev <= surf + 0.02 { Some(surf) } else { None }
     }
 
+    /// Scans vertical opacity for a column of `out_solid.len()` steps along `d_elev`, returning overhead clearance.
+    fn scan_column_opacity(
+        &self,
+        u: f32,
+        v: f32,
+        elev0: f32,
+        d_elev: f32,
+        overhead_probes: usize,
+        out_solid: &mut [bool],
+    ) -> bool {
+        let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|cu, cv| (cu, cv));
+        let core_top = (self.crust_floor_at(cu, cv) as f32) * GridCell::SPAN;
+        for (step, slot) in out_solid.iter_mut().enumerate() {
+            let elev = elev0 + d_elev * (step as f32);
+            *slot = elev <= core_top || self.hit_top_at(u, v, elev).is_some();
+        }
+        if out_solid.last().copied().unwrap_or(false) {
+            return false;
+        }
+        let top_start = elev0 + d_elev * (out_solid.len() as f32);
+        for probe in 0..overhead_probes {
+            let elev = top_start + d_elev * (probe as f32);
+            if elev <= core_top || self.hit_top_at(u, v, elev).is_some() {
+                return false;
+            }
+        }
+        true
+    }
+
     /// Indicates whether the discrete cell (u, v) was excavated by earthworks.
     fn reworked_at(&self, _u: i32, _v: i32) -> bool { false }
 

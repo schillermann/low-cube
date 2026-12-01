@@ -178,6 +178,9 @@ impl PlanetaryWorld for RemotePlanet {
     fn step_local_flora(&mut self, dt: f32) -> bool { self.world.step_surface(dt) }
     fn lethal_at(&self, position: Vec3) -> bool { self.world.lethal_at(position) }
     fn opaque_at(&self, position: Vec3) -> bool { self.world.opaque_at(position) }
+    fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
+        self.world.scan_opaque_column(base, up_step, overhead_probes, out_solid)
+    }
     fn confine_beneath_crust(&self, position: Vec3) -> Vec3 { self.world.confine_beneath_crust(position) }
     fn local_body_point(&self, position: Vec3) -> Vec3 { self.world.local_body_point(position) }
     fn celestial_atlas(&self) -> world::CelestialAtlas { self.world.celestial_atlas() }

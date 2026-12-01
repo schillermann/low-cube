@@ -38,12 +38,6 @@ struct VsOut {
     @location(2) base_col: vec3<f32>,
     @location(3) uv: vec2<f32>,
     @location(4) @interpolate(flat) ao_tag: u32,
-    @location(5) view_w: f32,
-};
-
-struct FsOut {
-    @location(0) color: vec4<f32>,
-    @builtin(frag_depth) depth: f32,
 };
 
 fn decode_quad_vertex(vid: u32, origin_step: vec4<f32>, out_norm: ptr<function, vec3<f32>>, out_uv: ptr<function, vec2<f32>>, out_col: ptr<function, vec3<f32>>, out_ao_tag: ptr<function, u32>) -> vec3<f32> {
@@ -90,20 +84,14 @@ fn perspective_camera() -> bool {
     return dot(w, w) > 0.25;
 }
 
-fn linear_infinite_clip(clip_in: vec4<f32>) -> vec4<f32> {
+fn reversed_infinite_clip(clip_in: vec4<f32>) -> vec4<f32> {
     var clip = clip_in;
     if (perspective_camera()) {
-        clip.z = (clip.w - 0.03) * 0.99999;
+        clip.z = 0.03;
+    } else {
+        clip.z = clip.w - clip.z;
     }
     return clip;
-}
-
-fn logarithmic_depth(clip_z: f32, view_w: f32) -> f32 {
-    if (perspective_camera()) {
-        let logz = 1.0 + max(view_w - 0.03, 0.0);
-        return clamp(log2(logz) * 0.030103, 0.0, 0.999999);
-    }
-    return clip_z;
 }
 
 @vertex
@@ -131,13 +119,12 @@ fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: 
 
     let raw_clip = u_scene.view_proj * world;
     var out: VsOut;
-    out.clip_pos = linear_infinite_clip(raw_clip);
+    out.clip_pos = reversed_infinite_clip(raw_clip);
     out.world_pos = world.xyz;
     out.world_norm = world_n;
     out.base_col = col;
     out.uv = uv;
     out.ao_tag = ao_tag;
-    out.view_w = raw_clip.w;
     return out;
 }
 
@@ -218,18 +205,29 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
         return vec3<f32>(0.0);
     }
     var beam_shadow = 1.0;
-    let inv_span = u_scene.vol_origin_inv.w;
-    if (inv_span > 0.0 && dist > 0.35) {
-        let p0 = world_pos + norm * 0.16;
-        let ray = lamp_pos - p0;
-        let scale = inv_span * 32.0;
-        for (var s = 1u; s < 14u; s = s + 1u) {
-            let p = p0 + ray * (f32(s) / 14.0);
-            let iv = vec3<i32>(floor((p - u_scene.vol_origin_inv.xyz) * scale));
-            if (iv.x >= 0 && iv.y >= 0 && iv.z >= 0 && iv.x < 32 && iv.y < 32 && iv.z < 32) {
-                if (textureLoad(t_radiance, iv, 0).a < 0.002) {
-                    beam_shadow = 0.0;
-                    break;
+    if (u_scene.sun_dir_shadow.w < -0.5) {
+        let ls = u_scene.light_view_proj * vec4<f32>(world_pos + norm * 0.04, 1.0);
+        if (ls.w > 0.001) {
+            let ndc = ls.xyz / ls.w;
+            let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+            let in_b = uv.x >= 0.01 && uv.x <= 0.99 && uv.y >= 0.01 && uv.y <= 0.99 && ndc.z >= 0.0 && ndc.z <= 0.998;
+            let raw = textureSampleCompareLevel(t_shadow, s_shadow, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)), clamp(ndc.z - 0.0018, 0.0, 1.0));
+            beam_shadow = select(1.0, raw, in_b);
+        }
+    } else {
+        let inv_span = u_scene.vol_origin_inv.w;
+        if (inv_span > 0.0 && dist > 0.35) {
+            let p0 = world_pos + norm * 0.16;
+            let ray = lamp_pos - p0;
+            let scale = inv_span * 32.0;
+            for (var s = 1u; s < 9u; s = s + 1u) {
+                let p = p0 + ray * (f32(s) / 9.0);
+                let iv = vec3<i32>(floor((p - u_scene.vol_origin_inv.xyz) * scale));
+                if (iv.x >= 0 && iv.y >= 0 && iv.z >= 0 && iv.x < 32 && iv.y < 32 && iv.z < 32) {
+                    if (textureLoad(t_radiance, iv, 0).a < 0.002) {
+                        beam_shadow = 0.0;
+                        break;
+                    }
                 }
             }
         }
@@ -242,8 +240,7 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment
-fn fs_main(in: VsOut) -> FsOut {
-    let depth = logarithmic_depth(in.clip_pos.z, in.view_w);
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let ao_pack = in.ao_tag & 0xFFu;
     let tag = (in.ao_tag >> 8u) & 7u;
     let ao00 = ao_level(ao_pack);
@@ -289,10 +286,10 @@ fn fs_main(in: VsOut) -> FsOut {
     }
 
     if (tag == 3u) {
-        return FsOut(vec4<f32>(min(albedo * 1.16, vec3<f32>(1.0)), 1.0), depth);
+        return vec4<f32>(min(albedo * 1.16, vec3<f32>(1.0)), 1.0);
     }
     if (tag == 2u) {
-        return FsOut(vec4<f32>(mix(lit, min(albedo * 1.12, vec3<f32>(1.0)), 0.55), 1.0), depth);
+        return vec4<f32>(mix(lit, min(albedo * 1.12, vec3<f32>(1.0)), 0.55), 1.0);
     }
-    return FsOut(vec4<f32>(min(lit, vec3<f32>(1.0)), 1.0), depth);
+    return vec4<f32>(min(lit, vec3<f32>(1.0)), 1.0);
 }
