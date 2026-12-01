@@ -34,7 +34,29 @@ struct VsOut {
     @location(0) world_pos: vec3<f32>,
     @location(1) world_norm: vec3<f32>,
     @location(2) color_glow: vec4<f32>,
+    @location(3) view_w: f32,
 };
+
+struct FsOut {
+    @location(0) color: vec4<f32>,
+    @builtin(frag_depth) depth: f32,
+};
+
+fn linear_infinite_clip(clip_in: vec4<f32>) -> vec4<f32> {
+    var clip = clip_in;
+    if (u_scene.view_proj[2][3] < -0.5) {
+        clip.z = (clip.w - 0.03) * 0.99999;
+    }
+    return clip;
+}
+
+fn logarithmic_depth(clip_z: f32, view_w: f32) -> f32 {
+    if (u_scene.view_proj[2][3] < -0.5) {
+        let logz = 1.0 + max(view_w - 0.03, 0.0);
+        return clamp(log2(logz) * 0.030103, 0.0, 0.999999);
+    }
+    return clip_z;
+}
 
 @vertex
 fn vs_shadow(in: VertexIn) -> @builtin(position) vec4<f32> {
@@ -48,25 +70,19 @@ fn vs_main(in: VertexIn) -> VsOut {
     let model = mat4x4<f32>(in.inst_col0, in.inst_col1, in.inst_col2, in.inst_col3);
     let world = model * vec4<f32>(in.pos_glow.xyz, 1.0);
     let n_mat = mat3x3<f32>(in.inst_col0.xyz, in.inst_col1.xyz, in.inst_col2.xyz);
-    var clip = u_scene.view_proj * world;
-    if (u_scene.view_proj[2][3] < -0.5) {
-        if (clip.w >= 0.03) {
-            let logz = 1.0 + (clip.w - 0.03);
-            clip.z = clamp(log2(logz) * 0.030103, 0.0, 0.999999) * clip.w;
-        } else {
-            clip.z = -1.0;
-        }
-    }
+    let raw_clip = u_scene.view_proj * world;
     var out: VsOut;
-    out.clip_pos = clip;
+    out.clip_pos = linear_infinite_clip(raw_clip);
     out.world_pos = world.xyz;
     out.world_norm = normalize(n_mat * in.norm_pad.xyz);
     out.color_glow = vec4<f32>(in.color_pad.xyz * in.inst_meta.yzw, in.pos_glow.w);
+    out.view_w = raw_clip.w;
     return out;
 }
 
 @fragment
-fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+fn fs_main(in: VsOut) -> FsOut {
+    let depth = logarithmic_depth(in.clip_pos.z, in.view_w);
     let norm = normalize(in.world_norm);
     let raw_sun = u_scene.sun_dir_shadow.xyz;
     let sun_beam = clamp(length(raw_sun), 0.25, 1.0);
@@ -98,5 +114,5 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let glow = in.color_glow.w;
     let lit = col * (vec3<f32>(0.34) + vec3<f32>(0.66 * sun_beam * ndotl * sh)) + col * pt_acc;
     let radiant = min(col * 1.16, vec3<f32>(1.0));
-    return vec4<f32>(mix(lit, radiant, clamp(glow, 0.0, 1.0)), 1.0);
+    return FsOut(vec4<f32>(mix(lit, radiant, clamp(glow, 0.0, 1.0)), 1.0), depth);
 }

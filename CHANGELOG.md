@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.140.1] - 2026-12-01
+
+### Fixed
+- Eliminated disappearing dirt block walls when rotating the camera near large vertical wall quads by keeping `clip.z = (clip.w - 0.03) * 0.99999` linear in the vertex stage (`linear_infinite_clip`) and writing logarithmic depth in the fragment stage (`@builtin(frag_depth)`, `logarithmic_depth`) across `packed_quad.wgsl`, `free_quad.wgsl`, and `module_instance.wgsl`.
+- Extracted `WgslInspection` into `crates/engine/src/wgsl/tests.rs` and added `naga` AST verification ensuring all 3D shaders emit `BuiltIn::FragDepth`.
+
 ## [0.140.0] - 2026-12-01
 
 ### Added

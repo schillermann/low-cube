@@ -33,6 +33,12 @@ struct VsOut {
     @location(2) base_col: vec3<f32>,
     @location(3) uv: vec2<f32>,
     @location(4) @interpolate(flat) ao_tag: u32,
+    @location(5) view_w: f32,
+};
+
+struct FsOut {
+    @location(0) color: vec4<f32>,
+    @builtin(frag_depth) depth: f32,
 };
 
 fn decode_quad_vertex(vid: u32, origin_step: vec4<f32>, out_norm: ptr<function, vec3<f32>>, out_uv: ptr<function, vec2<f32>>, out_col: ptr<function, vec3<f32>>, out_ao_tag: ptr<function, u32>) -> vec3<f32> {
@@ -74,17 +80,20 @@ fn decode_quad_vertex(vid: u32, origin_step: vec4<f32>, out_norm: ptr<function, 
     return base_pos + au * (cu * w_steps * step) + av * (cv * h_steps * step);
 }
 
-fn apply_log_depth(clip_in: vec4<f32>) -> vec4<f32> {
+fn linear_infinite_clip(clip_in: vec4<f32>) -> vec4<f32> {
     var clip = clip_in;
     if (u_scene.view_proj[2][3] < -0.5) {
-        if (clip.w >= 0.03) {
-            let logz = 1.0 + (clip.w - 0.03);
-            clip.z = clamp(log2(logz) * 0.030103, 0.0, 0.999999) * clip.w;
-        } else {
-            clip.z = -1.0;
-        }
+        clip.z = (clip.w - 0.03) * 0.99999;
     }
     return clip;
+}
+
+fn logarithmic_depth(clip_z: f32, view_w: f32) -> f32 {
+    if (u_scene.view_proj[2][3] < -0.5) {
+        let logz = 1.0 + max(view_w - 0.03, 0.0);
+        return clamp(log2(logz) * 0.030103, 0.0, 0.999999);
+    }
+    return clip_z;
 }
 
 @vertex
@@ -110,13 +119,15 @@ fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: 
     let world = pf.model * vec4<f32>(local_pos, 1.0);
     let world_n = normalize((pf.model * vec4<f32>(n, 0.0)).xyz);
 
+    let raw_clip = u_scene.view_proj * world;
     var out: VsOut;
-    out.clip_pos = apply_log_depth(u_scene.view_proj * world);
+    out.clip_pos = linear_infinite_clip(raw_clip);
     out.world_pos = world.xyz;
     out.world_norm = world_n;
     out.base_col = col;
     out.uv = uv;
     out.ao_tag = ao_tag;
+    out.view_w = raw_clip.w;
     return out;
 }
 
@@ -159,7 +170,8 @@ fn evaluate_point_lights(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment
-fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+fn fs_main(in: VsOut) -> FsOut {
+    let depth = logarithmic_depth(in.clip_pos.z, in.view_w);
     let ao_pack = in.ao_tag & 0xFFu;
     let tag = (in.ao_tag >> 8u) & 7u;
     let ao00 = ao_level(ao_pack);
@@ -201,10 +213,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     }
 
     if (tag == 3u) {
-        return vec4<f32>(min(albedo * 1.16, vec3<f32>(1.0)), 1.0);
+        return FsOut(vec4<f32>(min(albedo * 1.16, vec3<f32>(1.0)), 1.0), depth);
     }
     if (tag == 2u) {
-        return vec4<f32>(mix(lit, min(albedo * 1.12, vec3<f32>(1.0)), 0.55), 1.0);
+        return FsOut(vec4<f32>(mix(lit, min(albedo * 1.12, vec3<f32>(1.0)), 0.55), 1.0), depth);
     }
-    return vec4<f32>(min(lit, vec3<f32>(1.0)), 1.0);
+    return FsOut(vec4<f32>(min(lit, vec3<f32>(1.0)), 1.0), depth);
 }

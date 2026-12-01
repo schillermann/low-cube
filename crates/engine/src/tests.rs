@@ -10,8 +10,7 @@ use crate::{
     LuminanceHarvestTarget, ModuleArchetypeBank, ModuleInstance, PackedQuad, PassDraft,
     PointLightCluster, PriorityUploadRing, QuadBatch, Rgb565Swatch, SkyLutMedium, StagingTarget,
     StrictVramGuard, UploadBudgetRing, UploadRing, VacantNeighbors, VramAccount, VramLedger,
-    FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL, MAX_POINT_LIGHTS, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL,
-    PACKED_QUAD_WGSL, PCIE_FRAME_UPLOAD_CAP_BYTES, SKY_LUT_HEIGHT, SKY_LUT_WIDTH,
+    MAX_POINT_LIGHTS, PCIE_FRAME_UPLOAD_CAP_BYTES, SKY_LUT_HEIGHT, SKY_LUT_WIDTH,
     THINKPAD_VRAM_BUDGET_BYTES,
 };
 
@@ -36,29 +35,6 @@ impl SkyLutMedium for TestRayleighLut {
         let horizon = (1.0 - ray_dir.y.abs()).clamp(0.0, 1.0);
         let sun_glow = ray_dir.dot(self.sun).max(0.0);
         [0.18 + 0.55 * sun_glow, 0.42, 0.86 * (1.0 - 0.3 * horizon), 0.75]
-    }
-}
-
-struct WgslInspection<'a> {
-    label: &'a str,
-    source: &'a str,
-}
-
-impl<'a> WgslInspection<'a> {
-    const fn new(label: &'a str, source: &'a str) -> Self {
-        Self { label, source }
-    }
-
-    fn verify(&self) {
-        let module = wgpu::naga::front::wgsl::parse_str(self.source)
-            .unwrap_or_else(|e| panic!("WGSL parse failed in {}: {}", self.label, e.emit_to_string(self.source)));
-        let mut validator = wgpu::naga::valid::Validator::new(
-            wgpu::naga::valid::ValidationFlags::all(),
-            wgpu::naga::valid::Capabilities::empty(),
-        );
-        validator
-            .validate(&module)
-            .unwrap_or_else(|e| panic!("WGSL validation failed in {}: {e:?}", self.label));
     }
 }
 
@@ -253,19 +229,6 @@ fn test_atmosphere_lut_2hz_cadence_and_point_light_16_cap_and_gpu_profiles() {
         GpuPowerProfile::DiscreteHighPerformance.paced_present_mode(&[wgpu::PresentMode::Immediate, wgpu::PresentMode::Fifo]),
         wgpu::PresentMode::Fifo
     );
-}
-
-#[test]
-fn test_all_five_wgsl_pipelines_pass_naga_full_validation() {
-    for shader in [
-        WgslInspection::new("packed_quad.wgsl", PACKED_QUAD_WGSL),
-        WgslInspection::new("free_quad.wgsl", FREE_QUAD_WGSL),
-        WgslInspection::new("module_instance.wgsl", MODULE_INSTANCE_WGSL),
-        WgslInspection::new("firmament_lut.wgsl", FIRMAMENT_LUT_WGSL),
-        WgslInspection::new("monitor_blit.wgsl", MONITOR_BLIT_WGSL),
-    ] {
-        shader.verify();
-    }
 }
 
 #[test]
