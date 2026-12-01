@@ -48,8 +48,8 @@ fn test_sound_deck_streams_woodland_cabin_and_polar_showers_and_fades_to_silence
     );
 
     let mut deck = SoundDeck::studio();
-    let mut open_chunk = [0i16; 960];
-    let mut cabin_chunk = [0i16; 960];
+    let mut open_chunk = [0i16; 1920];
+    let mut cabin_chunk = [0i16; 1920];
     for _ in 0..8 {
         deck.update_shower(ShowerDemand::new(0.85, false, false));
         deck.mix_stereo_into(&mut open_chunk);

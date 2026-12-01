@@ -119,6 +119,15 @@ impl TapeSample {
         f32::from(s) / 32768.0
     }
 
+    fn catmull_rom(y0: f32, y1: f32, y2: f32, y3: f32, t: f32) -> f32 {
+        let t2 = t * t;
+        let t3 = t2 * t;
+        0.5 * ((2.0 * y1)
+            + (-y0 + y2) * t
+            + (2.0 * y0 - 5.0 * y1 + 4.0 * y2 - y3) * t2
+            + (-y0 + 3.0 * y1 - 3.0 * y2 + y3) * t3)
+    }
+
     pub fn sample_linear(&self, cursor: f64) -> Option<f32> {
         let len = self.frame_count();
         if cursor < 0.0 || len == 0 {
@@ -129,9 +138,11 @@ impl TapeSample {
             return None;
         }
         let frac = (cursor - (idx as f64)) as f32;
-        let a = self.frame_at(idx);
-        let b = if idx + 1 < len { self.frame_at(idx + 1) } else { 0.0 };
-        Some(a + (b - a) * frac)
+        let y0 = if idx > 0 { self.frame_at(idx - 1) } else { 0.0 };
+        let y1 = self.frame_at(idx);
+        let y2 = if idx + 1 < len { self.frame_at(idx + 1) } else { 0.0 };
+        let y3 = if idx + 2 < len { self.frame_at(idx + 2) } else { 0.0 };
+        Some(Self::catmull_rom(y0, y1, y2, y3, frac).clamp(-1.0, 1.0))
     }
 
     pub fn sample_looped(&self, cursor: f64) -> (f32, f64) {
@@ -142,9 +153,18 @@ impl TapeSample {
         let span = len as f64;
         let wrapped = cursor.rem_euclid(span);
         let idx = wrapped.floor() as usize % len;
+        let prev = (idx + len - 1) % len;
         let next = (idx + 1) % len;
+        let after = (idx + 2) % len;
         let frac = (wrapped - (idx as f64)) as f32;
-        let val = self.frame_at(idx) + (self.frame_at(next) - self.frame_at(idx)) * frac;
+        let val = Self::catmull_rom(
+            self.frame_at(prev),
+            self.frame_at(idx),
+            self.frame_at(next),
+            self.frame_at(after),
+            frac,
+        )
+        .clamp(-1.0, 1.0);
         (val, wrapped)
     }
 

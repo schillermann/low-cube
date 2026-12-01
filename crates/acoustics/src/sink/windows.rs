@@ -67,7 +67,7 @@ impl PlatformSink {
     pub(super) fn open() -> Self {
         let fmt = PcmWaveFormat {
             tag_channels: [1, 2],
-            rates: [24000, 96000],
+            rates: [48000, 192000],
             frame_spec: [4, 16, 0],
         };
         unsafe {

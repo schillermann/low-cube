@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.144.0] - 2026-12-01
+
+### Added
+- `BrightenedWave` pre-emphasis decorator (`crates/acoustics/src/dig_decorators/mod.rs`) and `StereoDigBake` 48 kHz stereo encoder (`crates/acoustics/src/dig_decorators/stereo.rs`) raising bare-hand digging pitch (`1.58x`), trimming muddy sub-500 Hz rumble, and adding gentle zero-delay left/right hand panning with a click-free 4 ms onset fade.
+
+### Changed
+- Upgraded the `acoustics` real-time mixing stream (`STREAM_RATE = 48_000`, `CHUNK_SAMPLES = 1920`), Linux/Windows hardware sinks, and `RigStrike::titanium` synthesis from 24 kHz to 48 kHz.
+- Replaced linear interpolation in `TapeSample` (`crates/acoustics/src/tape.rs`) and `BurstVoice` (`crates/acoustics/src/voice.rs`) with Catmull-Rom cubic interpolation for cleaner pitch shifting and upsampling.
+
 ## [0.143.0] - 2026-12-01
 
 ### Added

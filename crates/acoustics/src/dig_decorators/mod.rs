@@ -1,5 +1,10 @@
+mod stereo;
+#[cfg(test)]
+mod tests;
+
 use std::f32::consts::PI;
 use std::sync::{Mutex, OnceLock};
+use self::stereo::StereoDigBake;
 use super::tape::TapeSample;
 use super::{AcousticWave, PalmScrape, RigStrike, SoundStage};
 
@@ -72,6 +77,38 @@ impl<W: AcousticWave> AcousticWave for InflectedWave<W> {
     }
 }
 
+/// Acoustic decorator attenuating muddy low-frequency rumble to brighten an underlying waveform.
+#[derive(Clone, Copy, Debug)]
+pub struct BrightenedWave<W: AcousticWave> {
+    origin: W,
+    alpha: f32,
+    gain: f32,
+}
+
+impl<W: AcousticWave> BrightenedWave<W> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: W, alpha: f32, gain: f32) -> Self {
+        Self { origin, alpha, gain }
+    }
+}
+
+impl<W: AcousticWave> AcousticWave for BrightenedWave<W> {
+    fn sample_rate(&self) -> u32 {
+        self.origin.sample_rate()
+    }
+
+    fn amplitude_at(&self, t: f32) -> f32 {
+        let dt = 1.0 / (self.origin.sample_rate() as f32);
+        let crisp = self.origin.amplitude_at(t) - self.alpha * self.origin.amplitude_at(t - dt);
+        (crisp * self.gain).clamp(-1.0, 1.0)
+    }
+
+    fn thump(&self) {
+        let _ = self.amplitude_at(0.02);
+        self.origin.thump();
+    }
+}
+
 /// Acoustic decorator overlaying delayed soil-clod and pebble crumble particles atop an underlying waveform.
 #[derive(Clone, Copy, Debug)]
 pub struct CrumbledWave<W: AcousticWave> {
@@ -88,8 +125,11 @@ impl<W: AcousticWave> CrumbledWave<W> {
     }
 
     fn clod_sample(&self, local_t: f32) -> f32 {
+        let tape = TapeSample::soil_crumble();
         let seed_offset = ((self.grain_seed % 11) as f32) * 0.014;
-        TapeSample::soil_crumble().sample_at_sec(seed_offset + local_t)
+        let t = seed_offset + local_t * 1.45;
+        let dt = 1.0 / (tape.rate() as f32);
+        ((tape.sample_at_sec(t) - 0.84 * tape.sample_at_sec(t - dt)) * 2.4).clamp(-1.0, 1.0)
     }
 }
 
@@ -107,7 +147,7 @@ impl<W: AcousticWave> AcousticWave for CrumbledWave<W> {
         let u = local_t / 0.19;
         let env = (u * PI).sin();
         let clod = self.clod_sample(local_t);
-        (base + env * clod * self.crumb_gain).tanh()
+        (base + env * clod * self.crumb_gain).clamp(-1.0, 1.0)
     }
 
     fn thump(&self) {
@@ -156,35 +196,42 @@ impl<W: AcousticWave + Copy> CadencedWave<W> {
 
     const fn composed(&self) -> CrumbledWave<InflectedWave<W>> {
         const CONTOURS: [StrokeContour; DIG_VARIATIONS] = [
-            StrokeContour::new(1.00, 0.88, 0.110, 0.24),
-            StrokeContour::new(0.93, 0.86, 0.125, 0.30),
-            StrokeContour::new(1.05, 0.84, 0.095, 0.20),
-            StrokeContour::new(0.96, 0.88, 0.135, 0.28),
-            StrokeContour::new(1.03, 0.85, 0.115, 0.25),
-            StrokeContour::new(0.90, 0.87, 0.140, 0.34),
-            StrokeContour::new(1.07, 0.83, 0.100, 0.22),
-            StrokeContour::new(0.88, 0.89, 0.130, 0.36),
+            StrokeContour::new(1.00, 0.88, 0.095, 0.24),
+            StrokeContour::new(0.96, 0.87, 0.108, 0.28),
+            StrokeContour::new(1.04, 0.85, 0.088, 0.21),
+            StrokeContour::new(0.98, 0.88, 0.114, 0.26),
+            StrokeContour::new(1.02, 0.86, 0.098, 0.24),
+            StrokeContour::new(0.94, 0.87, 0.120, 0.30),
+            StrokeContour::new(1.05, 0.84, 0.092, 0.22),
+            StrokeContour::new(0.93, 0.88, 0.110, 0.31),
         ];
         let idx = (self.cadence as usize) % DIG_VARIATIONS;
         let seed = (idx as u32).wrapping_mul(7919).wrapping_add(313);
         CONTOURS[idx].decorate(self.origin, seed)
     }
+
+    /// Encodes a clean 48 kHz 16-bit stereo RIFF WAVE with gentle alternating hand pan.
+    pub fn stereo_riff_wave(&self) -> Vec<u8> {
+        StereoDigBake::alternating(self.cadence).encode(&self.composed())
+    }
 }
 
-impl CadencedWave<PalmScrape> {
-    /// Secondary constructor cycling 4 real bare-hand soil recordings across 8 organic clod contours.
+impl CadencedWave<BrightenedWave<InflectedWave<PalmScrape>>> {
+    /// Secondary constructor cycling 4 real bare-hand soil recordings across 8 clean, bright contours without synthetic noise.
     pub const fn palm(cadence: u32) -> Self {
         const PALM_SLOTS: [&str; DIG_VARIATIONS] = [
-            "low_cube_palm_dig_v4_0.wav",
-            "low_cube_palm_dig_v4_1.wav",
-            "low_cube_palm_dig_v4_2.wav",
-            "low_cube_palm_dig_v4_3.wav",
-            "low_cube_palm_dig_v4_4.wav",
-            "low_cube_palm_dig_v4_5.wav",
-            "low_cube_palm_dig_v4_6.wav",
-            "low_cube_palm_dig_v4_7.wav",
+            "low_cube_palm_dig_v8_0.wav",
+            "low_cube_palm_dig_v8_1.wav",
+            "low_cube_palm_dig_v8_2.wav",
+            "low_cube_palm_dig_v8_3.wav",
+            "low_cube_palm_dig_v8_4.wav",
+            "low_cube_palm_dig_v8_5.wav",
+            "low_cube_palm_dig_v8_6.wav",
+            "low_cube_palm_dig_v8_7.wav",
         ];
-        Self::new(PalmScrape::stroke(cadence as usize), cadence, &PALM_SLOTS)
+        let raised = InflectedWave::new(PalmScrape::stroke(cadence as usize), 1.58, 1.0);
+        let crisp = BrightenedWave::new(raised, 0.86, 2.85);
+        Self::new(crisp, cadence, &PALM_SLOTS)
     }
 }
 
@@ -192,14 +239,14 @@ impl CadencedWave<RigStrike> {
     /// Secondary constructor decorating titanium `RigStrike::titanium()` with progressive cadence variation.
     pub const fn rig_tool(cadence: u32) -> Self {
         const RIG_SLOTS: [&str; DIG_VARIATIONS] = [
-            "low_cube_rig_dig_v1_0.wav",
-            "low_cube_rig_dig_v1_1.wav",
-            "low_cube_rig_dig_v1_2.wav",
-            "low_cube_rig_dig_v1_3.wav",
-            "low_cube_rig_dig_v1_4.wav",
-            "low_cube_rig_dig_v1_5.wav",
-            "low_cube_rig_dig_v1_6.wav",
-            "low_cube_rig_dig_v1_7.wav",
+            "low_cube_rig_dig_v4_0.wav",
+            "low_cube_rig_dig_v4_1.wav",
+            "low_cube_rig_dig_v4_2.wav",
+            "low_cube_rig_dig_v4_3.wav",
+            "low_cube_rig_dig_v4_4.wav",
+            "low_cube_rig_dig_v4_5.wav",
+            "low_cube_rig_dig_v4_6.wav",
+            "low_cube_rig_dig_v4_7.wav",
         ];
         Self::new(RigStrike::titanium(), cadence, &RIG_SLOTS)
     }
@@ -226,7 +273,7 @@ impl<W: AcousticWave + Copy> AcousticWave for CadencedWave<W> {
             let bytes: &'static [u8] = if let Some(&(_, cached)) = guard.iter().find(|&&(name, _)| name == filename) {
                 cached
             } else {
-                let leaked: &'static [u8] = Box::leak(self.riff_wave().into_boxed_slice());
+                let leaked: &'static [u8] = Box::leak(self.stereo_riff_wave().into_boxed_slice());
                 guard.push((filename, leaked));
                 leaked
             };

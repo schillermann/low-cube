@@ -19,7 +19,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 pub use self::attitude_hiss::AttitudeHiss;
 pub use self::deck::HullDriveDemand;
-pub use self::dig_decorators::{CadencedWave, CrumbledWave, DigWaveTrace, InflectedWave};
+pub use self::dig_decorators::{
+    BrightenedWave, CadencedWave, CrumbledWave, DigWaveTrace, InflectedWave,
+};
 pub use self::fusion_hum::FusionHum;
 pub use self::hull_chorus::{HullChorus, HullWaveTrace, PropulsionCue};
 pub use self::knuckle_wince::KnuckleWince;

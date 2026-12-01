@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn test_real_nasa_loops_stream_continuously_mix_polyphonically_and_fade_on_lease_expiry() {
         let mut deck = SoundDeck::studio();
-        let mut chunk = [0i16; 960];
+        let mut chunk = [0i16; 1920];
 
         assert!(!deck.active());
         deck.update_drive(HullDriveDemand::new(1.0, 0.0, 0.85, -0.55));
@@ -239,8 +239,8 @@ mod tests {
     #[test]
     fn test_rapid_rcs_stereo_pan_reversals_glide_without_zipper_step_clicks() {
         let mut deck = SoundDeck::studio();
-        let mut chunk_a = [0i16; 960];
-        let mut chunk_b = [0i16; 960];
+        let mut chunk_a = [0i16; 1920];
+        let mut chunk_b = [0i16; 1920];
 
         deck.update_drive(HullDriveDemand::new(0.0, 0.0, 0.90, -0.75));
         for _ in 0..4 {
@@ -250,8 +250,8 @@ mod tests {
         deck.update_drive(HullDriveDemand::new(0.0, 0.0, 0.90, 0.75));
         deck.mix_stereo_into(&mut chunk_b);
 
-        let seam_l = (i32::from(chunk_b[0]) - i32::from(chunk_a[958])).abs();
-        let seam_r = (i32::from(chunk_b[1]) - i32::from(chunk_a[959])).abs();
+        let seam_l = (i32::from(chunk_b[0]) - i32::from(chunk_a[1918])).abs();
+        let seam_r = (i32::from(chunk_b[1]) - i32::from(chunk_a[1919])).abs();
         assert!(
             seam_l < 4500 && seam_r < 4500,
             "Abrupt RCS pan flip must glide sample-accurately without step click: dL={seam_l}, dR={seam_r}"

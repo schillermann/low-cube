@@ -28,9 +28,9 @@ mod imp {
     }
 }
 
-pub(super) const CHUNK_SAMPLES: usize = 960;
+pub(super) const CHUNK_SAMPLES: usize = 1920;
 
-/// Continuous real-time 24 kHz 16-bit stereo OS hardware sink.
+/// Continuous real-time 48 kHz 16-bit stereo OS hardware sink.
 pub(super) struct WaveSink {
     inner: imp::PlatformSink,
 }

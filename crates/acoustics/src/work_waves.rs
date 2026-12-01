@@ -57,9 +57,9 @@ impl RigStrike {
         Self { sample_rate }
     }
 
-    /// Secondary constructor calibrated at 22050 Hz mono for titanium EVA rig-tool strikes.
+    /// Secondary constructor calibrated at 48000 Hz mono for titanium EVA rig-tool strikes.
     pub const fn titanium() -> Self {
-        Self::new(22050)
+        Self::new(48_000)
     }
 
     fn gravel_grit(&self, t: f32) -> f32 {
