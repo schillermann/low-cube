@@ -33,6 +33,7 @@ pub use self::span::BodySpan;
 pub trait AvatarOptics {
     fn sight_cone(&self) -> SightCone { SightCone::omnidirectional(Vec3::ZERO) }
     fn sight_cone_for_mode(&self, _sight: SightMode) -> SightCone { self.sight_cone() }
+    fn helmet_beam(&self) -> engine::SpotlightBeam { engine::SpotlightBeam::extinguished() }
     fn view_projection_matrix(&self, aspect: f32) -> Mat4;
     fn view_projection_for_sight(&self, aspect: f32, _sight: SightMode) -> Mat4 {
         self.view_projection_matrix(aspect)

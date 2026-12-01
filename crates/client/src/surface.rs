@@ -191,6 +191,7 @@ impl PlatformSurface for WgpuPlatformSurface {
         let anchor = CameraAnchor::from_eye_f32(viewer);
         let rel_lights = anchor.recenter_lights(lights);
         let rel_radiance = radiance.recentered(|pos| anchor.relative_from_f32(pos));
+        let rel_beam = avatar.helmet_beam().recentered(|pos| anchor.relative_from_f32(pos));
 
         draft.reset();
         let view_proj = avatar.view_projection_matrix(aspect);
@@ -198,7 +199,7 @@ impl PlatformSurface for WgpuPlatformSurface {
             let mut rel_pass = CameraRelativePass::new(draft, anchor);
             pipeline.render(&mut rel_pass, mesh, &view_proj);
         }
-        swap.stage.submit_main_draft(&target_view, draft, (Vec3::ZERO, up, 1.0), rel_radiance, &rel_lights);
+        swap.stage.submit_main_draft(&target_view, draft, (Vec3::ZERO, up, 1.0), (rel_radiance, rel_beam), &rel_lights);
 
         if !modal.open() {
             let mut views = Vec::new();
@@ -253,6 +254,7 @@ impl PlatformSurface for WgpuPlatformSurface {
         let anchor = CameraAnchor::from_eye_f32(viewer);
         let rel_lights = anchor.recenter_lights(lights);
         let rel_radiance = radiance.recentered(|pos| anchor.relative_from_f32(pos));
+        let rel_beam = avatar.helmet_beam().recentered(|pos| anchor.relative_from_f32(pos));
         let mut guard = self.state.borrow_mut();
         let (ref swap, _, ref mut draft) = *guard;
         draft.reset();
@@ -260,7 +262,7 @@ impl PlatformSurface for WgpuPlatformSurface {
             let mut rel_pass = CameraRelativePass::new(draft, anchor);
             pipeline.render(&mut rel_pass, mesh, &view_proj);
         }
-        let raw_rgba = swap.stage.capture_polaroid_rgba((width, height), draft, (Vec3::ZERO, up, 1.0), rel_radiance, &rel_lights);
+        let raw_rgba = swap.stage.capture_polaroid_rgba((width, height), draft, (Vec3::ZERO, up, 1.0), (rel_radiance, rel_beam), &rel_lights);
         let plate = PhotoPlate::new(width, height, raw_rgba);
         let _ = plate.develop_to_disk(angle_label);
         plate.sample_mosaic()

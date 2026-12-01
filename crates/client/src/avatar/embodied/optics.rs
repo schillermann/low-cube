@@ -15,6 +15,15 @@ impl AvatarOptics for EmbodiedAvatar {
         self.sight_line.sight_cone_at(sight, vpos, &self.pose_at(vpos), self.active_camera_lens())
     }
 
+    fn helmet_beam(&self) -> engine::SpotlightBeam {
+        if !self.gear.lamp_illuminated() || self.body.perished() {
+            return engine::SpotlightBeam::extinguished();
+        }
+        let vf = self.visual_pose().view_frame();
+        let origin = vf.point(0.11, 0.13, 0.04);
+        engine::SpotlightBeam::illuminated(origin, self.sight_line.view_direction(), 16.0, 2.35)
+    }
+
     fn view_projection_matrix(&self, aspect: f32) -> Mat4 {
         self.project_at_sight(aspect, self.bearing.sight(), self.body.hull_camera_lens())
     }

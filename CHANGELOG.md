@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.142.0] - 2026-12-01
+
+### Added
+- Shadow-casting off-axis EVA helmet spotlight (`SpotlightBeam` in `crates/engine/src/lighting.rs`, `AvatarOptics::helmet_beam`, toggled via `ControlAction::HelmetLamp` / `L`) creating tense, sweeping shadows across subterranean shafts, ledges, and protruding clods.
+- Zero-VRAM solid-voxel occupancy encoding in `RadianceVolume` alpha (`0` = solid, `1..=255` = air `sky_vis`), enabling 14-step L2-cached integer `textureLoad` voxel shadow raymarching inside the helmet spotlight cone across `packed_quad.wgsl`, `free_quad.wgsl`, and `module_instance.wgsl` with cone/range early-outs for ThinkPad T480 MX150 performance.
+
 ## [0.141.2] - 2026-12-01
 
 ### Fixed

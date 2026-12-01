@@ -10,6 +10,8 @@ struct SceneGlobals {
     cam_pos_lights: vec4<f32>,
     up_axis_haze: vec4<f32>,
     vol_origin_inv: vec4<f32>,
+    lamp_origin_range: vec4<f32>,
+    lamp_dir_intensity: vec4<f32>,
     point_lights: array<PointLight, 16>,
 };
 
@@ -118,6 +120,40 @@ fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: 
     return out;
 }
 
+fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
+    let intensity = u_scene.lamp_dir_intensity.w;
+    if (intensity <= 0.001) { return vec3<f32>(0.0); }
+    let lamp_pos = u_scene.lamp_origin_range.xyz;
+    let range = max(u_scene.lamp_origin_range.w, 0.5);
+    let to_lamp = lamp_pos - world_pos;
+    let dist_sq = dot(to_lamp, to_lamp);
+    if (dist_sq >= range * range || dist_sq < 0.0004) { return vec3<f32>(0.0); }
+    let dist = sqrt(dist_sq);
+    let l_dir = to_lamp / dist;
+    let spot_cos = dot(-l_dir, normalize(u_scene.lamp_dir_intensity.xyz));
+    if (spot_cos <= 0.80) { return vec3<f32>(0.0); }
+    let ndotl = max(dot(norm, l_dir), 0.0);
+    if (ndotl <= 0.001) { return vec3<f32>(0.0); }
+    var beam_shadow = 1.0;
+    let inv_span = u_scene.vol_origin_inv.w;
+    if (inv_span > 0.0 && dist > 0.35) {
+        let p0 = world_pos + norm * 0.16;
+        let ray = lamp_pos - p0;
+        let scale = inv_span * 32.0;
+        for (var s = 1u; s < 14u; s = s + 1u) {
+            let p = p0 + ray * (f32(s) / 14.0);
+            let iv = vec3<i32>(floor((p - u_scene.vol_origin_inv.xyz) * scale));
+            if (iv.x >= 0 && iv.y >= 0 && iv.z >= 0 && iv.x < 32 && iv.y < 32 && iv.z < 32) {
+                if (textureLoad(t_radiance, iv, 0).a < 0.002) { beam_shadow = 0.0; break; }
+            }
+        }
+    }
+    let core = smoothstep(0.93, 0.988, spot_cos);
+    let spill = smoothstep(0.80, 0.94, spot_cos) * 0.34;
+    let falloff = clamp(1.0 - dist / range, 0.0, 1.0);
+    return vec3<f32>(1.0, 0.95, 0.86) * (intensity * (core + spill) * falloff * falloff * ndotl * beam_shadow);
+}
+
 @fragment
 fn fs_main(in: VsOut) -> FsOut {
     let depth = logarithmic_depth(in.clip_pos.z, in.view_w);
@@ -215,12 +251,14 @@ fn fs_main(in: VsOut) -> FsOut {
         if (d_edge > 0.0) {
             let rad_s = textureSampleLevel(t_radiance, s_radiance, clamp(uvw, vec3<f32>(0.015625), vec3<f32>(0.984375)), 0.0);
             let inside = smoothstep(0.0, 0.12, d_edge);
-            sky_vis = mix(1.0, rad_s.a, inside);
+            let sky_raw = clamp((rad_s.a * 255.0 - 1.0) / 254.0, 0.0, 1.0);
+            sky_vis = mix(1.0, sky_raw, inside);
             local_pt = mix(pt_acc, rad_s.rgb * 1.4, inside);
         }
     }
     let sun_gate = smoothstep(0.0, 0.12, sky_vis);
-    let lit = in.color * (vec3<f32>(0.34 * sky_vis) + vec3<f32>(0.66 * sun_beam * ndotl * sh * sun_gate)) + in.color * local_pt;
+    let beam = evaluate_helmet_beam(in.world_pos, norm);
+    let lit = in.color * (vec3<f32>(0.34 * sky_vis) + vec3<f32>(0.66 * sun_beam * ndotl * sh * sun_gate)) + in.color * (local_pt + beam);
     let radiant = min(in.color * 1.15, vec3<f32>(1.0));
     let glow_mix = select(0.0, clamp(v_glow, 0.0, 1.0), v_glow >= 0.05);
     return FsOut(vec4<f32>(mix(lit, radiant, glow_mix), 1.0), depth);

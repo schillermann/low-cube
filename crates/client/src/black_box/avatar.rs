@@ -111,6 +111,7 @@ impl BlackBoxAvatar {
 impl AvatarOptics for BlackBoxAvatar {
     fn sight_cone(&self) -> SightCone { self.origin.sight_cone() }
     fn sight_cone_for_mode(&self, sight: SightMode) -> SightCone { self.origin.sight_cone_for_mode(sight) }
+    fn helmet_beam(&self) -> engine::SpotlightBeam { self.origin.helmet_beam() }
     fn view_projection_matrix(&self, aspect: f32) -> Mat4 { self.origin.view_projection_matrix(aspect) }
     fn view_projection_for_sight(&self, aspect: f32, sight: SightMode) -> Mat4 { self.origin.view_projection_for_sight(aspect, sight) }
     fn collect_camera_previews(&self, aspect: f32, out: &mut Vec<Mat4>) -> u8 {

@@ -188,4 +188,21 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn test_helmet_lamp_key_toggles_off_axis_spotlight_beam() {
+        use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar};
+        use crate::controls::{ActionBindings, ControlAction};
+
+        let bindings = ActionBindings::seeded();
+        let lamp_trigger = bindings.trigger_for(ControlAction::HelmetLamp);
+        let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
+        assert!(avatar.helmet_beam().active(), "Illuminated EVA suit must emit active helmet spotlight");
+
+        assert!(avatar.dispatch_trigger(lamp_trigger));
+        assert!(!avatar.helmet_beam().active(), "Pressing HelmetLamp key (L) must extinguish the spotlight");
+
+        assert!(avatar.dispatch_trigger(lamp_trigger));
+        assert!(avatar.helmet_beam().active(), "Pressing HelmetLamp key (L) again must reignite the spotlight");
+    }
 }

@@ -119,7 +119,6 @@ impl EvaAttire {
         )
     }
 
-    #[cfg(test)]
     pub const fn lamp_illuminated(&self) -> bool { self.lamp.illuminated() }
     pub const fn with_toggled_lamp(mut self) -> Self { self.lamp = self.lamp.toggled(); self }
     pub fn with_next_shell(mut self) -> Self { self.suit = self.suit.next_shell(); self }

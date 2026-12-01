@@ -95,6 +95,8 @@ impl AvatarGear {
         (self.attire, self.earthworks) = (merged, self.earthworks.transition_attire(self.attire, merged));
     }
 
+    pub const fn lamp_illuminated(&self) -> bool { self.attire.lamp_illuminated() }
+
     pub fn apply_bindings(&mut self, bindings: ActionBindings) { self.bindings = bindings; }
     pub fn provision_satchel(&mut self, provider: &dyn StartingSatchel) {
         self.earthworks = self.earthworks.with_provisioned_satchel(provider);

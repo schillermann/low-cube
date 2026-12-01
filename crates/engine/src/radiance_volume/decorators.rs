@@ -28,8 +28,11 @@ impl DarkCavityField {
 }
 
 impl RadianceField for DarkCavityField {
-    fn bake_into(&self, _origin: Vec3, _occlusion: &dyn VoxelOcclusion, _solid: &[bool], texels: &mut [u8]) {
+    fn bake_into(&self, _origin: Vec3, _occlusion: &dyn VoxelOcclusion, solid: &[bool], texels: &mut [u8]) {
         texels.fill(0);
+        for (idx, &is_solid) in solid.iter().enumerate() {
+            texels[idx * 4 + 3] = if is_solid { 0 } else { 1 };
+        }
     }
 
     fn fingerprint(&self) -> u64 {
@@ -125,7 +128,7 @@ impl<F: RadianceField> RadianceField for SkyColumnField<F> {
         while let Some((cx, cy, cz)) = queue.pop_front() {
             let cur_val = texels[voxel_index(cx as usize, cy as usize, cz as usize) * 4 + 3];
             let next_val = cur_val.saturating_sub(SKY_SPILL_DECAY);
-            if next_val == 0 {
+            if next_val <= 1 {
                 continue;
             }
             for (dx, dy, dz) in NEIGHBORS {

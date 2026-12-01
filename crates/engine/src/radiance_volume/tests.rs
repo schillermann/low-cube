@@ -91,6 +91,8 @@ fn test_sealed_underground_chamber_is_completely_pitch_black() {
 
     let center = vol.sample_voxel(Vec3::new(0.25, -2.25, 0.25));
     assert_eq!(center, [0, 0, 0, 0], "Sealed underground room without lights must be exact [0, 0, 0, 0]");
+    assert!(!vol.solid_voxel(Vec3::new(0.25, -2.25, 0.25)), "Sealed air voxel must remain non-solid for spotlight raymarching");
+    assert!(vol.solid_voxel(Vec3::new(0.25, 2.0, 0.25)), "Roof slab must be encoded as solid (a == 0) for spotlight shadows");
     let above_roof = vol.sample_voxel(Vec3::new(0.25, 3.25, 0.25));
     assert_eq!(above_roof[3], 255, "Open air above roof must receive full sky visibility");
 }

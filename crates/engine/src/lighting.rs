@@ -53,6 +53,49 @@ impl PointLightEntry {
     }
 }
 
+/// Directional shadow-casting helmet spotlight cone (`2` private fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpotlightBeam {
+    origin_range: [f32; 4],
+    dir_intensity: [f32; 4],
+}
+
+impl SpotlightBeam {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin_range: [f32; 4], dir_intensity: [f32; 4]) -> Self {
+        Self { origin_range, dir_intensity }
+    }
+
+    pub const fn extinguished() -> Self {
+        Self::new([0.0; 4], [0.0; 4])
+    }
+
+    pub fn illuminated(origin: Vec3, direction: Vec3, range: f32, intensity: f32) -> Self {
+        let dir = direction.try_normalize().unwrap_or(Vec3::NEG_Z);
+        Self::new(
+            [origin.x, origin.y, origin.z, range.max(0.5)],
+            [dir.x, dir.y, dir.z, intensity.max(0.0)],
+        )
+    }
+
+    pub const fn active(self) -> bool {
+        self.dir_intensity[3] > 0.001
+    }
+
+    pub fn recentered(self, shift: impl FnOnce(Vec3) -> Vec3) -> Self {
+        if !self.active() {
+            return self;
+        }
+        let pos = Vec3::new(self.origin_range[0], self.origin_range[1], self.origin_range[2]);
+        let rel = shift(pos);
+        Self::new([rel.x, rel.y, rel.z, self.origin_range[3]], self.dir_intensity)
+    }
+
+    pub const fn raw_pair(self) -> [[f32; 4]; 2] {
+        [self.origin_range, self.dir_intensity]
+    }
+}
+
 /// Bounded `<= 16` dynamic point-light cluster ranked by viewer proximity (`3` private fields).
 #[derive(Clone, Debug)]
 pub struct PointLightCluster {

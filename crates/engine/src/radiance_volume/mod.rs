@@ -180,12 +180,19 @@ impl RadianceVolume {
         let iy = (rel.y.floor() as isize).clamp(0, (RADIANCE_DIM - 1) as isize) as usize;
         let iz = (rel.z.floor() as isize).clamp(0, (RADIANCE_DIM - 1) as isize) as usize;
         let base = ((iz * RADIANCE_DIM + iy) * RADIANCE_DIM + ix) * 4;
-        [
-            self.texels[base],
-            self.texels[base + 1],
-            self.texels[base + 2],
-            self.texels[base + 3],
-        ]
+        let sky = ((u16::from(self.texels[base + 3].saturating_sub(1)) * 255) / 254) as u8;
+        [self.texels[base], self.texels[base + 1], self.texels[base + 2], sky]
+    }
+
+    pub fn solid_voxel(&self, world_pos: Vec3) -> bool {
+        if !self.anchor.active() {
+            return false;
+        }
+        let rel = (world_pos - self.anchor.origin()) / RADIANCE_STEP;
+        let ix = (rel.x.floor() as isize).clamp(0, (RADIANCE_DIM - 1) as isize) as usize;
+        let iy = (rel.y.floor() as isize).clamp(0, (RADIANCE_DIM - 1) as isize) as usize;
+        let iz = (rel.z.floor() as isize).clamp(0, (RADIANCE_DIM - 1) as isize) as usize;
+        self.texels[((iz * RADIANCE_DIM + iy) * RADIANCE_DIM + ix) * 4 + 3] == 0
     }
 }
 

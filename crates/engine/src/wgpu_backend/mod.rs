@@ -10,7 +10,7 @@ mod targets;
 mod uniforms;
 
 use glam::{Mat4, Vec3};
-use crate::lighting::{PointLightCluster, SunShadowCascade};
+use crate::lighting::{PointLightCluster, SpotlightBeam, SunShadowCascade};
 use crate::power_profile::GpuPowerProfile;
 use crate::quad_batch::QuadBatch;
 use crate::radiance_volume::RadianceAnchor;
@@ -148,13 +148,13 @@ impl WgpuStage {
         target_view: &wgpu::TextureView,
         draft: &mut PassDraft,
         viewer_up_haze: (Vec3, Vec3, f32),
-        radiance: RadianceAnchor,
+        (radiance, beam): (RadianceAnchor, SpotlightBeam),
         lights: &PointLightCluster,
     ) {
         self.upload_lut_if_present(draft);
         let (vp, sun_dir) = draft.state_mut().camera();
         let light_vp = SunShadowCascade::near_field().light_view_proj(viewer_up_haze.0, sun_dir);
-        let globals = SceneUniformBlock::composed((vp, light_vp), (sun_dir, 1.0), viewer_up_haze, radiance.uniform_vec(), lights);
+        let globals = SceneUniformBlock::composed((vp, light_vp), (sun_dir, 1.0), viewer_up_haze, radiance.uniform_vec(), beam, lights);
         let queue = self.core.queue();
         let binds = &self.arena_binds.1;
         binds.write_scene(queue, globals.raw_bytes());
@@ -178,7 +178,7 @@ impl WgpuStage {
     pub fn submit_monitor_tile(&self, tile_idx: u32, draft: &mut PassDraft, viewer_up: (Vec3, Vec3), lights: &PointLightCluster) {
         self.upload_lut_if_present(draft);
         let (vp, sun_dir) = draft.state_mut().camera();
-        let globals = SceneUniformBlock::composed((vp, Mat4::IDENTITY), (sun_dir, 0.0), (viewer_up.0, viewer_up.1, 0.0), [0.0; 4], lights);
+        let globals = SceneUniformBlock::composed((vp, Mat4::IDENTITY), (sun_dir, 0.0), (viewer_up.0, viewer_up.1, 0.0), [0.0; 4], SpotlightBeam::extinguished(), lights);
         let queue = self.core.queue();
         let binds = &self.arena_binds.1;
         binds.write_scene(queue, globals.raw_bytes());
@@ -249,7 +249,7 @@ impl WgpuStage {
         draft.flush_streams(queue, &self.arena_binds.0);
         for span in draft.camera_spans() {
             let (vp, sun_dir) = span.camera();
-            let globals = SceneUniformBlock::composed((vp, Mat4::IDENTITY), (sun_dir, 0.0), (Vec3::ZERO, Vec3::Y, 0.0), [0.0; 4], lights);
+            let globals = SceneUniformBlock::composed((vp, Mat4::IDENTITY), (sun_dir, 0.0), (Vec3::ZERO, Vec3::Y, 0.0), [0.0; 4], SpotlightBeam::extinguished(), lights);
             binds.write_scene(queue, globals.raw_bytes());
             let mut enc = self.core.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("overlay_enc") });
             draft.execute_color_span(
@@ -271,13 +271,13 @@ impl WgpuStage {
         (w, h): (u32, u32),
         draft: &mut PassDraft,
         viewer_up_haze: (Vec3, Vec3, f32),
-        radiance: RadianceAnchor,
+        lighting: (RadianceAnchor, SpotlightBeam),
         lights: &PointLightCluster,
     ) -> Vec<u8> {
         let plate = PolaroidReadback::new(w.max(1), h.max(1));
         let fmt = self.core.color_format();
         let (tex, view) = plate.create_plate(self.core.device(), fmt);
-        self.submit_main_draft(&view, draft, viewer_up_haze, radiance, lights);
+        self.submit_main_draft(&view, draft, viewer_up_haze, lighting, lights);
         let bgra = matches!(fmt, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
         let rgba = plate.read_bottom_up_rgba(self.core.device(), self.core.queue(), &tex, bgra);
         tex.destroy();
