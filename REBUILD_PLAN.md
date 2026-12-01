@@ -25,12 +25,22 @@ Dieser Plan beschreibt den **kompromisslosen Komplett-Umbau** des bestehenden Re
 | **Bauteil-Größen** | Alles in `1×1×1`-Einheitswürfel (`0,5 m`) gequetscht | **Feste Mehrblock-Maschinen (`2×2×3` etc.) + im `0,5 m`-Raster skalierbare Thruster, Tanks & Radiatoren (`B × H × T`)** |
 | **Grafik-Crate** | `crates/engine` auf OpenGL (`glow`, `glutin`, `184 Bytes/Quad` in `CpuMeshBatch`) | **`wgpu` (Vulkan/DX12):** CPU `u64` Binary Greedy Mesher (`~20 µs`) + **`8-Byte` Packed Quads** (Vertex-Pulling, `23×` kleiner), Optimus-Schalter, `1,5 MB/Frame` Upload-Cap |
 | **Welt-Topologie** | `f32`/`f64`-Mix bei kosmischen Positionen & Eager-Terrain-Allokation | **Deterministischer `i64`-Raum (`0,1 mm`)** + planare **`CubePlanet`-Planeten** (`BeveledBoundary`, `PerimeterFold`: 6 flache 90°-Schalen mit unverzerrten `0,5 m`-Würfeln in jeder Grabtiefe) + GPU-Höhen-Clipmap (`0 Bytes` Brick-RAM für unberührtes Gelände) |
-| **Schiff vs. Welt** | 4 getrennte Welten: `WorldBlocks`, `CantileverRig`, `ParkedFleet`, `WorldCraft` (fester Sitz-Zwang im Flug) | **Ein einziger Typ `GridBody`:** Haus, Raumstation, Asteroid und Schiff sind identisch; freies Gehen im Flug unter `1 g` Schub & in rotierenden Stations-Ringen |
+| **Schiff vs. Welt** | 4 getrennte Welten: `WorldBlocks`, `CantileverRig`, `ParkedFleet`, `WorldCraft` (fester Sitz-Zwang im Flug) | **Ein einziger Typ `GridBody`:** Haus, Raumstation, Asteroid und Schiff sind identisch; der bestehende **höhenverstellbare Baukran** bleibt für kleine Raketen auf der Erde erhalten, im All entstehen Großschiffe & Stationen direkt als freie `GridBody`s; freies Gehen im Flug unter `1 g` Schub & in rotierenden Stations-Ringen |
 | **Umwelt-Physik** | Statische Blöcke ohne Gasdruck oder nachrutschendes Schüttgut | **Sleep-by-Default Solver (`0 %` Idle-CPU):** Luftdichte Räume, Schleusen, Lecks, Rohr-/Kabel-Blöcke + **nachrutschender Sand/Regolith entlang $\vec{g}_{\text{lokal}}$** |
 
 ---
 
-## 3. Technische Funktionsweise: Nachrutschender Sand & Regolith
+## 3. Spielprogression: Von der Erde über den Orbit in den Asteroidengürtel
+
+1. **Immer Start auf der Erde (Spawn-Block):** Jeder Spieler — im Singleplayer wie beim Multiplayer-Beitritt — startet immer auf der **Erde auf dem Spawn-Block** (`OriginStone` / `SpawnStone`).
+2. **Baukran auf Erde, Mond & Asteroiden:** Auf der Erde reicht der **bereits bestehende, höhenverstellbare Baukran** aus, um eine kompakte, leichte Erst-Rakete zu bauen, die die Erdanziehung verlässt. Derselbe Kran kann später auch auf dem **Mond** oder auf **Asteroiden** aufgebaut werden, um dank deutlich geringerer Schwerkraft viel größere Raketen und Schiffe zu konstruieren.
+3. **Direkter Ausbau zur Raumstation im Weltraum (kein Andock-Zwang):** Im All wird nichts „aus dem Nichts“ erschaffen und es müssen keine Module angedockt werden, um eine Station zu bauen: Man schießt eine kleine Rakete in den Weltraum und **baut genau diese Rakete im All direkt weiter zur Raumstation (oder zum größeren Schiff) aus** — mit Ressourcen, die physisch dorthin transportiert wurden.
+4. **Ressourcen aus dem Asteroidengürtel:** Für den Ausbau zu großen Schiffen und Raumstationen müssen Rohstoffe weiter draußen im Sonnensystem (z. B. im **Asteroidengürtel**) abgebaut und zurückgebracht werden.
+5. **Schiff-zu-Schiff-Andocken (*The Expanse*-Stil):** Unabhängig vom Stationsbau können Raumschiffe untereinander (und an Raumstationen) über physische Andockringe/Schleusen andocken — inkl. Luftdruck-Ausgleich, begehbarem Übergang zwischen den Schiffen, Betankung und Frachttransfer.
+
+---
+
+## 4. Technische Funktionsweise: Nachrutschender Sand & Regolith
 
 Schüttgut (`Sand`, `Mond-Regolith`, `Eisgeröll`, `Erzschutt`) fügt sich ohne Sonder-Engine direkt in die `8×8×8`-Bricks und geschachtelten Schwerkraft-Räume ein:
 1. **`0,0 %` CPU im Ruhezustand (*Sleep-by-Default*):** Liegender Sand wird niemals gepollt.
@@ -43,7 +53,7 @@ Schüttgut (`Sand`, `Mond-Regolith`, `Eisgeröll`, `Erzschutt`) fügt sich ohne 
 
 ---
 
-## 4. Schritt-für-Schritt-Checkliste für den Umbau (Stufe 1 bis 9)
+## 5. Schritt-für-Schritt-Checkliste für den Umbau (Stufe 1 bis 9)
 
 Jede Stufe schließt mit grünem Build und schnellen Headless-Tests auf Linux und Windows ab.
 
@@ -78,15 +88,16 @@ Jede Stufe schließt mit grünem Build und schnellen Headless-Tests auf Linux un
 
 ### Stufe 5: Vereinheitlichung zum `GridBody` — Begehbare Schiffe & Raumstationen
 - [x] Die vier getrennten Strukturen `WorldBlocks`, `CantileverRig`, `ParkedFleet` und `WorldCraft` zu **einem einzigen universellen Typ `GridBody`** verschmelzen (Haus auf der Erde, Raumstation im Orbit, Asteroid und Raumschiff nutzen 100 % denselben Code).
-- [x] Kran-Zwang auflösen: Neuer Bau im Orbit oder am Boden startet an einem **magnetischen Montage-Anker / Docking-Flansch** und wird beim Entriegeln sofort ein freier `GridBody`.
+- [x] **Baukran auf Erde, Mond & Asteroiden + direkter Ausbau im All:** Der bestehende, **höhenverstellbare Baukran** dient auf der Erde (kleine Erst-Rakete) sowie auf Mond und Asteroiden (größere Raketen) zum Neubau; im Weltraum wird eine hochgeflogene Rakete ohne Andock-Zwang direkt an ihrem eigenen Blockgitter zur Raumstation oder zum Großschiff ausgebaut.
 - [ ] `VesselBerth` zu **geschachtelten Trägheits-Räumen (`Nested Inertial Grids`)** ausbauen: Sitz-Zwang im Flug aufheben, sodass Spieler während des Flugs frei durch Schiff und Raumstation laufen und bauen können. *(Welt-Seite fertig: `VesselBerth::Nested`, `resolve_nested_berth`, `park_moving_vehicle`; Client-Anbindung des Sitz-Zwangs offen)*
 - [ ] Lokale Scheinkräfte einspeisen: Linear-Beschleunigung ($-\vec{a}$ = künstliche Schwerkraft unter `1 g` Schub!) sowie Zentrifugal- und Corioliskraft für rotierende Raumstations-Ringe + Magnetstiefel für `0 g`. *(Welt-Seite fertig: `InertialForce`-Decorator-Kette, `MagBootGrip`, `DeckFrame::local_acceleration`; Einbindung in `DeckFooting` offen)*
-- [x] Physisches **Andocken (`2×2×1` Andockring)** zwischen zwei `GridBody`s (z. B. Landefähre ans Mutterschiff oder neues Modul an eine Raumstation koppeln) implementieren.
+- [x] Physisches **Schiff-zu-Schiff-Andocken (`2×2×1` Andockring, *The Expanse*-Stil)** zwischen zwei `GridBody`s (begehbarer Übergang zwischen Schiffen/Stationen, Luftdruck-Ausgleich, Betankung & Frachttransfer) implementieren.
 
-### Stufe 6: Skalierbare Antriebs-Physik & Echtzeit-Stufen-Absprengung
-- [ ] Antriebs-Physik an die `B × H × T`-Skalierung knüpfen: Düsen-Querschnitt bestimmt Maximalschub (Planetenstart), Düsen-Länge bestimmt Effizienz/$I_{sp}$ (Deep-Space), Position relativ zum `O(1)`-Schwerpunkt bestimmt echtes Drehmoment.
+### Stufe 6: Skalierbare Antriebs-Physik, Erd-Flucht & Asteroidengürtel
+- [ ] Antriebs-Physik an die `B × H × T`-Skalierung knüpfen: Düsen-Querschnitt bestimmt Maximalschub (Planetenstart), Düsen-Länge bestimmt Effizienz/$I_{sp}$ (Deep-Space), Position relativ zum `O(1)`-Schwerpunkt bestimmt echtes Drehmoment — so balanciert, dass eine kompakte Kran-Rakete die Erdanziehung verlässt, Großschiffe aber erst im All gebaut werden.
 - [ ] Dynamische Tankmasse (`B × H × T`) und Radiator-Wärmehaushalt im Vakuum aktivieren.
 - [ ] **Inkrementellen `u64`-Connectivity-Check & Stufen-Trennung** einbauen: Bei Zerstörung tragender Blöcke oder Auslösen von Trenn-Bolzen spalten sich unverbundene Teile in `< 0,1 ms` als eigenständiger `GridBody` ab.
+- [ ] **Asteroidengürtel & Deep-Space-Ressourcen:** Prozedurale `GridBody`-Asteroiden im äußeren Sonnensystem mit ergiebigen Erzen, Metallen und Eis als unverzichtbare Rohstoffbasis für Großschiffe und Raumstationen einbauen.
 
 ### Stufe 7: Sleep-by-Default Innenraum- & Schüttgut-Solver (`Sand` / `Luftdruck` / `Leitungen`)
 - [ ] **Deterministische Schüttgut-Queue (`Sand`, `Regolith`, `Eisgeröll`)** implementieren: `0,0 %` Idle-CPU, Aufwachen beim Abbau darunterliegender Blöcke, Nachrutschen entlang $\vec{g}_{\text{lokal}}$ + `45°`-Böschungswinkel (`max. 256 Zellen/Tick`, Schweben bei `0 g`).
@@ -102,5 +113,5 @@ Jede Stufe schließt mit grünem Build und schnellen Headless-Tests auf Linux un
 ### Stufe 9: Zero-Difference `SimKernel`, Kojen-Drop-In & ThinkPad-Abnahme
 - [ ] Singleplayer (`SavedPlanet`-Direktpfad entfernen!) und Multiplayer auf **einen einzigen `120 Hz` `SimKernel`-Nachrichtenstrom** (lokaler Zero-Copy-Ringbuffer vs. `sanctuary`-P2P-Kanal) vereinheitlichen.
 - [ ] Chronicle & Horizont-Streaming auf komprimierte `LZ4`-Brick-Deltas und `GridBody`-Zustände umstellen.
-- [ ] **Drop-In-Kojen-Spawn** fertigstellen: Beitretende Freunde wachen direkt in der nächsten freien Spawn-Koje (`2×4×2`) der Raumstation, Mars-Basis oder des Expeditionsschiffs auf.
+- [ ] **Einheitlicher Erd-Spawn auf dem Spawn-Block:** Alle Spieler (Singleplayer & Multiplayer-Beitritt) starten immer auf der **Erde auf dem Spawn-Block** (`OriginStone` / `SpawnStone`). Spawn-Kojen (`2×4×2`) in Stationen oder Schiffen dienen optional als späterer Respawn-/Crew-Anker nach eigener Anreise, ersetzen aber niemals den Start auf der Erde.
 - [ ] **Abschluss-Verifikation (Linux + Windows):** Automatisierte Determinismus- & Replay-Suite (`--headless`) sowie Live-Benchmark auf ThinkPad-T480-Profil (`1920×1080`, `< 250 MB` VRAM, stabile `60 FPS` auf MX150 und flüssiger Akkubetrieb auf Intel iGPU).
