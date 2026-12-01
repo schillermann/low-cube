@@ -45,16 +45,21 @@ struct FsOut {
     @builtin(frag_depth) depth: f32,
 };
 
+fn perspective_camera() -> bool {
+    let w = vec3<f32>(u_scene.view_proj[0][3], u_scene.view_proj[1][3], u_scene.view_proj[2][3]);
+    return dot(w, w) > 0.25;
+}
+
 fn linear_infinite_clip(clip_in: vec4<f32>) -> vec4<f32> {
     var clip = clip_in;
-    if (u_scene.view_proj[2][3] < -0.5) {
+    if (perspective_camera()) {
         clip.z = (clip.w - 0.03) * 0.99999;
     }
     return clip;
 }
 
 fn logarithmic_depth(clip_z: f32, view_w: f32) -> f32 {
-    if (u_scene.view_proj[2][3] < -0.5) {
+    if (perspective_camera()) {
         let logz = 1.0 + max(view_w - 0.03, 0.0);
         return clamp(log2(logz) * 0.030103, 0.0, 0.999999);
     }

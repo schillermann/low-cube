@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.141.2] - 2026-12-01
+
+### Fixed
+- Fixed 3D perspective camera detection in `CameraRelativePass::bind_camera` (`crates/engine/src/camera_relative.rs`) and across `packed_quad.wgsl`, `free_quad.wgsl`, and `module_instance.wgsl` by checking the full perspective w-row norm `dot(vec3(m[0][3], m[1][3], m[2][3]), ...) > 0.25` instead of `view_proj[2][3] < -0.5` (which only held when looking toward `-Z`). Previously, looking in any other direction dropped out of camera-relative space (`Screen2d`), causing `world_pos` to miss the camera-relative `32³` `RadianceVolume`, `SunShadowCascade`, and logarithmic depth, making enclosed chambers bright everywhere except one direction.
+
 ## [0.141.1] - 2026-12-01
 
 ### Fixed

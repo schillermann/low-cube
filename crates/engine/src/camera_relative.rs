@@ -129,7 +129,10 @@ impl FramePass for CameraRelativePass<'_> {
     }
 
     fn bind_camera(&mut self, view_proj: Mat4, light_dir: Vec3) {
-        if view_proj.z_axis.w < -0.5 {
+        let persp_sq = view_proj.x_axis.w * view_proj.x_axis.w
+            + view_proj.y_axis.w * view_proj.y_axis.w
+            + view_proj.z_axis.w * view_proj.z_axis.w;
+        if persp_sq > 0.25 {
             self.space = PassSpace::Perspective3d(Mat4::IDENTITY);
             self.origin.bind_camera(self.anchor.recenter_view_proj(view_proj), light_dir);
             self.origin.apply_model(self.anchor.recenter_model(Mat4::IDENTITY));
@@ -195,5 +198,58 @@ impl FramePass for CameraRelativePass<'_> {
             }
             PassSpace::Screen2d => self.origin.draw_module_instances(instances),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct ModelProbe {
+        last_model: Mat4,
+    }
+
+    impl FramePass for ModelProbe {
+        fn clear_sky(&mut self, _: Vec4) {}
+        fn clear_depth_layer(&mut self) {}
+        fn bind_camera(&mut self, _: Mat4, _: Vec3) {}
+        fn apply_model(&mut self, model: Mat4) { self.last_model = model; }
+        fn select_blend(&mut self, _: BlendPassMode) {}
+        fn upload_sky_lut(&mut self, _: &[u8]) {}
+        fn draw_sky_lut(&mut self, _: FirmamentUniform) {}
+        fn draw_packed_quads(&mut self, _: BufferSlot, _: u32, _: [f32; 4]) {}
+        fn draw_free_quads(&mut self, _: BufferSlot, _: u32) {}
+        fn stream_quads(&mut self, _: &QuadBatch) {}
+        fn draw_module_instances(&mut self, _: &[ModuleInstance]) {}
+    }
+
+    #[test]
+    fn test_camera_relative_pass_recenters_all_six_3d_directions_and_keeps_2d_unshifted() {
+        let eye = Vec3::new(12.0, 64.0, -8.0);
+        let anchor = CameraAnchor::from_eye_f32(eye);
+        let proj = Mat4::perspective_infinite_rh(1.2, 16.0 / 9.0, 0.03);
+
+        for (fwd, up) in [
+            (Vec3::X, Vec3::Y),
+            (Vec3::NEG_X, Vec3::Y),
+            (Vec3::Z, Vec3::Y),
+            (Vec3::NEG_Z, Vec3::Y),
+            (Vec3::Y, Vec3::NEG_Z),
+            (Vec3::NEG_Y, Vec3::Z),
+        ] {
+            let mut probe = ModelProbe { last_model: Mat4::IDENTITY };
+            let mut pass = CameraRelativePass::new(&mut probe, anchor);
+            let vp = proj * Mat4::look_to_rh(eye, fwd, up);
+            pass.bind_camera(vp, Vec3::Y);
+            assert!(
+                (probe.last_model.w_axis.truncate() + eye).length() < 1e-3,
+                "3D perspective view along {fwd:?} must recenter world origin by -eye"
+            );
+        }
+
+        let mut probe2d = ModelProbe { last_model: Mat4::IDENTITY };
+        let mut pass2d = CameraRelativePass::new(&mut probe2d, anchor);
+        pass2d.bind_camera(Mat4::IDENTITY, Vec3::Z);
+        assert_eq!(probe2d.last_model, Mat4::IDENTITY, "2D identity pass must stay unshifted");
     }
 }
