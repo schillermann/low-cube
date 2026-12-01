@@ -4,25 +4,25 @@ mod lut_sky;
 pub use self::ephemeris::{FirmamentEphemeris, VaultEphemeris};
 pub use self::lut_sky::LutSkyFirmament;
 
-use glam::{Mat4, Vec3, Vec4};
-use engine::FramePass;
+use glam::{Vec3, Vec4};
+use engine::{FramePass, FrustumRayBasis};
 
-/// Camera projection and solar orientation frame for a celestial vault draw pass (`3` private fields).
+/// Camera frustum ray basis and solar orientation frame for a celestial vault draw pass (`3` private fields).
 #[derive(Clone, Copy, Debug)]
 pub struct VaultView {
-    inv_view_proj: Mat4,
+    frustum: FrustumRayBasis,
     sun_dir: Vec3,
     celestial_pole: Vec3,
 }
 
 impl VaultView {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(inv_view_proj: Mat4, sun_dir: Vec3, celestial_pole: Vec3) -> Self {
-        Self { inv_view_proj, sun_dir, celestial_pole }
+    pub const fn new(frustum: FrustumRayBasis, sun_dir: Vec3, celestial_pole: Vec3) -> Self {
+        Self { frustum, sun_dir, celestial_pole }
     }
 
-    pub const fn components(self) -> (Mat4, Vec3, Vec3) {
-        (self.inv_view_proj, self.sun_dir, self.celestial_pole)
+    pub const fn components(self) -> (FrustumRayBasis, Vec3, Vec3) {
+        (self.frustum, self.sun_dir, self.celestial_pole)
     }
 }
 

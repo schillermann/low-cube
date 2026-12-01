@@ -1,5 +1,7 @@
 struct FirmamentGlobals {
-    inv_view_proj: mat4x4<f32>,
+    frustum_fwd: vec4<f32>,
+    frustum_right: vec4<f32>,
+    frustum_up: vec4<f32>,
     sun_dir_aurora: vec4<f32>,
     pole_time: vec4<f32>,
     cam_pos_half: vec4<f32>,
@@ -11,7 +13,7 @@ struct FirmamentGlobals {
 };
 
 @group(0) @binding(0) var<uniform> u_firm: FirmamentGlobals;
-@group(0) @binding(1) var t_sky_lut: texture_2d<f32>;
+@group(0) @binding(1) var t_sky_lut: texture_cube<f32>;
 @group(0) @binding(2) var s_sky_lut: sampler;
 
 struct VsOut {
@@ -28,9 +30,7 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
         vec2<f32>(-1.0, 3.0),
     );
     let ndc = corners[vid];
-    let far_world = u_firm.inv_view_proj * vec4<f32>(ndc, 1.0, 1.0);
-    let near_world = u_firm.inv_view_proj * vec4<f32>(ndc, 0.0, 1.0);
-    let dir = far_world.xyz / max(far_world.w, 1e-5) - near_world.xyz / max(near_world.w, 1e-5);
+    let dir = u_firm.frustum_fwd.xyz + ndc.x * u_firm.frustum_right.xyz + ndc.y * u_firm.frustum_up.xyz;
 
     var out: VsOut;
     out.clip_pos = vec4<f32>(ndc, 0.0, 1.0);
@@ -59,16 +59,7 @@ fn star_hash(p: vec3<f32>) -> f32 {
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let dir = normalize(in.ray_dir);
-    let up = normalize(select(vec3<f32>(0.0, 1.0, 0.0), u_firm.canopy_params.xyz, dot(u_firm.canopy_params.xyz, u_firm.canopy_params.xyz) > 1e-4));
-    let ref_ax = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(up.y) > 0.92);
-    let tang = normalize(cross(ref_ax, up));
-    let bitan = normalize(cross(up, tang));
-
-    let sin_el = clamp(dot(dir, up), -1.0, 1.0);
-    let az = atan2(dot(dir, bitan), dot(dir, tang));
-    let u_lut = fract(az * 0.15915494);
-    let v_lut = clamp(0.5 + 0.5 * sign(sin_el) * sqrt(abs(sin_el)), 0.008, 0.992);
-    let lut = textureSampleLevel(t_sky_lut, s_sky_lut, vec2<f32>(u_lut, v_lut), 0.0);
+    let lut = textureSampleLevel(t_sky_lut, s_sky_lut, dir, 0.0);
 
     let space_bg = vec3<f32>(0.006, 0.010, 0.022);
     let cell = floor(dir * 210.0);
@@ -82,7 +73,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     let sun_dir = normalize(select(vec3<f32>(0.0, 1.0, 0.0), u_firm.sun_dir_aurora.xyz, dot(u_firm.sun_dir_aurora.xyz, u_firm.sun_dir_aurora.xyz) > 1e-6));
     let sol = u_firm.planet_cubes[7];
-    let sol_dir = select(sun_dir, normalize(sol.xyz), sol.w > 0.0002);
+    let sol_dir = select(sun_dir, sol.xyz, sol.w > 0.0002);
     let sol_ang = select(0.012, sol.w, sol.w > 0.0002);
     let cos_sun = dot(dir, sol_dir);
     let disc = smoothstep(cos(sol_ang * 1.18), cos(sol_ang * 0.88), cos_sun);
@@ -105,12 +96,13 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         vec3<f32>(0.58, 0.86, 0.92),
         vec3<f32>(0.36, 0.54, 0.94),
     );
+    let planet_vis = clamp(1.0 - lut.a * 0.85, 0.12, 1.0);
     for (var i = 0u; i < 7u; i = i + 1u) {
         let pc = u_firm.planet_cubes[i];
         if (pc.w > 0.00001) {
             let eff_r = max(pc.w, 0.0018);
-            let hit = smoothstep(cos(eff_r * 1.25), cos(eff_r * 0.75), dot(dir, normalize(pc.xyz)));
-            planets_rgb = planets_rgb + tints[i] * hit * clamp(1.0 - lut.a * 0.85, 0.12, 1.0);
+            let hit = smoothstep(cos(eff_r * 1.25), cos(eff_r * 0.75), dot(dir, pc.xyz));
+            planets_rgb = planets_rgb + tints[i] * (hit * planet_vis);
         }
     }
 

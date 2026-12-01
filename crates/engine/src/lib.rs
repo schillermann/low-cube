@@ -23,7 +23,8 @@ mod wgsl;
 mod tests;
 
 pub use self::atmosphere_lut::{
-    AtmosphereSkyLut, SkyLutMedium, SKY_LUT_HEIGHT, SKY_LUT_INTERVAL_SECS, SKY_LUT_WIDTH,
+    CubeFaceRay, CubemapAtlas, FrustumRayBasis, PacedCubemap, SkyCubeAtlas, SkyCubeCadence,
+    SkyLutMedium, SkySightBasis, SKY_CUBE_FACES, SKY_CUBE_FACE_DIM, SKY_LUT_INTERVAL_SECS,
 };
 pub use self::camera_relative::{CameraAnchor, CameraRelativePass};
 pub use self::composite_mesh::{CoarseMesh, CompositeMesh, PlanetaryMesh};
@@ -107,7 +108,7 @@ pub trait Mesh {
     fn store_patch(&mut self, _slot: usize, _patch: Box<dyn Mesh>) {}
 }
 
-/// Interface for scene rendering pipelines (`128×64` `2 Hz` Sky-LUT + `1024²` Sun Shadow + `8-Byte` Quads).
+/// Interface for scene rendering pipelines (`32×32×6` Paced Sky-Cubemap + `1024²` Sun Shadow + `8-Byte` Quads).
 pub trait GraphicPipeline {
     fn sync_ephemeris(
         &self,

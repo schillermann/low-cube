@@ -3,6 +3,7 @@ mod camera_span;
 mod canvas;
 mod frame_belt;
 mod layouts;
+mod monitor_target;
 mod pipelines;
 mod scratch;
 mod storage_arena;

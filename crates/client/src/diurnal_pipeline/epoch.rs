@@ -1,5 +1,6 @@
 use std::time::Instant;
-use glam::{Mat4, Vec3};
+use glam::Vec3;
+use engine::FrustumRayBasis;
 use world::{ApexSpin, ClimateZone, PlanetarySpin};
 use crate::aurora_cadence::AuroraCadence;
 use crate::celestial::CelestialCadence;
@@ -11,7 +12,7 @@ use crate::rayleigh_shell::{AtmosphericEnvelope, AtmosphericShell, BandCurve, Sm
 pub trait DiurnalEpoch: Send + Sync {
     fn evaluate_pass(
         &self,
-        inv_view_proj: Mat4,
+        frustum: FrustumRayBasis,
         cam_pos: Vec3,
         ephemeris: &VaultEphemeris,
     ) -> (Vec3, VaultView, VaultGlow);
@@ -40,7 +41,7 @@ impl MeasuredEpoch {
 impl DiurnalEpoch for MeasuredEpoch {
     fn evaluate_pass(
         &self,
-        inv_view_proj: Mat4,
+        frustum: FrustumRayBasis,
         cam_pos: Vec3,
         ephemeris: &VaultEphemeris,
     ) -> (Vec3, VaultView, VaultGlow) {
@@ -74,7 +75,7 @@ impl DiurnalEpoch for MeasuredEpoch {
                 },
             );
         let aurora_factor = self.aurora.activity(arctic_hour, elapsed, mag_night);
-        let view = VaultView::new(inv_view_proj, sun_dir, pole);
+        let view = VaultView::new(frustum, sun_dir, pole);
         let glow = VaultGlow::new(clear_color, aurora_factor, elapsed as f32);
         (sun_dir, view, glow)
     }
@@ -95,11 +96,11 @@ impl<E> OvercastCanopyEpoch<E> {
 impl<E: DiurnalEpoch> DiurnalEpoch for OvercastCanopyEpoch<E> {
     fn evaluate_pass(
         &self,
-        inv_view_proj: Mat4,
+        frustum: FrustumRayBasis,
         cam_pos: Vec3,
         ephemeris: &VaultEphemeris,
     ) -> (Vec3, VaultView, VaultGlow) {
-        let (sun_dir, view, glow) = self.origin.evaluate_pass(inv_view_proj, cam_pos, ephemeris);
+        let (sun_dir, view, glow) = self.origin.evaluate_pass(frustum, cam_pos, ephemeris);
         let beam = ephemeris.sunbeam_transmittance();
         (sun_dir.normalize_or_zero() * beam, view, glow)
     }

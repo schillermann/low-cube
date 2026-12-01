@@ -78,11 +78,11 @@ impl PatchFrameUniform {
     }
 }
 
-/// `304-Byte` (`19 × vec4<f32>`) `@group(0) @binding(0)` celestial firmament uniform block (`3` private fields).
+/// `288-Byte` (`18 × vec4<f32>`) `@group(0) @binding(0)` celestial firmament uniform block (`3` private fields).
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct FirmamentUniform {
-    inv_view_proj: [[f32; 4]; 4],
+    frustum_basis: [[f32; 4]; 3],
     params: [[f32; 4]; 7],
     planet_cubes: [[f32; 4]; 8],
 }
@@ -90,15 +90,15 @@ pub struct FirmamentUniform {
 impl FirmamentUniform {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        inv_view_proj: [[f32; 4]; 4],
+        frustum_basis: [[f32; 4]; 3],
         params: [[f32; 4]; 7],
         planet_cubes: [[f32; 4]; 8],
     ) -> Self {
-        Self { inv_view_proj, params, planet_cubes }
+        Self { frustum_basis, params, planet_cubes }
     }
 
     pub const fn dormant() -> Self {
-        Self::new([[0.0; 4]; 4], [[0.0; 4]; 7], [[0.0; 4]; 8])
+        Self::new([[0.0; 4]; 3], [[0.0; 4]; 7], [[0.0; 4]; 8])
     }
 
     pub fn raw_bytes(&self) -> &[u8] {

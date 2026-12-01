@@ -1,17 +1,17 @@
 use std::time::Instant;
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use world::{
     BlockMedium, Brick8, BrickArena, BrickCell, BrickCoord, BrickVolume, CardinalTurn, CellCoord,
     LocalSlot, MachineKind, MeshTarget, ModuleSpan, ModuleSpec, Quad, RawAtom, ScalableKind,
     SpaceModule,
 };
 use crate::{
-    ArenaNeighbors, AtmosphereSkyLut, BufferSlot, FramePass, GpuPowerProfile, GreedyBrickQuads,
-    LuminanceHarvestTarget, ModuleArchetypeBank, ModuleInstance, PackedQuad, PassDraft,
-    PointLightCluster, PriorityUploadRing, QuadBatch, Rgb565Swatch, SkyLutMedium, StagingTarget,
-    StrictVramGuard, UploadBudgetRing, UploadRing, VacantNeighbors, VramAccount, VramLedger,
-    MAX_POINT_LIGHTS, PCIE_FRAME_UPLOAD_CAP_BYTES, SKY_LUT_HEIGHT, SKY_LUT_WIDTH,
-    THINKPAD_VRAM_BUDGET_BYTES,
+    ArenaNeighbors, BufferSlot, CubeFaceRay, FramePass, FrustumRayBasis, GpuPowerProfile,
+    GreedyBrickQuads, LuminanceHarvestTarget, ModuleArchetypeBank, ModuleInstance, PacedCubemap,
+    PackedQuad, PassDraft, PointLightCluster, PriorityUploadRing, QuadBatch, Rgb565Swatch,
+    SkyCubeAtlas, SkyCubeCadence, SkyLutMedium, SkySightBasis, StagingTarget, StrictVramGuard,
+    UploadBudgetRing, UploadRing, VacantNeighbors, VramAccount, VramLedger, MAX_POINT_LIGHTS,
+    PCIE_FRAME_UPLOAD_CAP_BYTES, SKY_CUBE_FACES, SKY_CUBE_FACE_DIM, THINKPAD_VRAM_BUDGET_BYTES,
 };
 
 struct ByteCountStaging {
@@ -196,14 +196,20 @@ fn test_pcie_upload_budget_ring_caps_at_1_5_mb_per_frame_and_vram_stays_under_25
 }
 
 #[test]
-fn test_atmosphere_lut_2hz_cadence_and_point_light_16_cap_and_gpu_profiles() {
-    let mut lut = AtmosphereSkyLut::cold();
-    assert_eq!(lut.dimensions(), (SKY_LUT_WIDTH, SKY_LUT_HEIGHT));
-    assert_eq!(lut.texel_bytes().len(), 128 * 64 * 4);
+fn test_paced_sky_cubemap_and_point_light_16_cap_and_gpu_profiles() {
+    let mut lut = PacedCubemap::cold();
+    assert_eq!(lut.dimensions(), (SKY_CUBE_FACE_DIM, SKY_CUBE_FACE_DIM, SKY_CUBE_FACES));
+    assert_eq!(SkyCubeAtlas::texel_bytes(&lut).len(), 32 * 32 * 6 * 4);
     let medium = TestRayleighLut { sun: Vec3::new(0.6, 0.8, 0.0).normalize() };
-    assert!(lut.refresh_at_2hz(0.0, [1, 2, 3, 4], Vec3::Y, &medium), "Cold LUT must bake immediately");
-    assert!(!lut.refresh_at_2hz(0.25, [1, 2, 3, 4], Vec3::Y, &medium), "LUT must skip bake before 0.5s (2 Hz)");
-    assert!(lut.refresh_at_2hz(0.51, [1, 2, 3, 4], Vec3::Y, &medium), "LUT must refresh once >= 0.5s elapsed");
+    assert!(lut.refresh_paced(0.0, [1, 2, 3, 4], &medium), "Cold cubemap must bake all 6 faces immediately");
+    assert!(!lut.refresh_paced(0.04, [1, 2, 3, 4], &medium), "Paced cubemap must skip bake before 1/6 interval");
+    assert!(lut.refresh_paced(0.09, [1, 2, 3, 4], &medium), "Paced cubemap must refresh one face per slice");
+    assert!(lut.refresh_paced(0.10, [9, 2, 3, 4], &medium), "Signature shift must rebake immediately");
+
+    let expected_axes = [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z];
+    for (face, axis) in expected_axes.into_iter().enumerate() {
+        assert!((CubeFaceRay::new(face as u32, 0.0, 0.0).unit_direction() - axis).length() < 1e-5);
+    }
 
     let mut batch = QuadBatch::empty();
     let mut cluster = PointLightCluster::centered_on(Vec3::ZERO);
@@ -254,4 +260,26 @@ fn test_priority_upload_ring_seals_interactive_edits_and_draft_exceeds_2048_patc
     }
     draft.draw_free_quads(BufferSlot::new(3_001), 12);
     assert_eq!(draft.camera_spans()[0].ops().len(), 3_001, "Storage patch belt must retain all >2048 terrain + actor draws");
+}
+
+#[test]
+fn test_frustum_ray_basis_never_inverts_sky_across_all_six_orientations() {
+    let eye = Vec3::new(14.0, 65.5, -18.0);
+    let proj = Mat4::perspective_rh(65.0_f32.to_radians(), 16.0 / 9.0, 0.03, 65_536.0);
+    for (fwd, up) in [
+        (Vec3::X, Vec3::Y),
+        (Vec3::NEG_X, Vec3::Y),
+        (Vec3::Z, Vec3::Y),
+        (Vec3::NEG_Z, Vec3::Y),
+        (Vec3::Y, Vec3::NEG_Z),
+        (Vec3::NEG_Y, Vec3::Z),
+    ] {
+        let vp = proj * Mat4::look_to_rh(eye, fwd, up);
+        let (basis, extracted_eye) = FrustumRayBasis::from_view_proj(vp);
+        let right = fwd.cross(up);
+        assert!((extracted_eye - eye).length() < 1e-2, "Extracted eye must match camera origin");
+        assert!(basis.ray_at(0.0, 0.0).dot(fwd) > 0.999, "Center sky ray must point along +forward, never inverted");
+        assert!(basis.ray_at(0.0, 1.0).dot(up) > 0.35, "Top sky ray must point toward +up");
+        assert!(basis.ray_at(1.0, 0.0).dot(right) > 0.35, "Right sky ray must point toward +right");
+    }
 }

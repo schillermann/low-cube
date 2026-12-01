@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.148.0] - 2026-12-01
+
+### Added
+- Translation-free `FrustumRayBasis` (`SkySightBasis`), `CubeFaceRay`, `CubemapAtlas` (`SkyCubeAtlas`), and `PacedCubemap<A>` (`SkyCubeCadence`) Pure-OOP decorator chain in `crates/engine/src/atmosphere_lut.rs`, replacing the `128×64` lat-long LUT with a `32×32×6` (`24 KB`) hardware `Rgba8Unorm` sky cubemap paced at `1` face (`1,024` rays) per tick for spike-free ThinkPad T480 (Intel UHD 620 / GeForce MX150) frames.
+- `NormalizedBeaconRing` (`SkyBeaconRing`) in `crates/client/src/firmament/lut_sky.rs` pre-normalizing celestial body directions on the CPU to eliminate per-pixel `normalize()` calls in `firmament_lut.wgsl`.
+- `MonitorTarget` extracted into `crates/engine/src/wgpu_backend/monitor_target.rs` to keep `targets.rs` strictly under 300 lines.
+- Geometric unit tests in `crates/engine/src/tests.rs` verifying `FrustumRayBasis::from_view_proj` across all 6 camera orientations (preventing sky ray inversion) and `PacedCubemap<CubemapAtlas>` pacing and cubemap face axes.
+
+### Fixed
+- Fixed inverted (`-ray_dir`) sky unprojection in `crates/engine/src/wgsl/firmament_lut.wgsl` caused by dividing `near_world` (`w == 0.0`) by `1e-5` against the Z-row-replaced `inv_view_proj`, which previously flipped the sky 180° and projected the lower cubic planet silhouette edge across the sky.
+
+### Changed
+- Switched `t_sky_lut` across `firmament_lut.wgsl`, `packed_quad.wgsl`, `free_quad.wgsl`, `module_instance.wgsl`, `layouts.rs`, and `targets.rs` from `texture_2d<f32>` to `texture_cube<f32>`, removing per-pixel `atan2`, `sqrt`, and `up`-axis seam jumps while giving terrain haze true 3D directional sky sampling.
+
 ## [0.147.0] - 2026-12-01
 
 ### Added

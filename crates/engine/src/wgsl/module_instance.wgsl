@@ -18,7 +18,7 @@ struct SceneGlobals {
 @group(0) @binding(0) var<uniform> u_scene: SceneGlobals;
 @group(0) @binding(1) var t_shadow: texture_depth_2d;
 @group(0) @binding(2) var s_shadow: sampler_comparison;
-@group(0) @binding(3) var t_sky_lut: texture_2d<f32>;
+@group(0) @binding(3) var t_sky_lut: texture_cube<f32>;
 @group(0) @binding(4) var s_sky_lut: sampler;
 @group(0) @binding(5) var t_radiance: texture_3d<f32>;
 @group(0) @binding(6) var s_radiance: sampler;

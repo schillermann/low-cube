@@ -23,7 +23,7 @@ struct PatchFrame {
 @group(0) @binding(0) var<uniform> u_scene: SceneGlobals;
 @group(0) @binding(1) var t_shadow: texture_depth_2d;
 @group(0) @binding(2) var s_shadow: sampler_comparison;
-@group(0) @binding(3) var t_sky_lut: texture_2d<f32>;
+@group(0) @binding(3) var t_sky_lut: texture_cube<f32>;
 @group(0) @binding(4) var s_sky_lut: sampler;
 @group(0) @binding(5) var t_radiance: texture_3d<f32>;
 @group(0) @binding(6) var s_radiance: sampler;
@@ -277,11 +277,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let cam_dist = length(cam_vec);
     let haze_k = u_scene.up_axis_haze.w * smoothstep(55.0, 260.0, cam_dist) * 0.42;
     if (haze_k > 0.004 && tag < 2u) {
-        let up = normalize(select(vec3<f32>(0.0, 1.0, 0.0), u_scene.up_axis_haze.xyz, dot(u_scene.up_axis_haze.xyz, u_scene.up_axis_haze.xyz) > 1e-4));
         let view_dir = cam_vec / max(cam_dist, 0.001);
-        let sin_el = clamp(dot(view_dir, up), -1.0, 1.0);
-        let lut_v = clamp(0.5 + 0.5 * sign(sin_el) * sqrt(abs(sin_el)), 0.01, 0.99);
-        let sky_sample = textureSampleLevel(t_sky_lut, s_sky_lut, vec2<f32>(0.5, lut_v), 0.0);
+        let sky_sample = textureSampleLevel(t_sky_lut, s_sky_lut, view_dir, 0.0);
         lit = mix(lit, sky_sample.rgb, haze_k * sky_sample.a);
     }
 

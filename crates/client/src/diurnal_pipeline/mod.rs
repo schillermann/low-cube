@@ -3,9 +3,9 @@ mod epoch;
 pub use epoch::{DiurnalEpoch, MeasuredEpoch, OvercastCanopyEpoch};
 
 use std::sync::Mutex;
-use glam::{Mat4, Vec4};
+use glam::Mat4;
 
-use engine::{FramePass, GraphicPipeline, Mesh};
+use engine::{FramePass, FrustumRayBasis, GraphicPipeline, Mesh};
 use crate::aurora_cadence::AuroraCadence;
 use crate::aurora_canopy::AuroraCanopy;
 use crate::celestial::CelestialCadence;
@@ -84,14 +84,7 @@ impl GraphicPipeline for DiurnalPipeline {
     }
 
     fn render(&self, pass: &mut dyn FramePass, mesh: &dyn Mesh, view_proj: &Mat4) {
-        let inv_view_proj = Mat4::from_cols(
-            view_proj.x_axis.with_z(0.0),
-            view_proj.y_axis.with_z(0.0),
-            view_proj.z_axis.with_z(0.0),
-            view_proj.w_axis.with_z(1.0),
-        )
-        .inverse();
-        let cam_pos = (inv_view_proj * Vec4::new(0.0, 0.0, 1.0, 0.0)).truncate();
+        let (frustum, cam_pos) = FrustumRayBasis::from_view_proj(*view_proj);
         let pass_ephemeris = self
             .ephemeris_state
             .lock()
@@ -99,7 +92,7 @@ impl GraphicPipeline for DiurnalPipeline {
             .for_pass_camera(cam_pos);
 
         let (light_direction, vault_view, vault_glow) =
-            self.epoch.evaluate_pass(inv_view_proj, cam_pos, &pass_ephemeris);
+            self.epoch.evaluate_pass(frustum, cam_pos, &pass_ephemeris);
         vault_glow.clear_backdrop(pass);
         self.sky.draw_firmament(pass, cam_pos, &vault_view, &vault_glow, &pass_ephemeris);
 

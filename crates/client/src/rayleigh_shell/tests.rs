@@ -227,7 +227,8 @@ fn test_rainstorm_overcast_darkens_daytime_sky_without_triggering_false_night_au
 
 #[test]
 fn test_overcast_canopy_epoch_dims_ground_sunbeam_and_rain_ear_motor_emits_shower_cues() {
-    use glam::{Mat4, Vec4};
+    use glam::Vec4;
+    use engine::FrustumRayBasis;
     use crate::avatar::{AvatarMotor as _, PlanetaryAvatar};
     use crate::controls::{ActionBindings, KeyMotion};
     use crate::diurnal_pipeline::{DiurnalEpoch, OvercastCanopyEpoch};
@@ -235,9 +236,9 @@ fn test_overcast_canopy_epoch_dims_ground_sunbeam_and_rain_ear_motor_emits_showe
 
     struct NoonEpoch;
     impl DiurnalEpoch for NoonEpoch {
-        fn evaluate_pass(&self, ivp: Mat4, _cam: Vec3, _eph: &VaultEphemeris) -> (Vec3, VaultView, VaultGlow) {
+        fn evaluate_pass(&self, frustum: FrustumRayBasis, _cam: Vec3, _eph: &VaultEphemeris) -> (Vec3, VaultView, VaultGlow) {
             let sun = Vec3::new(0.0, 1.0, 0.0);
-            (sun, VaultView::new(ivp, sun, Vec3::Y), VaultGlow::new(Vec4::ONE, 0.0, 0.0))
+            (sun, VaultView::new(frustum, sun, Vec3::Y), VaultGlow::new(Vec4::ONE, 0.0, 0.0))
         }
     }
 
@@ -252,8 +253,8 @@ fn test_overcast_canopy_epoch_dims_ground_sunbeam_and_rain_ear_motor_emits_showe
     let storm_eph = VaultEphemeris::active(storm_cubes, [0.0; 4], shell.darkened(0.90));
 
     let canopy = OvercastCanopyEpoch::new(NoonEpoch);
-    let (clear_sun, _, _) = canopy.evaluate_pass(Mat4::IDENTITY, cam, &clear_eph);
-    let (storm_sun, _, _) = canopy.evaluate_pass(Mat4::IDENTITY, cam, &storm_eph);
+    let (clear_sun, _, _) = canopy.evaluate_pass(FrustumRayBasis::aligned(), cam, &clear_eph);
+    let (storm_sun, _, _) = canopy.evaluate_pass(FrustumRayBasis::aligned(), cam, &storm_eph);
     assert!((clear_sun.length() - 1.0).abs() < 1e-4);
     assert!(storm_sun.length() < 0.48 && storm_sun.normalize().dot(Vec3::Y) > 0.999);
 
