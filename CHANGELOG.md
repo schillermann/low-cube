@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.145.1] - 2026-12-01
+
+### Fixed
+- Decoupled jump height from inventory encumbrance in `BurdenedGait::pace_leap` and removed `SatchelBurden::scale_leap` so carried weight only slows horizontal walking pace while players can always jump cleanly over a full block height (`0.5 m`), including inside dug underground chambers.
+
 ## [0.145.0] - 2026-12-01
 
 ### Added

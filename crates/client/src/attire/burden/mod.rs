@@ -29,7 +29,7 @@ impl<A: CarryLoad, B: CarryLoad> CarryLoad for JoinedLoad<A, B> {
     }
 }
 
-/// Total carried mass across hands and stowed satchel compartments governing movement pace, jump height, and hanging sack size.
+/// Total carried mass across hands and stowed satchel compartments governing movement pace and hanging sack size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SatchelBurden {
     mass: u32,
@@ -59,14 +59,6 @@ impl SatchelBurden {
             unencumbered_pace
         } else {
             unencumbered_pace * (0.34 + 0.66 / (1.0 + (self.mass as f32) * 0.026))
-        }
-    }
-
-    pub fn scale_leap(self, unencumbered_leap: f32) -> f32 {
-        if self.mass == 0 {
-            unencumbered_leap
-        } else {
-            unencumbered_leap * (0.48 + 0.52 / (1.0 + (self.mass as f32) * 0.024))
         }
     }
 

@@ -6,7 +6,7 @@ use crate::posture::AvatarPosture;
 use crate::threshold::StepThreshold;
 use super::{LocomotionGait, WalkGait};
 
-/// Encumbrance gait decorator scaling horizontal stride distance and vertical leap velocity by carried burden.
+/// Encumbrance gait decorator scaling horizontal stride distance by carried burden without lowering jump height.
 #[derive(Clone, Copy, Debug)]
 pub struct BurdenedGait<G: LocomotionGait = WalkGait> {
     origin: G,
@@ -34,7 +34,7 @@ impl<G: LocomotionGait> LocomotionGait for BurdenedGait<G> {
     }
 
     fn pace_leap(&self, leap_speed: f32) -> f32 {
-        self.burden.scale_leap(self.origin.pace_leap(leap_speed))
+        self.origin.pace_leap(leap_speed)
     }
 
     fn shape_posture(&self, posture: AvatarPosture, dt: f32) -> AvatarPosture {
