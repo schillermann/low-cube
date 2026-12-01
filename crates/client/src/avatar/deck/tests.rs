@@ -1,0 +1,184 @@
+use glam::Vec3;
+use world::{
+    BlockMedium, BlockMold, CompanionPortal, CraftBlueprint, DeckDynamics, MagBootGrip,
+    OrbitalFleetWorld, PlanetaryWorld, SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart,
+    VesselBerth, VesselDeck, WorldEarthworks,
+};
+use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
+use crate::controls::{KeyboardControls, LocomotionTarget};
+use super::kinematics::{
+    BallisticFloat, CabinState, DeckDynamicsField, DeckMotion, DeckOrder, InertialDeck,
+    MagBootDeck,
+};
+
+struct IdleKeys;
+
+impl KeyboardControls for IdleKeys {
+    fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, _target: &mut dyn LocomotionTarget) {}
+}
+
+struct ThrustUpKeys;
+
+impl KeyboardControls for ThrustUpKeys {
+    fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+        target.jump();
+    }
+}
+
+fn orbital_ship_assembly(origin: Vec3) -> VehicleAssembly {
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let mut parts = Vec::new();
+    for gx in -2..=2 {
+        for gz in -2..=2 {
+            parts.push(VehiclePart::new(
+                (gx, gz),
+                0.0,
+                BlockMold::cube().in_medium(BlockMedium::PlanedPlanks).atom_for(Vec3::NEG_Z, &frame),
+            ));
+        }
+    }
+    parts.push(VehiclePart::new(
+        (0, 0),
+        0.5,
+        BlockMold::cube().in_medium(BlockMedium::PilotSeat).atom_for(Vec3::NEG_Z, &frame),
+    ));
+    parts.push(VehiclePart::new(
+        (0, 1),
+        0.5,
+        BlockMold::cube().in_medium(BlockMedium::FlightConsole).atom_for(Vec3::NEG_Z, &frame),
+    ));
+    parts.push(VehiclePart::new(
+        (0, -1),
+        0.0,
+        BlockMold::cube().in_medium(BlockMedium::RocketNozzle).atom_for(Vec3::NEG_Z, &frame),
+    ));
+    let bp = CraftBlueprint::commission(origin, parts);
+    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, axes, Vec3::Z))
+}
+
+#[test]
+fn test_thrust_gravity_pulls_crew_down_onto_deck_during_1g_burn() {
+    let field = DeckDynamicsField::new(DeckDynamics::thrust_only(9.81));
+    let order = DeckOrder::new(Vec3::ZERO, false, false);
+    let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
+    let next = motion.advance(CabinState::new(Vec3::new(0.0, 2.0, 0.0), Vec3::ZERO, Vec3::Y), 0.1);
+    let (pos, vel, up) = next.transfer(|p, v, u| (p, v, u));
+    assert!(vel.y < -0.9 && pos.y < 2.0, "1g burn must accelerate crew toward deck floor");
+    assert!((up - Vec3::Y).length() < 1e-4, "Apparent up must align with thrust vector");
+}
+
+#[test]
+fn test_centrifugal_ring_and_coriolis_deflect_jumping_crew_in_spinning_station() {
+    let omega = Vec3::new(0.0, 0.0, 0.5);
+    let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, omega, Vec3::ZERO));
+    let order = DeckOrder::new(Vec3::ZERO, true, true);
+    let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
+    let start = CabinState::new(Vec3::new(20.0, 0.0, 0.0), Vec3::ZERO, Vec3::NEG_X);
+    let next = motion.advance(start, 0.1);
+    let (_, vel, up) = next.transfer(|p, v, u| (p, v, u));
+    assert!(up.x < -0.99, "Spinning ring apparent up must point inward toward rotation hub");
+    assert!(vel.x < -1.0, "Jump must propel astronaut radially inward toward hub");
+    assert!(vel.y.abs() > 0.1, "Coriolis deflection must bend radial jump sideways, got {vel:?}");
+}
+
+#[test]
+fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
+    let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
+    let stride = Vec3::new(0.25, 0.0, 0.0);
+
+    let latched_order = DeckOrder::new(stride, false, true);
+    let latched_grip = MagBootGrip::evaluate(true, Vec3::Y, false, 0.0);
+    let latched_motion = MagBootDeck::new(
+        InertialDeck::new(BallisticFloat::new(latched_order, Vec3::Y), &field, latched_order),
+        latched_grip,
+        latched_order,
+    );
+    let (pos, vel, _) = latched_motion
+        .advance(CabinState::new(Vec3::ZERO, Vec3::new(0.0, 0.5, 0.0), Vec3::Y), 0.1)
+        .transfer(|p, v, u| (p, v, u));
+    assert!((pos.x - 0.25).abs() < 1e-4 && vel.length() < 1e-5, "Latched mag-boots must walk without floating");
+
+    let kick_order = DeckOrder::new(Vec3::ZERO, true, true);
+    let kick_grip = MagBootGrip::evaluate(true, Vec3::Y, true, 0.0);
+    let kick_motion = MagBootDeck::new(
+        InertialDeck::new(BallisticFloat::new(kick_order, Vec3::Y), &field, kick_order),
+        kick_grip,
+        kick_order,
+    );
+    let (kick_pos, kick_vel, _) = kick_motion
+        .advance(CabinState::new(Vec3::ZERO, Vec3::ZERO, Vec3::Y), 0.1)
+        .transfer(|p, v, u| (p, v, u));
+    assert!(kick_vel.y > 0.5 && kick_pos.y > 0.0, "Space kick-off must release mag-boots into 0g float");
+}
+
+#[test]
+fn test_releasing_helm_in_flight_lifts_seat_lock_and_keeps_ship_moving() {
+    let space_origin = Vec3::new(0.0, 260.0, 0.0);
+    let mut world = OrbitalFleetWorld::wrapping(world::BiomedCubeWorld::barren_beveled(16, 1.0));
+    let assembly = orbital_ship_assembly(space_origin);
+    let ship_id = assembly.identity();
+    assert!(world.park_moving_vehicle(assembly, Vec3::new(0.0, 8.0, 0.0), Vec3::ZERO, Vec3::ZERO));
+
+    let mut pilot = PlanetaryAvatar::at(space_origin + Vec3::new(0.0, 1.5, 1.0));
+    pilot.rotate_view(0.0, 260.0);
+    // Stand aboard the orbital ship, retake helm via short click, burn upward, then release helm while moving.
+    pilot.step_motion(0.02, &IdleKeys, &world);
+    let _ = pilot.act_hand(1.0, &mut world);
+    assert!(pilot.release_hand(&mut world), "Short click on moving orbital ship helm must board directly");
+    for _ in 0..10 {
+        pilot.step_motion(0.05, &ThrustUpKeys, &world);
+    }
+    assert!(pilot.act_hand(1.0, &mut world), "Clicking helm in flight must release pilot onto free deck");
+    let before = world.resolve_deck_pose(ship_id).expect("ship must remain live in orbital fleet").0.origin();
+    for _ in 0..10 {
+        let _ = world.step_surface(0.05);
+        pilot.step_motion(0.05, &IdleKeys, &world);
+    }
+    let after = world.resolve_deck_pose(ship_id).expect("ship must still exist in orbital fleet").0.origin();
+    assert!(
+        (after - before).length() > 1.0,
+        "Ship must keep flying after pilot releases helm in flight (before={before:?}, after={after:?})"
+    );
+}
+
+#[test]
+fn test_docked_ship_crew_resolves_nested_vessel_berth() {
+    let mut world = OrbitalFleetWorld::wrapping(world::BiomedCubeWorld::barren_beveled(16, 1.0));
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let make_docked = |origin: Vec3| {
+        let mut parts = Vec::new();
+        for gx in -1..=1 {
+            for gz in -1..=1 {
+                parts.push(VehiclePart::new(
+                    (gx, gz),
+                    0.0,
+                    BlockMold::cube().in_medium(BlockMedium::PlanedPlanks).atom_for(Vec3::NEG_Z, &frame),
+                ));
+            }
+        }
+        parts.push(VehiclePart::new(
+            (0, 0),
+            0.5,
+            BlockMold::cube().in_medium(BlockMedium::DockingRing).atom_for(Vec3::NEG_Z, &frame),
+        ));
+        let bp = CraftBlueprint::commission(origin, parts);
+        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+        VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, axes, Vec3::Z))
+    };
+    let host_asm = make_docked(Vec3::new(0.0, 260.0, 0.0));
+    let host_id = host_asm.identity();
+    let mut guest_asm = make_docked(Vec3::new(0.0, 262.0, 0.0));
+    guest_asm.rotate_3d(glam::Quat::from_rotation_x(std::f32::consts::PI));
+    let guest_id = guest_asm.identity();
+    assert!(world.park_moving_vehicle(host_asm, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
+    assert!(world.park_moving_vehicle(guest_asm, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
+    assert!(world.couple_docking_rings(), "Nearby facing docking rings must couple");
+    let nested = world.resolve_nested_berth(VesselBerth::aboard(guest_id));
+    assert_eq!(nested, VesselBerth::nested(guest_id, host_id));
+
+    let mut crew = PlanetaryAvatar::at(Vec3::new(0.0, 261.2, 0.0));
+    crew.step_motion(0.02, &IdleKeys, &world);
+    crew.sync_world_presence(&mut world);
+    let _ = world.pump_portal(0.01);
+}

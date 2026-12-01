@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.145.0] - 2026-12-01
+
+### Added
+- Ship-local `DeckMotion` decorator chain (`HullDeckFloor(MagBootDeck(InertialDeck(BallisticFloat)))`) and `CrustGravity(DeckDynamicsField)` `InertialForce` decorators in `crates/client/src/avatar/deck/kinematics.rs`, bringing `1 g` linear thrust gravity, rotating-ring centrifugal gravity, Coriolis deflection, and `0 g` magnetic boot latching (`MagBootGrip`) into `DeckFooting`.
+- Flight seat-lock release (`WheelRelease::FreeDeck`, `SeatTransition::ReleasedToDeck`) and momentum-preserving helm re-boarding (`CraftDrive::flight_dynamics`, `HelmedCraft::boarded_with_momentum`, `RocketDrive::boarded_with_momentum`) so pilots can leave the helm mid-flight while their `GridBody` keeps cruising, spinning, or burning.
+- `CockpitConsole` (`crates/client/src/avatar/berth/console.rs`) encapsulating cockpit optics and controls slate cleanly inside `CockpitBerth`.
+
+### Fixed
+- Wired `AvatarBody::berth_presence` through `PlanetaryWorld::resolve_nested_berth` and updated `GuestWard`, `Aura`, `CompanionGlide`, and `CabinIntercomMedium` in `crates/sanctuary` to preserve `VesselBerth::Nested` and docked-station cabin intercom across coupled `GridBody`s.
+- Fixed `PassengerBerth` dismounting in orbit to step onto the ship deck instead of snapping to planetary ground.
+- Marked Stufe 5 complete in `REBUILD_PLAN.md`.
+
 ## [0.144.0] - 2026-12-01
 
 ### Added

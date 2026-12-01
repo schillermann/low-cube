@@ -185,10 +185,6 @@ impl SpaceKinematics {
         Self { linear, angular, proper_g }
     }
 
-    pub(super) const fn at_rest() -> Self {
-        Self::new(Vec3::ZERO, Vec3::ZERO, 0.0)
-    }
-
     pub(super) const fn proper_g(self) -> f32 {
         self.proper_g
     }

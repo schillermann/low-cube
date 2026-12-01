@@ -67,7 +67,7 @@ impl GuestWard {
     pub fn piloting_craft(&self) -> bool { matches!(self.glide.authoritative_craft(), PilotCraft::Driving(_)) }
     pub fn effective_berth(&self) -> VesselBerth {
         match (self.glide.berth(), self.glide.authoritative_craft()) {
-            (VesselBerth::Aboard(id), _) => VesselBerth::Aboard(id),
+            (berth @ (VesselBerth::Aboard(_) | VesselBerth::Nested { .. }), _) => berth,
             (VesselBerth::Planetary, PilotCraft::Driving(dc)) => VesselBerth::Aboard(dc.identity()),
             _ => VesselBerth::Planetary,
         }

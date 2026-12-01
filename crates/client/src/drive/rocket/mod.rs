@@ -35,9 +35,19 @@ impl RocketDrive {
         Self { kinematics, controls, trim, chart }
     }
 
+    #[cfg(test)]
     pub fn boarded(assembly: &VehicleAssembly, world: &dyn PlanetaryWorld) -> Self {
+        Self::boarded_with_momentum(assembly, Vec3::ZERO, Vec3::ZERO, world)
+    }
+
+    pub fn boarded_with_momentum(
+        assembly: &VehicleAssembly,
+        linear_vel: Vec3,
+        angular_vel: Vec3,
+        world: &dyn PlanetaryWorld,
+    ) -> Self {
         Self::new(
-            SpaceKinematics::at_rest(),
+            SpaceKinematics::new(linear_vel, angular_vel, 0.0),
             RocketControls::neutral(),
             HelmTrim::pad_engaged(),
             HelmChart::boarded(assembly, world),
@@ -113,6 +123,12 @@ impl CraftDrive for RocketDrive {
 
     fn space_velocity(&self) -> Vec3 {
         self.kinematics.transfer(|vel, _| vel)
+    }
+
+    fn flight_dynamics(&self, assembly: &VehicleAssembly) -> (Vec3, Vec3, Vec3) {
+        let (lin_vel, ang_vel) = self.kinematics.transfer(|l, a| (l, a));
+        let proper_accel = assembly.normal().normalize_or_zero() * (self.kinematics.proper_g() * 9.81);
+        (lin_vel, ang_vel, proper_accel)
     }
 
     fn apply_handoff(&mut self, next_vel: Vec3, pos_shift: Vec3, world: &dyn PlanetaryWorld) {

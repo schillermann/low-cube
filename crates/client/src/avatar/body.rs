@@ -6,7 +6,7 @@ use crate::envelope::{BodyEnvelope, PhysicalEnvelope};
 use crate::flight::GravitationalFlight;
 use crate::order::LocomotionOrder;
 use crate::posture::AvatarPosture;
-use super::berth::CockpitBerth;
+use super::berth::{CockpitBerth, SeatTransition};
 use super::sight::AvatarSight;
 use super::span::BodySpan;
 
@@ -46,7 +46,8 @@ impl AvatarBody {
         world: &dyn PlanetaryWorld,
     ) -> (world::CompanionPresence, world::VesselBerth) {
         if let Some((craft_id, hull_pose)) = self.berth.active_hull(world) {
-            (world_presence.localized_to_hull(hull_pose), world::VesselBerth::aboard(craft_id))
+            let berth = world.resolve_nested_berth(world::VesselBerth::aboard(craft_id));
+            (world_presence.localized_to_hull(hull_pose), berth)
         } else {
             (world_presence, world::VesselBerth::planetary())
         }
@@ -143,11 +144,20 @@ impl AvatarBody {
     pub fn interact_seated_vehicle(
         &mut self, eye: Vec3, view_dir: Vec3, sight_line: &mut AvatarSight, world: &mut dyn PlanetaryWorld,
     ) -> Option<bool> {
-        let (pos, mounted) = self.berth.interact_seated(eye, view_dir, sight_line, world)?;
-        self.span = BodySpan::anchored(pos);
-        if mounted {
-            self.posture = AvatarPosture::crouching();
-            self.flight.ground();
+        match self.berth.interact_seated(eye, view_dir, sight_line, world)? {
+            SeatTransition::Mounted(pos) => {
+                self.span = BodySpan::anchored(pos);
+                self.posture = AvatarPosture::crouching();
+                self.flight.ground();
+            }
+            SeatTransition::Perched(pos) => {
+                self.span = BodySpan::anchored(pos);
+            }
+            SeatTransition::ReleasedToDeck(pos) => {
+                self.span = BodySpan::anchored(pos);
+                self.posture = AvatarPosture::standing();
+                self.flight.ground();
+            }
         }
         Some(true)
     }

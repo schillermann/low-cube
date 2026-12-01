@@ -102,7 +102,9 @@ impl CompanionGlide {
             self.clock,
         );
         match (self.berth(), hull_pose) {
-            (VesselBerth::Aboard(_), Some(pose)) => VesselDeckCurve::new(local_curve, pose).sample_at(render_secs),
+            (VesselBerth::Aboard(_) | VesselBerth::Nested { .. }, Some(pose)) => {
+                VesselDeckCurve::new(local_curve, pose).sample_at(render_secs)
+            }
             _ => local_curve.sample_at(render_secs),
         }
     }

@@ -132,7 +132,7 @@ impl HostAura {
     pub const fn host_craft(&self) -> PilotCraft { (self.seat.0).1 }
     pub fn effective_berth(&self) -> VesselBerth {
         match ((self.seat.0).2, (self.seat.0).1) {
-            (VesselBerth::Aboard(id), _) => VesselBerth::Aboard(id),
+            (berth @ (VesselBerth::Aboard(_) | VesselBerth::Nested { .. }), _) => berth,
             (VesselBerth::Planetary, PilotCraft::Driving(dc)) => VesselBerth::Aboard(dc.identity()),
             _ => VesselBerth::Planetary,
         }

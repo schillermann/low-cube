@@ -8,6 +8,16 @@ use super::track::FaceContact;
 use super::wheeled::WheeledDrive;
 use super::{CraftDrive, PedalInput, SEAT_EYE_SUPPORT};
 
+/// Polymorphic outcome of releasing a vehicle helm (`Perched` on stationary ground vs. `FreeDeck` in flight).
+pub(super) enum HelmRelease {
+    Perched(HelmedCraft),
+    FreeDeck {
+        craft: world::CraftIdentity,
+        world_pos: Vec3,
+        local_pos: Vec3,
+    },
+}
+
 /// Active helmed vehicle uniting `VehicleAssembly`, polymorphic `CraftDrive`, and sub-tick origin span.
 pub struct HelmedCraft {
     assembly: VehicleAssembly,
@@ -22,9 +32,18 @@ impl HelmedCraft {
     }
 
     pub fn boarded_in(assembly: VehicleAssembly, world: &dyn PlanetaryWorld) -> Self {
+        Self::boarded_with_momentum(assembly, Vec3::ZERO, Vec3::ZERO, world)
+    }
+
+    pub fn boarded_with_momentum(
+        assembly: VehicleAssembly,
+        linear_vel: Vec3,
+        angular_vel: Vec3,
+        world: &dyn PlanetaryWorld,
+    ) -> Self {
         let origin = assembly.origin();
         let drive: Box<dyn CraftDrive> = if assembly.spacefaring() {
-            Box::new(RocketDrive::boarded(&assembly, world))
+            Box::new(RocketDrive::boarded_with_momentum(&assembly, linear_vel, angular_vel, world))
         } else {
             Box::new(WheeledDrive::parked())
         };
@@ -105,18 +124,36 @@ impl HelmedCraft {
         (pos - FaceContact::new(pos).ground(0.0, world)).dot(up) > 4.5
     }
 
-    pub fn release_wheel(self, world: &mut dyn PlanetaryWorld) -> Self {
-        let mut shell = self.assembly.perch_shell();
+    pub(super) fn release_wheel(self, world: &mut dyn PlanetaryWorld) -> HelmRelease {
+        let (lin_vel, ang_vel, proper_accel) = self.drive.flight_dynamics(&self.assembly);
         let raw_origin = self.assembly.origin();
         let in_orbit = Self::orbital_at(raw_origin, world);
+        let in_motion = lin_vel.length_squared() > 0.05
+            || ang_vel.length_squared() > 1e-5
+            || proper_accel.length_squared() > 0.05;
+        if self.assembly.spacefaring() && (in_orbit || in_motion) {
+            let pose = self.assembly.pose();
+            let up = pose.normal().normalize_or_zero();
+            let world_pos = raw_origin + up * (SEAT_EYE_SUPPORT + 0.12 + self.assembly.seat_floor_offset());
+            let local_pos = pose.local_point_of(world_pos);
+            let initial_id = self.assembly.identity();
+            let _ = world.park_moving_vehicle(self.assembly, lin_vel, ang_vel, proper_accel);
+            let craft = if initial_id.assigned() {
+                initial_id
+            } else {
+                world.sample_deck_frame(world_pos, SEAT_EYE_SUPPORT).map_or(initial_id, |f| f.craft())
+            };
+            return HelmRelease::FreeDeck { craft, world_pos, local_pos };
+        }
+        let mut shell = self.assembly.perch_shell();
         let _ = world.park_vehicle(self.assembly);
         if in_orbit {
-            return Self::boarded_in(shell, world);
+            return HelmRelease::Perched(Self::boarded_in(shell, world));
         }
         let face_up = ClimateZone::dominant(world.surface_up_at(raw_origin)).normal();
         let base_ground = FaceContact::new(raw_origin).ground(0.0, world) - face_up * 0.5;
         shell.relocate(base_ground, face_up);
-        Self::boarded_in(shell, world)
+        HelmRelease::Perched(Self::boarded_in(shell, world))
     }
 
     pub fn body_rotation(&self) -> Quat {

@@ -1,0 +1,141 @@
+use glam::{Mat4, Vec3};
+use world::MeshTarget;
+use crate::controls::{ActionBindings, ControlAction, InputTrigger};
+use crate::drive::VehiclePilot;
+use crate::menu::{ControlsSlate, ControlsSlateHud, GuidanceReadout, SlateContext};
+use crate::posture::AvatarPosture;
+use super::super::helm_optics::HelmOptics;
+use super::super::sight::AvatarSight;
+
+/// Encapsulated cockpit optics channels and toggleable controls legend slate (`2` private fields).
+pub(super) struct CockpitConsole {
+    optics: HelmOptics,
+    slate: ControlsSlate,
+}
+
+impl CockpitConsole {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(optics: HelmOptics, slate: ControlsSlate) -> Self {
+        Self { optics, slate }
+    }
+
+    pub(super) fn cockpit() -> Self {
+        Self::new(HelmOptics::cockpit(), ControlsSlate::Hidden)
+    }
+
+    pub(super) fn reset(&mut self) {
+        self.optics.reset();
+    }
+
+    pub(super) fn select_channel(&mut self, channel: u8) {
+        self.optics.select_channel(channel);
+    }
+
+    pub(super) fn push_hull_camera_rays(
+        &self,
+        pilot: &VehiclePilot,
+        out: &mut Vec<(Vec3, Vec3, Vec3)>,
+    ) -> u8 {
+        if !pilot.driving() {
+            return 0;
+        }
+        self.optics.push_preview_rays(&pilot.collected_views(), out)
+    }
+
+    pub(super) fn intercom_gimbal(&self, pilot: &VehiclePilot) -> Option<Option<(f32, f32)>> {
+        let views = pilot.collected_views();
+        (!views.is_empty()).then(|| self.optics.gimbal_head_angles())
+    }
+
+    pub(super) fn nose_sight_rays(&self, pilot: &VehiclePilot) -> Option<((Vec3, Vec3), (Vec3, Vec3))> {
+        let views = pilot.collected_views();
+        self.optics.nose_sight_rays(&views)
+    }
+
+    pub(super) fn hull_camera_lens(&self, pilot: &VehiclePilot) -> Option<(Vec3, Vec3, Vec3, f32)> {
+        if self.optics.cockpit_view() || !pilot.driving() {
+            return None;
+        }
+        let zoom = self.optics.zoom();
+        self.optics
+            .resolve_boresight(&pilot.collected_views())
+            .map(|b| b.lens_with_zoom(zoom))
+    }
+
+    pub(super) fn rotate_view(
+        &mut self,
+        pilot: &VehiclePilot,
+        dx: f32,
+        dy: f32,
+        sight_line: &mut AvatarSight,
+    ) {
+        if pilot.driving() && self.optics.active() {
+            self.optics.rotate(dx, dy);
+        } else {
+            sight_line.rotate(dx, dy);
+        }
+    }
+
+    pub(super) fn emit_hud(
+        &self,
+        pilot: &VehiclePilot,
+        posture: AvatarPosture,
+        sight: &AvatarSight,
+        bindings: &ActionBindings,
+        vp: Mat4,
+        aspect: f32,
+        target: &mut dyn MeshTarget,
+    ) {
+        self.optics.emit_hud(pilot, posture, sight, vp, aspect, target);
+        if !self.slate.visible() {
+            return;
+        }
+        let context = if !pilot.driving() {
+            SlateContext::Pedestrian
+        } else if pilot.guidance_readout() != GuidanceReadout::Absent {
+            SlateContext::Spacecraft
+        } else {
+            SlateContext::Wheeled
+        };
+        ControlsSlateHud::new(bindings, context, aspect).emit(target);
+    }
+
+    pub(super) fn handle_trigger(
+        &mut self,
+        pilot: &mut VehiclePilot,
+        trigger: InputTrigger,
+        bindings: &ActionBindings,
+    ) -> bool {
+        if bindings.matches(ControlAction::ControlsLegend, trigger) {
+            self.slate = self.slate.toggled();
+            return true;
+        }
+        if !pilot.driving() {
+            return false;
+        }
+        if bindings.matches(ControlAction::MoldRight, trigger)
+            || bindings.matches(ControlAction::MoldLeft, trigger)
+        {
+            let mut views = Vec::new();
+            pilot.camera_views(&mut views);
+            if !views.is_empty() {
+                let total = (views.len() + 1) as u8;
+                self.optics.cycle(total, bindings.matches(ControlAction::MoldRight, trigger));
+                return true;
+            }
+        }
+        if bindings.matches(ControlAction::FlightGuidance, trigger) {
+            return pilot.toggle_flight_guidance();
+        }
+        if self.optics.active() && bindings.matches(ControlAction::MoldForm, trigger) {
+            self.optics.cycle_zoom();
+            return true;
+        }
+        if (self.optics.cockpit_view() && bindings.matches(ControlAction::MoldForm, trigger))
+            || bindings.matches(ControlAction::RetroFlip, trigger)
+        {
+            return pilot.toggle_retro_flip();
+        }
+        false
+    }
+}

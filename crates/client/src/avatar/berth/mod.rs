@@ -1,42 +1,44 @@
+mod console;
+
 use glam::{Mat4, Vec3};
 use world::{MeshTarget, PlanetaryWorld, VehicleAssembly};
 use crate::attire::BodyPose;
-use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
-use crate::drive::VehiclePilot;
-use crate::menu::{ControlsSlate, ControlsSlateHud, GuidanceReadout, SlateContext};
+use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
+use crate::drive::{VehiclePilot, WheelRelease};
 use crate::order::LocomotionOrder;
 use crate::posture::AvatarPosture;
 use super::deck::DeckFooting;
-use super::helm_optics::HelmOptics;
 use super::sight::AvatarSight;
 use super::span::BodySpan;
+use self::console::CockpitConsole;
 
-/// Encapsulated cockpit seating, helm optics, ship-deck footing, and toggleable controls legend slate.
+/// Polymorphic cockpit interaction transition (`Mounted`, `Perched`, or `ReleasedToDeck` in flight).
+#[derive(Clone, Copy, Debug)]
+pub(super) enum SeatTransition {
+    Mounted(Vec3),
+    Perched(Vec3),
+    ReleasedToDeck(Vec3),
+}
+
+/// Encapsulated cockpit seating, ship-deck footing, and console optics (`3` private fields).
 pub(super) struct CockpitBerth {
     pilot: VehiclePilot,
     footing: DeckFooting,
-    optics: HelmOptics,
-    slate: ControlsSlate,
+    console: CockpitConsole,
 }
 
 impl CockpitBerth {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(
+    const fn new(
         pilot: VehiclePilot,
         footing: DeckFooting,
-        optics: HelmOptics,
-        slate: ControlsSlate,
+        console: CockpitConsole,
     ) -> Self {
-        Self { pilot, footing, optics, slate }
+        Self { pilot, footing, console }
     }
 
     pub(super) fn pedestrian() -> Self {
-        Self::new(
-            VehiclePilot::Pedestrian,
-            DeckFooting::Planetary,
-            HelmOptics::cockpit(),
-            ControlsSlate::Hidden,
-        )
+        Self::new(VehiclePilot::Pedestrian, DeckFooting::Planetary, CockpitConsole::cockpit())
     }
 
     pub(super) const fn standing(&self) -> bool { self.pilot.standing() }
@@ -68,15 +70,11 @@ impl CockpitBerth {
     }
 
     pub(super) fn push_hull_camera_rays(&self, out: &mut Vec<(Vec3, Vec3, Vec3)>) -> u8 {
-        if !self.pilot.driving() {
-            return 0;
-        }
-        self.optics.push_preview_rays(&self.pilot.collected_views(), out)
+        self.console.push_hull_camera_rays(&self.pilot, out)
     }
 
     pub(super) fn intercom_gimbal(&self) -> Option<Option<(f32, f32)>> {
-        let views = self.pilot.collected_views();
-        (!views.is_empty()).then(|| self.optics.gimbal_head_angles())
+        self.console.intercom_gimbal(&self.pilot)
     }
 
     pub(super) fn solar_chart_snapshot(&self) -> Option<(crate::drive::OrrerySnapshot, f32, bool)> {
@@ -96,29 +94,18 @@ impl CockpitBerth {
     }
 
     pub(super) fn mark_nose_target(&mut self, world: &dyn PlanetaryWorld) -> bool {
-        let views = self.pilot.collected_views();
-        let Some(rays) = self.optics.nose_sight_rays(&views) else {
+        let Some(rays) = self.console.nose_sight_rays(&self.pilot) else {
             return false;
         };
         self.pilot.mark_nose_target(rays, world)
     }
 
     pub(super) fn hull_camera_lens(&self) -> Option<(Vec3, Vec3, Vec3, f32)> {
-        if self.optics.cockpit_view() || !self.pilot.driving() {
-            return None;
-        }
-        let zoom = self.optics.zoom();
-        self.optics
-            .resolve_boresight(&self.pilot.collected_views())
-            .map(|b| b.lens_with_zoom(zoom))
+        self.console.hull_camera_lens(&self.pilot)
     }
 
     pub(super) fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
-        if self.pilot.driving() && self.optics.active() {
-            self.optics.rotate(dx, dy);
-        } else {
-            sight_line.rotate(dx, dy);
-        }
+        self.console.rotate_view(&self.pilot, dx, dy, sight_line);
     }
 
     pub(super) fn emit_hud(
@@ -130,59 +117,11 @@ impl CockpitBerth {
         aspect: f32,
         target: &mut dyn MeshTarget,
     ) {
-        self.optics.emit_hud(&self.pilot, posture, sight, vp, aspect, target);
-        self.emit_controls_slate(bindings, aspect, target);
-    }
-
-    fn emit_controls_slate(
-        &self,
-        bindings: &ActionBindings,
-        aspect: f32,
-        target: &mut dyn MeshTarget,
-    ) {
-        if !self.slate.visible() {
-            return;
-        }
-        let context = if !self.pilot.driving() {
-            SlateContext::Pedestrian
-        } else if self.pilot.guidance_readout() != GuidanceReadout::Absent {
-            SlateContext::Spacecraft
-        } else {
-            SlateContext::Wheeled
-        };
-        ControlsSlateHud::new(bindings, context, aspect).emit(target);
+        self.console.emit_hud(&self.pilot, posture, sight, bindings, vp, aspect, target);
     }
 
     pub(super) fn handle_cockpit_trigger(&mut self, trigger: InputTrigger, bindings: &ActionBindings) -> bool {
-        if bindings.matches(ControlAction::ControlsLegend, trigger) {
-            self.slate = self.slate.toggled();
-            return true;
-        }
-        if !self.pilot.driving() {
-            return false;
-        }
-        if bindings.matches(ControlAction::MoldRight, trigger) || bindings.matches(ControlAction::MoldLeft, trigger) {
-            let mut views = Vec::new();
-            self.pilot.camera_views(&mut views);
-            if !views.is_empty() {
-                let total = (views.len() + 1) as u8;
-                self.optics.cycle(total, bindings.matches(ControlAction::MoldRight, trigger));
-                return true;
-            }
-        }
-        if bindings.matches(ControlAction::FlightGuidance, trigger) {
-            return self.pilot.toggle_flight_guidance();
-        }
-        if self.optics.active() && bindings.matches(ControlAction::MoldForm, trigger) {
-            self.optics.cycle_zoom();
-            return true;
-        }
-        if (self.optics.cockpit_view() && bindings.matches(ControlAction::MoldForm, trigger))
-            || bindings.matches(ControlAction::RetroFlip, trigger)
-        {
-            return self.pilot.toggle_retro_flip();
-        }
-        false
+        self.console.handle_trigger(&mut self.pilot, trigger, bindings)
     }
 
     pub(super) fn step_aboard(
@@ -197,10 +136,16 @@ impl CockpitBerth {
         self.footing.step_aboard(pos, order, pace, player_height, dt, world)
     }
 
-    fn mount_assembly(&mut self, assembly: VehicleAssembly, sight_line: &mut AvatarSight, world: &dyn PlanetaryWorld) -> Vec3 {
+    fn mount_with_momentum(
+        &mut self,
+        assembly: VehicleAssembly,
+        momentum: (Vec3, Vec3),
+        sight_line: &mut AvatarSight,
+        world: &dyn PlanetaryWorld,
+    ) -> Vec3 {
         self.footing.reset();
-        let (pos, heading) = self.pilot.mount(assembly, world);
-        self.optics.select_channel(self.pilot.helm_optic_channel());
+        let (pos, heading) = self.pilot.mount_with_momentum(assembly, momentum.0, momentum.1, world);
+        self.console.select_channel(self.pilot.helm_optic_channel());
         sight_line.anchor_vehicle_heading(heading);
         if self.pilot.free_look() {
             sight_line.constrain_shoulders(false, 0.0);
@@ -214,18 +159,27 @@ impl CockpitBerth {
         view_dir: Vec3,
         sight_line: &mut AvatarSight,
         world: &mut dyn PlanetaryWorld,
-    ) -> Option<(Vec3, bool)> {
+    ) -> Option<SeatTransition> {
         if self.pilot.driving() {
-            if let Some(perch_pos) = self.pilot.release_wheel(world) {
-                self.optics.reset();
-                sight_line.constrain_shoulders(true, 1.42);
-                return Some((perch_pos, false));
+            if let Some(release) = self.pilot.release_wheel(world) {
+                self.console.reset();
+                return Some(match release {
+                    WheelRelease::Perched(perch_pos) => {
+                        sight_line.constrain_shoulders(true, 1.42);
+                        SeatTransition::Perched(perch_pos)
+                    }
+                    WheelRelease::FreeDeck { craft, world_pos, local_pos } => {
+                        self.footing = DeckFooting::boarded(craft, local_pos);
+                        sight_line.constrain_shoulders(false, 0.0);
+                        SeatTransition::ReleasedToDeck(world_pos)
+                    }
+                });
             }
         }
         if self.pilot.seated() {
             if let Some(assembly) = world.board_vehicle(eye, view_dir, true) {
-                let pos = self.mount_assembly(assembly, sight_line, world);
-                return Some((pos, true));
+                let pos = self.mount_with_momentum(assembly, (Vec3::ZERO, Vec3::ZERO), sight_line, world);
+                return Some(SeatTransition::Mounted(pos));
             }
         }
         None
@@ -238,12 +192,19 @@ impl CockpitBerth {
         sight_line: &mut AvatarSight,
         world: &mut dyn PlanetaryWorld,
     ) -> Option<Vec3> {
-        self.optics.reset();
-        self.footing.reset();
+        if let Some(momentum) = self.footing.active_flight_momentum(world) {
+            if let Some(assembly) = world.board_vehicle(eye, view_dir, true) {
+                self.console.reset();
+                return Some(self.mount_with_momentum(assembly, momentum, sight_line, world));
+            }
+        }
         if let Some(perch) = world.board_vehicle(eye, view_dir, false) {
-            return Some(self.mount_assembly(perch, sight_line, world));
+            self.console.reset();
+            return Some(self.mount_with_momentum(perch, (Vec3::ZERO, Vec3::ZERO), sight_line, world));
         }
         let (craft, local_seat, frame) = world.board_passenger_seat(eye, view_dir)?;
+        self.console.reset();
+        self.footing.reset();
         let (pos, heading) = self.pilot.mount_passenger(craft, local_seat, frame);
         sight_line.anchor_vehicle_heading(heading);
         Some(pos)
@@ -251,7 +212,7 @@ impl CockpitBerth {
 
     pub(super) fn reconcile_helm(&mut self, sight_line: &mut AvatarSight, world: &mut dyn PlanetaryWorld) -> Option<Vec3> {
         let fallback = self.pilot.reconcile_helm(world)?;
-        self.optics.reset();
+        self.console.reset();
         sight_line.constrain_shoulders(false, 0.0);
         Some(fallback)
     }
@@ -279,7 +240,7 @@ impl CockpitBerth {
             BodySpan::anchored(seat_pos)
         };
         let (next_posture, ground_flight) = if self.pilot.standing() {
-            self.optics.reset();
+            self.console.reset();
             sight_line.constrain_shoulders(false, 0.0);
             sight_line.reorient_surface(seat_up, dt);
             (AvatarPosture::standing(), true)

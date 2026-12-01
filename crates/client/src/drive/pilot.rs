@@ -1,9 +1,21 @@
 use glam::Vec3;
 use world::{CraftIdentity, HullOptic, MeshTarget, OpticMount, PilotCraft, PlanetaryWorld, VehicleAssembly};
 use crate::controls::KeyboardControls;
+use super::helmed::HelmRelease;
 use super::passenger::PassengerBerth;
 use super::track::FaceContact;
 use super::{HelmedCraft, PedalInput, SEAT_EYE_SUPPORT};
+
+/// Polymorphic outcome of releasing the cockpit helm (`Perched` on ground vs. `FreeDeck` walking in flight).
+#[derive(Clone, Copy, Debug)]
+pub enum WheelRelease {
+    Perched(Vec3),
+    FreeDeck {
+        craft: CraftIdentity,
+        world_pos: Vec3,
+        local_pos: Vec3,
+    },
+}
 
 /// Polymorphic avatar driving and passenger state avoiding `Option<HelmedCraft>`.
 pub enum VehiclePilot {
@@ -151,10 +163,16 @@ impl VehiclePilot {
         views
     }
 
-    pub fn mount(&mut self, assembly: VehicleAssembly, world: &dyn PlanetaryWorld) -> (Vec3, Vec3) {
+    pub fn mount_with_momentum(
+        &mut self,
+        assembly: VehicleAssembly,
+        linear_vel: Vec3,
+        angular_vel: Vec3,
+        world: &dyn PlanetaryWorld,
+    ) -> (Vec3, Vec3) {
         let heading = assembly.heading();
         let drivable = assembly.drivable();
-        let craft = HelmedCraft::boarded_in(assembly, world);
+        let craft = HelmedCraft::boarded_with_momentum(assembly, linear_vel, angular_vel, world);
         let pos = if drivable { craft.seat_position(world) } else { craft.perch_position() };
         *self = if drivable { Self::Driving(craft) } else { Self::Perch(craft) };
         (pos, heading)
@@ -195,12 +213,18 @@ impl VehiclePilot {
         }
     }
 
-    pub fn release_wheel(&mut self, world: &mut dyn PlanetaryWorld) -> Option<Vec3> {
+    pub fn release_wheel(&mut self, world: &mut dyn PlanetaryWorld) -> Option<WheelRelease> {
         if let Self::Driving(craft) = std::mem::replace(self, Self::Pedestrian) {
-            let perch_craft = craft.release_wheel(world);
-            let pos = perch_craft.perch_position();
-            *self = Self::Perch(perch_craft);
-            Some(pos)
+            match craft.release_wheel(world) {
+                HelmRelease::Perched(perch_craft) => {
+                    let pos = perch_craft.perch_position();
+                    *self = Self::Perch(perch_craft);
+                    Some(WheelRelease::Perched(pos))
+                }
+                HelmRelease::FreeDeck { craft, world_pos, local_pos } => {
+                    Some(WheelRelease::FreeDeck { craft, world_pos, local_pos })
+                }
+            }
         } else {
             None
         }

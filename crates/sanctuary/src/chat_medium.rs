@@ -73,7 +73,8 @@ impl<M> CabinIntercomMedium<M> {
 
 impl<M: ChatMedium> ChatMedium for CabinIntercomMedium<M> {
     fn carries(&self, speaker: ChatLocus, listener: ChatLocus) -> bool {
-        (speaker.berth.aboard_any() && speaker.berth == listener.berth)
+        (speaker.berth.root_host_id().is_some()
+            && speaker.berth.root_host_id() == listener.berth.root_host_id())
             || self.origin.carries(speaker, listener)
     }
 }
