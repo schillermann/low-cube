@@ -208,6 +208,13 @@ impl VehiclePart {
             || self.atom.medium() == BlockMedium::PropulsionBell
     }
 
+    pub(in crate::relief) fn bell_cell(&self) -> Option<(i32, i32, i32)> {
+        (self.atom.medium() == BlockMedium::PropulsionBell).then(|| {
+            let w = (self.floor_offset / BLOCK_STEP).round() as i32;
+            (self.offset.0, self.offset.1, w)
+        })
+    }
+
     pub(in crate::relief) fn bell_burn(&self, lift: f32, frame: &SurfaceFrame, com: Vec3, order: &PilotOrder, axes: CockpitAxes, imp: RigidImpulse) -> RigidImpulse {
         self.with_prop(lift, |p| p.bell_burn(frame, com, order, axes, imp))
     }

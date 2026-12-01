@@ -8,6 +8,7 @@ mod fleet_surface;
 mod forces;
 mod hull_edit;
 mod motion;
+mod propulsion;
 
 use glam::Vec3;
 use crate::MeshTarget;
@@ -32,6 +33,10 @@ pub use self::forces::{
 };
 pub use self::hull_edit::HullMason;
 pub use self::motion::{BodyMooring, BodyMotion, DockedLink};
+pub use self::propulsion::{
+    AtmosphericNozzle, BellProfile, CoastingHull, GimbalTrimDrive, NozzleBurn, NozzleOutput,
+    PropulsionDrive, PropulsionWrench, ScalableBellArray, VacuumNozzle,
+};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
@@ -214,6 +219,19 @@ impl GridBody {
     pub fn step_free(&mut self, dt: f32, gravitational_dv: Vec3) {
         if self.mooring.free_moving() {
             self.motion = self.motion.step_six_dof(dt, gravitational_dv);
+        }
+    }
+
+    pub fn propulsion_wrench(&self, throttle: f64, ambient_atm: f64) -> PropulsionWrench {
+        let nozzle = AtmosphericNozzle::new(VacuumNozzle::new(), ambient_atm);
+        ScalableBellArray::new(CoastingHull::new(), &self.grid, nozzle).wrench(throttle)
+    }
+
+    pub fn step_propelled(&mut self, throttle: f64, ambient_atm: f64, dt: f32, gravitational_dv: Vec3) {
+        if self.mooring.free_moving() {
+            let wrench = self.propulsion_wrench(throttle, ambient_atm);
+            let thrusting = wrench.apply_to_motion(self.motion, self.steiner_mass(), dt);
+            self.motion = thrusting.step_six_dof(dt, gravitational_dv);
         }
     }
 

@@ -13,7 +13,7 @@ use crate::MeshTarget;
 use super::super::craft_cluster::CraftCluster;
 use super::super::vehicle_assembly::{
     CargoBallast, CockpitAxes, ConsoleGyroStage, FusionTorchStage, HullBallast, ImpulseStage,
-    MainBellStage, PilotOrder, RigidImpulse, VehiclePart, VernierAttitudeStage,
+    MainBellStage, PilotOrder, RigidImpulse, ScalableBellStage, VehiclePart, VernierAttitudeStage,
 };
 use super::identity::CraftIdentity;
 use super::pose::CraftPose;
@@ -135,7 +135,8 @@ impl CraftBlueprint {
         let ballast = CargoBallast::new(HullBallast::new(hull.0, hull.1, trim), cargo_mass);
         let gyro = ConsoleGyroStage::new(ballast, hull.0, cmd);
         let bell = MainBellStage::new(gyro, hull, trim, cmd);
-        let rcs = VernierAttitudeStage::new(bell, hull, trim, cmd);
+        let scaled = ScalableBellStage::new(bell, hull, trim, cmd);
+        let rcs = VernierAttitudeStage::new(scaled, hull, trim, cmd);
         FusionTorchStage::new(rcs, hull, trim, cmd).resolve()
     }
 

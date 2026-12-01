@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.146.0] - 2026-12-01
+
+### Added
+- Scalable `B × T × H` propulsion physics decorators (`crates/world/src/grid_body/propulsion/mod.rs` & `stages.rs`): `NozzleOutput` (`AtmosphericNozzle(VacuumNozzle)`) and `PropulsionDrive` (`GimbalTrimDrive(ScalableBellArray(CoastingHull))`) with `BellProfile`, `NozzleBurn`, and `PropulsionWrench` wired into `GridBody::propulsion_wrench` and `GridBody::step_propelled`.
+- Cross-section-driven peak thrust (`B × T` area), slenderness-driven vacuum specific impulse `I_sp` (`H / sqrt(B × T)`) with sea-level atmospheric over-expansion attenuation, and exact lever-arm torque `r × F` integrated against the `O(1)` Steiner center of mass and $3\times 3$ inertia tensor (`I_com^-1 * tau`), balanced so compact crane rockets escape Earth while heavy capital ships require orbital construction.
+- `ScalableBellStage` (`crates/world/src/relief/vehicle_assembly/impulse/scalable.rs`) with deterministic `BTreeSet`-backed `BellClusterScan` wired into `CraftBlueprint::sample_loaded_impulse` so scalable `PropulsionBell` clusters fire in `VehicleAssembly` flight.
+- Atomic unit tests in `crates/world/src/grid_body_tests.rs` verifying quadratic cross-section thrust scaling, length-driven `I_sp` and mass-flow reduction, atmospheric over-expansion penalties, exact `O(1)` Steiner CoM torque, Earth-launch vs. orbital capital-ship TWR balance, gimbal trim authority, and `ScalableBellStage` integration.
+
+### Changed
+- Checked off Stufe 6 item 1 in `REBUILD_PLAN.md`.
+
 ## [0.145.1] - 2026-12-01
 
 ### Fixed

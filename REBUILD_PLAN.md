@@ -94,7 +94,7 @@ Jede Stufe schließt mit grünem Build und schnellen Headless-Tests auf Linux un
 - [x] Physisches **Schiff-zu-Schiff-Andocken (`2×2×1` Andockring, *The Expanse*-Stil)** zwischen zwei `GridBody`s (begehbarer Übergang zwischen Schiffen/Stationen, Luftdruck-Ausgleich, Betankung & Frachttransfer) implementieren.
 
 ### Stufe 6: Skalierbare Antriebs-Physik, Erd-Flucht & Asteroidengürtel
-- [ ] Antriebs-Physik an die `B × H × T`-Skalierung knüpfen: Düsen-Querschnitt bestimmt Maximalschub (Planetenstart), Düsen-Länge bestimmt Effizienz/$I_{sp}$ (Deep-Space), Position relativ zum `O(1)`-Schwerpunkt bestimmt echtes Drehmoment — so balanciert, dass eine kompakte Kran-Rakete die Erdanziehung verlässt, Großschiffe aber erst im All gebaut werden.
+- [x] Antriebs-Physik an die `B × H × T`-Skalierung knüpfen: Düsen-Querschnitt bestimmt Maximalschub (Planetenstart), Düsen-Länge bestimmt Effizienz/$I_{sp}$ (Deep-Space), Position relativ zum `O(1)`-Schwerpunkt bestimmt echtes Drehmoment — so balanciert, dass eine kompakte Kran-Rakete die Erdanziehung verlässt, Großschiffe aber erst im All gebaut werden.
 - [ ] Dynamische Tankmasse (`B × H × T`) und Radiator-Wärmehaushalt im Vakuum aktivieren.
 - [ ] **Inkrementellen `u64`-Connectivity-Check & Stufen-Trennung** einbauen: Bei Zerstörung tragender Blöcke oder Auslösen von Trenn-Bolzen spalten sich unverbundene Teile in `< 0,1 ms` als eigenständiger `GridBody` ab.
 - [ ] **Asteroidengürtel & Deep-Space-Ressourcen:** Prozedurale `GridBody`-Asteroiden im äußeren Sonnensystem mit ergiebigen Erzen, Metallen und Eis als unverzichtbare Rohstoffbasis für Großschiffe und Raumstationen einbauen.

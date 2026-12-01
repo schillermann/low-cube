@@ -19,6 +19,7 @@ const COPPER_ORE_MASS: f32 = 1.95;
 const IRON_ORE_MASS: f32 = 2.75;
 const GOLD_ORE_MASS: f32 = 4.25;
 const LIGHT_FRAME_MASS: f32 = 0.22;
+const SCALABLE_BELL_CELL_MASS: f32 = 0.35;
 const TITANIUM_KEEL_MASS: f32 = 0.12;
 const CARBON_LACE_MASS: f32 = 0.08;
 
@@ -62,6 +63,7 @@ impl<'a> PartPropulsion<'a> {
             BlockMedium::TurfEarth | BlockMedium::Sand | BlockMedium::RawTimber => TIMBER_EARTH_MASS,
             BlockMedium::TitaniumHull => TITANIUM_KEEL_MASS,
             BlockMedium::CarbonSilicate => CARBON_LACE_MASS,
+            BlockMedium::PropulsionBell => SCALABLE_BELL_CELL_MASS,
             _ => LIGHT_FRAME_MASS,
         }
     }

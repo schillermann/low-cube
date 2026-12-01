@@ -8,7 +8,7 @@ use super::craft_entity::{CraftBlueprint, CraftIdentity, CraftPose, HullOptic, H
 pub use self::axes::VehicleAxes;
 pub(in crate::relief) use self::impulse::{
     CargoBallast, ConsoleGyroStage, FusionTorchStage, HullBallast, ImpulseStage, MainBellStage,
-    VernierAttitudeStage,
+    ScalableBellStage, VernierAttitudeStage,
 };
 pub use self::impulse::{AttitudeGuidance, CockpitAxes, PilotOrder, RigidImpulse};
 pub use self::part::VehiclePart;

@@ -1,10 +1,12 @@
 mod order;
+mod scalable;
 mod stages;
 
 use glam::{Quat, Vec3};
 use crate::frame::SurfaceFrame;
 use super::super::craft_entity::CraftPose;
 pub use self::order::PilotOrder;
+pub use self::scalable::ScalableBellStage;
 pub use self::stages::{
     CargoBallast, ConsoleGyroStage, FusionTorchStage, HullBallast, ImpulseStage, MainBellStage,
     VernierAttitudeStage,
@@ -163,10 +165,20 @@ impl RigidImpulse {
     }
 
     pub fn with_bell_burn(self, lever_arm: Vec3, thrust_dir: Vec3, throttle: f32) -> Self {
-        if throttle <= 0.01 {
+        self.with_scaled_bell_burn(lever_arm, thrust_dir, NOZZLE_THRUST, throttle)
+    }
+
+    pub fn with_scaled_bell_burn(
+        self,
+        lever_arm: Vec3,
+        thrust_dir: Vec3,
+        peak_thrust: f32,
+        throttle: f32,
+    ) -> Self {
+        if throttle <= 0.01 || peak_thrust <= 0.0 {
             return self;
         }
-        let force = thrust_dir * (NOZZLE_THRUST * throttle);
+        let force = thrust_dir * (peak_thrust * throttle);
         let bell_torque = lever_arm.cross(force) * BELL_TORQUE_SCALE;
         Self::new(self.linear_force + force, self.torque + bell_torque, self.tensor, self.gyro_trim)
     }

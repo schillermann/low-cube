@@ -84,10 +84,12 @@ pub use contracts::{
 pub use cosmic_pos::CosmicPos;
 pub use frame::SurfaceFrame;
 pub use grid_body::{
-    BodyMooring, BodyMotion, CentrifugalRing, CoriolisDeflection, CrustMason, CrustSurvey,
-    DeckDynamics, DockedLink, DockingClamp, DockingPort, FlangeHoist, FlangeMason, FlangeSurvey,
-    FleetDockyard, GridBody, GridFleet, HullMason, InertialForce, MagBootGrip, SurfaceFleetView,
-    ThrustGravity, ZeroGravityField,
+    AtmosphericNozzle, BellProfile, BodyMooring, BodyMotion, CentrifugalRing, CoastingHull,
+    CoriolisDeflection, CrustMason, CrustSurvey, DeckDynamics, DockedLink, DockingClamp,
+    DockingPort, FlangeHoist, FlangeMason, FlangeSurvey, FleetDockyard, GimbalTrimDrive, GridBody,
+    GridFleet, HullMason, InertialForce, MagBootGrip, NozzleBurn, NozzleOutput, PropulsionDrive,
+    PropulsionWrench, ScalableBellArray, SurfaceFleetView, ThrustGravity, VacuumNozzle,
+    ZeroGravityField,
 };
 pub use mesh_target::{
     CountedMeshTarget, CrateredMeshTarget, MeadowCrown, NaturalMeadowTarget, TurfMeshTarget,
