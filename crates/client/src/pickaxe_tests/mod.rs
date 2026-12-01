@@ -59,7 +59,7 @@ fn test_bare_gloves_reject_stone_and_ores_while_digging_earth_and_planks() {
         ));
         let top_before = world.constrain_to_surface(probe, 0.0).y;
         let mut miner = PlanetaryAvatar::at(stand);
-        miner.rotate_degrees(0.0, 70.5);
+        miner.rotate_degrees(0.0, 66.0);
         miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::SuitRadio, HeldRelic::EmptyPalm));
         for _ in 0..6 {
             assert!(!miner.use_right_hand(&mut world), "SuitRadio must not mine {medium:?}");
@@ -100,7 +100,7 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     let aim_dir = (Vec3::new(0.25, ground_y + 0.1, -0.75) - aim_eye).normalize();
 
     let mut miner = PlanetaryAvatar::at(stand);
-    miner.rotate_degrees(0.0, 70.5);
+    miner.rotate_degrees(0.0, 66.0);
     miner.apply_attire(EvaAttire::eva_equipped());
 
     for stratum in [

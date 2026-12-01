@@ -21,7 +21,7 @@ impl RayProbe {
         let (d_up, (eu, ev)) = (dir.dot(up_norm), frame.decompose(ray.eye));
         let flat_dir = (dir - up_norm * d_up).normalize_or_zero();
         let slanted = flat_dir.length_squared() > 1e-4;
-        let (su, sv) = frame.decompose(ray.eye - flat_dir * if slanted { ray.brow_offset(d_up) } else { 0.0 });
+        let (su, sv) = frame.decompose(ray.eye - flat_dir * if slanted { ray.head_nod_shifts(d_up).0 } else { 0.0 });
         let (scu, scv) = ((su * 2.0).floor() as i32, (sv * 2.0).floor() as i32);
         let (ecu, ecv) = ((eu * 2.0).floor() as i32, (ev * 2.0).floor() as i32);
         let (fu, fv) = frame.decompose(ray.eye + flat_dir * SurfaceSightRay::FRONT_PROBE_DIST);
@@ -99,7 +99,8 @@ impl SurfaceSightRay {
     const CELL_SPAN: f32 = 0.5;
     const LAYER_HALF: f32 = 0.25;
     const BROW_FORWARD: f32 = 0.09;
-    const BROW_PITCH_REACH: f32 = 0.07;
+    const NECK_RISE: f32 = 0.10;
+    const HEAD_PITCH_RATIO: f32 = 0.65;
     const RAY_STEP: f32 = 0.04;
     const FRONT_PROBE_DIST: f32 = 0.35;
     const CLOSE_WALL_MAX_SLOPE: f32 = -0.10;
@@ -116,10 +117,21 @@ impl SurfaceSightRay {
         Self { eye, direction }
     }
 
-    /// Shifts a cranium center forward to the brow camera origin along the surface normal and horizontal heading.
+    /// Shifts a cranium center along the neck-pivot nod arc to the brow camera origin.
     pub fn brow_origin(&self, up: Vec3, horizontal_fwd: Vec3) -> Vec3 {
-        let d_up = self.direction.normalize_or_zero().dot(up);
-        self.eye + horizontal_fwd.normalize_or_zero() * self.brow_offset(d_up)
+        let up_norm = up.normalize_or_zero();
+        let fwd_norm = horizontal_fwd.normalize_or_zero();
+        let d_up = self.direction.normalize_or_zero().dot(up_norm);
+        let (forward_shift, up_shift) = self.head_nod_shifts(d_up);
+        self.eye + fwd_norm * forward_shift + up_norm * up_shift
+    }
+
+    fn head_nod_shifts(&self, d_up: f32) -> (f32, f32) {
+        let (sin_nod, cos_nod) = (-d_up.clamp(-1.0, 1.0).asin() * Self::HEAD_PITCH_RATIO).sin_cos();
+        (
+            Self::BROW_FORWARD * cos_nod + Self::NECK_RISE * sin_nod,
+            Self::NECK_RISE * (cos_nod - 1.0) - Self::BROW_FORWARD * sin_nod,
+        )
     }
 
     /// Evaluates a 3D point at `distance` meters along the normalized sight ray.
@@ -134,10 +146,6 @@ impl SurfaceSightRay {
             .into_iter()
             .max_by(|a, b| a.dot(self.direction).total_cmp(&b.dot(self.direction)))
             .unwrap_or_else(|| frame.bitangent())
-    }
-
-    fn brow_offset(&self, d_up: f32) -> f32 {
-        Self::BROW_FORWARD + (-d_up).clamp(0.0, 1.0) * Self::BROW_PITCH_REACH
     }
 
     /// Resolves the targeted discrete grid cell (u, v) and vertical layer midpoint along the sight ray.

@@ -194,8 +194,8 @@ fn test_camera_on_three_dirt_blocks_photographs_from_tripod_lens_and_picks_up_in
     let mut avatar = PlanetaryAvatar::at(spawn)
         .with_starting_satchel(&ParsedSatchel::parse("excavated_earth:3", "test"));
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::FieldCamera));
-    avatar.rotate_degrees(0.0, 58.0);
-    for pitch_up in [-12.0, -16.0, -19.0] {
+    avatar.rotate_degrees(0.0, 55.0);
+    for pitch_up in [-12.0, -16.0, -16.0] {
         assert!(!avatar.use_right_hand(&mut world) && avatar.release_hand(&mut world));
         avatar.rotate_degrees(0.0, pitch_up);
     }

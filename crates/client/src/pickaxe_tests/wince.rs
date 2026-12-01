@@ -42,7 +42,7 @@ fn test_bare_hands_on_hard_stone_emit_aua_wince_while_earth_sand_tools_and_sky_d
         BlockMold::cube().in_medium(BlockMedium::QuarriedStone),
     ));
     let mut miner = PlanetaryAvatar::at(stand);
-    miner.rotate_degrees(0.0, 70.5);
+    miner.rotate_degrees(0.0, 66.0);
     miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::SuitRadio, HeldRelic::EmptyPalm));
 
     let tool_trace = DigWaveTrace::new(0).record_variants(|| {

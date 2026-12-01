@@ -230,3 +230,29 @@ fn test_doorframe_passage_respects_character_height_width_and_depth() {
         assert!(eye.z < -0.15 && eye.y <= -1.00 - 0.12, "Frame {frame}: Upright Valkyrie in 4-block (-3.0..-1.0m) tunnel must bonk against -1.0m ceiling without clipping or roof-snapping, got {eye:?}");
     }
 }
+
+#[test]
+fn test_first_person_camera_follows_head_nod_arc_without_bending_torso() {
+    use crate::attire::StrideRhythm;
+    use crate::orientation::ViewOrientation;
+
+    let posture = AvatarPosture::standing();
+    let position = Vec3::new(0.0, 1.0, 0.0);
+
+    let level_look = MouseLook::idle();
+    let level_horizon = CameraHorizon::aligned(glam::Quat::IDENTITY, &level_look);
+    let level_eye = posture.view_matrix(&level_horizon, position).inverse().transform_point3(Vec3::ZERO);
+    let level_pose = posture.body_pose(position, glam::Quat::IDENTITY, level_look.combine_with_surface(glam::Quat::IDENTITY), StrideRhythm::idle());
+
+    let mut down_look = MouseLook::idle();
+    down_look.rotate(0.0, 75.0_f32.to_radians() / 0.003);
+    let down_horizon = CameraHorizon::aligned(glam::Quat::IDENTITY, &down_look);
+    let down_eye = posture.view_matrix(&down_horizon, position).inverse().transform_point3(Vec3::ZERO);
+    let down_pose = posture.body_pose(position, glam::Quat::IDENTITY, down_look.combine_with_surface(glam::Quat::IDENTITY), StrideRhythm::idle());
+
+    assert!((level_eye - level_pose.eye_origin()).length() < 1e-4);
+    assert!((down_eye - down_pose.eye_origin()).length() < 1e-4);
+    assert!(down_eye.y < level_eye.y - 0.08, "Looking down must lower the camera along the neck-pivot arc, got {down_eye:?} vs {level_eye:?}");
+    assert!(down_eye.z < level_eye.z - 0.02, "Looking down must advance the camera slightly forward over the neck pivot, got {down_eye:?} vs {level_eye:?}");
+    assert!((down_pose.torso_frame().point(0.0, 1.4, 0.0) - level_pose.torso_frame().point(0.0, 1.4, 0.0)).length() < 1e-5, "Torso must stay upright when only the head pitches down");
+}

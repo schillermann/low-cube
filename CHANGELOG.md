@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.143.0] - 2026-12-01
+
+### Added
+- Neck-pivot head-nod camera arc in `SurfaceSightRay::brow_origin` (`crates/world/src/relief/sight_ray/mod.rs`) and `CameraHorizon::view_matrix_at` (`crates/client/src/horizon.rs`), so pitching the head downward lowers and advances the first-person eye point along the cranium arc (`NECK_RISE = 0.10 m`, `BROW_FORWARD = 0.09 m`, `HEAD_PITCH_RATIO = 0.65`) while keeping the torso upright and keeping the rendered camera aligned with `BodyPose::eye_origin` and crosshair raycasts.
+
 ## [0.142.0] - 2026-12-01
 
 ### Added
