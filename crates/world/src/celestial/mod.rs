@@ -18,7 +18,7 @@ mod spin;
 mod translated;
 
 use glam::Vec3;
-use crate::{BiomedQuadSphere, GravityField, PlanetaryWorld};
+use crate::{BeveledGravity, BiomedCubeWorld, ClimateZone, GravityField, PlanetaryWorld};
 
 pub use self::alien_worlds::AlienWorld;
 pub use self::atlas::{AtlasMode, CelestialAtlas};
@@ -42,12 +42,12 @@ pub use self::sky_signal::{SignalKind, SkySignal};
 pub use self::spin::{ApexSpin, PlanetarySpin};
 pub use self::translated::TranslatedWorld;
 
-/// Spherical radial gravity field resolving $C^\infty$ outward surface-up vectors around a `QuadSphere` origin.
+/// Cubic climate-zone gravity field resolving outward cardinal face normals around a `CubePlanet` origin.
 #[derive(Clone, Copy, Debug)]
 pub struct ZoneGravity;
 
 impl ZoneGravity {
-    /// Primary constructor initializing the zero-state spherical radial normal field.
+    /// Primary constructor initializing the zero-state cubic normal field.
     pub const fn new() -> Self {
         Self
     }
@@ -55,7 +55,7 @@ impl ZoneGravity {
 
 impl GravityField for ZoneGravity {
     fn surface_up_at(&self, position: Vec3) -> Vec3 {
-        position.try_normalize().unwrap_or(Vec3::Y)
+        ClimateZone::dominant(position).normal()
     }
 
     fn pull_direction_at(&self, position: Vec3) -> Vec3 {
@@ -63,71 +63,81 @@ impl GravityField for ZoneGravity {
     }
 }
 
-type SystemGravity = BinaryGravity<RadialWell<ZoneGravity>, RadialWell<ZoneGravity>>;
+type SystemGravity = BinaryGravity<
+    RadialWell<BeveledGravity<ZoneGravity>>,
+    RadialWell<BeveledGravity<ZoneGravity>>,
+>;
 
 /// Factory assembling the complete Earth-Moon `OrbitalFleetWorld<BinaryPlanet<...>>` decorator hierarchy.
 pub struct CelestialSystem;
 
 impl CelestialSystem {
-    /// Orbital center of the 32-block Moon `QuadSphere` high above the northern Temperate horizon.
+    /// Orbital center of the 32-block Moon-Cube high above the northern Temperate horizon.
     pub const fn moon_center(home_blocks: u32) -> Vec3 {
         let half = (home_blocks as f32) * 0.5;
         Vec3::new(0.0, half + 256.0, -96.0)
     }
 
-    fn compose_gravity(home_half: f32, moon_center: Vec3) -> SystemGravity {
-        let home_well = RadialWell::homeworld(ZoneGravity::new(), home_half);
-        let moon_well = RadialWell::lunar(ZoneGravity::new(), moon_center, LunarWorld::HALF_SIZE);
+    fn compose_gravity(home_half: f32, margin: f32, moon_center: Vec3) -> SystemGravity {
+        let home_well = RadialWell::homeworld(
+            BeveledGravity::decorating(ZoneGravity::new(), home_half, margin),
+            home_half,
+        );
+        let moon_well = RadialWell::lunar(
+            BeveledGravity::decorating(ZoneGravity::new(), LunarWorld::HALF_SIZE, 1.0),
+            moon_center,
+            LunarWorld::HALF_SIZE,
+        );
         BinaryGravity::new(home_well, moon_well)
     }
 
-    /// Authoritative Earth-Moon system with living subterranean mineral veins on both `QuadSphere` worlds.
-    pub fn authoritative(blocks: u32, _margin: f32) -> Box<dyn PlanetaryWorld> {
-        let home = BiomedQuadSphere::of_size(blocks);
+    /// Authoritative Earth-Moon system with living subterranean mineral veins on both worlds.
+    pub fn authoritative(blocks: u32, margin: f32) -> Box<dyn PlanetaryWorld> {
+        let home = BiomedCubeWorld::beveled(blocks, margin);
         let home_half = (blocks as f32) * 0.5;
         let moon_pos = Self::moon_center(blocks);
         let moon = TranslatedWorld::new(LunarWorld::authoritative(), moon_pos);
-        let gravity = Self::compose_gravity(home_half, moon_pos);
+        let gravity = Self::compose_gravity(home_half, margin, moon_pos);
         Box::new(OrbitalFleetWorld::wrapping(BinaryPlanet::new(home, moon, gravity, home_half)))
     }
 
     /// Barren flora-free Earth-Moon system for fast headless physics and multiplayer tests (`< 3ms`).
-    pub fn barren_authoritative(blocks: u32, _margin: f32) -> Box<dyn PlanetaryWorld> {
-        let home = BiomedQuadSphere::barren(blocks);
+    pub fn barren_authoritative(blocks: u32, margin: f32) -> Box<dyn PlanetaryWorld> {
+        let home = BiomedCubeWorld::barren_beveled(blocks, margin);
         let home_half = (blocks as f32) * 0.5;
         let moon_pos = Self::moon_center(blocks);
         let moon = TranslatedWorld::new(LunarWorld::authoritative(), moon_pos);
-        let gravity = Self::compose_gravity(home_half, moon_pos);
+        let gravity = Self::compose_gravity(home_half, margin, moon_pos);
         Box::new(OrbitalFleetWorld::wrapping(BinaryPlanet::new(home, moon, gravity, home_half)))
     }
 
     /// Zero-knowledge client Earth-Moon system without unexposed subterranean ores.
-    pub fn hollow(blocks: u32, _margin: f32) -> Box<dyn PlanetaryWorld> {
-        let home = BiomedQuadSphere::hollow_of_size(blocks);
+    pub fn hollow(blocks: u32, margin: f32) -> Box<dyn PlanetaryWorld> {
+        let home = BiomedCubeWorld::hollow_beveled(blocks, margin);
         let home_half = (blocks as f32) * 0.5;
         let moon_pos = Self::moon_center(blocks);
         let moon = TranslatedWorld::new(LunarWorld::hollow(), moon_pos);
-        let gravity = Self::compose_gravity(home_half, moon_pos);
+        let gravity = Self::compose_gravity(home_half, margin, moon_pos);
         Box::new(OrbitalFleetWorld::wrapping(BinaryPlanet::new(home, moon, gravity, home_half)))
     }
 
     /// Authoritative full Solar System (`HeliosphereWorld`) scaled to `proportions`.
-    pub fn heliosphere(proportions: SolarProportions, _margin: f32) -> Box<dyn PlanetaryWorld> {
-        let earth = BiomedQuadSphere::seeded(proportions.earth_blocks(), proportions.seed());
+    pub fn heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
+        let earth = BiomedCubeWorld::seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
         let eph = SolarEphemeris::new(proportions, 0.0);
         Box::new(OrbitalFleetWorld::wrapping(HeliosphereWorld::assembled(earth, eph, true)))
     }
 
     /// Flora-free authoritative full Solar System for fast physics, slingshot, and map tests.
-    pub fn barren_heliosphere(proportions: SolarProportions, _margin: f32) -> Box<dyn PlanetaryWorld> {
-        let earth = BiomedQuadSphere::barren_seeded(proportions.earth_blocks(), proportions.seed());
+    pub fn barren_heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
+        let earth = BiomedCubeWorld::barren_seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
         let eph = SolarEphemeris::new(proportions, 0.0);
         Box::new(OrbitalFleetWorld::wrapping(HeliosphereWorld::assembled(earth, eph, true)))
     }
 
     /// Zero-knowledge client full Solar System without unexposed subterranean ores.
-    pub fn hollow_heliosphere(proportions: SolarProportions, _margin: f32) -> Box<dyn PlanetaryWorld> {
-        let earth = BiomedQuadSphere::hollow_seeded(proportions.earth_blocks(), proportions.seed());
+    pub fn hollow_heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
+        let earth = BiomedCubeWorld::hollow_seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
         let eph = SolarEphemeris::new(proportions, 0.0);
         Box::new(OrbitalFleetWorld::wrapping(HeliosphereWorld::assembled(earth, eph, false)))
     }

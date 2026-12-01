@@ -1,6 +1,7 @@
 use glam::Vec3;
 
 mod arrival_sites;
+mod beveled_world;
 mod biome;
 mod block;
 mod brick_arena;
@@ -39,11 +40,12 @@ mod mesh_target_tests;
 #[cfg(test)]
 mod offworld_eviction_tests;
 #[cfg(test)]
-mod quad_sphere_tests;
+mod cube_cosmos_tests;
 
 pub use arrival_sites::{ArrivalSites, MediumArrivalSites, PrioritizedArrivalSites};
+pub use beveled_world::BeveledGravity;
 pub use biome::{
-    BarrenZone, BiomedQuadSphere, ForestedZone, HollowRelief, LivingRelief, OriginPlinthRelief,
+    BarrenZone, BiomedCubeWorld, ForestedZone, HollowRelief, LivingRelief, OriginPlinthRelief,
     ReliefMold, ZoneSurface,
 };
 pub use celestial::{
@@ -80,7 +82,7 @@ pub use contracts::{
     CompanionPortal, PlanetaryWorld, TerrainMesh, VesselDeck, WorldEarthworks,
 };
 pub use cosmic_pos::CosmicPos;
-pub use frame::{FrameShape, SurfaceFrame};
+pub use frame::SurfaceFrame;
 pub use grid_body::{
     BodyMooring, BodyMotion, CentrifugalRing, CoriolisDeflection, CrustMason, CrustSurvey,
     DeckDynamics, DockedLink, DockingClamp, DockingPort, FlangeHoist, FlangeMason, FlangeSurvey,
@@ -92,7 +94,7 @@ pub use mesh_target::{
 };
 pub use noise::{CoherentNoise, DomainWarp, FractalHarmonics, SeededFrequency, SpatialFrequency};
 pub use null_face::NullFace;
-pub use planet::{ModifiedSlices, PatchCoord, QuadSphere, ZoneShards};
+pub use planet::{CubePlanet, ModifiedSlices, PatchCoord, ZoneShards};
 pub use presence::{
     Callsign, CompanionPresence, DrivenCraft, PilotCraft,
     PresenceAttire, PresenceKinematics, PresenceRhythm, ProximityUtterance,
@@ -114,8 +116,9 @@ pub use relief::{
     MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
 };
 pub use topology::{
-    ClimateZone, CoordinateFold, FacePerimeter, FoldedPoint, OpenBoundary, PerimeterCrossing,
-    PerimeterEdge, PlanetaryTopology, SeamBoundary, SeamFold, ShellBoundary, Topology,
+    BevelTransition, BeveledBoundary, ClimateZone, CoordinateFold, CubicBoundary, FacePerimeter,
+    FoldedPoint, OpenBoundary, PerimeterCrossing, PerimeterEdge, PerimeterFold, PlanetaryTopology,
+    SeamBevel, SeamBoundary, SeamFold, Topology,
 };
 pub use tree::{
     Arboreal, ArborealFacet, ArcticPine, ClearedPlot, CleaveOutcome, ConicalSkirt,
@@ -146,7 +149,7 @@ pub trait GravityField {
     }
 }
 
-/// Interface representing an individual shell of a `QuadSphere` planetary body.
+/// Interface representing an individual face of a `CubePlanet` planetary body.
 pub trait Face: Send + Sync {
     fn matches(&self, point: Vec3) -> bool;
     fn allocated_brick_bytes(&self) -> usize { 0 }

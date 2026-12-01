@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.139.0] - 2026-12-01
+
+### Changed
+- Replaced spherical `QuadSphere` / `BiomedQuadSphere` / `ShellBoundary` / `FrameShape::QuadSphere` projection with planar **`CubePlanet` & `BiomedCubeWorld`** (`CubicBoundary`, `BeveledBoundary`, `PerimeterFold`, `SeamBevel`, `BeveledGravity`) across `crates/world`, `crates/sanctuary`, and `crates/client`, while preserving deterministic `i64` `CosmicPos`, cross-OS `Brad64` Kepler orbits, and `0 Bytes` untouched `Brick8` RAM (`PlanetHeightClipmap` + `SanctuaryPlinth`).
+- Extracted immutable `BevelBelt` (`crates/world/src/topology/boundary.rs`) to eliminate duplicated seam-bevel loops between `BeveledBoundary` and `BeveledGravity` (both reduced to 2-field decorators).
+- Updated `REBUILD_PLAN.md`, `ENGINE_CONCEPT.md`, `AGENTS.md`, and `architecture_tests` to enforce `CubePlanet` and ban purged `QuadSphere` symbols.
+
+### Fixed
+- Eliminated radial block shrinking when digging downward and skewed dirt-block clods caused by spherical shell curvature.
+
 ## [0.138.0] - 2026-11-28
 
 ### Added

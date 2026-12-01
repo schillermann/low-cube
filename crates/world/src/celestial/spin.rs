@@ -8,7 +8,7 @@ const INV_SQRT_3_F64: f64 = 0.577_350_269_189_625_8;
 const INV_SQRT_3_F32: f32 = 0.577_350_26;
 const DIURNAL_DAY_SECS: f64 = 1_200.0;
 
-/// Focused contract for planetary spin co-rotation and distant orbital `QuadSphere` posing.
+/// Focused contract for planetary spin co-rotation and distant orbital `CubePlanet` posing.
 pub trait PlanetarySpin {
     /// Unit spin axis pointing out of the cool northern pole (`Arctic -X`, `Temperate +Y`, `Steppe -Z`).
     fn north_apex(&self) -> Vec3;
@@ -26,7 +26,7 @@ pub trait PlanetarySpin {
     fn epoch_after_turns(&self, turns: f64) -> f64;
 }
 
-/// Diurnal rotation of the `QuadSphere` homeworld around `(-1, +1, -1)` ↔ `(+1, -1, +1)` (`<= 4` fields).
+/// Diurnal rotation of the `CubePlanet` homeworld around `(-1, +1, -1)` ↔ `(+1, -1, +1)` (`<= 4` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ApexSpin {
     epoch_secs: f64,

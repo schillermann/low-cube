@@ -1,6 +1,6 @@
 use glam::{DVec3, Vec3};
 use crate::{
-    BiomedQuadSphere, BlockMedium, BlockMold, Brad64, CelestialSystem, ClimateZone, CosmicFrame,
+    BiomedCubeWorld, BlockMedium, BlockMold, Brad64, CelestialSystem, ClimateZone, CosmicFrame,
     CosmicPos, CountedMeshTarget, GravityBubble, GravityField, LunarWorld, MeshTarget, Quad,
     SolarEphemeris, SolarProportions, TerrainMesh, WorldEarthworks,
 };
@@ -58,50 +58,42 @@ fn brad64_and_kepler_ephemeris_are_cross_os_bit_deterministic() {
     let handoff = bubble
         .evaluate_handoff(eph_a, approach_luna, Vec3::ZERO)
         .expect("approaching Luna enters Luna Hill sphere");
-    assert_eq!(handoff.next_frame(), CosmicFrame::Body( luna.id() ));
+    assert_eq!(handoff.next_frame(), CosmicFrame::Body(luna.id()));
 }
 
 #[test]
-fn quad_sphere_projects_six_shells_onto_true_sphere_with_zero_seam_gap() {
-    let radius = 16.0_f32;
-    let planet = BiomedQuadSphere::barren(32);
+fn cube_planet_preserves_exact_half_meter_block_width_at_all_depths() {
+    let half = 16.0_f32;
+    let planet = BiomedCubeWorld::barren(32);
 
     for zone in ClimateZone::all() {
-        let frame = zone.surface_frame(radius);
-        for &(u, v) in &[
-            (0.0, 0.0),
-            (7.5, -4.25),
-            (radius, 0.0),
-            (-radius, 6.0),
-            (radius, radius),
-            (-radius, -radius),
-        ] {
-            let p = frame.point_at(u, v, 0.0);
+        let frame = zone.surface_frame(half);
+        for &depth in &[0.0_f32, -4.0, -10.0, -14.0] {
+            let p0 = frame.point_at(6.0, -4.5, depth);
+            let pu = frame.point_at(6.5, -4.5, depth);
+            let pv = frame.point_at(6.0, -4.0, depth);
             assert!(
-                (p.length() - radius).abs() < 1e-4,
-                "Zone {zone:?} ({u},{v}) must lie on exact sphere r={radius}, got r={}",
-                p.length()
+                ((pu - p0).length() - 0.5).abs() < 1e-5,
+                "Zone {zone:?} U width at depth {depth} must stay 0.5m"
             );
-            let (du, dv) = frame.decompose(p);
-            assert!((du - u).abs() < 1e-4 && (dv - v).abs() < 1e-4);
-            let up = planet.surface_up_at(p);
-            assert!((up - p.normalize()).length() < 1e-4);
+            assert!(
+                ((pv - p0).length() - 0.5).abs() < 1e-5,
+                "Zone {zone:?} V width at depth {depth} must stay 0.5m"
+            );
+            assert!(
+                (pu - p0).dot(pv - p0).abs() < 1e-5,
+                "Zone {zone:?} U and V axes must remain strictly orthogonal"
+            );
         }
+        let center = frame.point_at(0.0, 0.0, 0.0);
+        assert_eq!(planet.surface_up_at(center), zone.normal());
     }
-
-    let temp_edge = ClimateZone::Temperate.surface_frame(radius).point_at(radius, 5.0, 0.0);
-    let desert_edge = ClimateZone::Desert.surface_frame(radius).point_at(-5.0, radius, 0.0);
-    assert!(
-        (temp_edge - desert_edge).length() < 1e-5,
-        "Adjacent QuadSphere shells must meet with 0.0m seam gap, got {:?}",
-        temp_edge - desert_edge
-    );
 }
 
 #[test]
-fn untouched_quad_sphere_uses_zero_brick_ram_until_real_edit() {
-    let mut earth = BiomedQuadSphere::of_size(64);
-    assert_eq!(earth.allocated_brick_bytes(), 0, "Untouched BiomedQuadSphere must use 0 Bytes Brick8 RAM");
+fn untouched_cube_planet_uses_zero_brick_ram_until_real_edit() {
+    let mut earth = BiomedCubeWorld::of_size(64);
+    assert_eq!(earth.allocated_brick_bytes(), 0, "Untouched BiomedCubeWorld must use 0 Bytes Brick8 RAM");
 
     let mut void = VoidSink;
     let mut sink = CountedMeshTarget::new(&mut void);
@@ -121,7 +113,7 @@ fn untouched_quad_sphere_uses_zero_brick_ram_until_real_edit() {
         Vec3::new(0.25, 33.0, 0.25),
         BlockMold::cube().in_medium(BlockMedium::SpawnStone),
     );
-    assert!(placed, "Building a house block on QuadSphere must succeed");
+    assert!(placed, "Building a house block on CubePlanet must succeed");
     assert!(
         earth.allocated_brick_bytes() > 0,
         "Placing a block must instantiate only the affected 8x8x8 Brick8"

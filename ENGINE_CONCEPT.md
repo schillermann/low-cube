@@ -39,7 +39,7 @@ Dieses Dokument bündelt das vollständige Architektur- und Spielkonzept einer m
 ```mermaid
 flowchart TD
     P["1. Plattform-Schicht (winit + wgpu Vulkan/DX12 + Optimus-Wahl + Upload-Budget)"]
-    C["2. Koordinaten-Kern (Deterministische i64 0,1-mm-Welt + Quad-Sphere-Planeten)"]
+    C["2. Koordinaten-Kern (Deterministische i64 0,1-mm-Welt + CubePlanet-Planeten)"]
     G["3. Universeller GridBody (0,5m-Raster, 8x8x8-Bricks + Sparse-Edits auf Planeten)"]
     R["4. Grafik-Engine (CPU Binary Greedy + 8-Byte GPU Vertex-Pulling + Round-Robin-Cams)"]
     K["5. Physik-Engine (Geschachtelte Trägheits-Gitter + O(1) Massentensor + Echtzeit-Split)"]
@@ -61,11 +61,11 @@ flowchart TD
 * **Striktes Frame-Pacing (`60 Hz` Cap / `Fifo` + Idle-Sleep in Menüs):** Verhindert unnötige 100-%-Dauerlast und hält Laptop-Kühlsysteme dauerhaft unter der Throttling-Schwelle.
 * **Fenster & Audio:** `winit` (Raw-Mouse-Input) + lock-freier PCM-Ringbuffer auf `PipeWire`/`ALSA` (Linux) und `WASAPI` (Windows).
 
-### Schicht 2: Deterministischer `i64`-Koordinatenkern & Kugel-Planeten
+### Schicht 2: Deterministischer `i64`-Koordinatenkern & `CubePlanet`-Planeten
 * **Kein `f32` für Weltpositionen:** Alle kosmischen Koordinaten sind 64-Bit-Festkommazahlen (`i64` in `0,1 mm`-Schritten $\rightarrow$ $\pm 920\text{ Mio. km}$ ohne Rundungszittern).
 * **Cross-OS-Determinismus:** Ganzzahl-Kinematik und festpunktbasierte Kepler-Bahnen liefern unter Linux und Windows bit-identische Ergebnisse.
 * **Kamera-relativer Ursprung:** Erst unmittelbar vor dem GPU-Upload wird `delta = objekt_i64 - kamera_i64` gebildet und lokal in `f32` gewandelt.
-* **Quad-Sphere-Planeten MIT Baugitter:** Planeten bestehen aus 6 sanft auf eine Kugel projizierten `0,5 m`-Gitter-Schalen. Aus dem Orbit sind sie echte runde Kugeln; am Boden ist das Raster lokal rechtwinklig für nahtloses Bauen wie in Minecraft.
+* **`CubePlanet`-Planeten mit 100 % unverzerrtem Baugitter:** Planeten bestehen aus 6 planaren `0,5 m`-Gitter-Schalen (`BeveledBoundary`, `PerimeterFold`). Jeder Block bleibt in jeder Grabtiefe ein exakter `0,5 m`-Würfel ohne radiale Verengung oder Rauten-Verzug.
 
 ### Schicht 3: Universeller `GridBody` (`0,5 m`-Raster & Sparse Planet Edits)
 * **Einheitliches `0,5 m`-Raster für Schiff, Station und Haus:** Spart gegenüber einem `0,25 m`-Raster 87,5 % (`8×`) Volumenspeicher und 75 % (`4×`) Meshing-/PCIe-Last — optimal für Laptops mit `8–16 GB` RAM.
@@ -138,9 +138,9 @@ Jede Phase endet mit einem **auf Linux und Windows kompilierenden, automatisiert
 - [ ] Nahtlosen Referenzrahmen-Übergang (`FrameHandoff`) bauen: Aus der Luftschleuse eines fliegenden Schiffs ins freie All schweben und auf einem anderen Schiff / Planeten landen.
 - [ ] 6-DOF-Starrkörper-Integration für `GridBody`s inkl. Andock-Ringen (zwei `GridBody`s starr koppeln und wieder abkoppeln).
 
-### Phase 4: Kugel-Planeten (`Quad-Sphere` + Sparse Edits), Kepler-Orbits & `128×64` Himmels-LUT
+### Phase 4: `CubePlanet`-Planeten (`BeveledBoundary` + Sparse Edits), Kepler-Orbits & `128×64` Himmels-LUT
 - [ ] Deterministischen Festpunkt-/Kepler-Orbit-Propagator für Planeten, Monde und Asteroiden inkl. beweglicher Hill-Sphären implementieren.
-- [ ] `Quad-Sphere`-Projektion + GPU-Höhen-Clipmap für unberührte Planeten bauen (`0 Bytes` Brick-RAM im Urzustand; `8×8×8`-Bricks entstehen erst bei realen Eingriffen).
+- [ ] `CubePlanet`-Topologie (`BeveledBoundary`, `PerimeterFold`) + GPU-Höhen-Clipmap für unberührte Planeten bauen (`0 Bytes` Brick-RAM im Urzustand; `8×8×8`-Bricks entstehen erst bei realen Eingriffen).
 - [ ] Schnelle **`128×64` Atmosphären-LUT** (`2 Hz` Update) für Rayleigh-Himmel auf Erde/Mars/Titan vs. Vakuum-Himmel auf Monden sowie Wiedereintritts-Aufheizung einbauen.
 - [ ] Ressourcen-Vorkommen (Wassereis, Erze, Silikate) und Abbau-/Bau-Werkzeuge im Druckanzug anbinden.
 

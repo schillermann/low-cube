@@ -3,9 +3,9 @@ use crate::{
     BlockMold, CompanionPortal, CraftBlueprint, ExposedStratum, GravityField as _, MeadowRing,
     MeshTarget, PlannedMount, TerrainMesh, VesselDeck, VesselSink,
 };
-use super::{MeadowScan, ModifiedSlices, QuadSphere};
+use super::{MeadowScan, ModifiedSlices, CubePlanet};
 
-impl TerrainMesh for QuadSphere {
+impl TerrainMesh for CubePlanet {
     fn allocated_brick_bytes(&self) -> usize {
         self.faces.iter().map(|f| f.allocated_brick_bytes()).sum()
     }
@@ -87,7 +87,7 @@ impl TerrainMesh for QuadSphere {
     }
 }
 
-impl VesselDeck for QuadSphere {
+impl VesselDeck for CubePlanet {
     fn present_vessels(&self, sink: &mut dyn VesselSink) {
         for face in &self.faces {
             face.present_vessels(sink);
@@ -156,4 +156,4 @@ impl VesselDeck for QuadSphere {
     }
 }
 
-impl CompanionPortal for QuadSphere {}
+impl CompanionPortal for CubePlanet {}

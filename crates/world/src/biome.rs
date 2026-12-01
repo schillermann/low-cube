@@ -1,5 +1,5 @@
 use crate::{
-    ClimateZone, Face, FacetedReliefFace, ForestedFace, NullFace, QuadSphere, WorldSeed,
+    ClimateZone, CubePlanet, Face, FacetedReliefFace, ForestedFace, NullFace, WorldSeed,
 };
 
 /// Focused planetary zone relief contract composed via decorators.
@@ -136,43 +136,79 @@ impl<R: ReliefMold> ZoneSurface for BarrenZone<R> {
     }
 }
 
-/// Multi-biome spherical `QuadSphere` world factory assembling 6 projected climate shells (`0 Bytes` untouched `Brick8` RAM).
-pub struct BiomedQuadSphere;
+/// Multi-biome cubic `CubePlanet` world factory assembling 6 planar climate faces (`0 Bytes` untouched `Brick8` RAM).
+pub struct BiomedCubeWorld;
 
-impl BiomedQuadSphere {
-    /// Factory method assembling authoritative multi-biome `QuadSphere` terrain with living mineral veins.
-    pub fn of_size(size_blocks: u32) -> QuadSphere {
+impl BiomedCubeWorld {
+    /// Factory method assembling authoritative multi-biome `CubePlanet` terrain with living mineral veins.
+    pub fn of_size(size_blocks: u32) -> CubePlanet {
         Self::seeded(size_blocks, WorldSeed::origin())
     }
 
-    /// Factory method assembling seeded authoritative multi-biome `QuadSphere` terrain.
-    pub fn seeded(size_blocks: u32, seed: WorldSeed) -> QuadSphere {
+    /// Factory method assembling seeded authoritative multi-biome `CubePlanet` terrain.
+    pub fn seeded(size_blocks: u32, seed: WorldSeed) -> CubePlanet {
         let (faces, half) = ForestedZone::seeded(OriginPlinthRelief::new(LivingRelief::seeded(seed)), seed)
             .assemble_six(size_blocks);
-        QuadSphere::spherical(faces, Box::new(NullFace), half)
+        CubePlanet::cubic(faces, Box::new(NullFace), half)
     }
 
-    /// Factory method assembling zero-knowledge client `QuadSphere` terrain without unexposed ores.
-    pub fn hollow_of_size(size_blocks: u32) -> QuadSphere {
+    /// Factory method assembling zero-knowledge client `CubePlanet` terrain without unexposed ores.
+    pub fn hollow_of_size(size_blocks: u32) -> CubePlanet {
         Self::hollow_seeded(size_blocks, WorldSeed::origin())
     }
 
-    /// Factory method assembling seeded zero-knowledge client `QuadSphere` terrain.
-    pub fn hollow_seeded(size_blocks: u32, seed: WorldSeed) -> QuadSphere {
+    /// Factory method assembling seeded zero-knowledge client `CubePlanet` terrain.
+    pub fn hollow_seeded(size_blocks: u32, seed: WorldSeed) -> CubePlanet {
         let (faces, half) = ForestedZone::seeded(OriginPlinthRelief::new(HollowRelief::seeded(seed)), seed)
             .assemble_six(size_blocks);
-        QuadSphere::spherical(faces, Box::new(NullFace), half)
+        CubePlanet::cubic(faces, Box::new(NullFace), half)
     }
 
-    /// Factory method assembling barren multi-biome `QuadSphere` terrain without woodland flora.
-    pub fn barren(size_blocks: u32) -> QuadSphere {
+    /// Factory method assembling barren multi-biome `CubePlanet` terrain without woodland flora.
+    pub fn barren(size_blocks: u32) -> CubePlanet {
         Self::barren_seeded(size_blocks, WorldSeed::origin())
     }
 
-    /// Factory method assembling seeded barren multi-biome `QuadSphere` terrain.
-    pub fn barren_seeded(size_blocks: u32, seed: WorldSeed) -> QuadSphere {
+    /// Factory method assembling seeded barren multi-biome `CubePlanet` terrain.
+    pub fn barren_seeded(size_blocks: u32, seed: WorldSeed) -> CubePlanet {
         let (faces, half) = BarrenZone::new(OriginPlinthRelief::new(LivingRelief::seeded(seed)))
             .assemble_six(size_blocks);
-        QuadSphere::spherical(faces, Box::new(NullFace), half)
+        CubePlanet::cubic(faces, Box::new(NullFace), half)
+    }
+
+    /// Factory method assembling multi-biome `CubePlanet` terrain with continuous seam normal transitions.
+    pub fn beveled(size_blocks: u32, margin: f32) -> CubePlanet {
+        Self::seeded_beveled(size_blocks, margin, WorldSeed::origin())
+    }
+
+    /// Factory method assembling seeded multi-biome `CubePlanet` terrain with continuous seam normal transitions.
+    pub fn seeded_beveled(size_blocks: u32, margin: f32, seed: WorldSeed) -> CubePlanet {
+        let (faces, half) = ForestedZone::seeded(OriginPlinthRelief::new(LivingRelief::seeded(seed)), seed)
+            .assemble_six(size_blocks);
+        CubePlanet::beveled_cubic(faces, Box::new(NullFace), half, margin)
+    }
+
+    /// Factory method assembling zero-knowledge client `CubePlanet` terrain with continuous seam normal transitions.
+    pub fn hollow_beveled(size_blocks: u32, margin: f32) -> CubePlanet {
+        Self::hollow_seeded_beveled(size_blocks, margin, WorldSeed::origin())
+    }
+
+    /// Factory method assembling seeded zero-knowledge client `CubePlanet` terrain with seam bevels.
+    pub fn hollow_seeded_beveled(size_blocks: u32, margin: f32, seed: WorldSeed) -> CubePlanet {
+        let (faces, half) = ForestedZone::seeded(OriginPlinthRelief::new(HollowRelief::seeded(seed)), seed)
+            .assemble_six(size_blocks);
+        CubePlanet::beveled_cubic(faces, Box::new(NullFace), half, margin)
+    }
+
+    /// Factory method assembling barren multi-biome `CubePlanet` terrain with continuous seam normal bevels.
+    pub fn barren_beveled(size_blocks: u32, margin: f32) -> CubePlanet {
+        Self::barren_seeded_beveled(size_blocks, margin, WorldSeed::origin())
+    }
+
+    /// Factory method assembling seeded barren multi-biome `CubePlanet` terrain with continuous seam normal bevels.
+    pub fn barren_seeded_beveled(size_blocks: u32, margin: f32, seed: WorldSeed) -> CubePlanet {
+        let (faces, half) = BarrenZone::new(OriginPlinthRelief::new(LivingRelief::seeded(seed)))
+            .assemble_six(size_blocks);
+        CubePlanet::beveled_cubic(faces, Box::new(NullFace), half, margin)
     }
 }

@@ -169,11 +169,11 @@ fn test_seam_chamfer_emission_at_world_border() {
     let mut counter = CountedMeshTarget::new(&mut collector);
     let palette = ReliefPalette::uniform(Vec3::ONE, Vec3::ZERO, Vec3::ZERO);
 
-    // Border cell on spherical QuadSphere emits 1 flush spherical quad (no 90° cube chamfer)
+    // Border cell on planar CubePlanet emits 2 chamfer quads along the 90° world seam
     let border_cell = crate::block::GridCell::new(0, 15);
     let border_relief = TestRelief(|_, _| 0);
     facet.emit_facet(border_cell, &frame, &border_relief, 16, &palette, &mut counter);
-    assert_eq!(counter.count(), 1);
+    assert_eq!(counter.count(), 2);
 
     // Grass regrowth: scales with adjacent grass count (8 neighbors ~40-95s, 1 neighbor 8x slower, 2-block-high pillar never regrows)
     let mut terraced = TerracedRelief::in_span(Box::new(TestRelief(|_, _| 0)), 8);

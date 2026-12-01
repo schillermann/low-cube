@@ -2,7 +2,7 @@ use glam::Vec3;
 use winit::keyboard::KeyCode;
 use engine::QuadBatch;
 use world::{
-    BiomedQuadSphere, Callsign, CompanionPortal, CountedMeshTarget, QuadSphere, PlanetaryWorld,
+    BiomedCubeWorld, Callsign, CompanionPortal, CountedMeshTarget, CubePlanet, PlanetaryWorld,
     ProximityUtterance,
 };
 use crate::avatar::PlanetaryAvatar;
@@ -14,14 +14,14 @@ use crate::menu::{
 use super::MockSurface;
 
 struct LoopbackChatWorld {
-    origin: QuadSphere,
+    origin: CubePlanet,
     spoken: Vec<String>,
     inbox: Vec<ProximityUtterance>,
 }
 
 impl LoopbackChatWorld {
     fn new(inbox: Vec<ProximityUtterance>) -> Self {
-        Self { origin: BiomedQuadSphere::of_size(16), spoken: Vec::new(), inbox }
+        Self { origin: BiomedCubeWorld::of_size(16), spoken: Vec::new(), inbox }
     }
 }
 

@@ -8,16 +8,16 @@ mod vicinity;
 
 use std::cell::RefCell;
 use glam::Vec3;
-use crate::{CompanionPortal, GravityField, PlanetaryWorld, QuadSphere, TerrainMesh};
+use crate::{CompanionPortal, GravityField, PlanetaryWorld, CubePlanet, TerrainMesh};
 use super::catalog::SurfaceNature;
 use super::ephemeris::SolarEphemeris;
 pub use self::awakened::{ActiveVicinity, AwakenedBody};
 pub use self::vault::OFFWORLD_IDLE_TTL_SECS;
 pub use self::vicinity::VicinityCache;
 
-/// Scaled solar-system world uniting `QuadSphere` Earth (`0..6`), dual-slot `VicinityCache`, `NBodyGravity`, and `AsteroidBelt`.
+/// Scaled solar-system world uniting `CubePlanet` Earth (`0..6`), dual-slot `VicinityCache`, `NBodyGravity`, and `AsteroidBelt`.
 pub struct HeliosphereWorld {
-    pub(super) earth: QuadSphere,
+    pub(super) earth: CubePlanet,
     pub(super) ephemeris: SolarEphemeris,
     pub(super) vicinity: RefCell<VicinityCache>,
 }
@@ -25,14 +25,14 @@ pub struct HeliosphereWorld {
 impl HeliosphereWorld {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        earth: QuadSphere,
+        earth: CubePlanet,
         ephemeris: SolarEphemeris,
         vicinity: RefCell<VicinityCache>,
     ) -> Self {
         Self { earth, ephemeris, vicinity }
     }
 
-    pub fn assembled(earth: QuadSphere, ephemeris: SolarEphemeris, authoritative: bool) -> Self {
+    pub fn assembled(earth: CubePlanet, ephemeris: SolarEphemeris, authoritative: bool) -> Self {
         Self::new(earth, ephemeris, RefCell::new(VicinityCache::empty(authoritative)))
     }
 

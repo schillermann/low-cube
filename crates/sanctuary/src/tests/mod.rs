@@ -17,13 +17,13 @@ mod wormhole;
 use std::net::UdpSocket;
 use glam::{Quat, Vec3};
 use world::{
-    BiomedQuadSphere, BlockMedium, BlockMold, CompanionPortal, CompanionPresence, Face,
+    BiomedCubeWorld, BlockMedium, BlockMold, CompanionPortal, CompanionPresence, Face,
     FacetedReliefFace, HollowVeins, LivingVeins, NullFace, PlanetaryWorld, PresenceAttire,
     PresenceKinematics, WorldEarthworks, WorldFact,
 };
 use crate::{JoinTarget, PortalTicket, RemotePlanet, SanctuaryEnvelope, SanctuaryHost};
 
-fn build_ore_test_planet(authoritative: bool) -> world::QuadSphere {
+fn build_ore_test_planet(authoritative: bool) -> world::CubePlanet {
     let half = 16.0;
     let faces: Vec<Box<dyn Face>> = world::ClimateZone::all()
         .into_iter()
@@ -37,7 +37,7 @@ fn build_ore_test_planet(authoritative: bool) -> world::QuadSphere {
             Box::new(face)
         })
         .collect();
-    world::QuadSphere::spherical(faces, Box::new(NullFace), half)
+    world::CubePlanet::cubic(faces, Box::new(NullFace), half)
 }
 
 fn pump_pair(host: &mut SanctuaryHost, guest_a: &mut RemotePlanet, guest_b: &mut RemotePlanet, rounds: usize) {
@@ -50,7 +50,7 @@ fn pump_pair(host: &mut SanctuaryHost, guest_a: &mut RemotePlanet, guest_b: &mut
 
 #[test]
 fn test_encrypted_multiplayer_companions_dig_and_build_together_on_shared_cube() {
-    let world: Box<dyn PlanetaryWorld> = Box::new(BiomedQuadSphere::of_size(16));
+    let world: Box<dyn PlanetaryWorld> = Box::new(BiomedCubeWorld::of_size(16));
     let mut host = SanctuaryHost::bind("127.0.0.1:0", world, 16).expect("bind host");
     let ticket = host.ticket();
     let encoded = ticket.encode();
@@ -166,7 +166,7 @@ fn test_zero_knowledge_xray_shield_withholds_hidden_ores_until_adjacent_block_ex
 
 #[test]
 fn test_sanctuary_ward_rejects_remote_telekinesis_speed_mining_and_block_duping() {
-    let world: Box<dyn PlanetaryWorld> = Box::new(BiomedQuadSphere::of_size(16));
+    let world: Box<dyn PlanetaryWorld> = Box::new(BiomedCubeWorld::of_size(16));
     let mut host = SanctuaryHost::bind("127.0.0.1:0", world, 16).expect("bind host");
     let ticket = host.ticket();
 

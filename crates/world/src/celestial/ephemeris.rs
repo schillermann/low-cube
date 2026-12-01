@@ -1,10 +1,11 @@
 use glam::{DVec3, Vec3};
-use crate::CosmicPos;
+use crate::{BeveledGravity, CosmicPos, GravityField};
 use super::bubble::{CosmicFrame, GravityBubble};
 use super::catalog::{BodyId, OrbitalSpec, SolarCatalog, MAJOR_BODY_COUNT};
 use super::kepler::OrbitalLocus;
 use super::proportions::SolarProportions;
 use super::spin::{ApexSpin, PlanetarySpin};
+use super::ZoneGravity;
 
 /// Instantaneous `CosmicPos` (`0.1 mm` steps), velocity, and gravitational parameter of an orbiting body (`4` fields).
 #[derive(Clone, Copy, Debug)]
@@ -262,18 +263,20 @@ impl SolarEphemeris {
         total
     }
 
-    /// Dominant local spherical surface-up vector (`rel.normalize()` radial outward everywhere).
+    /// Dominant local surface-up vector (`BeveledGravity` near cubic crusts, radial outward in deep space).
     pub fn dominant_up_at(self, pos: DVec3) -> Vec3 {
         let bodies = self.snapshot_all(0.0);
         let pos_cosmic = CosmicPos::from_dvec3(pos);
         let mut strongest = (0.0_f64, Vec3::Y);
         for b in &bodies {
             let rel = pos_cosmic.relative_dvec3(b.cosmic_locus());
-            let r_sq = rel.length_squared();
+            let cheb = rel.abs().max_element();
             let h = b.half_size();
-            if b.nature().landable_crust() && r_sq <= (h + 48.0) * (h + 48.0) {
-                return if r_sq > 1e-8 { (rel / r_sq.sqrt()).as_vec3() } else { Vec3::Y };
+            if b.nature().landable_crust() && cheb <= h + 48.0 {
+                let bevel = BeveledGravity::decorating(ZoneGravity::new(), h as f32, 1.0);
+                return bevel.surface_up_at(rel.as_vec3());
             }
+            let r_sq = rel.length_squared();
             let clamped_sq = r_sq.max(h * h);
             let pull = b.gm() / clamped_sq;
             if pull > strongest.0 && r_sq > 1e-6 {

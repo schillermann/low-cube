@@ -30,7 +30,7 @@ impl<G> RadialWell<G> {
     }
 
     fn local_accel(&self, rel: Vec3) -> f32 {
-        let dist = rel.length();
+        let dist = rel.abs().max_element();
         let (r0, r_max) = self.halo_span();
         if dist <= r0 {
             self.surface_accel

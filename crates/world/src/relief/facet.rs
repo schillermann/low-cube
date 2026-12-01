@@ -103,7 +103,7 @@ impl ReliefFacet {
         let mut suppressed = SuppressedTop;
         let top_out: &mut dyn MeshTarget = if stage == 0 && !inlaid { target } else { &mut suppressed };
 
-        let (corners, top_col) = if !frame.spherical() && h == 0 && (tn || ts || te || tw) {
+        let (corners, top_col) = if h == 0 && (tn || ts || te || tw) {
             let cu0 = if tw { u0 + 0.25 } else { u0 };
             let cu1 = if te { u1 - 0.25 } else { u1 };
             let cv0 = if ts { v0 + 0.25 } else { v0 };

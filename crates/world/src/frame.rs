@@ -1,48 +1,21 @@
 use glam::Vec3;
 use crate::block::GridCell;
 
-/// Surface projection topology distinguishing planar decks from round `QuadSphere` planetary shells.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FrameShape {
-    Planar,
-    QuadSphere,
-}
-
-/// Orthogonal local coordinate frame of a planetary shell or deck (`4` strictly private fields).
+/// Orthogonal planar coordinate frame of a cubic planetary face or deck (`3` strictly private fields).
 #[derive(Clone, Copy, Debug)]
 pub struct SurfaceFrame {
     axes: (Vec3, Vec3),
     normal: Vec3,
     half_size: f32,
-    shape: FrameShape,
 }
 
 impl SurfaceFrame {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_shape(
-        axes: (Vec3, Vec3),
-        normal: Vec3,
-        half_size: f32,
-        shape: FrameShape,
-    ) -> Self {
-        Self { axes, normal, half_size, shape }
-    }
-
-    /// Secondary constructor for local planar coordinate frames (`FrameShape::Planar`).
     pub const fn new(tangent: Vec3, bitangent: Vec3, normal: Vec3, half_size: f32) -> Self {
-        Self::with_shape((tangent, bitangent), normal, half_size, FrameShape::Planar)
+        Self { axes: (tangent, bitangent), normal, half_size }
     }
 
-    /// Secondary constructor projecting `[-radius, radius]²` smoothly onto a true sphere of `radius`.
-    pub const fn quad_sphere(tangent: Vec3, bitangent: Vec3, normal: Vec3, radius: f32) -> Self {
-        Self::with_shape((tangent, bitangent), normal, radius, FrameShape::QuadSphere)
-    }
-
-    pub const fn spherical(&self) -> bool {
-        matches!(self.shape, FrameShape::QuadSphere)
-    }
-
-    /// Verifies whether `point` lies inside this shell's `90°` frustum cone.
+    /// Verifies whether `point` lies inside this face's `90°` pyramid cone.
     pub fn matches_cone(&self, point: Vec3) -> bool {
         let n = point.dot(self.normal);
         let tu = point.dot(self.axes.0).abs();
@@ -50,40 +23,23 @@ impl SurfaceFrame {
         n > 0.0 && n >= tu && n >= tv
     }
 
-    /// Evaluates a 3D position given tangential coordinates `(u, v)` and elevation above datum.
+    /// Evaluates a 3D position given planar coordinates `(u, v)` and elevation above datum.
     pub fn point_at(&self, u: f32, v: f32, elevation: f32) -> Vec3 {
         let (tangent, bitangent) = self.axes;
-        match self.shape {
-            FrameShape::Planar => {
-                self.normal * (self.half_size + elevation) + tangent * u + bitangent * v
-            }
-            FrameShape::QuadSphere => {
-                let cube_pt = self.normal * self.half_size + tangent * u + bitangent * v;
-                let radial = cube_pt.try_normalize().unwrap_or(self.normal);
-                radial * (self.half_size + elevation)
-            }
-        }
+        self.normal * (self.half_size + elevation) + tangent * u + bitangent * v
     }
 
-    /// Decomposes a 3D position into 2D tangential shell coordinates `(u, v)`.
+    /// Decomposes a 3D position into 2D planar face coordinates `(u, v)`.
     pub fn decompose(&self, point: Vec3) -> (f32, f32) {
-        let (tangent, bitangent) = self.axes;
-        match self.shape {
-            FrameShape::Planar => (point.dot(tangent), point.dot(bitangent)),
-            FrameShape::QuadSphere => {
-                let denom = point.dot(self.normal).max(1e-4);
-                let scale = self.half_size / denom;
-                (point.dot(tangent) * scale, point.dot(bitangent) * scale)
-            }
-        }
+        (point.dot(self.axes.0), point.dot(self.axes.1))
     }
 
-    /// Decomposes a free 3D direction vector onto `(tangent, bitangent)` without point division.
+    /// Decomposes a free 3D direction vector onto `(tangent, bitangent)`.
     pub fn decompose_vector(&self, vector: Vec3) -> (f32, f32) {
         (vector.dot(self.axes.0), vector.dot(self.axes.1))
     }
 
-    /// Resolves the discrete `0.5 m` grid cell containing `point` on this shell.
+    /// Resolves the discrete `0.5 m` grid cell containing `point` on this face.
     pub fn cell_at(&self, point: Vec3) -> GridCell {
         let (u, v) = self.decompose(point);
         GridCell::at_planar(u, v)
@@ -94,45 +50,27 @@ impl SurfaceFrame {
         (steps as f32) * GridCell::SPAN
     }
 
-    /// Projects radial/normal height from planet center (`half_size + elevation`).
+    /// Projects normal height from planet center (`half_size + elevation`).
     pub fn height_of(&self, point: Vec3) -> f32 {
-        match self.shape {
-            FrameShape::Planar => point.dot(self.normal),
-            FrameShape::QuadSphere => point.length(),
-        }
+        point.dot(self.normal)
     }
 
-    /// Projects elevation above the shell datum (`radius` on `QuadSphere`, `half_size` plane on `Planar`).
+    /// Projects elevation above the face datum (`half_size` plane).
     pub fn elevation_of(&self, point: Vec3) -> f32 {
         self.height_of(point) - self.half_size
     }
 
-    /// Local outward surface-up unit vector (`radial` on `QuadSphere`, `normal` on `Planar`).
-    pub fn up_at(&self, point: Vec3) -> Vec3 {
-        match self.shape {
-            FrameShape::Planar => self.normal,
-            FrameShape::QuadSphere => point.try_normalize().unwrap_or(self.normal),
-        }
+    /// Local outward surface-up unit vector (`self.normal` on planar faces).
+    pub const fn up_at(&self, _point: Vec3) -> Vec3 {
+        self.normal
     }
 
     /// Local unit `(tangent, bitangent)` basis orthogonal to `up_at(point)`.
-    pub fn tangent_at(&self, point: Vec3) -> (Vec3, Vec3) {
-        match self.shape {
-            FrameShape::Planar => self.axes,
-            FrameShape::QuadSphere => {
-                let up = self.up_at(point);
-                let tang = (self.axes.0 - up * self.axes.0.dot(up))
-                    .try_normalize()
-                    .unwrap_or(self.axes.0);
-                let bitan = (self.axes.1 - up * self.axes.1.dot(up))
-                    .try_normalize()
-                    .unwrap_or(self.axes.1);
-                (tang, bitan)
-            }
-        }
+    pub const fn tangent_at(&self, _point: Vec3) -> (Vec3, Vec3) {
+        self.axes
     }
 
-    /// Clamps tangential coordinates inside the shell perimeter with the given inward margin.
+    /// Clamps planar coordinates inside the face perimeter with the given inward margin.
     pub fn clamp_interior(&self, u: f32, v: f32, margin: f32) -> (f32, f32) {
         let limit = (self.half_size - margin).max(0.1);
         (u.clamp(-limit, limit), v.clamp(-limit, limit))

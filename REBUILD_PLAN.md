@@ -24,7 +24,7 @@ Dieser Plan beschreibt den **kompromisslosen Komplett-Umbau** des bestehenden Re
 | **Voxel-Speicher** | `VoxelCells` (`HashMap<(i32,i32), Vec<ElevatedShape>>` + `Box<dyn VoxelShape>`) | **Flache `BrickArena` (`8×8×8` à `0,5 m` + `u64`-Bitmasken):** `0` Einzel-Heap-Allokationen; Roh-Atome + Mehrblock-`Anchor`/`Proxy`-Zellen |
 | **Bauteil-Größen** | Alles in `1×1×1`-Einheitswürfel (`0,5 m`) gequetscht | **Feste Mehrblock-Maschinen (`2×2×3` etc.) + im `0,5 m`-Raster skalierbare Thruster, Tanks & Radiatoren (`B × H × T`)** |
 | **Grafik-Crate** | `crates/engine` auf OpenGL (`glow`, `glutin`, `184 Bytes/Quad` in `CpuMeshBatch`) | **`wgpu` (Vulkan/DX12):** CPU `u64` Binary Greedy Mesher (`~20 µs`) + **`8-Byte` Packed Quads** (Vertex-Pulling, `23×` kleiner), Optimus-Schalter, `1,5 MB/Frame` Upload-Cap |
-| **Welt-Topologie** | `CubePlanet` mit 90°-Würfelkanten (`BeveledBoundary`, `PerimeterFold`) & `f32`/`f64`-Mix | **Deterministischer `i64`-Raum (`0,1 mm`)** + runde **`Quad-Sphere`-Planeten** mit GPU-Höhen-Clipmap (`0 Bytes` Brick-RAM für unberührtes Gelände) |
+| **Welt-Topologie** | `f32`/`f64`-Mix bei kosmischen Positionen & Eager-Terrain-Allokation | **Deterministischer `i64`-Raum (`0,1 mm`)** + planare **`CubePlanet`-Planeten** (`BeveledBoundary`, `PerimeterFold`: 6 flache 90°-Schalen mit unverzerrten `0,5 m`-Würfeln in jeder Grabtiefe) + GPU-Höhen-Clipmap (`0 Bytes` Brick-RAM für unberührtes Gelände) |
 | **Schiff vs. Welt** | 4 getrennte Welten: `WorldBlocks`, `CantileverRig`, `ParkedFleet`, `WorldCraft` (fester Sitz-Zwang im Flug) | **Ein einziger Typ `GridBody`:** Haus, Raumstation, Asteroid und Schiff sind identisch; freies Gehen im Flug unter `1 g` Schub & in rotierenden Stations-Ringen |
 | **Umwelt-Physik** | Statische Blöcke ohne Gasdruck oder nachrutschendes Schüttgut | **Sleep-by-Default Solver (`0 %` Idle-CPU):** Luftdichte Räume, Schleusen, Lecks, Rohr-/Kabel-Blöcke + **nachrutschender Sand/Regolith entlang $\vec{g}_{\text{lokal}}$** |
 
@@ -70,10 +70,10 @@ Jede Stufe schließt mit grünem Build und schnellen Headless-Tests auf Linux un
 - [x] Kompakte `1024²` Sonnen-Shadow-Map + max. 16 Punktlichter + schnelle **`128×64` Atmosphären-LUT (`2 Hz` Update)** statt Pro-Pixel-Rayleigh-Shader einbauen.
 - [x] Diegetische Phosphor-Bordmonitore (`NoseFlightHud`, `BellyFlightHud`, Docking-Cam) auf die neue `wgpu`-Pipeline umziehen — mit striktem **Round-Robin-Update (`max. 1 Monitor pro Frame` bei `240×160`)**.
 
-### Stufe 4: Deterministischer `i64`-Kosmos & Runde `Quad-Sphere`-Planeten
+### Stufe 4: Deterministischer `i64`-Kosmos & Sparse `CubePlanet`-Planeten
 - [x] Kosmische Koordinaten durchgehend auf **`CosmicPos` (`[i64; 3]` in `0,1 mm`-Schritten)** umstellen; kamera-relative Subtraktion vor der `f32`-Übergabe an `wgpu` verankern.
 - [x] Kepler-Bahnen und Hill-Sphären (`CosmicFrame`) auf plattformunabhängigen Cross-OS-Determinismus (Linux == Windows Bit-Gleichheit) umstellen.
-- [x] `CubePlanet`, `BeveledBoundary` und `PerimeterFold` (90°-Würfelkanten) ablösen durch **`Quad-Sphere`-Planeten** (6 sanft auf eine echte Kugel projizierte Gitter-Schalen, am Boden lokal rechtwinklig für nahtlosen Hausbau wie in Minecraft).
+- [x] Planare **`CubePlanet`-Topologie** (6 flache 90°-Schalen mit `BeveledBoundary` und `PerimeterFold`) statt `QuadSphere` verwenden — garantiert unverzerrte `0,5 m`-Würfel, konstante Schachtbreite beim Tiefgraben ohne Verengung und gerade ausgerichtete Block-Strukturen.
 - [x] **Sparse-Planet-Edits** durchsetzen: Unberührte Planetenoberflächen rendern rein über eine schlanke GPU-Höhen-Clipmap (`0 Bytes` Brick-RAM) und instanziieren `Brick8`-Blöcke erst bei realem Abbau, Hausbau oder Einschlagskratern.
 
 ### Stufe 5: Vereinheitlichung zum `GridBody` — Begehbare Schiffe & Raumstationen

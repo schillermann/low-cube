@@ -114,15 +114,14 @@ impl CodebaseAudit for SourceFileAudit {
             concat!("glutin", "::"),
             concat!("CpuMesh", "Batch"),
             concat!("Gl", "Mesh"),
-            concat!("Cube", "Planet"),
-            concat!("BiomedCube", "World"),
-            concat!("Beveled", "Boundary"),
-            concat!("Perimeter", "Fold"),
-            concat!("Beveled", "Gravity"),
+            concat!("Quad", "Sphere"),
+            concat!("BiomedQuad", "Sphere"),
+            concat!("Shell", "Boundary"),
+            concat!("Frame", "Shape"),
         ] {
             assert!(
                 !content.contains(legacy),
-                "{} retains purged OpenGL legacy symbol `{legacy}`",
+                "{} retains purged legacy symbol `{legacy}`",
                 self.path.display()
             );
         }

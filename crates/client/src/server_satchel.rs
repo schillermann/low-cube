@@ -31,6 +31,12 @@ impl StartingSatchel for EvaKitSatchel {
             .with_stowed_relic(HeldRelic::CarWheel, 8)
             .with_stowed_relic(HeldRelic::CabinSeat, 2)
             .with_stowed_relic(HeldRelic::PedalCluster, 2)
+            .with_stowed_relic(HeldRelic::PilotSeat, 1)
+            .with_stowed_relic(HeldRelic::PhosphorConsole, 1)
+            .with_stowed_relic(HeldRelic::DockingRing, 2)
+            .with_stowed_relic(HeldRelic::PropulsionBell, 1)
+            .with_stowed_relic(HeldRelic::PropellantTank, 2)
+            .with_stowed_relic(HeldRelic::ThermalFin, 4)
     }
 }
 

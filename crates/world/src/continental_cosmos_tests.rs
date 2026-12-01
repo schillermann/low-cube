@@ -84,7 +84,7 @@ fn test_belt_asteroid_awakens_as_landable_crust_cube() {
 #[test]
 fn test_continental_4096_forested_world_isolates_climate_zones_and_lazy_sector_groves() {
     use crate::{
-        BiomedQuadSphere, ClimateZone, FacetedReliefFace, ForestedFace, PlanetaryWorld, TerrainMesh,
+        BiomedCubeWorld, ClimateZone, FacetedReliefFace, ForestedFace, PlanetaryWorld, TerrainMesh,
     };
 
     let relief = Box::new(FacetedReliefFace::in_zone(ClimateZone::Temperate, 2_048.0, 8_192));
@@ -95,7 +95,7 @@ fn test_continental_4096_forested_world_isolates_climate_zones_and_lazy_sector_g
         "4096³ ForestedFace must allocate zero eager tree groves at startup"
     );
 
-    let mut planet = BiomedQuadSphere::of_size(4_096);
+    let mut planet = BiomedCubeWorld::of_size(4_096);
     let stand = planet.constrain_to_surface(Vec3::new(0.25, 2_050.0, 0.25), 0.0);
     let mask = planet.visible_slice_mask(stand);
     let terrain_bits = mask & 0b0011_1111;

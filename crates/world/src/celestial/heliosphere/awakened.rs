@@ -1,12 +1,12 @@
 use glam::Vec3;
-use crate::{QuadSphere, TranslatedWorld};
+use crate::{CubePlanet, TranslatedWorld};
 use super::super::catalog::BodyId;
 
 /// Live off-world rocky planet, moon, or landed belt asteroid occupying a 6-slice GPU bank.
 pub struct AwakenedBody {
     id_and_half: (BodyId, f32),
     center: Vec3,
-    planet: TranslatedWorld<QuadSphere>,
+    planet: TranslatedWorld<CubePlanet>,
     dirty_slices: u8,
 }
 
@@ -15,7 +15,7 @@ impl AwakenedBody {
     pub const fn new(
         id_and_half: (BodyId, f32),
         center: Vec3,
-        planet: TranslatedWorld<QuadSphere>,
+        planet: TranslatedWorld<CubePlanet>,
         dirty_slices: u8,
     ) -> Self {
         Self { id_and_half, center, planet, dirty_slices }
@@ -33,15 +33,15 @@ impl AwakenedBody {
         self.center
     }
 
-    pub const fn planet(&self) -> &TranslatedWorld<QuadSphere> {
+    pub const fn planet(&self) -> &TranslatedWorld<CubePlanet> {
         &self.planet
     }
 
-    pub fn planet_mut(&mut self) -> &mut TranslatedWorld<QuadSphere> {
+    pub fn planet_mut(&mut self) -> &mut TranslatedWorld<CubePlanet> {
         &mut self.planet
     }
 
-    pub fn into_parts(self) -> (BodyId, f32, QuadSphere) {
+    pub fn into_parts(self) -> (BodyId, f32, CubePlanet) {
         (self.id_and_half.0, self.id_and_half.1, self.planet.into_inner())
     }
 

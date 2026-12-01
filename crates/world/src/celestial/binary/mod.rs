@@ -3,7 +3,7 @@ mod earthworks;
 use glam::Vec3;
 use crate::{
     BlockMold, ClimateZone, CompanionPortal, CraftBlueprint, ExposedStratum, GravityField,
-    MeadowRing, MeshTarget, PlanetaryWorld, PlannedMount, QuadSphere, TerrainMesh, VesselDeck,
+    MeadowRing, MeshTarget, PlanetaryWorld, PlannedMount, CubePlanet, TerrainMesh, VesselDeck,
     VesselSink,
 };
 use super::lunar::LunarWorld;
@@ -11,8 +11,8 @@ use super::translated::TranslatedWorld;
 
 /// Two-body planetary world uniting the 6-shell Homeworld (`0..6`), 6-shell Moon (`6..12`), and `BinaryGravity`.
 pub struct BinaryPlanet<G> {
-    home: QuadSphere,
-    moon: TranslatedWorld<QuadSphere>,
+    home: CubePlanet,
+    moon: TranslatedWorld<CubePlanet>,
     gravity: G,
     home_half: f32,
 }
@@ -20,8 +20,8 @@ pub struct BinaryPlanet<G> {
 impl<G> BinaryPlanet<G> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        home: QuadSphere,
-        moon: TranslatedWorld<QuadSphere>,
+        home: CubePlanet,
+        moon: TranslatedWorld<CubePlanet>,
         gravity: G,
         home_half: f32,
     ) -> Self {
@@ -33,7 +33,7 @@ impl<G> BinaryPlanet<G> {
     }
 
     fn near_home(&self, pos: Vec3) -> bool {
-        pos.length() <= self.home_half + 48.0
+        pos.abs().max_element() <= self.home_half + 48.0
     }
 
     fn map_home_slice(idx: usize) -> usize {

@@ -1,6 +1,6 @@
 use glam::{Quat, Vec3};
 use world::{
-    BiomedQuadSphere, BlockMedium, BlockMold, CompanionPortal, CompanionPresence, CraftBlueprint,
+    BiomedCubeWorld, BlockMedium, BlockMold, CompanionPortal, CompanionPresence, CraftBlueprint,
     CraftPose, DrivenCraft, MeshTarget, PilotCraft, PlanetaryWorld, PresenceAttire,
     PresenceKinematics, Quad, SurfaceFrame, VehicleAxes, VehiclePart, VesselDeck, WorldEarthworks,
 };
@@ -52,19 +52,19 @@ fn test_large_blueprint_roundtrip_and_80_byte_pose_wire_budget() {
 fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
     let host = SanctuaryHost::bind(
         "127.0.0.1:0",
-        Box::new(BiomedQuadSphere::barren(32)),
+        Box::new(BiomedCubeWorld::barren(32)),
         32,
     )
     .expect("bind host");
     let addr = host.local_addr().expect("host addr");
     let mut host_world = HostedPlanet::new(host);
     let mut guest_a = RemotePlanet::new(
-        Box::new(BiomedQuadSphere::barren(32)),
+        Box::new(BiomedCubeWorld::barren(32)),
         crate::RemoteLink::bind(JoinTarget::Direct(addr)).expect("bind guest a"),
         std::collections::VecDeque::new(),
     );
     let mut guest_b = RemotePlanet::new(
-        Box::new(BiomedQuadSphere::barren(32)),
+        Box::new(BiomedCubeWorld::barren(32)),
         crate::RemoteLink::bind(JoinTarget::Direct(addr)).expect("bind guest b"),
         std::collections::VecDeque::new(),
     );
@@ -192,7 +192,7 @@ fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
     assert!(smooth_steps >= 15);
 
     let final_pos = assembly_a.origin();
-    let probe_above = final_pos * 1.25;
+    let probe_above = final_pos + Vec3::Y * 4.0;
     assert!(guest_a.park_vehicle(assembly_a));
     guest_a.sync_pilot_craft(PilotCraft::Pedestrian);
     for _ in 0..8 {
@@ -200,6 +200,6 @@ fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
         let _ = host_world.step_surface(0.03);
         let _ = guest_b.step_surface(0.03);
     }
-    assert!(host_world.constrain_to_surface(probe_above, 0.0).length() > final_pos.length() + 0.5);
-    assert!(guest_b.constrain_to_surface(probe_above, 0.0).length() > final_pos.length() + 0.5);
+    assert!(host_world.constrain_to_surface(probe_above, 0.0).y > final_pos.y + 0.5);
+    assert!(guest_b.constrain_to_surface(probe_above, 0.0).y > final_pos.y + 0.5);
 }
