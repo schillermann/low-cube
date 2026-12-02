@@ -1,6 +1,6 @@
 # Diskussionsplattform: Großserver-Architektur (100–500+ Spieler)
 
-> **Status:** Basis-Architektur in `v0.112.0` umgesetzt; Feinjustierungen für Dauerbetrieb (§5) spezifiziert im Zusammenspiel mit [`COSMOS_PLAN.md`](./COSMOS_PLAN.md) und [`ARCHITECTURE_REFLECTION.md`](./ARCHITECTURE_REFLECTION.md).
+> **Status:** Basis-Architektur in `v0.112.0` umgesetzt; Feinjustierungen für Dauerbetrieb (§5) spezifiziert im Zusammenspiel mit [`COSMOS_PLAN.md`](./COSMOS_PLAN.md).
 > **Ziel:** Festhalten aller technischen Befunde, Rechenwerte, Architektur-Bausteine und beschlossenen Gamedesign-Entscheidungen für Community- und Großserver mit Hunderten gleichzeitigen Spielern.
 
 ---

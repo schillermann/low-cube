@@ -78,7 +78,7 @@ fn test_bare_hand_excavates_and_places_only_with_holding_hand() {
     assert!(avatar.use_left_hand(&mut world));
     assert!((initial_height - world.constrain_to_surface(target_probe, 0.0).y - 0.5).abs() < 1e-4);
     avatar.emit_appearance(&mut held_block_mesh);
-    assert!(held_block_mesh.count() > empty_hands_mesh.count() && !avatar.use_right_hand(&mut world));
+    assert!(held_block_mesh.count() == empty_hands_mesh.count() && !avatar.use_right_hand(&mut world));
     let _ = avatar.release_hand(&mut world);
     assert!(!avatar.use_left_hand(&mut world));
     avatar.emit_appearance(&mut digging_with_block_mesh);

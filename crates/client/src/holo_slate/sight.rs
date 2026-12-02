@@ -1,0 +1,56 @@
+use glam::{Quat, Vec3};
+use world::{CompanionPresence, PresenceAttire, PresenceKinematics};
+use crate::attire::HeldRelic;
+use crate::avatar::Avatar;
+use crate::black_box::PresenceSink;
+
+/// Stack-allocated `PresenceSink` capturing avatar eye ray, basis vectors, and held tool codes without getters.
+pub(super) struct SightCapture {
+    captured: CompanionPresence,
+}
+
+impl SightCapture {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(captured: CompanionPresence) -> Self {
+        Self { captured }
+    }
+
+    pub(super) fn from_avatar(avatar: &dyn Avatar) -> Self {
+        let mut sink = Self::new(CompanionPresence::new(
+            0,
+            PresenceKinematics::new(Vec3::ZERO, Quat::IDENTITY, Quat::IDENTITY, (0.8, 0.0)),
+            (0.0, 0.0, 0.0, 0.0),
+            PresenceAttire::astronaut(),
+        ));
+        avatar.report_presence(&mut sink);
+        sink
+    }
+
+    pub(super) fn hand_codes(&self) -> (u8, u8) {
+        self.captured.transfer(|_, _, _, attire| attire.held_codes())
+    }
+
+    pub(super) fn multi_tool_held(&self) -> bool {
+        let (right, left) = self.hand_codes();
+        right == HeldRelic::RigWrench.code() || left == HeldRelic::RigWrench.code()
+    }
+
+    pub(super) fn aim_ray(&self) -> (Vec3, Vec3, Vec3, Vec3, Vec3) {
+        self.captured.transfer(|_, kin, _, _| {
+            kin.transfer(|pos, surface_rot, view_rot, eye_h, _| {
+                let surface_up = (surface_rot * Vec3::Y).normalize_or_zero();
+                let eye = pos + surface_up * eye_h;
+                let forward = (view_rot * Vec3::NEG_Z).normalize_or_zero();
+                let right = (view_rot * Vec3::X).normalize_or_zero();
+                let cam_up = (view_rot * Vec3::Y).normalize_or_zero();
+                (eye, forward, pos, right, cam_up)
+            })
+        })
+    }
+}
+
+impl PresenceSink for SightCapture {
+    fn receive_presence(&mut self, presence: CompanionPresence) {
+        self.captured = presence;
+    }
+}

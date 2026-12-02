@@ -80,16 +80,18 @@ impl HeadlessSession {
     pub fn solitary(blocks: u32, modal: Box<dyn SessionModal>) -> Self {
         let world: Box<dyn PlanetaryWorld> = Box::new(BiomedCubeWorld::barren_beveled(blocks, 1.0));
         let spawn = crate::avatar::BodySpan::landed_on(world.as_ref()).current();
+        let bindings = ActionBindings::seeded();
         let inner = PlanetaryAvatar::with_attire_and_bindings(
             spawn,
             Box::new(crate::zero_g_flight::ZeroGFlight::wrapping(
                 crate::flight::SurfaceFlight::calibrated(0.522, 10.0, 1.0),
             )),
             EvaAttire::astronaut(),
-            ActionBindings::seeded(),
+            bindings,
         )
         .with_starting_satchel(&ServerSatchel::assembled());
-        let avatar = Box::new(BlackBoxAvatar::wrapping(Box::new(inner), Box::new(LiveTape::fresh())));
+        let slated = crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(inner), bindings);
+        let avatar = Box::new(BlackBoxAvatar::wrapping(Box::new(slated), Box::new(LiveTape::fresh())));
         Self::with_world_and_modal(world, avatar, modal)
     }
 

@@ -75,25 +75,20 @@ fn test_nozzle_in_palm_starts_downward_and_mouse_wheel_toggles_steuerduese() {
     assert_eq!(right_mold_code(&avatar), 0, "Second wheel scroll must return to Main Nozzle");
 
     let palm_frame = LimbFrame::new(Vec3::ZERO, Vec3::NEG_Y, Vec3::X, Vec3::NEG_Z);
+    let mut palm_probe = NozzleProbe::empty();
+    HeldRelic::RocketNozzle.figure(BlockMold::cube()).emit_in_palm(1.0, &palm_frame, &mut palm_probe);
+    assert_eq!(palm_probe.count, 0, "Placeable RocketNozzle must not render balanced on the open EVA glove palm");
+
     let mut main_probe = NozzleProbe::empty();
-    HeldRelic::RocketNozzle.figure(BlockMold::cube()).emit_in_palm(1.0, &palm_frame, &mut main_probe);
-    assert_eq!(main_probe.plume_count, 0, "Idle Main Nozzle in palm must not emit exhaust fire");
+    HeldRelic::RocketNozzle.figure(BlockMold::cube()).emit_showcase(&palm_frame, &mut main_probe);
+    assert!(main_probe.count > 0, "Main Nozzle showcase hologram must emit 3D nozzle geometry");
+    assert_eq!(main_probe.plume_count, 0, "Idle Main Nozzle showcase must not emit exhaust fire");
     assert_eq!(main_probe.glow_count, 0, "Idle Main Nozzle must be unlit hollow metal");
-    assert!(
-        main_probe.lip_normals.iter().any(|n| n.y < -0.95),
-        "Main Nozzle hollow mouth rim in palm must point downward (-Y), got {:?}",
-        main_probe.lip_normals
-    );
     let mut rcs_probe = NozzleProbe::empty();
-    HeldRelic::RocketNozzle.figure(BlockMold::cube().next_form()).emit_in_palm(1.0, &palm_frame, &mut rcs_probe);
-    assert_ne!(main_probe.count, rcs_probe.count, "Steuerdüse must emit distinct 5-horn RCS geometry in palm");
-    assert_eq!(rcs_probe.plume_count, 0, "Idle Steuerdüse in palm must not emit exhaust fire");
+    HeldRelic::RocketNozzle.figure(BlockMold::cube().next_form()).emit_showcase(&palm_frame, &mut rcs_probe);
+    assert_ne!(main_probe.count, rcs_probe.count, "Steuerdüse must emit distinct 5-horn RCS geometry in showcase");
+    assert_eq!(rcs_probe.plume_count, 0, "Idle Steuerdüse showcase must not emit exhaust fire");
     assert_eq!(rcs_probe.glow_count, 0, "Idle Steuerdüse must be unlit hollow metal");
-    assert!(
-        rcs_probe.lip_normals.iter().any(|n| n.z > 0.90),
-        "Steuerdüse outward horn mouth rim in palm must point toward the player (+Z), got {:?}",
-        rcs_probe.lip_normals
-    );
 }
 
 #[test]

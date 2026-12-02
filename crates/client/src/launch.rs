@@ -119,7 +119,7 @@ impl SessionAssembly for SessionLaunch {
             embodied.land_on_world(planet.as_ref());
         }
         let avatar = Box::new(BlackBoxAvatar::wrapping(
-            Box::new(embodied),
+            Box::new(crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(embodied), bindings)),
             FileBlackBox::profile().load_tape(),
         ));
 

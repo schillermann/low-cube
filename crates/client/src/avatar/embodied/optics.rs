@@ -174,6 +174,16 @@ impl PhotoPort for EmbodiedAvatar {
 
 impl BlackBoxDeck for EmbodiedAvatar {}
 
+impl super::super::SatchelPort for EmbodiedAvatar {
+    fn snapshot_manifest(&self) -> world::SatchelManifest {
+        self.gear.survivor_manifest()
+    }
+
+    fn commit_manifest(&mut self, manifest: world::SatchelManifest) {
+        self.gear.apply_survivor_manifest(manifest);
+    }
+}
+
 impl Avatar for EmbodiedAvatar {
     fn apply_attire(&mut self, attire: EvaAttire) { self.gear.apply_attire(attire); }
     fn apply_bindings(&mut self, bindings: ActionBindings) { self.gear.apply_bindings(bindings); }

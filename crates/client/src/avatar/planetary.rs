@@ -107,6 +107,11 @@ impl PhotoPort for PlanetaryAvatar {
 
 impl BlackBoxDeck for PlanetaryAvatar {}
 
+impl super::SatchelPort for PlanetaryAvatar {
+    fn snapshot_manifest(&self) -> world::SatchelManifest { self.core().snapshot_manifest() }
+    fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.core_mut().commit_manifest(manifest); }
+}
+
 impl AvatarMotor for PlanetaryAvatar {
     fn rotate_view(&mut self, dx: f32, dy: f32) { self.motor.rotate_view(dx, dy); }
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool { self.motor.act_hand(side, world) }

@@ -83,10 +83,14 @@ fn test_crane_lowers_built_car_and_clicking_seat_drives_steers_and_brakes() {
     assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
 
     pilot.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CabinSeat, HeldRelic::EmptyPalm));
+    let frame = crate::attire::LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
     let mut turns = Vec::with_capacity(5);
     for step in 0..5 {
+        let mut probe = crate::black_box::PresenceProbe::at_origin();
+        pilot.report_presence(&mut probe);
+        let mold = probe.presence().transfer(|_, _, _, attire| attire.transfer(|_, _, m| m.on_side(1.0)));
         let mut ledger = VertexLedger::empty();
-        pilot.emit_appearance(&mut ledger);
+        HeldRelic::CabinSeat.figure(mold).emit_showcase(&frame, &mut ledger);
         turns.push(ledger.points);
         if step < 4 {
             assert!(pilot.dispatch_trigger(InputTrigger::WheelClick));

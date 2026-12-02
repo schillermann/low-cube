@@ -65,21 +65,6 @@ impl LimbFrame {
         Self::new(center, r * c - self.forward * s, u, self.forward * c + r * s)
     }
 
-    /// Emits a palm-molded block resting upright on the hollow upturned surface of the left or right palm.
-    #[allow(clippy::too_many_arguments)]
-    pub fn emit_cradled_block(
-        &self,
-        side: f32,
-        local_origin: Vec3,
-        mold: BlockMold,
-        scale: f32,
-        side_col: Vec3,
-        top_col: Vec3,
-        target: &mut dyn MeshTarget,
-    ) {
-        self.palm_cradle(side, local_origin).emit_upright_block(Vec3::ZERO, mold, scale, side_col, top_col, target);
-    }
-
     /// Emits a 3D molded block aligned directly with this frame's right, up, and forward axes.
     pub fn emit_upright_block(
         &self,

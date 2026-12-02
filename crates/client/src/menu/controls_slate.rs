@@ -81,6 +81,7 @@ impl<'a> ControlsSlateHud<'a> {
                 ("JUMP / SNEAK", format!("{} / {}", b.label_for(ControlAction::Jump), b.label_for(ControlAction::Sneak))),
                 ("SPRINT", format!("{} + {}", b.label_for(ControlAction::Sprint), b.label_for(ControlAction::MoveForward))),
                 ("BAG / LAMP", format!("{} / {}", b.label_for(ControlAction::Satchel), b.label_for(ControlAction::HelmetLamp))),
+                ("GLASS SLATE", b.label_for(ControlAction::GlassSlate).to_string()),
                 ("EMPTY HAND", format!("{} / {}", b.label_for(ControlAction::SatchelLeft), b.label_for(ControlAction::SatchelRight))),
                 ("TURN BLOCK", b.label_for(ControlAction::MoldForm).to_string()),
                 ("CYCLE SHAPE", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),

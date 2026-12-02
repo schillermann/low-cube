@@ -7,17 +7,17 @@ pub enum ControlAction {
     MoveForward, MoveBackward, MoveLeft, MoveRight,
     Jump, Sneak, Sprint,
     Satchel, HelmetLamp, SatchelLeft, SatchelRight,
-    MoldForm, MoldLeft, MoldRight,
+    MoldForm, MoldLeft, MoldRight, GlassSlate,
     FlightGuidance, RollLeft, RollRight, RcsTranslate, RetroFlip, ControlsLegend, SystemMap,
 }
 
 impl ControlAction {
-    pub const fn all() -> [Self; 21] {
+    pub const fn all() -> [Self; 22] {
         [
             Self::MoveForward, Self::MoveBackward, Self::MoveLeft, Self::MoveRight,
             Self::Jump, Self::Sneak, Self::Sprint,
             Self::Satchel, Self::HelmetLamp, Self::SatchelLeft, Self::SatchelRight,
-            Self::MoldForm, Self::MoldLeft, Self::MoldRight,
+            Self::MoldForm, Self::MoldLeft, Self::MoldRight, Self::GlassSlate,
             Self::FlightGuidance, Self::RollLeft, Self::RollRight,
             Self::RcsTranslate, Self::RetroFlip, Self::ControlsLegend, Self::SystemMap,
         ]
@@ -28,15 +28,15 @@ impl ControlAction {
             Self::MoveForward => 0, Self::MoveBackward => 1, Self::MoveLeft => 2, Self::MoveRight => 3,
             Self::Jump => 4, Self::Sneak => 5, Self::Sprint => 6,
             Self::Satchel => 7, Self::HelmetLamp => 8, Self::SatchelLeft => 9, Self::SatchelRight => 10,
-            Self::MoldForm => 11, Self::MoldLeft => 12, Self::MoldRight => 13,
-            Self::FlightGuidance => 14, Self::RollLeft => 15, Self::RollRight => 16,
-            Self::RcsTranslate => 17, Self::RetroFlip => 18, Self::ControlsLegend => 19,
-            Self::SystemMap => 20,
+            Self::MoldForm => 11, Self::MoldLeft => 12, Self::MoldRight => 13, Self::GlassSlate => 14,
+            Self::FlightGuidance => 15, Self::RollLeft => 16, Self::RollRight => 17,
+            Self::RcsTranslate => 18, Self::RetroFlip => 19, Self::ControlsLegend => 20,
+            Self::SystemMap => 21,
         }
     }
 
     pub const fn spaceflight_domain(self) -> bool {
-        self.slot_index() >= 14
+        self.slot_index() >= 15
     }
 
     pub const fn title(self) -> &'static str {
@@ -47,6 +47,7 @@ impl ControlAction {
             Self::Satchel => "SATCHEL", Self::HelmetLamp => "HELMET LAMP",
             Self::SatchelLeft => "EMPTY LEFT", Self::SatchelRight => "EMPTY RIGHT",
             Self::MoldForm => "TURN BLOCK", Self::MoldLeft => "PREV SHAPE", Self::MoldRight => "NEXT SHAPE",
+            Self::GlassSlate => "GLASS SLATE",
             Self::FlightGuidance => "FLIGHT COMPUTER", Self::RollLeft => "ROLL LEFT",
             Self::RollRight => "ROLL RIGHT", Self::RcsTranslate => "RCS STRAFE",
             Self::RetroFlip => "RETRO FLIP", Self::ControlsLegend => "CONTROLS HUD",
@@ -62,6 +63,7 @@ impl ControlAction {
             Self::Satchel => "satchel", Self::HelmetLamp => "helmet_lamp",
             Self::SatchelLeft => "satchel_left", Self::SatchelRight => "satchel_right",
             Self::MoldForm => "mold_form", Self::MoldLeft => "mold_left", Self::MoldRight => "mold_right",
+            Self::GlassSlate => "glass_slate",
             Self::FlightGuidance => "flight_guidance", Self::RollLeft => "roll_left",
             Self::RollRight => "roll_right", Self::RcsTranslate => "rcs_translate",
             Self::RetroFlip => "retro_flip", Self::ControlsLegend => "controls_legend",
@@ -124,16 +126,16 @@ impl TriggerNotation for InputTrigger {
 /// Immutable one-to-one mapping assigning strictly one InputTrigger to each ControlAction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActionBindings {
-    triggers: [InputTrigger; 21],
+    triggers: [InputTrigger; 22],
 }
 
 impl ActionBindings {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(triggers: [InputTrigger; 21]) -> Self {
+    pub const fn new(triggers: [InputTrigger; 22]) -> Self {
         Self { triggers }
     }
 
-    /// Secondary constructor initializing all 21 Space-Age EVA & flight actions with seeded triggers.
+    /// Secondary constructor initializing all 22 Space-Age EVA & flight actions with seeded triggers.
     pub const fn seeded() -> Self {
         Self::new([
             InputTrigger::Key(KeyCode::KeyW), InputTrigger::Key(KeyCode::KeyS),
@@ -143,6 +145,7 @@ impl ActionBindings {
             InputTrigger::Key(KeyCode::KeyL), InputTrigger::Key(KeyCode::KeyQ),
             InputTrigger::Key(KeyCode::KeyE), InputTrigger::WheelClick,
             InputTrigger::WheelUp, InputTrigger::WheelDown,
+            InputTrigger::Key(KeyCode::KeyC),
             InputTrigger::Key(KeyCode::KeyT), InputTrigger::Key(KeyCode::KeyQ),
             InputTrigger::Key(KeyCode::KeyE), InputTrigger::Key(KeyCode::AltLeft),
             InputTrigger::Key(KeyCode::KeyR), InputTrigger::Key(KeyCode::KeyH),

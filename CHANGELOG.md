@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.151.0] - 2026-12-02
+
+### Added
+- Added the frameless Expanse-style `HoloSlateAvatar` (`Avatar` decorator) with `SlateCatalog` / `ReadyFirstCatalog<C>`, `HoloTintTarget` (`MeshTarget` decorator), `FramelessGlassPane`, `SlateConsole`, and `SightCapture` in `crates/client/src/holo_slate/`, exposing all 31 Space-Age recipes across 5 categories (`EVA`, `HULL`, `MACHINES`, `COCKPIT`, `DRIVE`) with rotating 3D holographic previews and live satchel ingredient counts.
+- Added rebindable `ControlAction::GlassSlate` (default `C`, shown in Keybindings Settings and the `H` Controls HUD) and `SatchelPort` on `Avatar` so the EVA Multi-Tool (`RigWrench`) projects armed 3D world holograms (`PlannedMount`), prints structures directly into the world on Right-Click while consuming raw ingredients from the satchel, and excavates on Left-Click.
+
+### Changed
+- Removed raw block, crane, and ingot rendering from the open EVA glove palm in `RelicFigure::emit_in_palm` (keeping full 3D miniatures in `emit_showcase` for the glass slate hologram and satchel slots) and deleted dead `LimbFrame::emit_cradled_block`.
+- Removed obsolete `ARCHITECTURE_REFLECTION.md` (fully implemented through `v0.122.0`) and cleaned up its stale link in `MASSIVE_MULTIPLAYER_DISCUSSION.md`.
+
 ## [0.150.2] - 2026-12-02
 
 ### Fixed

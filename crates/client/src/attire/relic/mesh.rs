@@ -86,26 +86,12 @@ impl RelicFigure {
         if self.relic.free_palm() {
             return;
         }
-        if self.relic == HeldRelic::CantileverCrane {
-            Self::emit_cantilever(&frame.palm_cradle(side, Vec3::new(-side * 0.015, 0.002, 0.048)), target);
-        } else if self.relic == HeldRelic::FieldCamera {
+        if self.relic == HeldRelic::FieldCamera {
             let cradle = frame
                 .palm_cradle(side, Vec3::new(-side * 0.015, 0.002, 0.048))
                 .yawed(self.mold.palm_camera_yaw(side));
             Self::emit_camera(&cradle, target);
-        } else if self.relic.placeable_block() {
-            frame.emit_cradled_block(
-                side,
-                Vec3::new(-side * 0.015, 0.001, 0.048),
-                self.mold.in_medium(self.relic.block_medium()),
-                0.096,
-                Vec3::new(0.44, 0.31, 0.19),
-                Vec3::new(0.28, 0.65, 0.25),
-                target,
-            );
-        } else if self.relic == HeldRelic::TitaniumBillet {
-            TitaniumIngot::vacuum_cast().emit(&frame.palm_cradle(side, Vec3::new(-side * 0.015, 0.002, 0.048)), true, target);
-        } else {
+        } else if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {
             ToolSculpture::new(self.relic, self.condition).emit_in_palm(gx, gz, frame, target);
         }
     }

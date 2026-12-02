@@ -1,7 +1,7 @@
 use glam::{Mat4, Quat, Vec3};
 use world::{CompanionPresence, MeshTarget, PlanetaryWorld, PresenceAttire, PresenceKinematics, SightCone};
 use crate::attire::{EvaAttire, PhotoShutter, SightMode};
-use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort};
+use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls, LocomotionTarget};
 use super::{AnomalyKind, FlightEvent, FlightTape, IncidentMedium, PresenceSink, TickTrace};
 
@@ -168,6 +168,11 @@ impl BlackBoxDeck for BlackBoxAvatar {
         self.origin.trigger_log_sheet(ticks.min(u16::MAX as usize) as u16, anomalies);
         Some(anomalies)
     }
+}
+
+impl SatchelPort for BlackBoxAvatar {
+    fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
+    fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
 }
 
 impl AvatarMotor for BlackBoxAvatar {

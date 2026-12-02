@@ -70,14 +70,14 @@ impl ControlLayout {
 
     pub fn action_bounds(&self, action: ControlAction) -> ScreenBounds {
         let idx = action.slot_index();
-        let (x0, x1, y1) = if idx < 7 {
-            (-0.94, -0.37, 0.67 - (idx as f32) * 0.16)
-        } else if idx < 14 {
-            (-0.28, 0.28, 0.67 - ((idx - 7) as f32) * 0.16)
+        let (x0, x1, y1) = if idx < 8 {
+            (-0.94, -0.37, 0.67 - (idx as f32) * 0.155)
+        } else if idx < 16 {
+            (-0.28, 0.28, 0.67 - ((idx - 8) as f32) * 0.155)
         } else {
-            (0.37, 0.94, 0.67 - ((idx - 14) as f32) * 0.16)
+            (0.37, 0.94, 0.67 - ((idx - 16) as f32) * 0.155)
         };
-        ScreenBounds::new(x0, y1 - 0.11, x1, y1)
+        ScreenBounds::new(x0, y1 - 0.105, x1, y1)
     }
 
     pub const fn reset_button(&self) -> ScreenBounds {

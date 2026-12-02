@@ -95,6 +95,14 @@ pub trait BlackBoxDeck {
     fn export_incident_dossier(&mut self, _medium: &mut dyn IncidentMedium) -> Option<u8> { None }
 }
 
+/// Focused satchel manifest and fabrication port for diegetic tool decorators.
+pub trait SatchelPort {
+    fn snapshot_manifest(&self) -> world::SatchelManifest {
+        world::SatchelManifest::empty()
+    }
+    fn commit_manifest(&mut self, _manifest: world::SatchelManifest) {}
+}
+
 /// Focused active motor, hand interaction, and reticle contract decorated by guard layers.
 pub trait AvatarMotor {
     fn rotate_view(&mut self, dx: f32, dy: f32);
@@ -113,8 +121,8 @@ pub trait AvatarMotor {
     }
 }
 
-/// Unified player avatar interface composed from focused optics, presence, photo, black-box, and motor contracts.
-pub trait Avatar: AvatarMotor + AvatarOptics + AvatarPresence + PhotoPort + BlackBoxDeck {
+/// Unified player avatar interface composed from focused optics, presence, photo, black-box, satchel, and motor contracts.
+pub trait Avatar: AvatarMotor + AvatarOptics + AvatarPresence + PhotoPort + BlackBoxDeck + SatchelPort {
     fn use_left_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.act_hand(-1.0, world)
     }

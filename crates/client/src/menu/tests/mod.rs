@@ -86,14 +86,14 @@ fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
         assert!((-0.70..=0.68).contains(&ndc_y), "Entire character height must fit inside studio viewport, got {ndc_y}");
     }
 
-    // Equip a block in hand, then click FEMALE (-0.59, -0.70) in Character Studio: block must remain in hand
+    // Equip an EVA tool in hand, then click FEMALE (-0.59, -0.70) in Character Studio: tool must remain in hand
     menu.move_cursor(ScreenPoint::new(-0.59, -0.70));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
     avatar.emit_appearance(&mut empty_fem);
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::EmptyPalm));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
     avatar.emit_appearance(&mut held_fem);
-    assert!(held_fem.count() > empty_fem.count(), "Switching gender in Character Studio must preserve block held in hand");
+    assert!(held_fem.count() > empty_fem.count(), "Switching gender in Character Studio must preserve EVA tool held in hand");
     menu.move_cursor(ScreenPoint::new(-0.83, -0.70));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
 
