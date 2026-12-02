@@ -9,6 +9,7 @@ use world::{BlockMedium, BlockMold, MiningEdge, SurfaceFind};
 pub use super::rhythm::MartialStyle;
 pub use mesh::RelicFigure;
 pub use temper::ToolCondition;
+pub use tools::ToolHologram;
 use lexicon::RelicLexicon;
 use temper::ToolTemper;
 use tokens::RelicTokenLexicon;

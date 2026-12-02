@@ -1,5 +1,5 @@
 use glam::{Quat, Vec3};
-use world::{CompanionPresence, PresenceAttire, PresenceKinematics};
+use world::{BlockMold, CompanionPresence, PresenceAttire, PresenceKinematics};
 use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::black_box::PresenceSink;
@@ -33,6 +33,22 @@ impl SightCapture {
     pub(super) fn multi_tool_held(&self) -> bool {
         let (right, left) = self.hand_codes();
         right == HeldRelic::RigWrench.code() || left == HeldRelic::RigWrench.code()
+    }
+
+    pub(super) fn offhand_block_for_tool(&self) -> Option<(HeldRelic, BlockMold)> {
+        self.captured.transfer(|_, _, _, attire| {
+            let (right, left) = attire.held_codes();
+            let (r_relic, l_relic) = (HeldRelic::from_code(right), HeldRelic::from_code(left));
+            attire.transfer(|_, _, molds| {
+                if r_relic == HeldRelic::RigWrench && l_relic.placeable_block() && !matches!(l_relic, HeldRelic::FieldCamera) {
+                    Some((l_relic, molds.on_side(-1.0)))
+                } else if l_relic == HeldRelic::RigWrench && r_relic.placeable_block() && !matches!(r_relic, HeldRelic::FieldCamera) {
+                    Some((r_relic, molds.on_side(1.0)))
+                } else {
+                    None
+                }
+            })
+        })
     }
 
     pub(super) fn aim_ray(&self) -> (Vec3, Vec3, Vec3, Vec3, Vec3) {

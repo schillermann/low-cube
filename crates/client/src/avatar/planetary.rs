@@ -83,6 +83,9 @@ impl AvatarPresence for PlanetaryAvatar {
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) { self.core().emit_appearance_for_sight(sight, target); }
     fn emit_figure(&self, target: &mut dyn MeshTarget) { self.core().emit_figure(target); }
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) { self.core().emit_figure_for_sight(sight, target); }
+    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
+        self.core().emit_tool_hologram(sight, hologram, target);
+    }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.core().present_vessel(sink); }
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> { self.core().planned_mount(world) }
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {

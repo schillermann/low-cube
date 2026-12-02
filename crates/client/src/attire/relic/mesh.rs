@@ -96,6 +96,21 @@ impl RelicFigure {
         }
     }
 
+    pub fn emit_gun_hologram(self, holo_frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        if self.relic == HeldRelic::CantileverCrane {
+            Self::emit_cantilever(&holo_frame.shifted(0.0, -0.028, 0.0).scaled(0.38), target);
+        } else if self.relic.placeable_block() && !matches!(self.relic, HeldRelic::FieldCamera) {
+            holo_frame.emit_upright_block(
+                Vec3::new(0.0, -0.028, 0.0),
+                self.mold.in_medium(self.relic.block_medium()),
+                0.062,
+                Vec3::new(0.44, 0.31, 0.19),
+                Vec3::new(0.28, 0.65, 0.25),
+                target,
+            );
+        }
+    }
+
     pub fn emit_showcase(self, slot_frame: &LimbFrame, target: &mut dyn MeshTarget) {
         if self.relic.free_palm() {
             return;
@@ -121,7 +136,7 @@ impl RelicFigure {
             TitaniumIngot::vacuum_cast().emit(&showcase.shifted(0.0, -0.018, 0.0).scaled(0.68), true, &mut lit);
         } else {
             let (scale, yaw, mid_y, mid_z) = if self.relic == HeldRelic::RigWrench {
-                (0.185, 1.18, 0.068, 0.056)
+                (0.210, 1.15, 0.022, 0.125)
             } else {
                 (0.215, 0.55, 0.056, 0.054)
             };

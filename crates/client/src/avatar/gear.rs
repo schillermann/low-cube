@@ -262,6 +262,11 @@ impl AvatarGear {
         self.earthworks.emit_debris(view_dir, up, rhythm, target);
     }
 
+    pub fn emit_tool_hologram(&self, pose: &BodyPose, sight: SightMode, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
+        let palms = crate::attire::HeldPalms::new(self.attire.held_pair(), world::PalmMolds::cubes(), self.satchel_open());
+        palms.emit_tool_hologram(pose, sight, hologram, target);
+    }
+
     pub fn emit_inspection(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
         self.earthworks.emit_inspection(&self.folio, self.attire, pose, target);
     }

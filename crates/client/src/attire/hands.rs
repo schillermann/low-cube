@@ -3,7 +3,7 @@ use world::{MeshTarget, PalmMolds};
 use super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
 use super::palette::{ComplexionSwatch, PigmentSwatch};
 use super::pose::BodyPose;
-use super::relic::HeldRelic;
+use super::relic::{HeldRelic, ToolHologram};
 use super::sight::SightMode;
 
 /// Encapsulated dual-hand held relics, active palm molds, and open-satchel inspection posture.
@@ -26,6 +26,18 @@ impl HeldPalms {
 
     fn emit_in_palm(self, side: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         self.relic_on(side).figure(self.molds.on_side(side)).emit_in_palm(side, frame, target);
+    }
+
+    /// Projects a floating 3D block hologram atop every currently gripped Multi-Tool gun.
+    pub fn emit_tool_hologram(self, pose: &BodyPose, sight: SightMode, hologram: ToolHologram, target: &mut dyn MeshTarget) {
+        for side in [-1.0_f32, 1.0_f32] {
+            let hand_relic = self.relic_on(side);
+            if hand_relic != HeldRelic::RigWrench {
+                continue;
+            }
+            let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tray_open);
+            hologram.emit_atop_gun(side, &arm_frame, target);
+        }
     }
 }
 

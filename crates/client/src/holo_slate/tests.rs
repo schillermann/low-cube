@@ -121,3 +121,72 @@ fn test_holo_tint_target_and_no_palm_block_rendering() {
     assert!(holo_quads.count() > 0, "HoloTintTarget decorator must project 3D showcase miniatures onto glass slate");
     assert_eq!(ActionBindings::seeded().label_for(ControlAction::GlassSlate), "C");
 }
+
+struct GlowBounds {
+    max_z: f32,
+    max_y: f32,
+    holo_quads: usize,
+    phantom_lights: usize,
+}
+
+impl GlowBounds {
+    const fn empty() -> Self {
+        Self { max_z: f32::NEG_INFINITY, max_y: f32::NEG_INFINITY, holo_quads: 0, phantom_lights: 0 }
+    }
+}
+
+impl MeshTarget for GlowBounds {
+    fn push_quad(&mut self, quad: Quad) {
+        let glow = quad.radiate(|g| g);
+        if (0.60..0.78).contains(&glow) {
+            self.holo_quads += 1;
+        }
+        if (0.78..1.98).contains(&glow) {
+            self.phantom_lights += 1;
+        }
+        quad.transfer(|v0, v1, v2, v3, _, _| {
+            for v in [v0, v1, v2, v3] {
+                self.max_z = self.max_z.max(v.z);
+                self.max_y = self.max_y.max(v.y);
+            }
+        });
+    }
+}
+
+#[test]
+fn test_multi_tool_gun_silhouette_and_top_mounted_block_hologram() {
+    let local_frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
+    let mut gun = GlowBounds::empty();
+    HeldRelic::RigWrench.figure(BlockMold::cube()).emit_in_palm(1.0, &local_frame, &mut gun);
+    assert!(gun.max_z > 0.25, "Multi-Tool gun barrel must project forward along +Z, got {}", gun.max_z);
+    assert!(gun.max_y > 0.11, "Multi-Tool gun must include top holo-projector deck, got {}", gun.max_y);
+
+    let world = BiomedCubeWorld::barren(16);
+    let mut avatar = equipped_slate_avatar(&world, &[(HeldRelic::TimberBlock, 2)]);
+    let mut unarmed = GlowBounds::empty();
+    avatar.emit_figure(&mut unarmed);
+    assert_eq!(unarmed.holo_quads, 0, "Unarmed Multi-Tool + SuitRadio must not project a block hologram yet");
+
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    let mut armed = GlowBounds::empty();
+    avatar.emit_figure(&mut armed);
+    assert!(
+        armed.holo_quads > 16,
+        "Armed Multi-Tool gun must project glowing 3D block hologram atop its emitter deck, got {}",
+        armed.holo_quads
+    );
+    assert_eq!(
+        armed.phantom_lights, unarmed.phantom_lights,
+        "Gun-mounted block hologram must stay below 0.78 glow so it injects zero phantom point lights"
+    );
+
+    let mut offhand_avatar = equipped_slate_avatar(&world, &[]);
+    offhand_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::TitaniumHull));
+    let mut offhand_holo = GlowBounds::empty();
+    offhand_avatar.emit_figure(&mut offhand_holo);
+    assert!(
+        offhand_holo.holo_quads > 16,
+        "Holding a placeable block in off-hand with Multi-Tool must project its hologram atop the gun"
+    );
+}

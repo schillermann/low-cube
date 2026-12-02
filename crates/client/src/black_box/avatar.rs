@@ -130,6 +130,9 @@ impl AvatarPresence for BlackBoxAvatar {
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) { self.origin.emit_appearance_for_sight(sight, target); }
     fn emit_figure(&self, target: &mut dyn MeshTarget) { self.origin.emit_figure(target); }
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) { self.origin.emit_figure_for_sight(sight, target); }
+    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
+        self.origin.emit_tool_hologram(sight, hologram, target);
+    }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> { self.origin.planned_mount(world) }
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {

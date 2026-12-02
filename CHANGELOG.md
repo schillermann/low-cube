@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.152.0] - 2026-12-02
+
+### Added
+- Added `ToolHologram` and `HoloBeamTarget` (`MeshTarget` decorator) in `crates/client/src/attire/relic/tools/hologram.rs`, projecting a rotating, self-illuminated (`0.68` glow, zero phantom point lights) 3D miniature of the armed blueprint or off-hand placeable block atop the Multi-Tool gun's upper emitter deck with 4 rising light filaments (cyan when ready, warm amber when ingredients are missing).
+- Wired `HeldPalms::emit_tool_hologram` and `AvatarPresence::emit_tool_hologram` across `EmbodiedAvatar`, `PlanetaryAvatar`, `BlackBoxAvatar`, and `HoloSlateAvatar` so the gun-mounted block hologram stays locked to the Multi-Tool wrist frame in both first-person and third-person views.
+
+### Changed
+- Redesigned `ToolSculpture::emit_multi_tool_gun` (`HeldRelic::RigWrench`) in `crates/client/src/attire/relic/tools/mod.rs` from a C-spanner wrench into a sculpted sci-fi EVA Multi-Tool gun with an angled pistol grip, trigger guard, weathered titanium receiver shroud, flank energy conduits, forward emitter barrel with glowing cyan muzzle ring, and a top holo-projector emitter deck; recentered its 3/4 side profile in `RelicFigure::emit_showcase`.
+
 ## [0.151.0] - 2026-12-02
 
 ### Added

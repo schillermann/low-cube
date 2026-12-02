@@ -43,7 +43,7 @@ pub use palette::{ComplexionSwatch, PigmentSwatch};
 pub use pose::{BodyPose, RocketControls};
 pub use pouch::BeltSatchel;
 pub use proportion::{BodyRegion, CrewPhysique, PartProportion};
-pub use relic::{HeldRelic, MartialStyle};
+pub use relic::{HeldRelic, MartialStyle, ToolHologram};
 #[cfg(test)]
 pub use relic::ToolCondition;
 pub use rhythm::StrideRhythm;

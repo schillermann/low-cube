@@ -1,6 +1,6 @@
 use glam::{Mat4, Vec3};
 use world::{BlockMold, MeshTarget, PlanetaryWorld, SightCone};
-use crate::attire::{EvaAttire, HeldRelic, LimbFrame, SightMode};
+use crate::attire::{EvaAttire, HeldRelic, LimbFrame, SightMode, ToolHologram};
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
 use crate::black_box::{IncidentMedium, PresenceSink};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
@@ -54,6 +54,23 @@ impl HoloSlateAvatar {
         self.origin.commit_manifest(remaining);
         true
     }
+
+    fn emit_gun_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
+        if self.console.open() {
+            return;
+        }
+        let hologram = if let Some((entry, mold)) = self.console.blueprint().selected_entry() {
+            let ready = entry.affordable_in(&self.origin.snapshot_manifest());
+            Some(ToolHologram::for_readiness(entry.product(), entry.print_mold(mold), self.console.spin_phase(), ready))
+        } else {
+            self.capture().offhand_block_for_tool().map(|(relic, mold)| {
+                ToolHologram::for_readiness(relic, mold, self.console.spin_phase(), true)
+            })
+        };
+        if let Some(holo) = hologram {
+            self.origin.emit_tool_hologram(sight, holo, target);
+        }
+    }
 }
 
 impl AvatarOptics for HoloSlateAvatar {
@@ -89,13 +106,21 @@ impl AvatarOptics for HoloSlateAvatar {
 }
 
 impl AvatarPresence for HoloSlateAvatar {
-    fn emit_appearance(&self, target: &mut dyn MeshTarget) { self.origin.emit_appearance(target); }
+    fn emit_appearance(&self, target: &mut dyn MeshTarget) {
+        self.origin.emit_appearance(target);
+        self.emit_gun_hologram(None, target);
+    }
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_appearance_for_sight(sight, target);
+        self.emit_gun_hologram(Some(sight), target);
     }
-    fn emit_figure(&self, target: &mut dyn MeshTarget) { self.origin.emit_figure(target); }
+    fn emit_figure(&self, target: &mut dyn MeshTarget) {
+        self.origin.emit_figure(target);
+        self.emit_gun_hologram(None, target);
+    }
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_figure_for_sight(sight, target);
+        self.emit_gun_hologram(Some(sight), target);
     }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
 
