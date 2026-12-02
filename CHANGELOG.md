@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.150.0] - 2026-12-02
+
+### Added
+- Physical-scale lighting photometry and Yegor decorator chain (`OpticPhotometry`, `SolarPhotometry`, `CavityPhotometry<P>`, `GlowPhotometry<P>`, `BeamPhotometry<P>`, `ExposureAperture`, `InstantAperture`, `AdaptedVisor`, and `VisorExposure`) in `crates/engine/src/exposure/`, with zero extra VRAM/bandwidth overhead for ThinkPad T480 (Intel UHD 620 / GeForce MX150).
+- Viewer sky/emitter cavity probing on `RadianceAnchor` (`anchor_for`, `viewer_sky`, `viewer_glow`) and `SpotlightBeam::bounced_lux` so daytime caves, shafts, and shelters naturally open visor exposure while outdoor sunlight suppresses helmet-lamp reflections on sunlit terrain.
+- `StageDispatch` in `crates/engine/src/wgpu_backend/stage_submit.rs` encapsulating per-frame GPU pass submission and photometry binding.
+
+### Changed
+- Upgraded `SceneUniformBlock` (`752-Byte` `visor_exposure` slot) and all three forward WGSL shaders (`packed_quad.wgsl`, `free_quad.wgsl`, `module_instance.wgsl`) from SDR clamping to physical solar/ambient/emitter flux with AgX-inset filmic tone mapping applied before horizon sky-haze blending.
+- Wired asymmetric `AdaptedVisor` adaptation (fast sunlight darkening, slower eye dark adaptation) into `WgpuPlatformSurface` live frames and `InstantAperture` into Polaroid plate captures.
+
 ## [0.149.0] - 2026-12-02
 
 ### Added

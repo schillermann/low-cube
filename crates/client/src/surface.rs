@@ -4,8 +4,8 @@ use glam::Vec3;
 use winit::window::Window;
 
 use engine::{
-    CameraAnchor, CameraRelativePass, GraphicPipeline, Mesh, PassDraft, PointLightCluster,
-    QuadBatch, RadianceAnchor, WgpuStage,
+    AdaptedVisor, CameraAnchor, CameraRelativePass, GraphicPipeline, Mesh, PassDraft,
+    PointLightCluster, QuadBatch, RadianceAnchor, WgpuStage,
 };
 use crate::attire::SightMode;
 use crate::aurora_cadence::AuroraCadence;
@@ -70,6 +70,7 @@ struct SwapChainState {
     stage: WgpuStage,
     config: wgpu::SurfaceConfiguration,
     lease: FrameLease,
+    visor: AdaptedVisor,
 }
 
 /// Encapsulated `winit` window, `wgpu` Vulkan/DX12 surface, `<= 1.5 MB/Frame` stage, and `240×160` monitor atlas (`3` fields).
@@ -95,7 +96,7 @@ impl WgpuPlatformSurface {
         stage: WgpuStage,
         config: wgpu::SurfaceConfiguration,
     ) -> Self {
-        let swap = SwapChainState { stage, config, lease: FrameLease::Idle };
+        let swap = SwapChainState { stage, config, lease: FrameLease::Idle, visor: AdaptedVisor::awake() };
         Self::with_state(window, surface, RefCell::new((swap, PreviewAtlas::dormant(), PassDraft::empty())))
     }
 
@@ -199,7 +200,14 @@ impl PlatformSurface for WgpuPlatformSurface {
             let mut rel_pass = CameraRelativePass::new(draft, anchor);
             pipeline.render(&mut rel_pass, mesh, &view_proj);
         }
-        swap.stage.submit_main_draft(&target_view, draft, (Vec3::ZERO, up, 1.0), (rel_radiance, rel_beam), &rel_lights);
+        swap.stage.submit_main_draft(
+            &target_view,
+            draft,
+            (Vec3::ZERO, up, 1.0),
+            (rel_radiance, rel_beam),
+            &rel_lights,
+            &mut swap.visor,
+        );
 
         if !modal.open() {
             let mut views = Vec::new();

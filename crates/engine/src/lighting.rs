@@ -82,6 +82,14 @@ impl SpotlightBeam {
         self.dir_intensity[3] > 0.001
     }
 
+    pub const fn bounced_lux(self) -> f32 {
+        if self.active() {
+            self.dir_intensity[3] * 0.22
+        } else {
+            0.0
+        }
+    }
+
     pub fn recentered(self, shift: impl FnOnce(Vec3) -> Vec3) -> Self {
         if !self.active() {
             return self;

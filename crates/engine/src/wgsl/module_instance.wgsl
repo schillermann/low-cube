@@ -12,6 +12,7 @@ struct SceneGlobals {
     vol_origin_inv: vec4<f32>,
     lamp_origin_range: vec4<f32>,
     lamp_dir_intensity: vec4<f32>,
+    visor_exposure: vec4<f32>,
     point_lights: array<PointLight, 16>,
 };
 
@@ -122,6 +123,18 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(1.0, 0.95, 0.86) * (intensity * (core + spill) * falloff * falloff * ndotl * beam_shadow);
 }
 
+fn agx_tonemap(hdr: vec3<f32>) -> vec3<f32> {
+    let x = max(hdr, vec3<f32>(0.0));
+    let m = mat3x3<f32>(
+        vec3<f32>(0.842479, 0.042328, 0.042376),
+        vec3<f32>(0.078434, 0.878469, 0.078434),
+        vec3<f32>(0.079224, 0.079166, 0.879143),
+    );
+    let inset = m * x;
+    let mapped = (inset * (2.51 * inset + 0.03)) / (inset * (2.43 * inset + 0.59) + 0.14);
+    return clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let norm = normalize(in.world_norm);
@@ -170,9 +183,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     }
     let sun_gate = smoothstep(0.0, 0.12, sky_vis);
     let beam = evaluate_helmet_beam(in.world_pos, norm);
+    let visor = u_scene.visor_exposure;
     let col = in.color_glow.xyz;
     let glow = in.color_glow.w;
-    let lit = col * (vec3<f32>(0.34 * sky_vis) + vec3<f32>(0.66 * sun_beam * ndotl * sh * sun_gate)) + col * (local_pt + beam);
+    let hdr = col * (vec3<f32>(visor.z * sky_vis) + vec3<f32>(visor.y * sun_beam * ndotl * sh * sun_gate) + local_pt * visor.w + beam);
+    let lit = agx_tonemap(hdr * visor.x);
     let radiant = min(col * 1.16, vec3<f32>(1.0));
     return vec4<f32>(mix(lit, radiant, clamp(glow, 0.0, 1.0)), 1.0);
 }

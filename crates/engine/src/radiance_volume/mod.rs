@@ -58,27 +58,32 @@ pub trait RadianceField {
     fn fingerprint(&self) -> u64;
 }
 
-/// Grid-snapped `16 m³` world-space anchor for the 3D radiance texture (`2` private fields).
+/// Grid-snapped `16 m³` world-space anchor and viewer sky/emitter probe (`3` private fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RadianceAnchor {
     origin: Vec3,
     active: bool,
+    viewer_cavity: [f32; 2],
 }
 
 impl RadianceAnchor {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: Vec3, active: bool) -> Self {
-        Self { origin, active }
+    pub const fn new(origin: Vec3, active: bool, viewer_cavity: [f32; 2]) -> Self {
+        Self { origin, active, viewer_cavity }
     }
 
     pub const fn dormant() -> Self {
-        Self::new(Vec3::ZERO, false)
+        Self::new(Vec3::ZERO, false, [1.0, 0.0])
     }
 
     pub fn snapped(viewer: Vec3) -> Self {
         let half = RADIANCE_SPAN * 0.5;
         let snapped = (viewer / RADIANCE_STEP).floor() * RADIANCE_STEP - Vec3::splat(half);
-        Self::new(snapped, true)
+        Self::new(snapped, true, [1.0, 0.0])
+    }
+
+    pub const fn with_viewer_probe(self, sky_vis: f32, local_glow: f32) -> Self {
+        Self::new(self.origin, self.active, [sky_vis, local_glow])
     }
 
     pub const fn origin(self) -> Vec3 {
@@ -87,6 +92,14 @@ impl RadianceAnchor {
 
     pub const fn active(self) -> bool {
         self.active
+    }
+
+    pub const fn viewer_sky(self) -> f32 {
+        self.viewer_cavity[0]
+    }
+
+    pub const fn viewer_glow(self) -> f32 {
+        self.viewer_cavity[1]
     }
 
     pub fn within_deadzone(self, viewer: Vec3) -> bool {
@@ -99,7 +112,7 @@ impl RadianceAnchor {
 
     pub fn recentered(self, shift: impl FnOnce(Vec3) -> Vec3) -> Self {
         if self.active {
-            Self::new(shift(self.origin), true)
+            Self::new(shift(self.origin), true, self.viewer_cavity)
         } else {
             self
         }
@@ -166,6 +179,13 @@ impl RadianceVolume {
 
     pub const fn anchor(&self) -> RadianceAnchor {
         self.anchor
+    }
+
+    pub fn anchor_for(&self, viewer: Vec3) -> RadianceAnchor {
+        let px = self.sample_voxel(viewer);
+        let sky_vis = (px[3] as f32) / 255.0;
+        let local_glow = (px[0].max(px[1]).max(px[2]) as f32) / 255.0;
+        self.anchor.with_viewer_probe(sky_vis, local_glow)
     }
 
     pub fn texels(&self) -> &[u8] {

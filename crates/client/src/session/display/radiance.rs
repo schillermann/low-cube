@@ -78,7 +78,7 @@ impl SceneRadiance {
             surface.upload_radiance_volume(self.volume.texels());
             self.uploaded_revision = self.volume.revision();
         }
-        self.volume.anchor()
+        self.volume.anchor_for(viewer)
     }
 
     #[cfg(test)]

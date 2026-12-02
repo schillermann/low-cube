@@ -12,6 +12,7 @@ struct SceneGlobals {
     vol_origin_inv: vec4<f32>,
     lamp_origin_range: vec4<f32>,
     lamp_dir_intensity: vec4<f32>,
+    visor_exposure: vec4<f32>,
     point_lights: array<PointLight, 16>,
 };
 
@@ -197,11 +198,8 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
     let dist = sqrt(dist_sq);
     let l_dir = to_lamp / dist;
     let spot_cos = dot(-l_dir, normalize(u_scene.lamp_dir_intensity.xyz));
-    if (spot_cos <= 0.80) {
-        return vec3<f32>(0.0);
-    }
     let ndotl = max(dot(norm, l_dir), 0.0);
-    if (ndotl <= 0.001) {
+    if (spot_cos <= 0.80 || ndotl <= 0.001) {
         return vec3<f32>(0.0);
     }
     var beam_shadow = 1.0;
@@ -223,11 +221,10 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
             for (var s = 1u; s < 9u; s = s + 1u) {
                 let p = p0 + ray * (f32(s) / 9.0);
                 let iv = vec3<i32>(floor((p - u_scene.vol_origin_inv.xyz) * scale));
-                if (iv.x >= 0 && iv.y >= 0 && iv.z >= 0 && iv.x < 32 && iv.y < 32 && iv.z < 32) {
-                    if (textureLoad(t_radiance, iv, 0).a < 0.002) {
-                        beam_shadow = 0.0;
-                        break;
-                    }
+                let in_vol = iv.x >= 0 && iv.y >= 0 && iv.z >= 0 && iv.x < 32 && iv.y < 32 && iv.z < 32;
+                if (in_vol && textureLoad(t_radiance, iv, 0).a < 0.002) {
+                    beam_shadow = 0.0;
+                    break;
                 }
             }
         }
@@ -235,29 +232,37 @@ fn evaluate_helmet_beam(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
     let core = smoothstep(0.93, 0.988, spot_cos);
     let spill = smoothstep(0.80, 0.94, spot_cos) * 0.34;
     let falloff = clamp(1.0 - dist / range, 0.0, 1.0);
-    let power = intensity * (core + spill) * falloff * falloff * ndotl * beam_shadow;
-    return vec3<f32>(1.0, 0.95, 0.86) * power;
+    return vec3<f32>(1.0, 0.95, 0.86) * (intensity * (core + spill) * falloff * falloff * ndotl * beam_shadow);
+}
+
+fn agx_tonemap(hdr: vec3<f32>) -> vec3<f32> {
+    let x = max(hdr, vec3<f32>(0.0));
+    let m = mat3x3<f32>(
+        vec3<f32>(0.842479, 0.042328, 0.042376),
+        vec3<f32>(0.078434, 0.878469, 0.078434),
+        vec3<f32>(0.079224, 0.079166, 0.879143),
+    );
+    let inset = m * x;
+    let mapped = (inset * (2.51 * inset + 0.03)) / (inset * (2.43 * inset + 0.59) + 0.14);
+    return clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let ao_pack = in.ao_tag & 0xFFu;
     let tag = (in.ao_tag >> 8u) & 7u;
-    let ao00 = ao_level(ao_pack);
-    let ao10 = ao_level(ao_pack >> 2u);
-    let ao11 = ao_level(ao_pack >> 4u);
-    let ao01 = ao_level(ao_pack >> 6u);
-    let ao = mix(mix(ao00, ao10, in.uv.x), mix(ao01, ao11, in.uv.x), in.uv.y);
-
+    let ao = mix(
+        mix(ao_level(ao_pack), ao_level(ao_pack >> 2u), in.uv.x),
+        mix(ao_level(ao_pack >> 6u), ao_level(ao_pack >> 4u), in.uv.x),
+        in.uv.y,
+    );
     var albedo = in.base_col;
     let norm = normalize(in.world_norm);
     if (tag == 1u) {
         let wp = in.world_pos.xz;
         let w = sin(wp.x * 3.8 + wp.y * 2.7) + cos(wp.x * 2.1 - wp.y * 4.3);
-        let scale = select(0.92, 1.08, w > 0.15);
-        albedo = clamp(albedo * scale, vec3<f32>(0.0), vec3<f32>(1.0));
+        albedo = clamp(albedo * select(0.92, 1.08, w > 0.15), vec3<f32>(0.0), vec3<f32>(1.0));
     }
-
     let raw_sun = u_scene.sun_dir_shadow.xyz;
     let sun_beam = clamp(length(raw_sun), 0.25, 1.0);
     let sun_dir = normalize(select(vec3<f32>(0.0, 1.0, 0.0), raw_sun, dot(raw_sun, raw_sun) > 1e-6));
@@ -267,26 +272,26 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let raw_pt = evaluate_point_lights(in.world_pos, norm);
     let rad = sample_radiance_field(in.world_pos, norm, raw_pt);
     let sky_vis = rad.a;
-    let amb = mix(vec3<f32>(0.34), vec3<f32>(0.21, 0.24, 0.30), shade) * ao * sky_vis;
+    let visor = u_scene.visor_exposure;
+    let amb_tint = mix(vec3<f32>(1.0), vec3<f32>(0.76, 0.84, 1.0), shade);
+    let amb = amb_tint * (visor.z * ao * sky_vis);
     let sun_gate = smoothstep(0.0, 0.12, sky_vis);
-    let direct = vec3<f32>(0.66 * sun_beam * ndotl * shadow * sun_gate);
+    let direct = vec3<f32>(visor.y * sun_beam * ndotl * shadow * sun_gate);
     let beam = evaluate_helmet_beam(in.world_pos, norm);
-    var lit = albedo * (amb + direct) + albedo * (rad.rgb + beam);
-
+    let hdr = albedo * (amb + direct + rad.rgb * visor.w + beam);
+    var lit = agx_tonemap(hdr * visor.x);
     let cam_vec = in.world_pos - u_scene.cam_pos_lights.xyz;
     let cam_dist = length(cam_vec);
     let haze_k = u_scene.up_axis_haze.w * smoothstep(55.0, 260.0, cam_dist) * 0.42;
     if (haze_k > 0.004 && tag < 2u) {
-        let view_dir = cam_vec / max(cam_dist, 0.001);
-        let sky_sample = textureSampleLevel(t_sky_lut, s_sky_lut, view_dir, 0.0);
+        let sky_sample = textureSampleLevel(t_sky_lut, s_sky_lut, cam_vec / max(cam_dist, 0.001), 0.0);
         lit = mix(lit, sky_sample.rgb, haze_k * sky_sample.a);
     }
-
     if (tag == 3u) {
         return vec4<f32>(min(albedo * 1.16, vec3<f32>(1.0)), 1.0);
     }
     if (tag == 2u) {
         return vec4<f32>(mix(lit, min(albedo * 1.12, vec3<f32>(1.0)), 0.55), 1.0);
     }
-    return vec4<f32>(min(lit, vec3<f32>(1.0)), 1.0);
+    return vec4<f32>(lit, 1.0);
 }
