@@ -7,10 +7,10 @@ use crate::lighting::SpotlightBeam;
 
 const SOLAR_PEAK_LUX: f32 = 24.0;
 const DAY_SKY_LUX: f32 = 9.0;
-const NIGHT_SKY_LUX: f32 = 0.16;
+const NIGHT_SKY_LUX: f32 = 0.05;
 const EMITTER_LUX: f32 = 1.6;
-const TARGET_KEY_LUX: f32 = 1.05;
-const MIN_EXPOSURE_GAIN: f32 = 0.032;
+const TARGET_KEY_LUX: f32 = 0.74;
+const MIN_EXPOSURE_GAIN: f32 = 0.022;
 const MAX_EXPOSURE_GAIN: f32 = 1.15;
 const VISOR_BRIGHTEN_RATE: f32 = 4.5;
 const VISOR_DARKEN_RATE: f32 = 1.4;
@@ -41,7 +41,7 @@ impl VisorExposure {
 
     /// Calibrated studio/cockpit exposure for HUD overlays, satchel inspection, and phosphor monitors.
     pub const fn cockpit() -> Self {
-        Self::new(1.15, [0.66, 0.34, 1.0])
+        Self::new(0.76, [0.66, 0.34, 1.0])
     }
 
     pub fn from_photometry(photometry: &dyn OpticPhotometry) -> Self {
@@ -54,10 +54,11 @@ impl VisorExposure {
         [self.gain, self.flux[0], self.flux[1], self.flux[2]]
     }
 
-    /// Evaluates the AgX-inset filmic tone curve for a single exposed physical radiance value.
+    /// Evaluates the linear-to-sRGB AgX filmic tone curve for a single exposed physical radiance value.
     pub fn filmic_response(self, hdr_radiance: f32) -> f32 {
         let x = (hdr_radiance * self.gain).max(0.0);
-        ((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)).clamp(0.0, 1.0)
+        let lin = ((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)).clamp(0.0, 1.0);
+        lin.powf(1.0 / 2.2)
     }
 }
 
@@ -93,9 +94,37 @@ impl OpticPhotometry for SolarPhotometry {
     fn sky_flux(&self) -> [f32; 3] {
         let (beam, elev) = self.solar_elevation();
         let day_k = ((elev + 0.06) / 0.34).clamp(0.0, 1.0);
-        let solar = SOLAR_PEAK_LUX * day_k;
+        let sun_scale = day_k * (0.25 + 0.75 * elev.max(0.0));
+        let solar = SOLAR_PEAK_LUX * sun_scale;
         let ambient = NIGHT_SKY_LUX + (DAY_SKY_LUX - NIGHT_SKY_LUX) * day_k * beam;
         [solar, ambient, EMITTER_LUX]
+    }
+}
+
+/// `OpticPhotometry` decorator guarding against sunlit valley-slope glare at low solar elevations (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub struct ReliefGlarePhotometry<P> {
+    origin: P,
+    sun_dir: Vec3,
+}
+
+impl<P> ReliefGlarePhotometry<P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: P, sun_dir: Vec3) -> Self {
+        Self { origin, sun_dir }
+    }
+}
+
+impl<P: OpticPhotometry> OpticPhotometry for ReliefGlarePhotometry<P> {
+    fn perceived_lux(&self) -> f32 {
+        let [solar, ambient, _] = self.origin.sky_flux();
+        let beam = self.sun_dir.length().clamp(0.25, 1.0);
+        let slope_lux = ambient + solar * beam * 0.65;
+        self.origin.perceived_lux().max(slope_lux)
+    }
+
+    fn sky_flux(&self) -> [f32; 3] {
+        self.origin.sky_flux()
     }
 }
 
@@ -116,7 +145,7 @@ impl<P> CavityPhotometry<P> {
 impl<P: OpticPhotometry> OpticPhotometry for CavityPhotometry<P> {
     fn perceived_lux(&self) -> f32 {
         let vis = self.sky_vis.clamp(0.0, 1.0);
-        (self.origin.perceived_lux() * vis * vis).max(NIGHT_SKY_LUX)
+        (self.origin.perceived_lux() * vis.sqrt()).max(NIGHT_SKY_LUX)
     }
 
     fn sky_flux(&self) -> [f32; 3] {

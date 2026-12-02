@@ -31,7 +31,7 @@ pub use self::camera_relative::{CameraAnchor, CameraRelativePass};
 pub use self::composite_mesh::{CoarseMesh, CompositeMesh, PlanetaryMesh};
 pub use self::exposure::{
     AdaptedVisor, BeamPhotometry, CavityPhotometry, ExposureAperture, GlowPhotometry,
-    InstantAperture, OpticPhotometry, SolarPhotometry, VisorExposure,
+    InstantAperture, OpticPhotometry, ReliefGlarePhotometry, SolarPhotometry, VisorExposure,
 };
 pub use self::greedy_brick::{ArenaNeighbors, BrickNeighborhood, GreedyBrickQuads, VacantNeighbors};
 pub use self::instanced_module::{
@@ -47,8 +47,9 @@ pub use self::patch_mesh::{SlotPair, UploadedPatchMesh};
 pub use self::power_profile::GpuPowerProfile;
 pub use self::quad_batch::{AxisQuadPack, QuadBatch};
 pub use self::radiance_volume::{
-    DarkCavityField, OccludedEmitterField, RadianceAnchor, RadianceField, RadianceVolume,
-    SkyColumnField, VoxelOcclusion, RADIANCE_BYTES, RADIANCE_DIM, RADIANCE_SPAN, RADIANCE_STEP,
+    AirNeighborhoodProbe, DarkCavityField, OccludedEmitterField, RadianceAnchor, RadianceField,
+    RadianceProbe, RadianceVolume, SkyColumnField, VoxelOcclusion, VoxelProbe, RADIANCE_BYTES,
+    RADIANCE_DIM, RADIANCE_SPAN, RADIANCE_STEP,
 };
 pub use self::sector_mesh::SectorGridMesh;
 pub use self::shadow_cast::{NocturnalLampCast, ShadowCast, ShadowDispatch, SunShadowCast};
@@ -64,7 +65,8 @@ pub use self::wgpu_backend::{
     FirmamentUniform, PassDraft, WgpuStage, MONITOR_TILE_H, MONITOR_TILE_W,
 };
 pub use self::wgsl::{
-    FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    EmbeddedWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL,
+    MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL, RADIANCE_OPTICS_WGSL,
 };
 
 /// Alpha & depth state selector for `FramePass`.

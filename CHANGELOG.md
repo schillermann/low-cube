@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.150.1] - 2026-12-02
+
+### Fixed
+- Eliminated pitch-black creases between diagonal valley slopes by replacing raw hardware trilinear `t_radiance` sampling with solid-excluding 2×2×2 air interpolation (skipping `alpha < 0.002` solid voxels with an upward open-air fallback) in shared `radiance_optics.wgsl`, composed into `packed_quad.wgsl`, `free_quad.wgsl`, and `module_instance.wgsl` via the `RadianceOpticsWgsl<P>` (`WgslProgram`) Yegor decorator.
+- Fixed harsh contrast and sun-fried overexposure by linearizing sRGB albedos before HDR lighting, applying full AgX inset → ACES → AgX outset tone mapping with linear-to-sRGB gamma encoding (`pow(..., 1/2.2)`), and calibrating `VisorExposure` key lux and `SolarPhotometry` low-elevation solar ramp.
+- Added the `ReliefGlarePhotometry<P>` (`OpticPhotometry`) decorator guarding against sun-facing valley-slope glare at low solar elevation, softened `CavityPhotometry` partial-shade attenuation (`sqrt`), and added `AirNeighborhoodProbe<P>` (`RadianceProbe`) over `VoxelProbe` so `RadianceVolume::anchor_for` excludes adjacent solid slope voxels when probing viewer sky visibility.
+
 ## [0.150.0] - 2026-12-02
 
 ### Added

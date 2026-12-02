@@ -1,20 +1,21 @@
 use super::{
-    FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    EmbeddedWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL,
+    MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
 };
 
 struct WgslInspection<'a> {
     label: &'a str,
-    source: &'a str,
+    source: String,
 }
 
 impl<'a> WgslInspection<'a> {
-    const fn new(label: &'a str, source: &'a str) -> Self {
+    fn new(label: &'a str, source: String) -> Self {
         Self { label, source }
     }
 
     fn verify(&self) -> wgpu::naga::Module {
-        let module = wgpu::naga::front::wgsl::parse_str(self.source)
-            .unwrap_or_else(|e| panic!("WGSL parse failed in {}: {}", self.label, e.emit_to_string(self.source)));
+        let module = wgpu::naga::front::wgsl::parse_str(&self.source)
+            .unwrap_or_else(|e| panic!("WGSL parse failed in {}: {}", self.label, e.emit_to_string(&self.source)));
         let mut validator = wgpu::naga::valid::Validator::new(
             wgpu::naga::valid::ValidationFlags::all(),
             wgpu::naga::valid::Capabilities::empty(),
@@ -43,17 +44,18 @@ impl<'a> WgslInspection<'a> {
 
 #[test]
 fn test_all_five_wgsl_pipelines_pass_naga_full_validation() {
-    for shader in [
-        WgslInspection::new("packed_quad.wgsl", PACKED_QUAD_WGSL),
-        WgslInspection::new("free_quad.wgsl", FREE_QUAD_WGSL),
-        WgslInspection::new("module_instance.wgsl", MODULE_INSTANCE_WGSL),
+    for (label, body) in [
+        ("packed_quad.wgsl", PACKED_QUAD_WGSL),
+        ("free_quad.wgsl", FREE_QUAD_WGSL),
+        ("module_instance.wgsl", MODULE_INSTANCE_WGSL),
     ] {
-        shader.verify_early_z_preserved();
+        let assembled = RadianceOpticsWgsl::solar(EmbeddedWgsl::new(body)).assemble();
+        WgslInspection::new(label, assembled).verify_early_z_preserved();
     }
-    for shader in [
-        WgslInspection::new("firmament_lut.wgsl", FIRMAMENT_LUT_WGSL),
-        WgslInspection::new("monitor_blit.wgsl", MONITOR_BLIT_WGSL),
+    for (label, body) in [
+        ("firmament_lut.wgsl", FIRMAMENT_LUT_WGSL),
+        ("monitor_blit.wgsl", MONITOR_BLIT_WGSL),
     ] {
-        shader.verify();
+        WgslInspection::new(label, EmbeddedWgsl::new(body).assemble()).verify();
     }
 }

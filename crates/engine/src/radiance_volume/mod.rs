@@ -1,10 +1,12 @@
 mod decorators;
+mod probe;
 mod scan;
 #[cfg(test)]
 mod tests;
 
 use glam::Vec3;
 pub use decorators::{DarkCavityField, OccludedEmitterField, SkyColumnField};
+pub use probe::{AirNeighborhoodProbe, RadianceProbe, VoxelProbe};
 pub use scan::ColumnScan;
 
 /// Side length (`32` voxels = `16.0 m` at `0.5 m` step) of the camera-anchored 3D radiance volume (`128 KB` `Rgba8Unorm`).
@@ -182,10 +184,13 @@ impl RadianceVolume {
     }
 
     pub fn anchor_for(&self, viewer: Vec3) -> RadianceAnchor {
-        let px = self.sample_voxel(viewer);
-        let sky_vis = (px[3] as f32) / 255.0;
-        let local_glow = (px[0].max(px[1]).max(px[2]) as f32) / 255.0;
+        let [sky_vis, local_glow] = AirNeighborhoodProbe::new(VoxelProbe::new()).probe_cavity(self, viewer);
         self.anchor.with_viewer_probe(sky_vis, local_glow)
+    }
+
+    pub(super) fn raw_voxel_at(&self, ix: usize, iy: usize, iz: usize) -> [u8; 4] {
+        let base = voxel_index(ix, iy, iz) * 4;
+        [self.texels[base], self.texels[base + 1], self.texels[base + 2], self.texels[base + 3]]
     }
 
     pub fn texels(&self) -> &[u8] {

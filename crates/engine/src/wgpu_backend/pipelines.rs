@@ -1,6 +1,7 @@
 use crate::instanced_module::{ModuleInstance, ModuleVertex};
 use crate::wgsl::{
-    FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    EmbeddedWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL,
+    MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
 };
 use super::layouts::SceneBindLayouts;
 
@@ -73,17 +74,18 @@ impl StagePipelines {
         layouts: &SceneBindLayouts,
         color_fmt: wgpu::TextureFormat,
     ) -> Self {
+        let optics = |body| wgpu::ShaderSource::Wgsl(RadianceOpticsWgsl::solar(EmbeddedWgsl::new(body)).assemble().into());
         let sh_packed = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("packed_quad_wgsl"),
-            source: wgpu::ShaderSource::Wgsl(PACKED_QUAD_WGSL.into()),
+            source: optics(PACKED_QUAD_WGSL),
         });
         let sh_free = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("free_quad_wgsl"),
-            source: wgpu::ShaderSource::Wgsl(FREE_QUAD_WGSL.into()),
+            source: optics(FREE_QUAD_WGSL),
         });
         let sh_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("module_instance_wgsl"),
-            source: wgpu::ShaderSource::Wgsl(MODULE_INSTANCE_WGSL.into()),
+            source: optics(MODULE_INSTANCE_WGSL),
         });
         let sh_firm = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("firmament_lut_wgsl"),

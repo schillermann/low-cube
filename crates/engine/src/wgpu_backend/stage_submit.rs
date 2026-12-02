@@ -1,7 +1,7 @@
 use glam::{Mat4, Vec3};
 use crate::exposure::{
     BeamPhotometry, CavityPhotometry, ExposureAperture, GlowPhotometry, InstantAperture,
-    SolarPhotometry, VisorExposure,
+    ReliefGlarePhotometry, SolarPhotometry, VisorExposure,
 };
 use crate::lighting::{PointLightCluster, SpotlightBeam};
 use crate::radiance_volume::RadianceAnchor;
@@ -55,7 +55,10 @@ impl<'a> StageDispatch<'a> {
         let photometry = BeamPhotometry::new(
             GlowPhotometry::new(
                 CavityPhotometry::new(
-                    SolarPhotometry::new(sun_dir, viewer_up_haze.1),
+                    ReliefGlarePhotometry::new(
+                        SolarPhotometry::new(sun_dir, viewer_up_haze.1),
+                        sun_dir,
+                    ),
                     radiance.viewer_sky(),
                 ),
                 radiance.viewer_glow(),

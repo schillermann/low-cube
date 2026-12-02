@@ -267,3 +267,27 @@ fn test_horizontal_walk_scroll_scans_only_border_columns_and_matches_fresh_bake(
         "Incrementally scrolled radiance volume must be bit-identical to a fresh full bake"
     );
 }
+
+#[test]
+fn test_air_neighborhood_probe_ignores_solid_slope_voxel_while_keeping_caves_dark() {
+    let lights = PointLightCluster::centered_on(Vec3::ZERO);
+    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+
+    let mut valley = RadianceVolume::dormant();
+    valley.refresh(Vec3::new(2.25, 2.75, 0.25), 1, &PillarField, &field);
+    let on_solid_edge = Vec3::new(2.25, 2.75, 0.25);
+    assert!(valley.solid_voxel(on_solid_edge), "Probe point must sit on a solid pillar/slope voxel");
+    assert_eq!(
+        valley.anchor_for(on_solid_edge).viewer_sky(),
+        1.0,
+        "AirNeighborhoodProbe must ignore solid voxels and read open valley sky (1.0)"
+    );
+
+    let mut cave = RadianceVolume::dormant();
+    cave.refresh(Vec3::new(0.0, -2.0, 0.0), 1, &SealedChamber::sealed(Vec3::Y), &field);
+    assert_eq!(
+        cave.anchor_for(Vec3::new(0.25, -2.25, 0.25)).viewer_sky(),
+        0.0,
+        "Sealed underground chamber must still report 0.0 sky visibility"
+    );
+}

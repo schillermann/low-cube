@@ -1,7 +1,8 @@
 use glam::Vec3;
 use crate::lighting::SpotlightBeam;
 use super::{
-    AdaptedVisor, BeamPhotometry, CavityPhotometry, GlowPhotometry, SolarPhotometry, VisorExposure,
+    AdaptedVisor, BeamPhotometry, CavityPhotometry, GlowPhotometry, ReliefGlarePhotometry,
+    SolarPhotometry, VisorExposure,
 };
 
 #[test]
@@ -76,5 +77,36 @@ fn test_adapted_visor_brightens_faster_than_dark_adaptation() {
     assert!(
         sun_progress > cave_progress,
         "Visor must adapt faster to sudden sunlight ({sun_progress:.3}) than to darkness ({cave_progress:.3})"
+    );
+}
+
+#[test]
+fn test_relief_glare_photometry_prevents_low_sun_slope_overexposure() {
+    let low_sun = Vec3::new(0.96, 0.25, 0.12).normalize();
+    let photometry = ReliefGlarePhotometry::new(SolarPhotometry::new(low_sun, Vec3::Y), low_sun);
+    let exposure = VisorExposure::from_photometry(&photometry);
+    let [_, solar, ambient, _] = exposure.uniform_vec();
+    let mid_grey_linear = 0.5_f32.powf(2.2);
+    let slope_lit = exposure.filmic_response(mid_grey_linear * (ambient + solar));
+    assert!(
+        slope_lit > 0.42 && slope_lit < 0.68,
+        "Sun-facing valley slope at low sun must stay natural and never blow out, got {slope_lit:.3}"
+    );
+}
+
+#[test]
+fn test_partial_valley_shade_does_not_fry_sunlit_exterior() {
+    let sun = Vec3::new(0.4, 0.85, 0.3).normalize();
+    let photometry = CavityPhotometry::new(
+        ReliefGlarePhotometry::new(SolarPhotometry::new(sun, Vec3::Y), sun),
+        0.5,
+    );
+    let exposure = VisorExposure::from_photometry(&photometry);
+    let [_, solar, ambient, _] = exposure.uniform_vec();
+    let mid_grey_linear = 0.5_f32.powf(2.2);
+    let sunlit_exterior = exposure.filmic_response(mid_grey_linear * (ambient + solar));
+    assert!(
+        sunlit_exterior < 0.78,
+        "Partial shade must not overexpose sunlit exterior slopes, got {sunlit_exterior:.3}"
     );
 }
