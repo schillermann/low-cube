@@ -71,7 +71,20 @@ impl BodySpan {
     }
 
     pub fn spawned_on(world: &dyn world::PlanetaryWorld) -> Self {
-        let spawn = if let Some(beacon) = world.assigned_spawn_point() {
+        Self::respawned_on(world, world::CrewBerthAnchor::unbound())
+    }
+
+    /// Resolves respawn via `BerthArrivalSites` (optional bound `CrewBerth` if intact, otherwise Earth spawn block).
+    pub fn respawned_on(world: &dyn world::PlanetaryWorld, anchor: world::CrewBerthAnchor) -> Self {
+        use world::{ArrivalSites as _, BerthArrivalSites};
+        let mut sites = Vec::new();
+        BerthArrivalSites::for_anchor(anchor).collect_sites(world, &mut sites);
+        let spawn = if let Some(&(site_pos, site_up)) = sites.first().filter(|_| anchor.bound()) {
+            let up = site_up.normalize_or(world.surface_up_at(site_pos));
+            let target = site_pos + up;
+            let surface = world.constrain_to_surface(target, 1.0);
+            if (surface - target).dot(up) > 0.0 { surface } else { target }
+        } else if let Some(beacon) = world.assigned_spawn_point() {
             let up = world.surface_up_at(beacon);
             let surface = world.constrain_to_surface(beacon, 1.0);
             if (surface - beacon).dot(up) > 0.0 {

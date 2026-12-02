@@ -40,9 +40,13 @@ mod mesh_target_tests;
 #[cfg(test)]
 mod offworld_eviction_tests;
 #[cfg(test)]
+mod stage9_tests;
+#[cfg(test)]
 mod cube_cosmos_tests;
 
-pub use arrival_sites::{ArrivalSites, MediumArrivalSites, PrioritizedArrivalSites};
+pub use arrival_sites::{
+    ArrivalSites, BerthArrivalSites, CrewBerthAnchor, MediumArrivalSites, PrioritizedArrivalSites,
+};
 pub use beveled_world::BeveledGravity;
 pub use biome::{
     BarrenZone, BiomedCubeWorld, ForestedZone, HollowRelief, LivingRelief, OriginPlinthRelief,
@@ -75,8 +79,8 @@ pub use brick_arena::{
     SpaceModule, SpanHologram, SteinerMass, SymmetricInertia, MAX_MODULE_AXIS_CELLS,
 };
 pub use chronicle::{
-    RigSnapshot, SectorColumnState, SectorSnapshot, SnapshotBlock, WorldFact,
-    NATURAL_OVERHANG_STAMP, SNAPSHOT_SECTOR_CELLS,
+    BrickDelta, ByteCodec, GridBodyState, Lz4Codec, RawByteCodec, RigSnapshot, SectorColumnState,
+    SectorSnapshot, SnapshotBlock, WorldFact, NATURAL_OVERHANG_STAMP, SNAPSHOT_SECTOR_CELLS,
 };
 pub use contracts::{
     CompanionPortal, PlanetaryWorld, TerrainMesh, VesselDeck, WorldEarthworks,

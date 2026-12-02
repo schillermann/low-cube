@@ -31,6 +31,7 @@ mod gait;
 mod gpu_profile;
 mod grip;
 mod heading;
+mod headless_audit;
 mod horizon;
 mod host_env;
 mod launch;
@@ -129,6 +130,16 @@ use cosmos_scale::{AssembledCosmos, CosmosScale};
 use launch::SessionLaunch;
 
 fn main() {
+    let flags = command_flags::CommandFlags::process();
+    if flags.contains_switch("--headless") {
+        let ticks = flags
+            .value_of("--ticks")
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(240);
+        headless_audit::HeadlessAudit::stage9_suite(ticks).execute();
+        return;
+    }
+
     acoustics::SoundStage::live().activate();
     let event_loop = EventLoop::new().expect("Failed to create EventLoop");
 

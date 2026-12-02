@@ -34,6 +34,10 @@ impl SpawnBeacons {
         &self.lasers
     }
 
+    pub fn primary_anchor(&self) -> Option<Vec3> {
+        self.points.first().map(|&(pos, up)| pos + up)
+    }
+
     pub fn refresh_from(&mut self, world: &dyn PlanetaryWorld) {
         use world::{ArrivalSites, PrioritizedArrivalSites};
         self.points.clear();

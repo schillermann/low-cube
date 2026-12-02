@@ -1,4 +1,7 @@
+mod body_state;
+mod brick_delta;
 mod codec;
+mod lz4;
 mod snapshot;
 
 use glam::Vec3;
@@ -7,7 +10,10 @@ use crate::celestial::BodyId;
 use crate::relief::{CraftBlueprint, CraftIdentity, CraftPose, ExposedStratum};
 use crate::tree::SurfaceFind;
 use crate::WorldEarthworks;
+pub use self::body_state::GridBodyState;
+pub use self::brick_delta::BrickDelta;
 use self::codec::{FactBytes, FactCodec};
+pub use self::lz4::{ByteCodec, Lz4Codec, RawByteCodec};
 pub use self::snapshot::{
     RigSnapshot, SectorColumnState, SectorSnapshot, SnapshotBlock, NATURAL_OVERHANG_STAMP,
     SNAPSHOT_SECTOR_CELLS,
@@ -32,6 +38,8 @@ pub enum WorldFact {
     RigBlueprintBuilt { eye: Vec3, direction: Vec3, blueprint: CraftBlueprint },
     OffWorld { body: BodyId, fact: Box<WorldFact> },
     SectorSnapshot { snapshot: SectorSnapshot },
+    BrickDelta { delta: BrickDelta },
+    GridBodyState { state: GridBodyState },
 }
 
 impl WorldFact {
@@ -66,6 +74,8 @@ impl WorldFact {
             }
             Self::OffWorld { body, ref fact } => Self::OffWorld { body, fact: fact.clone() },
             Self::SectorSnapshot { ref snapshot } => Self::SectorSnapshot { snapshot: snapshot.clone() },
+            Self::BrickDelta { ref delta } => Self::BrickDelta { delta: delta.clone() },
+            Self::GridBodyState { ref state } => Self::GridBodyState { state: state.translated_by(shift) },
         }
     }
 
@@ -109,6 +119,8 @@ impl WorldFact {
             }
             Self::OffWorld { body, ref fact } => world.enact_offworld(body, fact),
             Self::SectorSnapshot { ref snapshot } => world.apply_sector_snapshot(snapshot),
+            Self::BrickDelta { .. } => false,
+            Self::GridBodyState { ref state } => world.park_craft_by_id(state.identity(), state.motion().pose()),
         }
     }
 

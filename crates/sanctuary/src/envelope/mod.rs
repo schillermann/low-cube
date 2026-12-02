@@ -2,8 +2,9 @@ mod pulse_codec;
 
 use glam::Vec3;
 use world::{
-    CompanionPresence, CosmicFrame, CraftIdentity, DrivenCraft, PilotCraft, PlanetaryWorld,
-    ProximityUtterance, SkySignal, VesselBerth, WorldFact, MAX_UTTERANCE_BYTES,
+    ByteCodec as _, CompanionPresence, CosmicFrame, CraftIdentity, DrivenCraft, Lz4Codec,
+    PilotCraft, PlanetaryWorld, ProximityUtterance, SkySignal, VesselBerth, WorldFact,
+    MAX_UTTERANCE_BYTES,
 };
 use self::pulse_codec::PulseCodec;
 
@@ -107,11 +108,21 @@ impl SanctuaryEnvelope {
                 fact.inscribe(out);
             }
             Self::HostChronicle { base_seq, facts } => {
-                out.push(3);
-                out.extend_from_slice(&base_seq.to_le_bytes());
-                out.extend_from_slice(&(facts.len() as u16).to_le_bytes());
+                let mut raw = Vec::with_capacity(facts.len() * 48 + 2);
+                raw.extend_from_slice(&(facts.len() as u16).to_le_bytes());
                 for fact in facts {
-                    fact.inscribe(out);
+                    fact.inscribe(&mut raw);
+                }
+                let mut packed = Vec::with_capacity(raw.len() + 8);
+                Lz4Codec::new().compress(&raw, &mut packed);
+                if packed.len() < raw.len() {
+                    out.push(8);
+                    out.extend_from_slice(&base_seq.to_le_bytes());
+                    out.extend_from_slice(&packed);
+                } else {
+                    out.push(3);
+                    out.extend_from_slice(&base_seq.to_le_bytes());
+                    out.extend_from_slice(&raw);
                 }
             }
             Self::HostPulse { total_facts, cracks, companions, crafts, berths, signals } => {
@@ -176,6 +187,23 @@ impl SanctuaryEnvelope {
                 2 => Some(Self::GuestInventory { notice: InventoryNotice::Consumed { relic_code: bytes[2] } }),
                 _ => None,
             },
+            8 if bytes.len() >= 9 => {
+                let base_seq = u32::from_le_bytes(bytes[1..5].try_into().ok()?);
+                let mut raw = Vec::new();
+                Lz4Codec::new().decompress(&bytes[5..], &mut raw)?;
+                if raw.len() < 2 {
+                    return None;
+                }
+                let count = u16::from_le_bytes([raw[0], raw[1]]) as usize;
+                let mut cursor = 2;
+                let mut facts = Vec::with_capacity(count.min(128));
+                for _ in 0..count {
+                    let (fact, used) = WorldFact::decode(&raw[cursor..])?;
+                    facts.push(fact);
+                    cursor += used;
+                }
+                Some(Self::HostChronicle { base_seq, facts })
+            }
             _ => None,
         }
     }

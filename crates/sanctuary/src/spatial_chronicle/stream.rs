@@ -1,6 +1,7 @@
 use glam::Vec3;
 use world::{
-    BodyId, ClimateZone, CosmicFrame, DrivenCraft, SolarEphemeris, SolarProportions, WorldFact,
+    BodyId, ByteCodec as _, ClimateZone, CosmicFrame, DrivenCraft, Lz4Codec, SolarEphemeris,
+    SolarProportions, WorldFact,
 };
 use crate::chronicle_log::ChronicleStore;
 use super::{SpatialFactIndex, EARTH_SECTOR_METERS, HORIZON_FACT_METERS};
@@ -178,17 +179,21 @@ impl HorizonStream {
             return None;
         }
         let limit = (start + 24).min(self.stream_ids.len());
-        let mut scratch = Vec::with_capacity(128);
-        let mut used_bytes = 0usize;
+        let mut raw_batch = Vec::with_capacity(256);
+        let mut packed = Vec::with_capacity(256);
+        let codec = Lz4Codec::new();
         let mut batch = Vec::with_capacity(limit - start);
         for &fact_idx in &self.stream_ids[start..limit] {
             let Some(fact) = store.fact_at(fact_idx as usize) else { continue };
-            scratch.clear();
-            fact.inscribe(&mut scratch);
-            if !batch.is_empty() && used_bytes + scratch.len() > 1_100 {
+            let prev_len = raw_batch.len();
+            fact.inscribe(&mut raw_batch);
+            packed.clear();
+            codec.compress(&raw_batch, &mut packed);
+            let wire_bytes = packed.len().min(raw_batch.len());
+            if !batch.is_empty() && wire_bytes > 1_100 {
+                raw_batch.truncate(prev_len);
                 break;
             }
-            used_bytes += scratch.len();
             batch.push(fact.clone());
         }
         (!batch.is_empty()).then_some((ack_seq, batch))

@@ -111,7 +111,7 @@ Jede Stufe schließt mit grünem Build und schnellen Headless-Tests auf Linux un
 - [ ] Sprach-Routing (`chat_medium.rs`) dynamisch mit dem Raum-Druck-Graphen koppeln (normales Sprechen ohne Helm in jedem unter Druck stehenden Raum — egal ob Erde, Mondbunker, Raumstation oder fliegendes Schiff).
 
 ### Stufe 9: Zero-Difference `SimKernel`, Kojen-Drop-In & ThinkPad-Abnahme
-- [ ] Singleplayer (`SavedPlanet`-Direktpfad entfernen!) und Multiplayer auf **einen einzigen `120 Hz` `SimKernel`-Nachrichtenstrom** (lokaler Zero-Copy-Ringbuffer vs. `sanctuary`-P2P-Kanal) vereinheitlichen.
-- [ ] Chronicle & Horizont-Streaming auf komprimierte `LZ4`-Brick-Deltas und `GridBody`-Zustände umstellen.
-- [ ] **Einheitlicher Erd-Spawn auf dem Spawn-Block:** Alle Spieler (Singleplayer & Multiplayer-Beitritt) starten immer auf der **Erde auf dem Spawn-Block** (`OriginStone` / `SpawnStone`). Spawn-Kojen (`2×4×2`) in Stationen oder Schiffen dienen optional als späterer Respawn-/Crew-Anker nach eigener Anreise, ersetzen aber niemals den Start auf der Erde.
-- [ ] **Abschluss-Verifikation (Linux + Windows):** Automatisierte Determinismus- & Replay-Suite (`--headless`) sowie Live-Benchmark auf ThinkPad-T480-Profil (`1920×1080`, `< 250 MB` VRAM, stabile `60 FPS` auf MX150 und flüssiger Akkubetrieb auf Intel iGPU).
+- [x] Singleplayer (`SavedPlanet`-Direktpfad entfernen!) und Multiplayer auf **einen einzigen `120 Hz` `SimKernel`-Nachrichtenstrom** (lokaler Zero-Copy-Ringbuffer vs. `sanctuary`-P2P-Kanal) vereinheitlichen.
+- [x] Chronicle & Horizont-Streaming auf komprimierte `LZ4`-Brick-Deltas und `GridBody`-Zustände umstellen.
+- [x] **Einheitlicher Erd-Spawn auf dem Spawn-Block:** Alle Spieler (Singleplayer & Multiplayer-Beitritt) starten immer auf der **Erde auf dem Spawn-Block** (`OriginStone` / `SpawnStone`). Spawn-Kojen (`2×4×2`) in Stationen oder Schiffen dienen optional als späterer Respawn-/Crew-Anker nach eigener Anreise, ersetzen aber niemals den Start auf der Erde.
+- [x] **Abschluss-Verifikation (Linux + Windows):** Automatisierte Determinismus- & Replay-Suite (`--headless`) sowie Live-Benchmark auf ThinkPad-T480-Profil (`1920×1080`, `< 250 MB` VRAM, stabile `60 FPS` auf MX150 und flüssiger Akkubetrieb auf Intel iGPU).

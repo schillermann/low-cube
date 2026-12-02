@@ -1,9 +1,9 @@
 use std::time::Duration;
 use sanctuary::{
-    DiskPassports, HostedPlanet, JoinTarget, MemoryPassports, PassportVault, RemoteLink,
-    RemotePlanet, SanctuaryHost,
+    DiskPassports, HostedPlanet, JoinTarget, LoopbackPlanet, MemoryPassports, PassportVault,
+    RemoteLink, RemotePlanet, SanctuaryHost,
 };
-use world::{Callsign, CelestialSystem, PlanetaryWorld, SolarProportions};
+use world::{Callsign, CelestialSystem, PlanetaryWorld, SatchelManifest, SolarProportions};
 use crate::command_flags::CommandFlags;
 use crate::menu::PortalInvite;
 use crate::toml_document::TomlDocument;
@@ -238,7 +238,14 @@ impl PortalConfig {
             CelestialSystem::heliosphere(proportions, 1.0)
         };
         match *self {
-            Self::Solitary => local_authoritative(),
+            Self::Solitary => {
+                let callsign = ClientPassportBook::from_process().host_callsign();
+                Box::new(LoopbackPlanet::ephemeral(
+                    local_authoritative(),
+                    callsign,
+                    SatchelManifest::empty(),
+                ))
+            }
             Self::HostSanctuary { port } => {
                 let bind_spec = format!("0.0.0.0:{port}");
                 let host_name = ClientPassportBook::from_process().host_callsign();

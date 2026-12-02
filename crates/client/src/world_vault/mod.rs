@@ -6,7 +6,7 @@ mod seed_scale;
 use std::path::Path;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use sanctuary::{HostedPlanet, SanctuaryHost, SavedPlanet};
+use sanctuary::{HostedPlanet, LoopbackPlanet, SanctuaryHost};
 use world::{PlanetaryWorld, SatchelManifest, SolarProportions};
 use crate::attire::{BeltSatchel, EvaAttire};
 use crate::command_flags::CommandFlags;
@@ -146,14 +146,14 @@ impl RealmPort for DiskWorldVault {
     fn mount_solitary(&self, spec: &WorldSpec) -> Box<dyn PlanetaryWorld> {
         let callsign = ClientPassportBook::from_process().host_callsign();
         let proportions = spec.proportions(self.belt_density);
-        let saved = SavedPlanet::open(
+        let loopback = LoopbackPlanet::open(
             spec.slug().journal_in(&self.root),
             callsign,
             proportions,
             self.starter_kit,
         )
-        .expect("Failed to open saved player world");
-        Box::new(saved)
+        .expect("Failed to open saved player world on 120 Hz SimKernel");
+        Box::new(loopback)
     }
 
     fn mount_hosted(&self, spec: &WorldSpec) -> (Box<dyn PlanetaryWorld>, PortalInvite) {

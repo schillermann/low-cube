@@ -123,6 +123,21 @@ impl SpatialFactIndex {
                 let key = earth_face_and_sector(*eye, earth_half);
                 self.earth_sectors.entry(key).or_default().push(idx);
             }
+            WorldFact::BrickDelta { delta } => {
+                let (bx, by) = delta.brick_coord().planar_sector();
+                let key = ((delta.body_id() & 7) as u8, bx.div_euclid(32), by.div_euclid(32));
+                self.earth_sectors.entry(key).or_default().push(idx);
+            }
+            WorldFact::GridBodyState { state } => {
+                let craft = state.identity();
+                let pos = state.motion().pose().origin();
+                if craft.assigned() {
+                    self.fleet.1.insert(craft, (idx, pos));
+                } else {
+                    let key = earth_face_and_sector(pos, earth_half);
+                    self.earth_sectors.entry(key).or_default().push(idx);
+                }
+            }
             WorldFact::Loosened { .. } => {}
         }
     }

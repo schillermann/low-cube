@@ -7,6 +7,7 @@ mod multi_crew;
 mod offworld_sync;
 mod passport_identity;
 mod sector_sharding;
+mod sim_kernel;
 mod simultaneous;
 mod sky_signals;
 mod survivor_persistence;

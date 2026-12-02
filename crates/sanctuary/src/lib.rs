@@ -23,10 +23,10 @@ mod passport;
 mod remote_link;
 mod remote_planet;
 mod sanctuary_host;
-mod saved_planet;
 mod seal;
 mod seal_batch;
 mod sector_audience;
+mod sim_kernel;
 mod sky_signals;
 mod snapshot_chronicle;
 mod spatial_chronicle;
@@ -83,8 +83,11 @@ pub use passport::{
 pub use remote_link::RemoteLink;
 pub use remote_planet::RemotePlanet;
 pub use sanctuary_host::SanctuaryHost;
-pub use saved_planet::SavedPlanet;
 pub use seal::{HandshakeIdentity, SessionSeal};
+pub use sim_kernel::{
+    BlackboxBus, BlackboxTape, KernelBus, LoopbackPlanet, RingBus, SimClock, SimKernel,
+    SIM_KERNEL_DT, SIM_KERNEL_HZ,
+};
 pub use standby_link::StandbyLink;
 pub use survivor_ledger::{DiskVaultSurvivors, MemorySurvivors, RosterSheet, SurvivorStore};
 pub use ticket::{JoinPreview, JoinTarget, PortalTicket};

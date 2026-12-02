@@ -112,6 +112,14 @@ impl<'a> FactCodec<'a> {
                 WireVector::new(avatar_pos).inscribe(out);
                 out.extend_from_slice(&spec.wire_bytes());
             }
+            WorldFact::BrickDelta { ref delta } => {
+                out.push(17);
+                delta.inscribe(out);
+            }
+            WorldFact::GridBodyState { ref state } => {
+                out.push(18);
+                state.inscribe(out);
+            }
         }
     }
 }
@@ -251,6 +259,14 @@ impl<'a> FactBytes<'a> {
                     },
                     42,
                 ))
+            }
+            17 if bytes.len() >= 25 => {
+                let (delta, used) = super::BrickDelta::decode(&bytes[1..])?;
+                Some((WorldFact::BrickDelta { delta }, 1 + used))
+            }
+            18 if bytes.len() >= 116 => {
+                let (state, used) = super::GridBodyState::decode(&bytes[1..])?;
+                Some((WorldFact::GridBodyState { state }, 1 + used))
             }
             _ => None,
         }

@@ -2,9 +2,9 @@ use std::fs::{File, OpenOptions};
 use std::io::{BufWriter, Read, Write};
 use std::path::Path;
 use std::sync::Mutex;
-use world::WorldFact;
+use world::{ByteCodec as _, Lz4Codec, WorldFact};
 
-const WAL_MAGIC: &[u8; 8] = b"LCWAL02\n";
+const WAL_MAGIC: &[u8; 8] = b"LCWAL03\n";
 
 /// Polymorphic buffered WAL handle avoiding nullable `Option<BufWriter<File>>` state and rejecting legacy pre-rebuild streams.
 pub enum VaultStream {
@@ -32,9 +32,11 @@ impl VaultStream {
         }
         if let Self::Open(lock) = self {
             if let Ok(mut out) = lock.lock() {
-                let len_bytes = (payload.len() as u32).to_le_bytes();
+                let mut packed = Vec::with_capacity(payload.len() + 8);
+                Lz4Codec::new().compress(payload, &mut packed);
+                let len_bytes = (packed.len() as u32).to_le_bytes();
                 let _ = out.write_all(&len_bytes);
-                let _ = out.write_all(payload);
+                let _ = out.write_all(&packed);
             }
         }
     }
@@ -47,7 +49,7 @@ impl VaultStream {
         }
     }
 
-    pub(crate) fn read_decoded_frames(path: &Path) -> std::io::Result<Option<Vec<WorldFact>>> {
+    pub(crate) fn read_raw_frames(path: &Path) -> std::io::Result<Option<Vec<Vec<u8>>>> {
         let Ok(mut file) = File::open(path) else {
             return Ok(None);
         };
@@ -58,6 +60,7 @@ impl VaultStream {
         }
         let mut cursor = WAL_MAGIC.len();
         let mut out = Vec::new();
+        let codec = Lz4Codec::new();
         while cursor + 4 <= buf.len() {
             let frame_len = u32::from_le_bytes([
                 buf[cursor],
@@ -69,10 +72,24 @@ impl VaultStream {
             if cursor + frame_len > buf.len() {
                 break;
             }
-            if let Some((fact, _)) = WorldFact::decode(&buf[cursor..cursor + frame_len]) {
-                out.push(fact);
+            let mut raw = Vec::new();
+            if codec.decompress(&buf[cursor..cursor + frame_len], &mut raw).is_some() {
+                out.push(raw);
             }
             cursor += frame_len;
+        }
+        Ok(Some(out))
+    }
+
+    pub(crate) fn read_decoded_frames(path: &Path) -> std::io::Result<Option<Vec<WorldFact>>> {
+        let Some(frames) = Self::read_raw_frames(path)? else {
+            return Ok(None);
+        };
+        let mut out = Vec::with_capacity(frames.len());
+        for raw in frames {
+            if let Some((fact, _)) = WorldFact::decode(&raw) {
+                out.push(fact);
+            }
         }
         Ok(Some(out))
     }
@@ -84,11 +101,15 @@ impl VaultStream {
             let mut writer = BufWriter::with_capacity(16_384, file);
             writer.write_all(WAL_MAGIC)?;
             let mut payload = Vec::with_capacity(128);
+            let mut packed = Vec::with_capacity(128);
+            let codec = Lz4Codec::new();
             for fact in facts {
                 payload.clear();
+                packed.clear();
                 fact.inscribe(&mut payload);
-                writer.write_all(&(payload.len() as u32).to_le_bytes())?;
-                writer.write_all(&payload)?;
+                codec.compress(&payload, &mut packed);
+                writer.write_all(&(packed.len() as u32).to_le_bytes())?;
+                writer.write_all(&packed)?;
             }
             writer.flush()?;
         }

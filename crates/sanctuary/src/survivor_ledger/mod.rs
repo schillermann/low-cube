@@ -1,8 +1,6 @@
 mod roster;
 
 use std::collections::HashMap;
-use std::fs::File;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use world::{Callsign, SatchelManifest, SurvivorRecord, SurvivorWelcome};
 use crate::chronicle_decorators::VaultStream;
@@ -140,39 +138,25 @@ impl<S: SurvivorStore> DiskVaultSurvivors<S> {
         RosterSheet::for_vault(&self.vault_path).write(&entries);
     }
 
-    /// Replays Space-Age `LCWAL02` `[len (4B), pubkey (32B), SurvivorRecord]` frames into `origin` and opens `path` for append.
+    /// Replays LZ4-compressed `LCWAL03` `[pubkey (32B), SurvivorRecord]` frames into `origin` and opens `path` for append.
     pub fn replay_and_open(path: impl AsRef<Path>, mut origin: S) -> std::io::Result<Self> {
-        const WAL_MAGIC: &[u8; 8] = b"LCWAL02\n";
         let vault_path = path.as_ref().to_path_buf();
-        if let Ok(mut file) = File::open(&vault_path) {
-            let mut buf = Vec::new();
-            file.read_to_end(&mut buf)?;
-            if buf.starts_with(WAL_MAGIC) {
-                let mut cursor = WAL_MAGIC.len();
-                while cursor + 4 <= buf.len() {
-                    let frame_len = u32::from_le_bytes([
-                        buf[cursor],
-                        buf[cursor + 1],
-                        buf[cursor + 2],
-                        buf[cursor + 3],
-                    ]) as usize;
-                    cursor += 4;
-                    if cursor + frame_len > buf.len() {
-                        break;
-                    }
-                    if frame_len > 32 {
-                        let slice = &buf[cursor..cursor + frame_len];
+        match VaultStream::read_raw_frames(&vault_path)? {
+            Some(frames) => {
+                for slice in frames {
+                    if slice.len() > 32 {
                         let mut pubkey = [0u8; 32];
                         pubkey.copy_from_slice(&slice[..32]);
                         if let Some((record, _)) = SurvivorRecord::decode(&slice[32..]) {
                             origin.commit(pubkey, record, false);
                         }
                     }
-                    cursor += frame_len;
                 }
-            } else if !buf.is_empty() {
+            }
+            None if vault_path.exists() => {
                 let _ = std::fs::remove_file(&vault_path);
             }
+            None => {}
         }
         let stream = VaultStream::open_append(&vault_path)?;
         let built = Self::with_stream(origin, vault_path, stream, false);

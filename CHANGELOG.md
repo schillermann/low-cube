@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.149.0] - 2026-12-02
+
+### Added
+- Unified `120 Hz` `SimKernel` message-stream architecture in `crates/sanctuary/src/sim_kernel/` (`KernelBus`, `RingBus` zero-copy local ringbuffer, `BlackboxBus<B>` 60-second deterministic replay decorator, `SimClock`, `SimKernel`, and `LoopbackPlanet`), routing both solitary and multiplayer sessions through the exact same `SanctuaryEnvelope` pipeline.
+- Pure-Rust deterministic LZ4 block codec (`ByteCodec`, `Lz4Codec`, `RawByteCodec` in `crates/world/src/chronicle/lz4.rs`), LZ4-compressed `BrickDelta` (`8×8×8` sparse voxel delta) and `GridBodyState` (`6-DOF` `BodyMotion` + docking + `BrickDelta`s) `WorldFact` variants, plus LZ4-compressed `LCWAL03` disk journals (`VaultStream`), `HostChronicle` wire envelopes (tag `8`), and MTU-budgeted `HorizonStream` batching.
+- `CrewBerthAnchor` and `BerthArrivalSites<F>` Pure-OOP decorator in `crates/world/src/arrival_sites.rs` + `BodySpan::respawned_on`, guaranteeing every fresh singleplayer and multiplayer arrival starts on Earth's `OriginStone` / `SpawnStone` while allowing optional respawn at an intact player-bound `2×4×2` `CrewBerth` after traveling.
+- `--headless` CLI verification suite (`HeadlessAudit`, `TimedAudit<C>`, `DeterminismReplayAudit`, `Lz4BrickAudit`, `EarthSpawnBerthAudit`, `ThinkPadProfileAudit` in `crates/client/src/headless_audit.rs`) verifying `120 Hz` dual-run determinism, LZ4 brick-delta streaming, Earth spawn & `CrewBerth` fallback, and ThinkPad T480 (`1920×1080`, `< 250 MB` VRAM) budgets without a display server.
+
+### Removed
+- Deleted the legacy `SavedPlanet` direct singleplayer path (`crates/sanctuary/src/saved_planet/`), migrating `DiskWorldVault::mount_solitary` and `PortalConfig::Solitary` onto `LoopbackPlanet` + `120 Hz` `SimKernel`.
+
+### Changed
+- Marked Stage 9 complete in `REBUILD_PLAN.md`.
+
 ## [0.148.0] - 2026-12-01
 
 ### Added
