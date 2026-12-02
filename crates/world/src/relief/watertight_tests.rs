@@ -187,3 +187,42 @@ fn test_floating_lateral_block_dig_animation_on_floating_block_not_ground() {
     assert!(dug_col.quads.len() >= 1 + 6 * 9, "Floating block itself must emit 9-quad 3D digging craters across all 6 faces");
 }
 
+#[test]
+fn test_size_one_face_outer_sector_seam_remains_watertight() {
+    use std::collections::HashMap;
+    use crate::{Face, WorldSeed};
+    use super::FacetedReliefFace;
+
+    let face = FacetedReliefFace::seeded_in_zone(ClimateZone::Temperate, 64.0, 256, WorldSeed::new(31278086));
+    let mut ledger = QuadLedger::new();
+    // Adjacent sectors (su=4, sv=11) and (su=5, sv=11) straddling x = -24.0 (dist 4 vs dist 3 from face center)
+    face.emit_terrain_patch(11 * 16 + 4, &mut ledger);
+    face.emit_terrain_patch(11 * 16 + 5, &mut ledger);
+
+    let quant = |p: Vec3| -> (i32, i32, i32) {
+        ((p.x * 100.0).round() as i32, (p.y * 100.0).round() as i32, (p.z * 100.0).round() as i32)
+    };
+    let mut edges: HashMap<((i32, i32, i32), (i32, i32, i32)), usize> = HashMap::new();
+    for q in &ledger.quads {
+        q.transfer(|v0, v1, v2, v3, _, _| {
+            for (a, b, c) in [(v0, v1, v2), (v0, v2, v3)] {
+                if (b - a).cross(c - a).length_squared() < 1e-8 {
+                    continue;
+                }
+                for (p, r) in [(a, b), (b, c), (c, a)] {
+                    let (qp, qr) = (quant(p), quant(r));
+                    if qp != qr {
+                        let key = if qp < qr { (qp, qr) } else { (qr, qp) };
+                        *edges.entry(key).or_insert(0) += 1;
+                    }
+                }
+            }
+        });
+    }
+    let seam_open = edges
+        .iter()
+        .filter(|&(&(a, b), &count)| count % 2 == 1 && (a.0 + 2400).abs() <= 2 && (b.0 + 2400).abs() <= 2)
+        .count();
+    assert_eq!(seam_open, 0, "Shared sector seam at x = -24.0 must have zero open edges");
+}
+

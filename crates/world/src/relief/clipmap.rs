@@ -9,36 +9,11 @@ use super::strata::ReliefStrata;
 
 const MACRO_SUBDIVISIONS: i32 = 4;
 
-/// Concentric height-clipmap LOD ring governing planetary surface quad density (`0 Bytes` untouched `Brick8` RAM).
+/// Height-clipmap LOD governing planetary surface quad density (`0 Bytes` untouched `Brick8` RAM).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClipmapLod {
     SteppedCell,
-    HorizonRing,
-    LimbRing,
     OrbitalMacro,
-}
-
-impl ClipmapLod {
-    pub const fn for_sector_distance(sector_dist: i32, continental: bool) -> Self {
-        if continental && sector_dist > 6 {
-            Self::OrbitalMacro
-        } else if sector_dist <= 3 {
-            Self::SteppedCell
-        } else if sector_dist <= 7 {
-            Self::HorizonRing
-        } else {
-            Self::LimbRing
-        }
-    }
-
-    pub const fn cell_stride(self) -> i32 {
-        match self {
-            Self::SteppedCell => 1,
-            Self::HorizonRing => 2,
-            Self::LimbRing => 4,
-            Self::OrbitalMacro => 8,
-        }
-    }
 }
 
 /// Sparse-edit planetary height-clipmap streaming untouched terrain directly from seed heights (`0 Bytes` `Brick8` RAM, `4` fields).
@@ -113,28 +88,6 @@ impl<'a> PlanetHeightClipmap<'a> {
                     for cu in u0..u1 {
                         strata.emit_cell(GridCell::new(cu, cv), self.frame, self.relief, self.palette, half, target);
                     }
-                }
-            }
-            ClipmapLod::HorizonRing | ClipmapLod::LimbRing => {
-                let stride = lod.cell_stride();
-                let mut cv = v0;
-                while cv < v1 {
-                    let tv1 = (cv + stride).min(v1);
-                    let mut cu = u0;
-                    while cu < u1 {
-                        let tu1 = (cu + stride).min(u1);
-                        if self.contains_edit(cu, tu1, cv, tv1) {
-                            for fv in cv..tv1 {
-                                for fu in cu..tu1 {
-                                    strata.emit_cell(GridCell::new(fu, fv), self.frame, self.relief, self.palette, half, target);
-                                }
-                            }
-                        } else {
-                            self.emit_coarse_quad((cu, tu1, cv, tv1), half, target);
-                        }
-                        cu = tu1;
-                    }
-                    cv = tv1;
                 }
             }
             ClipmapLod::OrbitalMacro => {

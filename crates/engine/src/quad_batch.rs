@@ -6,6 +6,37 @@ const QUANT_STEP: f32 = 0.25;
 const QUANT_EPS: f32 = 0.004;
 const FULL_BRIGHT_AO: u8 = 0xFF;
 
+/// Focused contract quantizing a world-space quad into an `8-Byte` `PackedQuad`.
+pub trait QuadPacking {
+    fn try_pack(&self, verts: [Vec3; 4], normal: Vec3, color: Vec3, glow: f32) -> Option<PackedQuad>;
+}
+
+/// Decorator rejecting degenerate or triangular quads (coincident corners) before axis-aligned packing (`1` private field).
+#[derive(Clone, Copy, Debug)]
+pub struct DistinctCornerPack<P> {
+    origin: P,
+}
+
+impl<P> DistinctCornerPack<P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: P) -> Self {
+        Self { origin }
+    }
+}
+
+impl<P: QuadPacking> QuadPacking for DistinctCornerPack<P> {
+    fn try_pack(&self, verts: [Vec3; 4], normal: Vec3, color: Vec3, glow: f32) -> Option<PackedQuad> {
+        for i in 0..4 {
+            for j in (i + 1)..4 {
+                if (verts[i] - verts[j]).length_squared() <= QUANT_EPS * QUANT_EPS {
+                    return None;
+                }
+            }
+        }
+        self.origin.try_pack(verts, normal, color, glow)
+    }
+}
+
 /// Quantizes axis-aligned `0.25 m`-grid `Quad`s into `8-Byte` `PackedQuad`s (`1` private field).
 #[derive(Clone, Copy, Debug)]
 pub struct AxisQuadPack {
@@ -107,6 +138,12 @@ impl AxisQuadPack {
         };
         let swatch = Rgb565Swatch::from_linear(color).code();
         Some(PackedQuad::encoded([qx, qy, qz], normal_idx, [wu, hv], FULL_BRIGHT_AO, tag, swatch))
+    }
+}
+
+impl QuadPacking for AxisQuadPack {
+    fn try_pack(&self, verts: [Vec3; 4], normal: Vec3, color: Vec3, glow: f32) -> Option<PackedQuad> {
+        (*self).try_pack(verts, normal, color, glow)
     }
 }
 
@@ -214,7 +251,8 @@ impl MeshTarget for QuadBatch {
                 self.origin = [snapped.x, snapped.y, snapped.z, QUANT_STEP];
             }
             if !self.origin[0].is_nan() {
-                if let Some(packed) = AxisQuadPack::new(self.origin).try_pack(verts, normal, color, glow) {
+                let pack = DistinctCornerPack::new(AxisQuadPack::new(self.origin));
+                if let Some(packed) = pack.try_pack(verts, normal, color, glow) {
                     self.packed.push(packed);
                     return;
                 }

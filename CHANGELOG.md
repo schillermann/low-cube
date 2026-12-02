@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.150.2] - 2026-12-02
+
+### Fixed
+- Eliminated open triangular gaps along sloped terrain blocks on non-continental worlds (`size = 1`, `256` divisions) by keeping `ReliefCellCache::emit_sector` in watertight `ClipmapLod::SteppedCell` across the entire face instead of switching sectors at `dist > 3` from face center (`24 m` from spawn) to coarse `HorizonRing`/`LimbRing` quads, and removed the unused `HorizonRing`/`LimbRing` dead code from `ClipmapLod` and `PlanetHeightClipmap`.
+- Added the `QuadPacking` contract and `DistinctCornerPack<P>` Yegor decorator over `AxisQuadPack` in `crates/engine/src/quad_batch.rs` so triangular slope side walls (with coincident quad corners) are rejected from `8-Byte` rectangular `PackedQuad` encoding and remain true triangles in `FreeQuad`.
+
 ## [0.150.1] - 2026-12-02
 
 ### Fixed

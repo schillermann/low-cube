@@ -45,7 +45,7 @@ pub use self::lighting::{
 pub use self::packed_quad::{FreeQuad, PackedQuad, Rgb565Swatch};
 pub use self::patch_mesh::{SlotPair, UploadedPatchMesh};
 pub use self::power_profile::GpuPowerProfile;
-pub use self::quad_batch::{AxisQuadPack, QuadBatch};
+pub use self::quad_batch::{AxisQuadPack, DistinctCornerPack, QuadBatch, QuadPacking};
 pub use self::radiance_volume::{
     AirNeighborhoodProbe, DarkCavityField, OccludedEmitterField, RadianceAnchor, RadianceField,
     RadianceProbe, RadianceVolume, SkyColumnField, VoxelOcclusion, VoxelProbe, RADIANCE_BYTES,

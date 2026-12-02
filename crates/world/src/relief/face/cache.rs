@@ -135,10 +135,6 @@ impl ReliefCellCache {
         let v1 = (v0 + span).min(half);
         let lod = if DirtySectors::continental(self.divisions) {
             ClipmapLod::OrbitalMacro
-        } else if self.divisions > 192 {
-            let mid = (sec_side as i32) / 2;
-            let dist = ((su as i32) - mid).abs().max(((sv as i32) - mid).abs());
-            ClipmapLod::for_sector_distance(dist, false)
         } else {
             ClipmapLod::SteppedCell
         };
