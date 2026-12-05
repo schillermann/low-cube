@@ -27,6 +27,16 @@ impl AimedFace {
         self.medium
     }
 
+    /// Normal lift clearing protruding 3D relief (`MeadowCrown` `0.048 m`, `CrustVault` `0.030 m`, `PlanedPlanks` `0.010 m`).
+    pub const fn surface_clearance(self) -> f32 {
+        match self.medium {
+            BlockMedium::TurfEarth => 0.056,
+            BlockMedium::CrustRock => 0.036,
+            med if med.mineral_ore() => 0.036,
+            _ => 0.018,
+        }
+    }
+
     pub fn transfer<R>(self, f: impl FnOnce(Vec3, Vec3, (Vec3, Vec3), BlockMedium) -> R) -> R {
         f(self.center, self.normal, self.axes, self.medium)
     }

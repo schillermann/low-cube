@@ -133,6 +133,7 @@ impl AvatarPresence for BlackBoxAvatar {
     fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
         self.origin.emit_tool_hologram(sight, hologram, target);
     }
+    fn tool_muzzle(&self) -> Option<Vec3> { self.origin.tool_muzzle() }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> { self.origin.planned_mount(world) }
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {

@@ -4,9 +4,14 @@ use crate::attire::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
 
 const HOLO_CYAN: Vec3 = Vec3::new(0.24, 0.94, 1.08);
 const HOLO_CORE: Vec3 = Vec3::new(0.68, 1.00, 1.12);
-const FACE_LIFT: f32 = 0.008;
+const BASE_LIFT: f32 = 0.004;
+const FACE_INSET: f32 = 0.012;
 const FRAME_BORDER: f32 = 0.042;
 const DIEGETIC_GLOW: f32 = 0.70;
+const HOLO_FACE_TINT: f32 = -8.14;
+const APEX_RADIUS: f32 = 0.012;
+const CORE_BEAM_ALPHA: f32 = 0.36;
+const SHEATH_BEAM_ALPHA: f32 = 0.16;
 
 /// Narrow polymorphic contract for diegetic Multi-Tool holo projections composed via decorators.
 pub trait HoloProjection {
@@ -28,30 +33,40 @@ impl HoloProjection for SilentProjection {
     fn project(&self, _target: &mut dyn MeshTarget) {}
 }
 
-/// `MeshTarget` decorator clamping Multi-Tool holo geometry into the diegetic self-lit glow band (`2` fields).
+/// `MeshTarget` decorator routing Multi-Tool holo geometry into glowing or translucent pass bands (`3` fields).
 struct NozzleTintTarget<'a> {
     tint: Vec3,
+    glow: f32,
     origin: &'a mut dyn MeshTarget,
 }
 
 impl<'a> NozzleTintTarget<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    fn new(tint: Vec3, origin: &'a mut dyn MeshTarget) -> Self {
-        Self { tint, origin }
+    fn new(tint: Vec3, glow: f32, origin: &'a mut dyn MeshTarget) -> Self {
+        Self { tint, glow, origin }
+    }
+
+    fn glowing(tint: Vec3, origin: &'a mut dyn MeshTarget) -> Self {
+        Self::new(tint, DIEGETIC_GLOW, origin)
+    }
+
+    fn translucent(tint: Vec3, alpha: f32, origin: &'a mut dyn MeshTarget) -> Self {
+        Self::new(tint, -(8.0 + alpha.clamp(0.04, 0.50)), origin)
     }
 }
 
 impl MeshTarget for NozzleTintTarget<'_> {
     fn push_quad(&mut self, quad: Quad) {
+        let glow = self.glow;
         let tinted = quad.transfer(|v0, v1, v2, v3, n, col| {
             let mixed = col.lerp(self.tint, 0.35);
-            Quad::glowing(v0, v1, v2, v3, n, mixed, DIEGETIC_GLOW)
+            Quad::glowing(v0, v1, v2, v3, n, mixed, glow)
         });
         self.origin.push_quad(tinted);
     }
 }
 
-/// Subtle targeted-face holo-frame illuminating strictly the aimed block face without a full beam (`3` fields).
+/// Targeted-face holo-marking lifting cleanly above 3D surface relief with frame, corner accents, and translucent fill (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct FaceGlowProjection {
     face: AimedFace,
@@ -78,26 +93,78 @@ impl HoloProjection for FaceGlowProjection {
     fn project(&self, target: &mut dyn MeshTarget) {
         let shimmer = 0.84 + 0.16 * (self.pulse * std::f32::consts::TAU).sin();
         let col = self.tint * shimmer;
-        let outer = self.face.corners(0.012, FACE_LIFT);
-        let inner = self.face.corners(0.012 + FRAME_BORDER, FACE_LIFT);
+        let wall_col = col * 0.82;
+        let top_lift = self.face.surface_clearance();
+        let outer_top = self.face.corners(FACE_INSET, top_lift);
+        let inner_top = self.face.corners(FACE_INSET + FRAME_BORDER, top_lift);
+        let outer_bot = self.face.corners(FACE_INSET, BASE_LIFT);
+        let inner_bot = self.face.corners(FACE_INSET + FRAME_BORDER, BASE_LIFT);
         let normal = self.face.transfer(|_, n, _, _| n);
         for idx in 0..4 {
             let next = (idx + 1) % 4;
-            Self::emit_strip(outer[idx], outer[next], inner[next], inner[idx], normal, col, target);
+            Self::emit_strip(outer_top[idx], outer_top[next], inner_top[next], inner_top[idx], normal, col, target);
+            let out_n = (outer_bot[next] - outer_bot[idx]).cross(normal).normalize_or_zero();
+            let side_n = if out_n.length_squared() > 0.5 { out_n } else { normal };
+            Self::emit_strip(outer_bot[idx], outer_bot[next], outer_top[next], outer_top[idx], side_n, wall_col, target);
+            Self::emit_strip(inner_top[idx], inner_top[next], inner_bot[next], inner_bot[idx], -side_n, wall_col, target);
         }
-        // Subtle corner diamond accents inside the targeted face only
-        let accents = self.face.corners(0.085, FACE_LIFT + 0.002);
-        let core = self.face.corners(0.115, FACE_LIFT + 0.002);
+        // Subtle corner diamond accents atop the thickened holo-frame
+        let accents = self.face.corners(0.085, top_lift + 0.002);
+        let core = self.face.corners(0.115, top_lift + 0.002);
         for idx in 0..4 {
             let next = (idx + 1) % 4;
             let mid_a = accents[idx].lerp(accents[next], 0.22);
             let mid_b = core[idx].lerp(core[next], 0.22);
             Self::emit_strip(accents[idx], mid_a, mid_b, core[idx], normal, col * 1.08, target);
         }
+        // Translucent cyan holo-pane across the targeted face
+        target.push_quad(Quad::glowing(inner_top[0], inner_top[1], inner_top[2], inner_top[3], normal, col, HOLO_FACE_TINT));
     }
 }
 
-/// `HoloProjection` decorator projecting the active excavation holo-beam from muzzle to targeted face (`4` fields).
+/// `HoloProjection` decorator projecting a translucent 4-sided holo-pyramid from Multi-Tool nozzle to aimed face (`4` fields).
+#[derive(Clone, Copy, Debug)]
+pub struct PyramidBeamProjection<P> {
+    origin: P,
+    muzzle: Vec3,
+    face: AimedFace,
+    alpha: f32,
+}
+
+impl<P> PyramidBeamProjection<P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: P, muzzle: Vec3, face: AimedFace, alpha: f32) -> Self {
+        Self { origin, muzzle, face, alpha }
+    }
+}
+
+impl<P: HoloProjection> HoloProjection for PyramidBeamProjection<P> {
+    fn project(&self, target: &mut dyn MeshTarget) {
+        self.origin.project(target);
+        let lift = self.face.surface_clearance();
+        let center = self.face.surface_point(0.0, 0.0, lift);
+        let axis = center - self.muzzle;
+        if axis.length_squared() < 1e-4 {
+            return;
+        }
+        let dir = axis.normalize();
+        let base = self.face.corners(FACE_INSET, lift);
+        let tip: [Vec3; 4] = core::array::from_fn(|idx| {
+            let offset = base[idx] - center;
+            let radial = (offset - dir * offset.dot(dir)).normalize_or_zero();
+            self.muzzle + radial * APEX_RADIUS
+        });
+        let glow = -(8.0 + self.alpha.clamp(0.04, 0.45));
+        for idx in 0..4 {
+            let next = (idx + 1) % 4;
+            let side_n = (base[idx] - tip[idx]).cross(base[next] - base[idx]).normalize_or_zero();
+            let normal = if side_n.length_squared() > 0.5 { side_n } else { dir };
+            target.push_quad(Quad::glowing(tip[idx], tip[next], base[next], base[idx], normal, HOLO_CYAN, glow));
+        }
+    }
+}
+
+/// `HoloProjection` decorator projecting the translucent active excavation beam from muzzle to targeted face (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct ActiveBeamProjection<P> {
     origin: P,
@@ -116,17 +183,19 @@ impl<P> ActiveBeamProjection<P> {
 impl<P: HoloProjection> HoloProjection for ActiveBeamProjection<P> {
     fn project(&self, target: &mut dyn MeshTarget) {
         self.origin.project(target);
-        let impact = self.face.surface_point(0.0, 0.0, FACE_LIFT + 0.010);
+        let lift = self.face.surface_clearance();
+        let impact = self.face.surface_point(0.0, 0.0, lift + 0.010);
         if (impact - self.muzzle).length_squared() < 1e-4 {
             return;
         }
         let world_frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
         let pulse = 0.88 + 0.12 * (self.phase * std::f32::consts::TAU * 2.0).sin();
-        let mut tinted = NozzleTintTarget::new(HOLO_CYAN, target);
+        let mut core_target = NozzleTintTarget::translucent(HOLO_CORE, CORE_BEAM_ALPHA, target);
         AxialLimb::new(self.muzzle, impact, 0.009 * pulse, 0.016 * pulse, HOLO_CORE)
-            .emit(&world_frame, false, &mut tinted);
+            .emit(&world_frame, false, &mut core_target);
+        let mut sheath_target = NozzleTintTarget::translucent(HOLO_CYAN, SHEATH_BEAM_ALPHA, target);
         AxialLimb::new(self.muzzle, impact, 0.018 * pulse, 0.032 * pulse, HOLO_CYAN)
-            .emit(&world_frame, false, &mut tinted);
+            .emit(&world_frame, false, &mut sheath_target);
     }
 }
 
@@ -162,11 +231,12 @@ impl<P: HoloProjection> HoloProjection for ExtractionParticles<P> {
         self.origin.project(target);
         let (col_a, col_b) = self.face.medium().debris_tones();
         let (_, normal, (ax, ay), _) = self.face.transfer(|c, n, axes, m| (c, n, axes, m));
+        let lift = self.face.surface_clearance();
         let world_frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
-        let mut tinted = NozzleTintTarget::new(HOLO_CYAN, target);
+        let mut tinted = NozzleTintTarget::glowing(HOLO_CYAN, target);
         for (idx, &(su, sv, offset, base_rad)) in Self::STREAM_SLOTS.iter().enumerate() {
             let t = (self.phase + offset) % 1.0;
-            let start = self.face.surface_point(su, sv, FACE_LIFT + 0.008);
+            let start = self.face.surface_point(su, sv, lift + 0.008);
             let control = start + normal * 0.26 + (ax * su + ay * sv) * 0.05;
             let inv = 1.0 - t;
             // Quadratic Bezier detaching cleanly off the block face and converging into the Multi-Tool nozzle

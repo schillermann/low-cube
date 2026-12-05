@@ -1,10 +1,63 @@
 use glam::{Mat4, Vec3};
-use world::{MeshTarget, PlanetaryWorld, SightCone};
-use crate::attire::{EvaAttire, PhotoShutter, SightMode, ToolNozzle};
-use crate::avatar::{Avatar, AvatarOptics, BlackBoxDeck, PhotoPort, SatchelPort};
-use crate::black_box::IncidentMedium;
+use world::{MeshTarget, PlanetaryWorld, PlannedMount, SightCone};
+use crate::attire::{EvaAttire, PhotoShutter, SightMode, ToolHologram, ToolNozzle};
+use crate::avatar::{Avatar, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
+use crate::black_box::{IncidentMedium, PresenceSink};
 use crate::controls::{ActionBindings, InputTrigger};
+use super::projection::{HoloProjection, SilentProjection};
 use super::MultiToolAvatar;
+
+impl AvatarPresence for MultiToolAvatar {
+    fn emit_appearance(&self, target: &mut dyn MeshTarget) { self.origin.emit_appearance(target); }
+    fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
+        self.origin.emit_appearance_for_sight(sight, target);
+    }
+    fn emit_figure(&self, target: &mut dyn MeshTarget) { self.origin.emit_figure(target); }
+    fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
+        self.origin.emit_figure_for_sight(sight, target);
+    }
+    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
+        if self.stance.constructing_mode() {
+            self.origin.emit_tool_hologram(sight, hologram, target);
+        }
+    }
+    fn tool_muzzle(&self) -> Option<Vec3> { self.origin.tool_muzzle() }
+    fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
+
+    fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<PlannedMount> {
+        if self.origin.satchel_open() || self.origin.helm_occupied() {
+            return None;
+        }
+        self.stance.dispatch_with(
+            (self, world),
+            |_| None,
+            |_| None,
+            |(this, w)| this.construct_mount(w),
+        )
+    }
+
+    fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
+        if self.origin.satchel_open() || self.origin.helm_occupied() {
+            SilentProjection::new().project(target);
+            return;
+        }
+        self.stance.dispatch_with(
+            (self, world, target),
+            |(_, _, t)| SilentProjection::new().project(t),
+            |(this, w, t)| this.project_excavate(w, t),
+            |(this, w, t)| this.project_construct(w, t),
+        );
+    }
+
+    fn sector_stamp(&self) -> (u8, i32, i32, i32) { self.origin.sector_stamp() }
+    fn visible_slices(&self, world: &dyn PlanetaryWorld) -> u32 { self.origin.visible_slices(world) }
+    fn drain_meadow(&self, world: &dyn PlanetaryWorld, ring: &mut world::MeadowRing, target: &mut dyn MeshTarget) -> Option<usize> {
+        self.origin.drain_meadow(world, ring, target)
+    }
+    fn sync_world_presence(&self, world: &mut dyn PlanetaryWorld) { self.origin.sync_world_presence(world); }
+    fn report_presence(&self, sink: &mut dyn PresenceSink) { self.origin.report_presence(sink); }
+    fn helm_occupied(&self) -> bool { self.origin.helm_occupied() }
+}
 
 impl AvatarOptics for MultiToolAvatar {
     fn sight_cone(&self) -> SightCone { self.origin.sight_cone() }

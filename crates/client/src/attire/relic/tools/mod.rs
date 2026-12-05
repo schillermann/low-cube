@@ -11,7 +11,7 @@ pub use self::hologram::ToolHologram;
 
 /// Sculpted 3D Space-Age EVA Multi-Tool gun, barrel attachments, and transceiver geometry (`3` fields).
 #[derive(Clone, Copy)]
-pub(super) struct ToolSculpture {
+pub(crate) struct ToolSculpture {
     relic: HeldRelic,
     condition: ToolCondition,
     nozzle: ToolNozzle,
@@ -147,6 +147,12 @@ impl ToolSculpture {
                 }
             }
         }
+    }
+
+    /// Exact world-space emitter tip of a gripped Multi-Tool (`RigWrench`) matching `emit_multi_tool_gun`.
+    pub(crate) fn muzzle_tip(side: f32, nozzle: ToolNozzle, frame: &LimbFrame) -> Vec3 {
+        let (gx, gz) = (-side * 0.025, 0.054);
+        frame.point(gx, 0.066, gz + 0.220 + nozzle.tip_reach())
     }
 
     pub(super) fn emit_in_palm(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {

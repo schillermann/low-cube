@@ -116,6 +116,15 @@ impl AvatarPresence for EmbodiedAvatar {
         self.gear.emit_tool_hologram(&self.visual_pose(), resolved, hologram, target);
     }
 
+    fn tool_muzzle(&self) -> Option<Vec3> {
+        let sight = if self.body.hull_camera_lens().is_some() {
+            SightMode::LookingGlassSight
+        } else {
+            self.bearing.sight()
+        };
+        self.gear.tool_muzzle(&self.visual_pose(), sight)
+    }
+
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) {
         self.body.present_vessel(sink);
     }

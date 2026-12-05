@@ -80,4 +80,13 @@ impl ToolNozzle {
             Self::PlasmaCutter => Vec3::new(0.76, 0.44, 1.00),
         }
     }
+
+    /// Forward emitter extension beyond the Multi-Tool barrel collar (`gz + 0.220`).
+    pub const fn tip_reach(self) -> f32 {
+        match self {
+            Self::RegolithNozzle => 0.016,
+            Self::CarbideBore => 0.046,
+            Self::PlasmaCutter => 0.056,
+        }
+    }
 }

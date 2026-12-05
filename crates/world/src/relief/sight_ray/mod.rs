@@ -108,7 +108,7 @@ impl SurfaceSightRay {
     const STEEP_UP_DOT: f32 = 0.75;
     const ZENITH_UP_DOT: f32 = 0.98;
     const NADIR_DOT: f32 = -0.96;
-    const NADIR_MAX_REACH: f32 = 3.4;
+    const NADIR_MAX_REACH: f32 = 3.9;
     const STAND_FLOOR_CLEARANCE: f32 = 0.90;
     const WALL_PROBE_LIFT: f32 = 0.15;
 
@@ -180,7 +180,7 @@ impl SurfaceSightRay {
         let (up, eye_steps, eye_crust) = (d_up > Self::STEEP_UP_DOT, relief.elevation_at(ecu, ecv), relief.crust_floor_at(ecu, ecv));
         let start_occupied = relief.layer_occupied_at(ecu, ecv, start_elev);
         let start_layer_top = ((start_elev / Self::CELL_SPAN).floor() + 1.0) * Self::CELL_SPAN;
-        let (steps, max_span) = if up { (100, 4) } else { (85, 3) };
+        let (steps, max_span) = if up { (113, 5) } else { (98, 4) };
 
         for step in 1..=steps {
             let sample = self.eye + dir * ((step as f32) * Self::RAY_STEP);

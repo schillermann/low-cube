@@ -11,7 +11,7 @@ use crate::controls::{ActionBindings, InputTrigger, KeyMotion};
 use crate::holo_slate::{HoloSlateAvatar, SightCapture};
 use super::{
     ActiveBeamProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,
-    MultiToolAvatar, SilentProjection, ToolMode, ToolStance,
+    MultiToolAvatar, PyramidBeamProjection, SilentProjection, ToolMode, ToolStance,
 };
 
 struct VoidTarget;
@@ -21,24 +21,37 @@ impl MeshTarget for VoidTarget {
 
 struct QuadExtentTarget {
     count: usize,
+    translucent_count: usize,
     max_normal_dist: f32,
+    min_normal_dist: f32,
     face_center: Vec3,
     face_normal: Vec3,
 }
 
 impl QuadExtentTarget {
     const fn new(face_center: Vec3, face_normal: Vec3) -> Self {
-        Self { count: 0, max_normal_dist: 0.0, face_center, face_normal }
+        Self {
+            count: 0,
+            translucent_count: 0,
+            max_normal_dist: 0.0,
+            min_normal_dist: f32::INFINITY,
+            face_center,
+            face_normal,
+        }
     }
 }
 
 impl MeshTarget for QuadExtentTarget {
     fn push_quad(&mut self, quad: Quad) {
         self.count += 1;
+        if quad.radiate(|g| g < -7.5) {
+            self.translucent_count += 1;
+        }
         quad.transfer(|v0, v1, v2, v3, _, _| {
             for v in [v0, v1, v2, v3] {
                 let d = (v - self.face_center).dot(self.face_normal).abs();
                 self.max_normal_dist = self.max_normal_dist.max(d);
+                self.min_normal_dist = self.min_normal_dist.min(d);
             }
         });
     }
@@ -102,11 +115,11 @@ fn test_excavate_aim_lights_only_face_and_mining_streams_beam_and_particles_with
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Excavate));
     assert!(avatar.planned_mount(&world).is_none(), "Excavate mode must not show a 3D build holoblock");
 
-    // Aiming emits only the subtle face-only holo-frame (tight on the block face, no full beam)
+    // Aiming emits the thickened 3D targeted-face holo-marking (17 quads) + 4 translucent pyramid sides
     let mut aim_sink = VoidTarget;
     let mut aim_quads = CountedMeshTarget::new(&mut aim_sink);
     avatar.emit_placement_preview(&world, &mut aim_quads);
-    assert_eq!(aim_quads.count(), 8, "Excavate aim must emit only the subtle 8-quad targeted-face holo frame");
+    assert_eq!(aim_quads.count(), 21, "Excavate aim must emit thickened face holo-marking (17) + translucent pyramid (4)");
 
     // Pressing & holding mouse activates the holo-beam + face-to-tool particle stream and mines without strike swing
     let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
@@ -138,12 +151,12 @@ fn test_excavate_aim_lights_only_face_and_mining_streams_beam_and_particles_with
         earth_before + 1
     );
 
-    // Releasing mouse ceases the beam back to subtle targeted-face highlight
+    // Releasing mouse ceases the active beam and particles back to the aiming holo-marking + translucent pyramid
     let _ = avatar.release_hand(&mut world);
     let mut post_sink = VoidTarget;
     let mut post_quads = CountedMeshTarget::new(&mut post_sink);
     avatar.emit_placement_preview(&world, &mut post_quads);
-    assert!(post_quads.count() <= 8, "Releasing mouse must extinguish full holo-beam and particles");
+    assert!(post_quads.count() <= 21, "Releasing mouse must extinguish active extraction beam and particles");
 }
 
 #[test]
@@ -207,12 +220,30 @@ fn test_holo_projection_decorator_chain_stays_on_face_then_streams_to_muzzle() {
 
     let mut face_only = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
     FaceGlowProjection::cyan(face, 0.25).project(&mut face_only);
-    assert_eq!(face_only.count, 8);
-    assert!(face_only.max_normal_dist < 0.02, "FaceGlowProjection must stay strictly on the targeted face");
+    assert_eq!(face_only.count, 17);
+    assert_eq!(face_only.translucent_count, 1, "FaceGlowProjection must include translucent cyan face pane");
+    assert!(
+        face_only.min_normal_dist <= 0.005 && face_only.max_normal_dist > 0.048 && face_only.max_normal_dist < 0.07,
+        "FaceGlowProjection must sit flush on the block face (<= 5 mm) and thicken above 0.048 m contour terraces"
+    );
+
+    let mut with_pyramid = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
+    PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.25), muzzle, face, 0.10).project(&mut with_pyramid);
+    assert_eq!(with_pyramid.count, face_only.count + 4, "PyramidBeamProjection must emit 4 pyramid sides");
+    assert_eq!(
+        with_pyramid.translucent_count,
+        face_only.translucent_count + 4,
+        "All 4 pyramid sides must render in the translucent shader band"
+    );
+    assert!(with_pyramid.max_normal_dist > 1.0, "PyramidBeamProjection must extend to the Multi-Tool muzzle");
 
     let mut with_beam = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
     ActiveBeamProjection::new(FaceGlowProjection::cyan(face, 0.25), muzzle, face, 0.25).project(&mut with_beam);
     assert!(with_beam.count > face_only.count);
+    assert!(
+        with_beam.translucent_count > face_only.translucent_count,
+        "ActiveBeamProjection must render its beam transparently"
+    );
     assert!(with_beam.max_normal_dist > 1.0, "ActiveBeamProjection must extend to the Multi-Tool muzzle");
 
     let mut with_particles = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
@@ -234,4 +265,26 @@ fn test_holo_projection_decorator_chain_stays_on_face_then_streams_to_muzzle() {
     let mut mid = QuadExtentTarget::new(muzzle, Vec3::Y);
     ExtractionParticles::new(SilentProjection::new(), muzzle, face, 0.45).project(&mut mid);
     assert!(early.count > 30 && mid.count == early.count);
+}
+
+#[test]
+fn test_multi_tool_enforces_right_hand_and_pyramid_originates_at_exact_muzzle_tip() {
+    let world = BiomedCubeWorld::barren(16);
+    let bindings = ActionBindings::seeded();
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::RigWrench);
+    let mut inner = PlanetaryAvatar::with_attire_and_bindings(
+        world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0),
+        Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
+        attire,
+        bindings,
+    );
+    inner.rotate_degrees(0.0, 48.0);
+    let avatar = MultiToolAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (HeldRelic::RigWrench.code(), 0));
+    let muzzle = avatar.tool_muzzle().expect("Equipped Multi-Tool must resolve its exact nozzle tip");
+    let (eye, _, _, right, _) = SightCapture::from_avatar(&avatar).aim_ray();
+    assert!((muzzle - eye).dot(right) > 0.0, "Right-hand Multi-Tool muzzle must sit on the right side of view");
+    let mut probe = QuadExtentTarget::new(muzzle, (muzzle - eye).normalize());
+    avatar.emit_placement_preview(&world, &mut probe);
+    assert!(probe.min_normal_dist < 0.02, "Holo pyramid apex must originate directly at the Multi-Tool nozzle tip");
 }

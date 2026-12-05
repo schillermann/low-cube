@@ -273,6 +273,11 @@ impl AvatarGear {
         palms.emit_tool_hologram(pose, sight, hologram, target);
     }
 
+    pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode) -> Option<Vec3> {
+        let palms = crate::attire::HeldPalms::new(self.attire.held_pair(), world::PalmMolds::cubes(), self.satchel_open());
+        palms.tool_muzzle(pose, sight, self.mounted_nozzle())
+    }
+
     pub fn emit_inspection(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
         self.earthworks.emit_inspection(&self.folio, self.attire, pose, target);
     }

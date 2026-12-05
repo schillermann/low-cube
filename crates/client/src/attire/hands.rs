@@ -39,6 +39,18 @@ impl HeldPalms {
             hologram.emit_atop_gun(side, &arm_frame, target);
         }
     }
+
+    /// Resolves the exact world-space nozzle tip of a gripped Multi-Tool (`RigWrench`), preferring the right hand.
+    pub fn tool_muzzle(self, pose: &BodyPose, sight: SightMode, nozzle: super::relic::ToolNozzle) -> Option<Vec3> {
+        for side in [1.0_f32, -1.0_f32] {
+            let hand_relic = self.relic_on(side);
+            if hand_relic == HeldRelic::RigWrench {
+                let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tray_open);
+                return Some(super::relic::ToolSculpture::muzzle_tip(side, nozzle, &arm_frame));
+            }
+        }
+        None
+    }
 }
 
 /// Space-Age pressurized EVA wrist disconnect ring, forearm sleeve, and tactile gauntlet style.

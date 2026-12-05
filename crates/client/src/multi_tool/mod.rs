@@ -9,7 +9,8 @@ mod tests;
 pub use self::avatar::MultiToolAvatar;
 #[cfg(test)]
 pub use self::projection::{
-    ActiveBeamProjection, ExtractionParticles, FaceGlowProjection, HoloProjection, SilentProjection,
+    ActiveBeamProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,
+    PyramidBeamProjection, SilentProjection,
 };
 #[cfg(test)]
 pub use self::stance::{ToolMode, ToolStance};

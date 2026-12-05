@@ -60,6 +60,7 @@ pub trait AvatarPresence {
         self.emit_appearance_for_sight(sight, target);
     }
     fn emit_tool_hologram(&self, _sight: Option<SightMode>, _hologram: crate::attire::ToolHologram, _target: &mut dyn MeshTarget) {}
+    fn tool_muzzle(&self) -> Option<Vec3> { None }
     fn present_vessel(&self, _sink: &mut dyn world::VesselSink) {}
     fn planned_mount(&self, _world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
         None

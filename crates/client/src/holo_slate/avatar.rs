@@ -143,6 +143,7 @@ impl AvatarPresence for HoloSlateAvatar {
         self.emit_gun_hologram(Some(sight), target);
     }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
+    fn tool_muzzle(&self) -> Option<Vec3> { self.origin.tool_muzzle() }
 
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
         if self.console.open() {

@@ -12,6 +12,7 @@ pub use mesh::RelicFigure;
 pub use nozzle::ToolNozzle;
 pub use temper::ToolCondition;
 pub use tools::ToolHologram;
+pub(super) use tools::ToolSculpture;
 use lexicon::RelicLexicon;
 use temper::ToolTemper;
 use tokens::RelicTokenLexicon;

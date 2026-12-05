@@ -1,21 +1,20 @@
 use glam::Vec3;
 use world::{MeshTarget, PlanetaryWorld, PlannedMount};
-use crate::attire::{EvaAttire, HeldRelic, SightMode, ToolHologram};
-use crate::avatar::{Avatar, AvatarMotor, AvatarPresence};
-use crate::black_box::PresenceSink;
+use crate::attire::{EvaAttire, HeldRelic};
+use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
 use super::beam_stream::BeamStream;
 use super::projection::{
     ActiveBeamProjection, BuildBlockProjection, ExtractionParticles, FaceGlowProjection,
-    HoloProjection, SilentProjection,
+    HoloProjection, PyramidBeamProjection, SilentProjection,
 };
 use super::stance::{SatchelBlockChoice, ToolStance};
 
 /// Pure-OOP `Avatar` decorator orchestrating the 3-state Multi-Tool stance, face highlight, holo-beam, and particles (`4` fields).
 pub struct MultiToolAvatar {
     pub(super) origin: Box<dyn Avatar>,
-    stance: ToolStance,
+    pub(super) stance: ToolStance,
     stream: BeamStream,
     bindings: ActionBindings,
 }
@@ -31,10 +30,12 @@ impl MultiToolAvatar {
         Self { origin, stance, stream, bindings }
     }
 
-    /// Secondary constructor aligning initial stance with the avatar's currently held hands.
+    /// Secondary constructor aligning initial stance with the avatar's currently held hands (always right hand when drawn).
     pub fn wrapping(origin: Box<dyn Avatar>, bindings: ActionBindings) -> Self {
         let initial = ToolStance::from_hand_codes(origin.snapshot_manifest().held_codes());
-        Self::new(origin, initial, BeamStream::dormant(), bindings)
+        let mut this = Self::new(origin, initial, BeamStream::dormant(), bindings);
+        this.ensure_right_hand();
+        this
     }
 
     #[cfg(test)]
@@ -42,9 +43,26 @@ impl MultiToolAvatar {
         self.stance
     }
 
+    fn ensure_right_hand(&mut self) {
+        if self.stance.hands_free() {
+            return;
+        }
+        let tool = HeldRelic::RigWrench.code();
+        let (right, left) = self.origin.snapshot_manifest().held_codes();
+        if right != tool && left == tool {
+            let nozzle = self.origin.mounted_nozzle();
+            let mut manifest = self.origin.snapshot_manifest();
+            manifest.reconcile_hands(tool, right);
+            self.origin.commit_manifest(manifest);
+            self.origin.mount_nozzle(nozzle);
+        }
+    }
+
     fn muzzle_origin(&self) -> Vec3 {
-        let (eye, forward, _, right, cam_up) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
-        eye + right * 0.21 - cam_up * 0.15 + forward * 0.56
+        self.origin.tool_muzzle().unwrap_or_else(|| {
+            let (eye, forward, _, right, cam_up) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
+            eye + right * 0.21 - cam_up * 0.15 + forward * 0.56
+        })
     }
 
     fn sync_hands_to_stance(&mut self) {
@@ -65,7 +83,7 @@ impl MultiToolAvatar {
         self.origin.mount_nozzle(nozzle);
     }
 
-    fn construct_mount(&self, world: &dyn PlanetaryWorld) -> Option<PlannedMount> {
+    pub(super) fn construct_mount(&self, world: &dyn PlanetaryWorld) -> Option<PlannedMount> {
         if let Some(armed) = self.origin.planned_mount(world) {
             return Some(armed);
         }
@@ -105,23 +123,20 @@ impl MultiToolAvatar {
         self.origin.act_hand(-1.0, world)
     }
 
-    fn project_excavate(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
+    pub(super) fn project_excavate(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
+        let muzzle = self.muzzle_origin();
         if let Some((face, phase)) = self.stream.active_face() {
-            let muzzle = self.muzzle_origin();
-            ExtractionParticles::new(
-                ActiveBeamProjection::new(FaceGlowProjection::cyan(face, phase), muzzle, face, phase),
-                muzzle,
-                face,
-                phase,
-            )
-            .project(target);
+            let pyramid = PyramidBeamProjection::new(FaceGlowProjection::cyan(face, phase), muzzle, face, 0.18);
+            let beam = ActiveBeamProjection::new(pyramid, muzzle, face, phase);
+            ExtractionParticles::new(beam, muzzle, face, phase).project(target);
             return;
         }
         let (eye, forward, _, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
         let edge = self.origin.mounted_nozzle().mining_edge();
         if let Some(face) = world.aimed_surface_face(eye, forward) {
             if world.surface_yields_to(eye, forward, edge) {
-                FaceGlowProjection::cyan(face, 0.0).project(target);
+                PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.0), muzzle, face, 0.10)
+                    .project(target);
                 return;
             }
         }
@@ -130,6 +145,7 @@ impl MultiToolAvatar {
     pub(super) fn apply_tool_attire(&mut self, attire: EvaAttire) {
         self.origin.apply_attire(attire);
         self.stance = ToolStance::from_hand_codes(self.origin.snapshot_manifest().held_codes());
+        self.ensure_right_hand();
         self.stream = self.stream.cease();
     }
 
@@ -160,64 +176,13 @@ impl MultiToolAvatar {
         self.origin.dispatch_trigger(trigger)
     }
 
-    fn project_construct(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
+    pub(super) fn project_construct(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         if let Some(planned) = self.construct_mount(world) {
             BuildBlockProjection::new(planned).project(target);
         } else {
             SilentProjection::new().project(target);
         }
     }
-}
-
-impl AvatarPresence for MultiToolAvatar {
-    fn emit_appearance(&self, target: &mut dyn MeshTarget) { self.origin.emit_appearance(target); }
-    fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
-        self.origin.emit_appearance_for_sight(sight, target);
-    }
-    fn emit_figure(&self, target: &mut dyn MeshTarget) { self.origin.emit_figure(target); }
-    fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
-        self.origin.emit_figure_for_sight(sight, target);
-    }
-    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
-        if self.stance.constructing_mode() {
-            self.origin.emit_tool_hologram(sight, hologram, target);
-        }
-    }
-    fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
-
-    fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<PlannedMount> {
-        if self.origin.satchel_open() || self.origin.helm_occupied() {
-            return None;
-        }
-        self.stance.dispatch_with(
-            (self, world),
-            |_| None,
-            |_| None,
-            |(this, w)| this.construct_mount(w),
-        )
-    }
-
-    fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        if self.origin.satchel_open() || self.origin.helm_occupied() {
-            SilentProjection::new().project(target);
-            return;
-        }
-        self.stance.dispatch_with(
-            (self, world, target),
-            |(_, _, t)| SilentProjection::new().project(t),
-            |(this, w, t)| this.project_excavate(w, t),
-            |(this, w, t)| this.project_construct(w, t),
-        );
-    }
-
-    fn sector_stamp(&self) -> (u8, i32, i32, i32) { self.origin.sector_stamp() }
-    fn visible_slices(&self, world: &dyn PlanetaryWorld) -> u32 { self.origin.visible_slices(world) }
-    fn drain_meadow(&self, world: &dyn PlanetaryWorld, ring: &mut world::MeadowRing, target: &mut dyn MeshTarget) -> Option<usize> {
-        self.origin.drain_meadow(world, ring, target)
-    }
-    fn sync_world_presence(&self, world: &mut dyn PlanetaryWorld) { self.origin.sync_world_presence(world); }
-    fn report_presence(&self, sink: &mut dyn PresenceSink) { self.origin.report_presence(sink); }
-    fn helm_occupied(&self) -> bool { self.origin.helm_occupied() }
 }
 
 impl AvatarMotor for MultiToolAvatar {

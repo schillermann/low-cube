@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.155.0] - 2026-12-05
+
+### Added
+- Added `PyramidBeamProjection` (`HoloProjection` decorator) in `crates/client/src/multi_tool/projection.rs` projecting a 4-sided translucent cyan holo-pyramid (`BlendPassMode::TranslucentPlume`) directly from the exact Multi-Tool nozzle tip to the four corners of the targeted block face while aiming and excavating.
+- Added `ToolNozzle::tip_reach`, `ToolSculpture::muzzle_tip`, `HeldPalms::tool_muzzle`, `GearBelt::tool_muzzle`, and `AvatarPresence::tool_muzzle` to resolve the exact world-space emitter tip of the gripped Multi-Tool across first-person, third-person, and all 3 nozzle attachments.
+- Added `AimedFace::surface_clearance` in `crates/world/src/relief/aimed_face.rs` to supply material-aware 3D relief clearance (`0.056 m` for `TurfEarth`, `0.036 m` for `CrustRock`/ores, `0.018 m` for flat/wood blocks).
+
+### Changed
+- Thickened `FaceGlowProjection` into a flush-anchored 3D holo-collar (`BASE_LIFT = 0.004 m` up to `surface_clearance()`) with outer/inner walls and a translucent cyan face pane so the block highlight never floats above flat blocks and never clips beneath 3D `MeadowCrown` terraces, `EarthClods`, or `CrustVault` crags; made `ActiveBeamProjection` translucent as well.
+- Enforced right-hand placement (`MultiToolAvatar::ensure_right_hand`) whenever the EVA Multi-Tool is drawn, and moved `AvatarPresence for MultiToolAvatar` into `crates/client/src/multi_tool/ports.rs`.
+- Increased Multi-Tool / `SurfaceSightRay` reach by `+1` block (`+0.5 m`: `max_span` `3 -> 4` / `4 -> 5`, `steps` `85 -> 98` / `100 -> 113`, `NADIR_MAX_REACH` `3.4 -> 3.9`) in `crates/world/src/relief/sight_ray/mod.rs`.
+
 ## [0.154.0] - 2026-12-05
 
 ### Added
