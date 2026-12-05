@@ -2,7 +2,7 @@ use glam::{Mat4, Vec3};
 use world::MeshTarget;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 use crate::drive::VehiclePilot;
-use crate::menu::{ControlsSlate, ControlsSlateHud, GuidanceReadout, SlateContext};
+use crate::menu::{ControlsSlate, ControlsSlateHud, GuidanceReadout, ShortcutDockHud, SlateContext};
 use crate::posture::AvatarPosture;
 use super::super::helm_optics::HelmOptics;
 use super::super::sight::AvatarSight;
@@ -87,9 +87,6 @@ impl CockpitConsole {
         target: &mut dyn MeshTarget,
     ) {
         self.optics.emit_hud(pilot, posture, sight, vp, aspect, target);
-        if !self.slate.visible() {
-            return;
-        }
         let context = if !pilot.driving() {
             SlateContext::Pedestrian
         } else if pilot.guidance_readout() != GuidanceReadout::Absent {
@@ -97,7 +94,10 @@ impl CockpitConsole {
         } else {
             SlateContext::Wheeled
         };
-        ControlsSlateHud::new(bindings, context, aspect).emit(target);
+        ShortcutDockHud::new(bindings, context).emit(target);
+        if self.slate.visible() {
+            ControlsSlateHud::new(bindings, context, aspect).emit(target);
+        }
     }
 
     pub(super) fn handle_trigger(

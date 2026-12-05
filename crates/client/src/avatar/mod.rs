@@ -103,6 +103,10 @@ pub trait SatchelPort {
         world::SatchelManifest::empty()
     }
     fn commit_manifest(&mut self, _manifest: world::SatchelManifest) {}
+    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
+        crate::attire::ToolNozzle::RegolithNozzle
+    }
+    fn mount_nozzle(&mut self, _nozzle: crate::attire::ToolNozzle) {}
 }
 
 /// Focused active motor, hand interaction, and reticle contract decorated by guard layers.

@@ -1,12 +1,13 @@
 use glam::Vec3;
 use world::{BiomedCubeWorld, BlockMedium, MeshTarget, PlanetaryWorld, Quad, TerrainMesh as _};
-use crate::attire::{EvaAttire, HeldRelic};
+use crate::attire::{EvaAttire, HeldRelic, ToolNozzle};
 use crate::avatar::{
     Avatar as _, AvatarMotor as _, AvatarOptics as _, AvatarPresence as _, PlanetaryAvatar,
 };
 use crate::controls::{InputTrigger, KeyMotion};
 use crate::earthworks::{
-    BeamAdvance, ExcavationBeam, MultiToolBeam, ResonantBeam, StratumHardnessBeam, ToolGatedBeam,
+    BeamAdvance, ExcavationBeam, MultiToolBeam, NozzleGatedBeam, ResonantBeam, StratumHardnessBeam,
+    ToolGatedBeam,
 };
 
 struct SurfaceLedger { quads: Vec<Quad> }
@@ -61,6 +62,21 @@ fn test_excavation_beam_decorator_chain_gates_bare_hands_and_scales_stratum_tick
         beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 35),
         BeamAdvance::Cleaved
     );
+
+    let regolith_beam = NozzleGatedBeam::new(beam, ToolNozzle::RegolithNozzle);
+    assert_eq!(regolith_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::QuarriedStone, 0), BeamAdvance::Blocked);
+    assert_eq!(regolith_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::CrustRock, 0), BeamAdvance::Blocked);
+    assert!(matches!(regolith_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 0), BeamAdvance::Warming { .. }));
+
+    let carbide_beam = NozzleGatedBeam::new(beam, ToolNozzle::CarbideBore);
+    assert!(matches!(carbide_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::QuarriedStone, 0), BeamAdvance::Warming { .. }));
+    assert!(matches!(carbide_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::IronOre, 0), BeamAdvance::Warming { .. }));
+    assert_eq!(carbide_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::CrustRock, 0), BeamAdvance::Blocked);
+    assert_eq!(carbide_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::TitaniumHull, 0), BeamAdvance::Blocked);
+
+    let plasma_beam = NozzleGatedBeam::new(beam, ToolNozzle::PlasmaCutter);
+    assert!(matches!(plasma_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::CrustRock, 0), BeamAdvance::Warming { .. }));
+    assert!(matches!(plasma_beam.advance_tick(HeldRelic::RigWrench, BlockMedium::TitaniumHull, 0), BeamAdvance::Warming { .. }));
 }
 
 #[test]

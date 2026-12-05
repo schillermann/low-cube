@@ -1,0 +1,83 @@
+use glam::Vec3;
+use world::{BlockMold, CardinalTurn, MiningEdge, MoldArchetype, SatchelManifest};
+use super::{HeldRelic, ToolCondition};
+
+/// Interchangeable EVA Multi-Tool barrel attachment governing which planetary hardness strata yield to excavation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ToolNozzle {
+    RegolithNozzle,
+    CarbideBore,
+    PlasmaCutter,
+}
+
+impl ToolNozzle {
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::RegolithNozzle => 0,
+            Self::CarbideBore => 1,
+            Self::PlasmaCutter => 2,
+        }
+    }
+
+    pub const fn from_code(code: u8) -> Self {
+        match code {
+            1 => Self::CarbideBore,
+            2 => Self::PlasmaCutter,
+            _ => Self::RegolithNozzle,
+        }
+    }
+
+    pub const fn from_mold(mold: BlockMold) -> Self {
+        Self::from_code(mold.chronicle_bytes()[0])
+    }
+
+    pub const fn into_mold(self, condition: ToolCondition) -> BlockMold {
+        BlockMold::new(
+            MoldArchetype::from_code(self.code()),
+            CardinalTurn::from_code(condition.stage()),
+        )
+    }
+
+    pub const fn mining_edge(self) -> MiningEdge {
+        match self {
+            Self::RegolithNozzle => MiningEdge::BarePalm,
+            Self::CarbideBore => MiningEdge::CopperPick,
+            Self::PlasmaCutter => MiningEdge::TitaniumPick,
+        }
+    }
+
+    pub const fn from_relic(relic: HeldRelic) -> Option<Self> {
+        match relic {
+            HeldRelic::RigWrench => Some(Self::RegolithNozzle),
+            HeldRelic::CarbideBore => Some(Self::CarbideBore),
+            HeldRelic::PlasmaCutter => Some(Self::PlasmaCutter),
+            _ => None,
+        }
+    }
+
+    pub fn owned_in(self, manifest: &SatchelManifest) -> bool {
+        match self {
+            Self::RegolithNozzle => true,
+            Self::CarbideBore => manifest.count_of(HeldRelic::CarbideBore.code()) > 0,
+            Self::PlasmaCutter => manifest.count_of(HeldRelic::PlasmaCutter.code()) > 0,
+        }
+    }
+
+    pub fn highest_owned(manifest: &SatchelManifest) -> Self {
+        if Self::PlasmaCutter.owned_in(manifest) {
+            Self::PlasmaCutter
+        } else if Self::CarbideBore.owned_in(manifest) {
+            Self::CarbideBore
+        } else {
+            Self::RegolithNozzle
+        }
+    }
+
+    pub const fn muzzle_glow(self) -> Vec3 {
+        match self {
+            Self::RegolithNozzle => Vec3::new(0.24, 0.88, 0.98),
+            Self::CarbideBore => Vec3::new(0.98, 0.68, 0.18),
+            Self::PlasmaCutter => Vec3::new(0.76, 0.44, 1.00),
+        }
+    }
+}

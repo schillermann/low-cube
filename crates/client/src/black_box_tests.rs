@@ -75,9 +75,10 @@ fn test_headless_session_menu_creates_log_report_and_displays_tilted_log_sheet_a
     let modal = Box::new(EscapeMenu::with_custom_black_box(panel));
     let mut session = HeadlessSession::solitary(64, modal);
 
-    // Baseline HUD has 10 quads (5-part framed crosshair)
+    // Baseline HUD has framed crosshair + bottom shortcut dock
     session.advance_ticks(1);
-    assert_eq!(session.ui_quad_count(), 10);
+    let baseline_ui = session.ui_quad_count();
+    assert!(baseline_ui > 80);
 
     // Sprint and jump in headless session, then open Escape Menu -> LOG
     session.input_key(KeyCode::KeyW, true);
@@ -135,9 +136,9 @@ fn test_headless_session_menu_creates_log_report_and_displays_tilted_log_sheet_a
         "Tilted Log-Report clipboard sheet must render ruled lines, status badge, and stamps, got {sheet_quads}"
     );
 
-    // After ~3.6s (440 ticks @ 120Hz), Log Sheet fades back to standard 10-quad crosshair
+    // After ~3.6s (440 ticks @ 120Hz), Log Sheet fades back to baseline gameplay HUD
     session.advance_ticks(440);
-    assert_eq!(session.ui_quad_count(), 10);
+    assert_eq!(session.ui_quad_count(), baseline_ui);
 
     // Verify TOML report file on disk and replay it deterministically ("Every Bug Becomes an Automated Test")!
     let entries: Vec<_> = std::fs::read_dir(&reports_dir)
@@ -194,5 +195,5 @@ fn test_headless_multiplayer_seam_sprint_jump_records_zero_anomalies() {
         guest_session.advance_ticks(6);
         let _ = host_planet.step_surface(0.05);
     }
-    assert!(!guest_session.modal_open() && guest_session.ui_quad_count() == 10);
+    assert!(!guest_session.modal_open() && guest_session.ui_quad_count() > 80);
 }

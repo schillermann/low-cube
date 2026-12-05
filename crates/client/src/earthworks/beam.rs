@@ -1,6 +1,6 @@
 use acoustics::{AcousticWave, CadencedWave};
 use world::BlockMedium;
-use crate::attire::HeldRelic;
+use crate::attire::{HeldRelic, ToolNozzle};
 
 const EVA_SOFT_TICKS: u32 = 36;
 
@@ -125,6 +125,33 @@ impl<B: ExcavationBeam> ExcavationBeam for ToolGatedBeam<B> {
 
     fn advance_tick(&self, active: HeldRelic, medium: BlockMedium, elapsed_ticks: u32) -> BeamAdvance {
         if !active.rig_tool() {
+            return BeamAdvance::Blocked;
+        }
+        self.origin.advance_tick(active, medium, elapsed_ticks)
+    }
+}
+
+/// `ExcavationBeam` decorator gating planetary strata against the mounted Multi-Tool barrel attachment (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub struct NozzleGatedBeam<B> {
+    origin: B,
+    nozzle: ToolNozzle,
+}
+
+impl<B> NozzleGatedBeam<B> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: B, nozzle: ToolNozzle) -> Self {
+        Self { origin, nozzle }
+    }
+}
+
+impl<B: ExcavationBeam> ExcavationBeam for NozzleGatedBeam<B> {
+    fn required_ticks(&self, medium: BlockMedium) -> u32 {
+        self.origin.required_ticks(medium)
+    }
+
+    fn advance_tick(&self, active: HeldRelic, medium: BlockMedium, elapsed_ticks: u32) -> BeamAdvance {
+        if !medium.yields_to(self.nozzle.mining_edge()) {
             return BeamAdvance::Blocked;
         }
         self.origin.advance_tick(active, medium, elapsed_ticks)

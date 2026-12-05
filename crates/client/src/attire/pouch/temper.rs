@@ -1,14 +1,15 @@
 use world::PalmMolds;
-use super::super::relic::{HeldRelic, ToolCondition};
+use super::super::relic::{HeldRelic, ToolCondition, ToolNozzle};
 use super::super::EvaAttire;
 
 const TRACKED_COPIES: usize = 4;
 
-/// Per-hand and per-slot tool surface-finish memory across stowing (`2` fields).
+/// Per-hand tool surface-finish memory and mounted Multi-Tool barrel attachment (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct SatchelTemper {
     palms: (u16, u16),
     stowed: [[u16; TRACKED_COPIES]; HeldRelic::COUNT],
+    nozzle: ToolNozzle,
 }
 
 impl SatchelTemper {
@@ -16,12 +17,21 @@ impl SatchelTemper {
     pub(super) const fn new(
         palms: (u16, u16),
         stowed: [[u16; TRACKED_COPIES]; HeldRelic::COUNT],
+        nozzle: ToolNozzle,
     ) -> Self {
-        Self { palms, stowed }
+        Self { palms, stowed, nozzle }
     }
 
     pub(super) const fn empty() -> Self {
-        Self::new((0, 0), [[0; TRACKED_COPIES]; HeldRelic::COUNT])
+        Self::new((0, 0), [[0; TRACKED_COPIES]; HeldRelic::COUNT], ToolNozzle::RegolithNozzle)
+    }
+
+    pub(super) const fn mounted_nozzle(self) -> ToolNozzle {
+        self.nozzle
+    }
+
+    pub(super) const fn with_nozzle(self, nozzle: ToolNozzle) -> Self {
+        Self::new(self.palms, self.stowed, nozzle)
     }
 
     pub(super) const fn palm_wear(self, side: f32) -> u16 {
@@ -51,12 +61,18 @@ impl SatchelTemper {
 
     pub(super) fn wardrobe_molds(self, base: PalmMolds, attire: EvaAttire) -> PalmMolds {
         let (r, l) = attire.held_pair();
-        let rm = if r.wearable() {
+        let rm = if r.rig_tool() {
+            let cond = ToolCondition::from_wear(self.palm_wear(1.0), r.endurance_span());
+            self.nozzle.into_mold(cond)
+        } else if r.wearable() {
             ToolCondition::from_wear(self.palm_wear(1.0), r.endurance_span()).into_mold()
         } else {
             base.on_side(1.0)
         };
-        let lm = if l.wearable() {
+        let lm = if l.rig_tool() {
+            let cond = ToolCondition::from_wear(self.palm_wear(-1.0), l.endurance_span());
+            self.nozzle.into_mold(cond)
+        } else if l.wearable() {
             ToolCondition::from_wear(self.palm_wear(-1.0), l.endurance_span()).into_mold()
         } else {
             base.on_side(-1.0)

@@ -218,3 +218,52 @@ fn test_multi_tool_left_click_excavates_in_ticks_even_with_armed_blueprint() {
         "Left-Click Multi-Tool tick excavation must harvest terrain into satchel"
     );
 }
+
+#[test]
+fn test_holo_slate_mods_tab_crafts_mounts_swaps_and_sculpts_multi_tool_attachments() {
+    use crate::attire::{ToolCondition, ToolNozzle};
+
+    let world = BiomedCubeWorld::barren(16);
+    let mut avatar = equipped_slate_avatar(
+        &world,
+        &[(HeldRelic::ExcavatedEarth, 4), (HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)],
+    );
+    assert_eq!(avatar.mounted_nozzle(), ToolNozzle::RegolithNozzle);
+
+    // Open glass slate (starts at HullParts = 1), press A twice -> EvaTools(0) -> ToolMods(5)
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
+
+    // Row 1 = CarbideBore (4 Earth) -> crafts & mounts CarbideBore
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyS)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(avatar.mounted_nozzle(), ToolNozzle::CarbideBore);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 0);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::CarbideBore.code()), 1);
+
+    // Row 2 = PlasmaCutter (2 Iron + 2 Copper) -> crafts & mounts PlasmaCutter
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyS)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(avatar.mounted_nozzle(), ToolNozzle::PlasmaCutter);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::IronOre.code()), 0);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::CopperOre.code()), 0);
+
+    // Swapping back to CarbideBore mounts immediately without consuming items
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyW)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(avatar.mounted_nozzle(), ToolNozzle::CarbideBore);
+
+    // Each nozzle attachment sculpts distinct 3D muzzle geometry onto the Multi-Tool gun
+    let frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
+    let mut counts = [0usize; 3];
+    for (idx, nozzle) in [ToolNozzle::RegolithNozzle, ToolNozzle::CarbideBore, ToolNozzle::PlasmaCutter].iter().enumerate() {
+        let mut sink = VoidTarget;
+        let mut counter = CountedMeshTarget::new(&mut sink);
+        HeldRelic::RigWrench
+            .figure(nozzle.into_mold(ToolCondition::Pristine))
+            .emit_in_palm(1.0, &frame, &mut counter);
+        counts[idx] = counter.count();
+    }
+    assert!(counts[1] > counts[0] && counts[2] > counts[1], "Upgraded attachments must add distinct 3D muzzle geometry: {counts:?}");
+}

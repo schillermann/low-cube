@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
-use crate::attire::LimbFrame;
+use crate::attire::{LimbFrame, ToolNozzle};
 use crate::menu::PixelStamp;
 use super::catalog::{BlueprintEntry, SlateCategory};
 
@@ -110,13 +110,13 @@ impl<'a> SlateProjection<'a> {
         Self { category, entries, cursor_and_spin, manifest }
     }
 
-    pub(super) fn emit(&self, view_frame: &LimbFrame, armed_mold: BlockMold, target: &mut dyn MeshTarget) {
+    pub(super) fn emit(&self, view_frame: &LimbFrame, armed_mold: BlockMold, mounted: ToolNozzle, target: &mut dyn MeshTarget) {
         let slate = view_frame.shifted(0.0, 0.005, 0.44);
         let (rx, ry) = (0.310, 0.195);
         FramelessGlassPane::new(rx, ry, self.category.accent_tint()).emit(&slate, target);
         self.emit_tabs(&slate, rx, ry, target);
-        self.emit_rows(&slate, rx, ry, target);
-        self.emit_preview(&slate, armed_mold, target);
+        self.emit_rows(&slate, rx, ry, mounted, target);
+        self.emit_preview(&slate, armed_mold, mounted, target);
         PixelStamp::new(0.0017, 0.0017, Vec3::new(0.68, 1.38, 1.56)).emit_on_frame(
             "A/D: CATEGORY   W/S: SELECT   CLICK/E: ARM OR PRINT   C/ESC: STOW",
             0.0,
@@ -158,7 +158,7 @@ impl<'a> SlateProjection<'a> {
         }
     }
 
-    fn emit_rows(&self, slate: &LimbFrame, rx: f32, ry: f32, target: &mut dyn MeshTarget) {
+    fn emit_rows(&self, slate: &LimbFrame, rx: f32, ry: f32, mounted: ToolNozzle, target: &mut dyn MeshTarget) {
         if self.entries.is_empty() {
             return;
         }
@@ -168,7 +168,10 @@ impl<'a> SlateProjection<'a> {
             .normalize_or_zero();
         for (idx, entry) in self.entries.iter().take(8).enumerate() {
             let row_y = ry - 0.064 - (idx as f32) * 0.034;
-            let ready = entry.affordable_in(self.manifest);
+            let ready = entry
+                .nozzle_extension()
+                .map_or_else(|| entry.affordable_in(self.manifest), |n| n.owned_in(self.manifest) || entry.affordable_in(self.manifest));
+            let active_mod = entry.nozzle_extension() == Some(mounted);
             let focused = idx == sel;
             if focused {
                 target.push_quad(Quad::new(
@@ -180,7 +183,7 @@ impl<'a> SlateProjection<'a> {
                     Vec3::new(0.10, 0.34, 0.46),
                 ));
             }
-            let badge = if ready { "+" } else { "-" };
+            let badge = if active_mod { "*" } else if ready { "+" } else { "-" };
             let ink = if focused && ready {
                 Vec3::new(0.68, 1.65, 1.72)
             } else if focused {
@@ -190,18 +193,24 @@ impl<'a> SlateProjection<'a> {
             } else {
                 Vec3::new(0.52, 0.64, 0.74)
             };
-            let line = format!("{badge} {}", entry.product().title());
+            let title = match entry.nozzle_extension() {
+                Some(ToolNozzle::RegolithNozzle) => "REGOLITH NOZZLE",
+                _ => entry.product().title(),
+            };
+            let line = format!("{badge} {title}");
             PixelStamp::new(0.0019, 0.0019, ink)
                 .emit_on_frame(&line, -0.140, row_y, 0.016, slate, target);
         }
     }
 
-    fn emit_preview(&self, slate: &LimbFrame, armed_mold: BlockMold, target: &mut dyn MeshTarget) {
+    fn emit_preview(&self, slate: &LimbFrame, armed_mold: BlockMold, mounted: ToolNozzle, target: &mut dyn MeshTarget) {
         if self.entries.is_empty() {
             return;
         }
         let entry = self.entries[self.cursor_and_spin.0 % self.entries.len()];
-        let ready = entry.affordable_in(self.manifest);
+        let ready = entry
+            .nozzle_extension()
+            .map_or_else(|| entry.affordable_in(self.manifest), |n| n.owned_in(self.manifest) || entry.affordable_in(self.manifest));
         let holo_tint = if ready {
             Vec3::new(0.36, 1.18, 1.38)
         } else {
@@ -211,10 +220,12 @@ impl<'a> SlateProjection<'a> {
         let mut holo_sink = HoloTintTarget::new(holo_tint, target);
         entry.product().figure(entry.print_mold(armed_mold)).emit_showcase(&preview_frame, &mut holo_sink);
 
-        let mode_caption = if entry.world_printable() {
-            "MULTI-TOOL HOLO PRINT"
-        } else {
-            "DIRECT FABRICATION"
+        let mode_caption = match entry.nozzle_extension() {
+            Some(n) if n == mounted => "MOUNTED ON MULTI-TOOL",
+            Some(n) if n.owned_in(self.manifest) => "EQUIP MULTI-TOOL MOD",
+            Some(_) => "CRAFT & MOUNT MOD",
+            None if entry.world_printable() => "MULTI-TOOL HOLO PRINT",
+            None => "DIRECT FABRICATION",
         };
         PixelStamp::new(0.0018, 0.0018, Vec3::new(0.72, 1.48, 1.65))
             .emit_on_frame(mode_caption, 0.168, -0.070, 0.016, slate, target);

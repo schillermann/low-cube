@@ -7,7 +7,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, ModuleSpec, PalmMolds, PlanetaryWorld};
 use super::burden::{CarryLoad, JoinedLoad, SatchelBurden};
 use super::pose::BodyPose;
-use super::relic::HeldRelic;
+use super::relic::{HeldRelic, ToolNozzle};
 #[cfg(test)]
 use super::relic::ToolCondition;
 use super::sight::{CameraMount, TripodMount};
@@ -53,7 +53,16 @@ impl BeltSatchel {
         let empty_kit = Self::empty();
         let (p, t, tm, next_attire) = SatchelIntake::new(empty_kit.palms, empty_kit.tray, empty_kit.temper)
             .from_manifest(manifest, attire);
-        (Self::new(p, t, empty_kit.tripod, tm), next_attire)
+        let nozzle = ToolNozzle::highest_owned(&manifest);
+        (Self::new(p, t, empty_kit.tripod, tm.with_nozzle(nozzle)), next_attire)
+    }
+
+    pub const fn mounted_nozzle(&self) -> ToolNozzle {
+        self.temper.mounted_nozzle()
+    }
+
+    pub const fn with_nozzle(self, nozzle: ToolNozzle) -> Self {
+        Self::new(self.palms, self.tray, self.tripod, self.temper.with_nozzle(nozzle))
     }
 
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {

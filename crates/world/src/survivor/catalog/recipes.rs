@@ -43,6 +43,8 @@ impl RecipeLedger {
             27 => Some((38, 1, [(24, 1), (18, 1)])),
             28 => Some((39, 1, [(24, 1), (17, 1)])),
             29 => Some((40, 1, [(16, 2), (25, 1)])),
+            30 => Some((41, 1, [(4, 4), (0, 0)])),
+            31 => Some((42, 1, [(17, 2), (16, 2)])),
             103 => Some((29, 2, [(7, 1), (17, 1)])),
             _ => None,
         }
@@ -96,6 +98,8 @@ impl RecipeLedger {
             "propulsionbell" | "scalablethruster" | "skalierbarerthruster" => Some(38),
             "propellanttank" | "scalabletank" | "treibstofftank" => Some(39),
             "thermalfin" | "scalableradiator" | "kuehlfinne" => Some(40),
+            "carbidebore" | "carbide" | "stonecutter" | "steinaufsatz" => Some(41),
+            "plasmacutter" | "plasma" | "plasmabrenner" | "plasmaaufsatz" => Some(42),
             _ => None,
         }
     }

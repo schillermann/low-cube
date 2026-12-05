@@ -199,7 +199,7 @@ fn test_side_rocket_camera_stays_in_small_radius_while_cockpit_and_handheld_orbi
         let mut previews = Vec::new();
         let (mut bust_a, mut bust_b) = (BustVerts(Vec::new()), BustVerts(Vec::new()));
         assert!(pilot.emit_intercom_bust(1.62, &mut bust_a).is_none() && previews.is_empty());
-        assert_eq!(reticle_probe(&pilot, 16.0 / 9.0).1.len(), 10, "Pedestrian view must omit channel strip");
+        assert!(reticle_probe(&pilot, 16.0 / 9.0).1.iter().all(|v| v.y < 0.70), "Pedestrian view must omit top channel strip");
         pilot.rotate_degrees(-90.0, 10.0);
         assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
         assert!(pilot.use_right_hand(world.as_mut()));

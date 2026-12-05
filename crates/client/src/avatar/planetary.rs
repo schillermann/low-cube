@@ -114,6 +114,8 @@ impl super::SatchelPort for PlanetaryAvatar {
     fn satchel_open(&self) -> bool { self.core().satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.core().snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.core_mut().commit_manifest(manifest); }
+    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.core().mounted_nozzle() }
+    fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) { self.core_mut().mount_nozzle(nozzle); }
 }
 
 impl AvatarMotor for PlanetaryAvatar {

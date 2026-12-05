@@ -2,6 +2,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad};
 use super::super::compartment::{CompartmentBackplate, ShowcasedCompartment, SlotPlaque};
 use super::super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
+use super::nozzle::ToolNozzle;
 use super::plinth::{SlopedBeam, SquarePlinth, TitaniumIngot};
 use super::temper::ToolCondition;
 use super::tools::ToolSculpture;
@@ -92,7 +93,8 @@ impl RelicFigure {
                 .yawed(self.mold.palm_camera_yaw(side));
             Self::emit_camera(&cradle, target);
         } else if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {
-            ToolSculpture::new(self.relic, self.condition).emit_in_palm(gx, gz, frame, target);
+            ToolSculpture::new(self.relic, self.condition, ToolNozzle::from_mold(self.mold))
+                .emit_in_palm(gx, gz, frame, target);
         }
     }
 

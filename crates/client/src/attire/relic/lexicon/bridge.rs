@@ -101,6 +101,8 @@ impl RelicWorldBridge {
             HeldRelic::RigWrench => SurfaceFind::RigWrench,
             HeldRelic::SuitRadio => SurfaceFind::SuitRadio,
             HeldRelic::TitaniumBillet => SurfaceFind::TitaniumBillet,
+            HeldRelic::CarbideBore => SurfaceFind::CarbideBore,
+            HeldRelic::PlasmaCutter => SurfaceFind::PlasmaCutter,
             _ => SurfaceFind::LooseBlock(self.block_medium()),
         }
     }
@@ -111,6 +113,8 @@ impl RelicWorldBridge {
             SurfaceFind::RigWrench => HeldRelic::RigWrench,
             SurfaceFind::SuitRadio => HeldRelic::SuitRadio,
             SurfaceFind::TitaniumBillet => HeldRelic::TitaniumBillet,
+            SurfaceFind::CarbideBore => HeldRelic::CarbideBore,
+            SurfaceFind::PlasmaCutter => HeldRelic::PlasmaCutter,
             SurfaceFind::LooseBlock(medium) => Self::from_medium(medium),
         }
     }

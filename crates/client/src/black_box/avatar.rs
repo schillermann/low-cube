@@ -177,6 +177,8 @@ impl SatchelPort for BlackBoxAvatar {
     fn satchel_open(&self) -> bool { self.origin.satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
+    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.origin.mounted_nozzle() }
+    fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) { self.origin.mount_nozzle(nozzle); }
 }
 
 impl AvatarMotor for BlackBoxAvatar {

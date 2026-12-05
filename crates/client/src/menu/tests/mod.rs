@@ -64,7 +64,7 @@ fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
     assert!(!menu.open() && surface.cursor_captured());
     let (mut crosshair_ui, mut satchel_ui) = (QuadCapture::empty(), QuadCapture::empty());
     menu.emit_ui(&avatar, &mut crosshair_ui);
-    assert_eq!(crosshair_ui.count(), 10, "Gameplay HUD must render a 5-part framed crosshair in the screen center");
+    assert!(crosshair_ui.count() > 80, "Gameplay HUD must render crosshair and bottom shortcut dock");
     assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab) && { menu.emit_ui(&avatar, &mut satchel_ui); satchel_ui.count() == 0 } && avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab));
     menu.toggle_escape(&surface);
     assert!(menu.open() && !surface.cursor_captured());

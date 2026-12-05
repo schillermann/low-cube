@@ -103,13 +103,31 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     miner.rotate_degrees(0.0, 66.0);
     miner.apply_attire(EvaAttire::eva_equipped());
 
-    for (stratum, required_ticks) in [
-        (BlockMedium::QuarriedStone, 54usize),
-        (BlockMedium::CopperOre, 54),
-        (BlockMedium::IronOre, 54),
-        (BlockMedium::GoldOre, 72),
-        (BlockMedium::CrustRock, 72),
+    // Tier 1 RegolithNozzle must reject QuarriedStone until CarbideBore is mounted
+    assert!(world.place_molded_surface_block(
+        aim_eye,
+        aim_dir,
+        stand,
+        BlockMold::cube().in_medium(BlockMedium::QuarriedStone),
+    ));
+    assert!(!miner.use_right_hand(&mut world));
+    for _ in 0..60 {
+        miner.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
+        assert!(!miner.step_digging(&mut world), "Starter RegolithNozzle must not mine QuarriedStone");
+    }
+    let _ = miner.release_hand(&mut world);
+    let _ = world.harvest_surface(aim_eye, aim_dir);
+
+    use crate::attire::ToolNozzle;
+    use crate::avatar::SatchelPort as _;
+    for (nozzle, stratum, required_ticks) in [
+        (ToolNozzle::CarbideBore, BlockMedium::QuarriedStone, 54usize),
+        (ToolNozzle::CarbideBore, BlockMedium::CopperOre, 54),
+        (ToolNozzle::CarbideBore, BlockMedium::IronOre, 54),
+        (ToolNozzle::PlasmaCutter, BlockMedium::GoldOre, 72),
+        (ToolNozzle::PlasmaCutter, BlockMedium::CrustRock, 72),
     ] {
+        miner.mount_nozzle(nozzle);
         assert!(world.place_molded_surface_block(
             aim_eye,
             aim_dir,
@@ -125,7 +143,7 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
                 cleaved = true;
             }
         }
-        assert!(cleaved, "Space-Age RigWrench must dismantle {stratum:?} in {required_ticks} ticks");
+        assert!(cleaved, "Multi-Tool with {nozzle:?} must dismantle {stratum:?} in {required_ticks} ticks");
         let _ = miner.release_hand(&mut world);
         assert!((elevated - world.constrain_to_surface(probe, 0.0).y - 0.5).abs() < 1e-4);
     }

@@ -207,10 +207,13 @@ impl BlockMedium {
         match self {
             Self::OriginStone => false,
             Self::QuarriedStone
-            | Self::VitrifiedBasalt
             | Self::CopperOre
-            | Self::IronOre => edge.pierces_stone(),
-            Self::CrustRock | Self::GoldOre => edge.pierces_crust(),
+            | Self::IronOre
+            | Self::CarbonSilicate => edge.pierces_stone(),
+            Self::CrustRock
+            | Self::GoldOre
+            | Self::VitrifiedBasalt
+            | Self::TitaniumHull => edge.pierces_crust(),
             _ => true,
         }
     }

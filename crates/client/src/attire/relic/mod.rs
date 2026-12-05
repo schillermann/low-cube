@@ -1,13 +1,15 @@
 mod lexicon;
 mod mesh;
+mod nozzle;
 mod plinth;
 mod temper;
 mod tokens;
 mod tools;
 
-use world::{BlockMedium, BlockMold, MiningEdge, SurfaceFind};
+use world::{BlockMedium, BlockMold, SurfaceFind};
 pub use super::rhythm::MartialStyle;
 pub use mesh::RelicFigure;
+pub use nozzle::ToolNozzle;
 pub use temper::ToolCondition;
 pub use tools::ToolHologram;
 use lexicon::RelicLexicon;
@@ -58,10 +60,12 @@ pub enum HeldRelic {
     PropulsionBell,
     PropellantTank,
     ThermalFin,
+    CarbideBore,
+    PlasmaCutter,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 41;
+    pub const COUNT: usize = 43;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -111,7 +115,9 @@ impl HeldRelic {
             37 => Self::CrewBerth,
             38 => Self::PropulsionBell,
             39 => Self::PropellantTank,
-            _ => Self::ThermalFin,
+            40 => Self::ThermalFin,
+            41 => Self::CarbideBore,
+            _ => Self::PlasmaCutter,
         }
     }
 
@@ -158,6 +164,8 @@ impl HeldRelic {
             Self::PropulsionBell => 38,
             Self::PropellantTank => 39,
             Self::ThermalFin => 40,
+            Self::CarbideBore => 41,
+            Self::PlasmaCutter => 42,
         }
     }
 
@@ -193,7 +201,6 @@ impl HeldRelic {
     }
     pub const fn stackable_in_tray(self) -> bool { RelicLexicon::new(self).stackable_in_tray() }
     pub const fn rig_tool(self) -> bool { ToolTemper::new(self).rig_tool() }
-    pub const fn mining_edge(self) -> MiningEdge { ToolTemper::new(self).mining_edge() }
     pub const fn placeable_block(self) -> bool { RelicLexicon::new(self).placeable_block() }
     pub const fn block_medium(self) -> BlockMedium { RelicLexicon::new(self).block_medium() }
     pub const fn from_medium(medium: BlockMedium) -> Self { RelicLexicon::from_medium(medium) }

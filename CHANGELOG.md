@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.154.0] - 2026-12-05
+
+### Added
+- Added 3-tier EVA Multi-Tool barrel attachments (`ToolNozzle`: `RegolithNozzle` starter for soil/wood/sand, `CarbideBore` recipe `#30` from `4 × ExcavatedEarth` for stone/copper/iron/carbon-silicate, and `PlasmaCutter` recipe `#31` from `2 × IronOre + 2 × CopperOre` for crust/gold/basalt/titanium-hull) with `NozzleGatedBeam<B>` (`ExcavationBeam` decorator), distinct 3D muzzle sculpting in `ToolSculpture`, multiplayer `PalmMolds` replication, and a dedicated `MODS` tab (`SlateCategory::ToolMods`) in the frameless Holo-Slate (`C`) for crafting, mounting, and swapping attachments.
+- Added `ShortcutDockHud` in `crates/client/src/menu/shortcut_dock.rs`, displaying a background-free, caption-proportioned (`0.0052 × 0.0086` shadowed `PixelStamp`) context-aware bottom HUD shortcut line for pedestrian, wheeled, and spacecraft controls wired live to `ActionBindings`.
+
+### Changed
+- Aligned `BlockMedium::yields_to` in `crates/world/src/block/timber_grain/mod.rs` with the 3-tier attachment ladder (`CarbonSilicate` on stone tier; `VitrifiedBasalt` and `TitaniumHull` on crust/plasma tier), expanded `RELIC_SLOT_COUNT` to `43` (`CarbideBore = 41`, `PlasmaCutter = 42`), and added `SurfaceFind::CarbideBore` / `SurfaceFind::PlasmaCutter` wire codes.
+- Removed dead `HeldRelic::mining_edge` and `ToolTemper::mining_edge` superseded by `ToolNozzle::mining_edge`, and split `HoloSlateAvatar` forwarding ports into `crates/client/src/holo_slate/ports.rs`.
+
 ## [0.153.0] - 2026-12-05
 
 ### Added

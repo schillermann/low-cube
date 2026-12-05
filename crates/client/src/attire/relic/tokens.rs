@@ -53,6 +53,8 @@ impl RelicTokenLexicon for RelicLexicon {
             "propulsionbell" | "scalablethruster" | "skalierbarerthruster" => Some(HeldRelic::PropulsionBell),
             "propellanttank" | "scalabletank" | "treibstofftank" => Some(HeldRelic::PropellantTank),
             "thermalfin" | "scalableradiator" | "kuehlfinne" => Some(HeldRelic::ThermalFin),
+            "carbidebore" | "carbide" | "stonecutter" | "steinaufsatz" => Some(HeldRelic::CarbideBore),
+            "plasmacutter" | "plasma" | "plasmabrenner" | "plasmaaufsatz" => Some(HeldRelic::PlasmaCutter),
             _ => None,
         }
     }

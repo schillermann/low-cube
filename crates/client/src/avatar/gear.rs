@@ -108,6 +108,12 @@ impl AvatarGear {
     pub fn survivor_manifest(&self) -> world::SatchelManifest {
         self.earthworks.survivor_manifest(self.attire)
     }
+    pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
+        self.earthworks.mounted_nozzle()
+    }
+    pub fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) {
+        self.earthworks = self.earthworks.with_nozzle(nozzle);
+    }
     pub fn step_timers(&mut self, dt: f32) { self.earthworks = self.earthworks.step_toss(dt); }
 
     pub fn calm_hands(&mut self) {

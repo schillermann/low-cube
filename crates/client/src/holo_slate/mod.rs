@@ -1,6 +1,7 @@
 mod avatar;
 mod catalog;
 mod glass;
+mod ports;
 mod sight;
 mod state;
 #[cfg(test)]

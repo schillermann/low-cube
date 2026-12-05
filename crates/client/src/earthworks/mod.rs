@@ -19,7 +19,8 @@ use self::actions::PalmContact;
 use self::debris::DigOperation;
 #[cfg(test)]
 pub use self::beam::{
-    BeamAdvance, ExcavationBeam, MultiToolBeam, ResonantBeam, StratumHardnessBeam, ToolGatedBeam,
+    BeamAdvance, ExcavationBeam, MultiToolBeam, NozzleGatedBeam, ResonantBeam, StratumHardnessBeam,
+    ToolGatedBeam,
 };
 pub use self::reach::SurfaceReach;
 pub use self::scale_drag::ScaleDrag;
@@ -88,6 +89,14 @@ impl PalmEarthworks {
     ) -> (Self, EvaAttire) {
         let (next_satchel, next_attire) = BeltSatchel::from_survivor_manifest(manifest, attire);
         (Self::with_dig(next_satchel, DigOperation::idle()), next_attire)
+    }
+
+    pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
+        self.satchel.mounted_nozzle()
+    }
+
+    pub fn with_nozzle(self, nozzle: crate::attire::ToolNozzle) -> Self {
+        self.with_satchel(self.satchel.with_nozzle(nozzle))
     }
 
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {

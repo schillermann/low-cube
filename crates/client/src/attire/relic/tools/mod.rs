@@ -3,22 +3,24 @@ mod hologram;
 use glam::Vec3;
 use world::MeshTarget;
 use super::super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
+use super::nozzle::ToolNozzle;
 use super::plinth::SquarePlinth;
 use super::temper::ToolCondition;
 use super::HeldRelic;
 pub use self::hologram::ToolHologram;
 
-/// Sculpted 3D Space-Age EVA Multi-Tool gun and transceiver geometry (`RigWrench` & `SuitRadio`, `2` fields).
+/// Sculpted 3D Space-Age EVA Multi-Tool gun, barrel attachments, and transceiver geometry (`3` fields).
 #[derive(Clone, Copy)]
 pub(super) struct ToolSculpture {
     relic: HeldRelic,
     condition: ToolCondition,
+    nozzle: ToolNozzle,
 }
 
 impl ToolSculpture {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(relic: HeldRelic, condition: ToolCondition) -> Self {
-        Self { relic, condition }
+    pub(super) const fn new(relic: HeldRelic, condition: ToolCondition, nozzle: ToolNozzle) -> Self {
+        Self { relic, condition, nozzle }
     }
 
     fn emit_multi_tool_gun(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
@@ -54,15 +56,15 @@ impl ToolSculpture {
                 .emit(frame, true, target);
         }
 
-        // Forward emitter barrel, focus rails, and glowing cyan muzzle ring
+        // Forward emitter barrel, focus rails, and mounted attachment muzzle
+        let muzzle_glow = self.nozzle.muzzle_glow();
         AxialLimb::new(Vec3::new(gx, 0.066, gz + 0.132), Vec3::new(gx, 0.066, gz + 0.224), 0.015, 0.012, alloy_bright)
             .emit(frame, true, target);
         SquarePlinth::new((Vec3::new(gx - 0.007, 0.082, gz + 0.132), Vec3::new(gx + 0.007, 0.092, gz + 0.214)), (receiver_dark, alloy_bright))
             .emit(frame, true, target);
         SquarePlinth::new((Vec3::new(gx - 0.009, 0.040, gz + 0.132), Vec3::new(gx + 0.009, 0.052, gz + 0.198)), (receiver_dark, alloy_mid))
             .emit(frame, true, target);
-        AxialLimb::new(Vec3::new(gx, 0.066, gz + 0.220), Vec3::new(gx, 0.066, gz + 0.236), 0.016, 0.013, holo_cyan)
-            .emit(frame, true, target);
+        self.emit_muzzle_attachment(gx, 0.066, gz + 0.220, muzzle_glow, alloy_bright, receiver_dark, frame, target);
 
         // Top holo-projector emitter deck (base cradle, cyan lens pad, and 4 upward emitter prongs)
         let deck_z = gz + 0.036;
@@ -98,10 +100,69 @@ impl ToolSculpture {
             .emit(frame, true, target);
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn emit_muzzle_attachment(
+        self,
+        gx: f32,
+        gy: f32,
+        gz: f32,
+        glow: Vec3,
+        alloy: Vec3,
+        dark: Vec3,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        match self.nozzle {
+            ToolNozzle::RegolithNozzle => {
+                AxialLimb::new(Vec3::new(gx, gy, gz), Vec3::new(gx, gy, gz + 0.016), 0.016, 0.013, glow)
+                    .emit(frame, true, target);
+            }
+            ToolNozzle::CarbideBore => {
+                AxialLimb::new(Vec3::new(gx, gy, gz - 0.006), Vec3::new(gx, gy, gz + 0.018), 0.020, 0.018, dark)
+                    .emit(frame, true, target);
+                AxialLimb::new(Vec3::new(gx, gy, gz + 0.018), Vec3::new(gx, gy, gz + 0.046), 0.016, 0.006, glow)
+                    .emit(frame, true, target);
+                for flank in [-1.0_f32, 1.0_f32] {
+                    SquarePlinth::new(
+                        (Vec3::new(gx + flank * 0.016 - 0.003, gy - 0.006, gz), Vec3::new(gx + flank * 0.016 + 0.003, gy + 0.006, gz + 0.032)),
+                        (alloy, glow),
+                    )
+                    .emit(frame, true, target);
+                }
+            }
+            ToolNozzle::PlasmaCutter => {
+                AxialLimb::new(Vec3::new(gx, gy, gz - 0.008), Vec3::new(gx, gy, gz + 0.022), 0.022, 0.019, dark)
+                    .emit(frame, true, target);
+                AxialLimb::new(Vec3::new(gx, gy, gz + 0.022), Vec3::new(gx, gy, gz + 0.056), 0.011, 0.008, glow)
+                    .emit(frame, true, target);
+                for (dx, dy) in [(-0.018_f32, 0.0), (0.018, 0.0), (0.0, 0.018), (0.0, -0.018)] {
+                    AxialLimb::new(
+                        Vec3::new(gx + dx, gy + dy, gz),
+                        Vec3::new(gx + dx * 0.65, gy + dy * 0.65, gz + 0.052),
+                        0.0042,
+                        0.0028,
+                        alloy,
+                    )
+                    .emit(frame, true, target);
+                }
+            }
+        }
+    }
+
     pub(super) fn emit_in_palm(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        let dark = Vec3::new(0.22, 0.26, 0.34);
+        let alloy = self.condition.weather_metal(Vec3::new(0.76, 0.82, 0.90));
         match self.relic {
             HeldRelic::RigWrench => self.emit_multi_tool_gun(gx, gz, frame, target),
             HeldRelic::SuitRadio => Self::emit_suit_radio(gx, gz, frame, target),
+            HeldRelic::CarbideBore => {
+                Self::new(self.relic, self.condition, ToolNozzle::CarbideBore)
+                    .emit_muzzle_attachment(gx, 0.056, gz + 0.04, ToolNozzle::CarbideBore.muzzle_glow(), alloy, dark, frame, target);
+            }
+            HeldRelic::PlasmaCutter => {
+                Self::new(self.relic, self.condition, ToolNozzle::PlasmaCutter)
+                    .emit_muzzle_attachment(gx, 0.056, gz + 0.04, ToolNozzle::PlasmaCutter.muzzle_glow(), alloy, dark, frame, target);
+            }
             _ => {}
         }
     }

@@ -1,8 +1,8 @@
 use glam::{Mat4, Vec3};
 use world::{BlockMold, MeshTarget, PlanetaryWorld, SightCone};
 use crate::attire::{EvaAttire, HeldRelic, LimbFrame, SightMode, ToolHologram};
-use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
-use crate::black_box::{IncidentMedium, PresenceSink};
+use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence};
+use crate::black_box::PresenceSink;
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
 use super::catalog::{ReadyFirstCatalog, SlateCatalog, SpaceAgeCatalog};
 use super::glass::SlateProjection;
@@ -11,7 +11,7 @@ use super::state::{SlateConsole, SlateMode, SlateOutcome};
 
 /// Pure-OOP `Avatar` decorator adding the frameless Expanse glass slate and EVA Multi-Tool holo-printing (`3` fields).
 pub struct HoloSlateAvatar {
-    origin: Box<dyn Avatar>,
+    pub(super) origin: Box<dyn Avatar>,
     console: SlateConsole,
     catalog: Box<dyn SlateCatalog>,
 }
@@ -53,6 +53,26 @@ impl HoloSlateAvatar {
         }
         self.origin.commit_manifest(remaining);
         true
+    }
+
+    fn apply_outcome(&mut self, outcome: SlateOutcome) -> bool {
+        match outcome {
+            SlateOutcome::Ignored => false,
+            SlateOutcome::Consumed | SlateOutcome::ArmedWorldPrint => true,
+            SlateOutcome::Fabricated(updated) => {
+                self.origin.commit_manifest(updated);
+                true
+            }
+            SlateOutcome::MountedNozzle(nozzle) => {
+                self.origin.mount_nozzle(nozzle);
+                true
+            }
+            SlateOutcome::FabricatedAndMounted(updated, nozzle) => {
+                self.origin.commit_manifest(updated);
+                self.origin.mount_nozzle(nozzle);
+                true
+            }
+        }
     }
 
     fn emit_gun_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
@@ -98,7 +118,7 @@ impl AvatarOptics for HoloSlateAvatar {
         self.catalog.collect_category(category, &manifest, &mut entries);
         let armed_mold = self.console.blueprint().selected_entry().map_or(BlockMold::cube(), |(_, m)| m);
         SlateProjection::new(category, &entries, (cursor, self.console.spin_phase()), &manifest)
-            .emit(&view_frame, armed_mold, target);
+            .emit(&view_frame, armed_mold, self.origin.mounted_nozzle(), target);
         let vp = self.origin.view_projection_for_sight(aspect, SightMode::FirstPersonSight);
         let light = (cam_up * 0.55 - forward * 0.80 + right * 0.20).normalize_or_zero();
         Some((vp, light))
@@ -160,30 +180,6 @@ impl AvatarPresence for HoloSlateAvatar {
     fn report_presence(&self, sink: &mut dyn PresenceSink) { self.origin.report_presence(sink); }
 }
 
-impl PhotoPort for HoloSlateAvatar {
-    fn take_photo_shutter(&mut self) -> crate::attire::PhotoShutter { self.origin.take_photo_shutter() }
-    fn apply_polaroid_mosaic(&mut self, mosaic: Vec<Vec3>) { self.origin.apply_polaroid_mosaic(mosaic); }
-    fn trigger_log_sheet(&mut self, ticks: u16, anomalies: u8) { self.origin.trigger_log_sheet(ticks, anomalies); }
-    #[cfg(test)]
-    fn polaroid_tilt(&self) -> f32 { self.origin.polaroid_tilt() }
-}
-
-impl BlackBoxDeck for HoloSlateAvatar {
-    fn black_box_active(&self) -> bool { self.origin.black_box_active() }
-    fn black_box_populated(&self) -> bool { self.origin.black_box_populated() }
-    fn black_box_summary(&self) -> (usize, u8) { self.origin.black_box_summary() }
-    fn toggle_black_box(&mut self) -> bool { self.origin.toggle_black_box() }
-    fn export_incident_dossier(&mut self, medium: &mut dyn IncidentMedium) -> Option<u8> {
-        self.origin.export_incident_dossier(medium)
-    }
-}
-
-impl SatchelPort for HoloSlateAvatar {
-    fn satchel_open(&self) -> bool { self.origin.satchel_open() }
-    fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
-    fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
-}
-
 impl AvatarMotor for HoloSlateAvatar {
     fn rotate_view(&mut self, dx: f32, dy: f32) {
         if !self.console.open() {
@@ -196,9 +192,7 @@ impl AvatarMotor for HoloSlateAvatar {
             let manifest = self.origin.snapshot_manifest();
             let (next, outcome) = self.console.activate_highlighted(manifest, self.catalog.as_ref());
             self.console = next;
-            if let SlateOutcome::Fabricated(updated) = outcome {
-                self.origin.commit_manifest(updated);
-            }
+            let _ = self.apply_outcome(outcome);
             return false;
         }
         if self.origin.satchel_open() {
@@ -267,13 +261,10 @@ impl Avatar for HoloSlateAvatar {
         if !was_open && self.console.open() {
             let _ = self.origin.dispatch_trigger(InputTrigger::Key(winit::keyboard::KeyCode::Escape));
         }
-        match outcome {
-            SlateOutcome::Ignored => self.origin.dispatch_trigger(trigger),
-            SlateOutcome::Consumed | SlateOutcome::ArmedWorldPrint => true,
-            SlateOutcome::Fabricated(updated) => {
-                self.origin.commit_manifest(updated);
-                true
-            }
+        if self.apply_outcome(outcome) {
+            true
+        } else {
+            self.origin.dispatch_trigger(trigger)
         }
     }
 

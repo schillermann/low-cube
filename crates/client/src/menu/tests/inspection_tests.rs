@@ -31,7 +31,7 @@ fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
     let mut modal = InspectionModal::new(EscapeMenu::closed());
     let mut crosshair_only = QuadCapture::empty();
     modal.emit_ui(&avatar, &mut crosshair_only);
-    assert_eq!(crosshair_only.count(), 10);
+    assert!(crosshair_only.count() > 80);
 
     // Open satchel right in front of the rocket block: world figure stays unchanged while InspectionModal emits 3D tray
     assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
@@ -55,11 +55,11 @@ fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
     assert_eq!(decorated_pause.count(), raw_pause.count());
     modal.toggle_escape(&surface);
 
-    // Closing satchel restores the 10-quad gameplay crosshair cleanly
+    // Closing satchel restores the baseline gameplay HUD cleanly
     assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
     let mut closed_ui = QuadCapture::empty();
     modal.emit_ui(&avatar, &mut closed_ui);
-    assert_eq!(closed_ui.count(), 10);
+    assert_eq!(closed_ui.count(), crosshair_only.count());
 
     // End-to-end HeadlessSession check with default InspectionModal wrapper
     let mut session = HeadlessSession::with_world_and_modal(
@@ -68,7 +68,7 @@ fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
         HeadlessSession::closed_modal(),
     );
     session.advance_ticks(1);
-    assert_eq!(session.ui_quad_count(), 10);
+    assert_eq!(session.ui_quad_count(), crosshair_only.count());
     session.input_key(KeyCode::Tab, true);
     session.advance_ticks(1);
     assert!(session.ui_quad_count() > 100);

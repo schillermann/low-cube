@@ -12,6 +12,8 @@ pub struct RelicLexicon {
 impl RelicLexicon {
     pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 1] = [
         HeldRelic::RigWrench,
+        HeldRelic::CarbideBore,
+        HeldRelic::PlasmaCutter,
         HeldRelic::SuitRadio,
         HeldRelic::TitaniumBillet,
         HeldRelic::PropulsionBell,
@@ -63,6 +65,8 @@ impl RelicLexicon {
             self.relic,
             HeldRelic::EmptyPalm
                 | HeldRelic::RigWrench
+                | HeldRelic::CarbideBore
+                | HeldRelic::PlasmaCutter
                 | HeldRelic::SuitRadio
                 | HeldRelic::TitaniumBillet
         )
@@ -73,6 +77,8 @@ impl RelicLexicon {
             self.relic,
             HeldRelic::EmptyPalm
                 | HeldRelic::RigWrench
+                | HeldRelic::CarbideBore
+                | HeldRelic::PlasmaCutter
                 | HeldRelic::SuitRadio
                 | HeldRelic::FieldCamera
                 | HeldRelic::VehicleBlueprint
@@ -84,7 +90,9 @@ impl RelicLexicon {
         match self.relic {
             HeldRelic::EmptyPalm => "EMPTY SATCHEL",
             HeldRelic::QuarriedStone => "STONE BLOCK",
-            HeldRelic::RigWrench => "RIG WRENCH",
+            HeldRelic::RigWrench => "MULTI-TOOL",
+            HeldRelic::CarbideBore => "CARBIDE BORE",
+            HeldRelic::PlasmaCutter => "PLASMA CUTTER",
             HeldRelic::SuitRadio => "SUIT RADIO",
             HeldRelic::ExcavatedEarth => "EARTH BLOCK",
             HeldRelic::TimberBlock => "WOOD BLOCK",

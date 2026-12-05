@@ -196,6 +196,14 @@ impl super::super::SatchelPort for EmbodiedAvatar {
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) {
         self.gear.apply_survivor_manifest(manifest);
     }
+
+    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
+        self.gear.mounted_nozzle()
+    }
+
+    fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) {
+        self.gear.mount_nozzle(nozzle);
+    }
 }
 
 impl Avatar for EmbodiedAvatar {

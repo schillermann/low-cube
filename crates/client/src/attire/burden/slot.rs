@@ -67,7 +67,9 @@ impl SlotBurden {
             | HeldRelic::FieldCamera
             | HeldRelic::VehicleBlueprint
             | HeldRelic::TitaniumHull
-            | HeldRelic::CarbonSilicate => WeightGrade::Light,
+            | HeldRelic::CarbonSilicate
+            | HeldRelic::CarbideBore
+            | HeldRelic::PlasmaCutter => WeightGrade::Light,
             HeldRelic::RigWrench
             | HeldRelic::ExcavatedEarth
             | HeldRelic::TimberBlock

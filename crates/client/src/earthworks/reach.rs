@@ -2,7 +2,10 @@ use glam::Vec3;
 use world::PlanetaryWorld;
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, StrideRhythm};
 use crate::grip::DigGrip;
-use super::beam::{BeamAdvance, ExcavationBeam, MultiToolBeam, ResonantBeam, StratumHardnessBeam, ToolGatedBeam};
+use super::beam::{
+    BeamAdvance, ExcavationBeam, MultiToolBeam, NozzleGatedBeam, ResonantBeam, StratumHardnessBeam,
+    ToolGatedBeam,
+};
 use super::debris::DigOperation;
 
 /// Encapsulated 3D eye-to-surface sightline and stance eligibility for EVA hand contact operations (`4` fields).
@@ -58,12 +61,16 @@ impl SurfaceReach {
             let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
             return (satchel, attire, dig.with_grip(next_grip), rhythm, cleared);
         };
-        if !world.surface_yields_to(self.eye, self.view_dir, active.mining_edge()) {
+        let nozzle = satchel.mounted_nozzle();
+        if !world.surface_yields_to(self.eye, self.view_dir, nozzle.mining_edge()) {
             let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
             return (satchel, attire, dig.with_grip(next_grip), rhythm, cleared);
         }
         let beam = ResonantBeam::new(
-            ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter())),
+            NozzleGatedBeam::new(
+                ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter())),
+                nozzle,
+            ),
             dig.cadence(),
         );
         let site = dig.resolve_site(self.eye, self.view_dir, world);

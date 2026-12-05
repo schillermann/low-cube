@@ -76,7 +76,7 @@ mod card_metrics {
 
     impl QuadTally for CardQuadTally {
         fn recorded(&self, center: Vec2, glow: f32, col: Vec3) -> Self {
-            if center.x >= -0.34 || center.y >= -0.28 {
+            if center.x >= -0.34 || center.y >= -0.28 || center.y < -0.935 {
                 return *self;
             }
             let steer_hit = glow > 0.97 && (col - Vec3::new(0.44, 1.00, 0.52)).length() < 0.02;

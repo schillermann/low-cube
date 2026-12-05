@@ -233,6 +233,7 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
             return;
         }
         if self.composing() || !self.feed.is_empty() {
+            self.origin.emit_ui(avatar, target);
             self.emit_overlay(target);
             return;
         }

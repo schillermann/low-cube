@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{BlockMedium, BlockMold, CardinalTurn, MiningEdge, MoldArchetype};
+use world::{BlockMedium, BlockMold, CardinalTurn, MoldArchetype};
 use super::{HeldRelic, MartialStyle};
 
 /// Physical surface finish state of a handheld EVA tool sculpted onto its 3D chassis.
@@ -98,13 +98,6 @@ impl ToolTemper {
 
     pub(super) const fn rig_tool(self) -> bool {
         matches!(self.relic, HeldRelic::RigWrench)
-    }
-
-    pub(super) const fn mining_edge(self) -> MiningEdge {
-        match self.relic {
-            HeldRelic::RigWrench => MiningEdge::TitaniumPick,
-            _ => MiningEdge::BarePalm,
-        }
     }
 
     pub(super) const fn harvest_strain(medium: BlockMedium) -> u16 {

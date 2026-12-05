@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{BlockMold, SatchelManifest};
-use crate::attire::HeldRelic;
+use crate::attire::{HeldRelic, ToolNozzle};
 
 /// Space-Age fabrication categories displayed as luminous tabs along the frameless glass slate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,16 +10,18 @@ pub enum SlateCategory {
     MachinesHab,
     CockpitRover,
     Propulsion,
+    ToolMods,
 }
 
 impl SlateCategory {
-    pub const fn all() -> [Self; 5] {
+    pub const fn all() -> [Self; 6] {
         [
             Self::EvaTools,
             Self::HullParts,
             Self::MachinesHab,
             Self::CockpitRover,
             Self::Propulsion,
+            Self::ToolMods,
         ]
     }
 
@@ -30,15 +32,16 @@ impl SlateCategory {
             Self::MachinesHab => 2,
             Self::CockpitRover => 3,
             Self::Propulsion => 4,
+            Self::ToolMods => 5,
         }
     }
 
     pub const fn next(self) -> Self {
-        Self::all()[(self.index() + 1) % 5]
+        Self::all()[(self.index() + 1) % 6]
     }
 
     pub const fn prev(self) -> Self {
-        Self::all()[(self.index() + 4) % 5]
+        Self::all()[(self.index() + 5) % 6]
     }
 
     pub const fn tab_label(self) -> &'static str {
@@ -48,6 +51,7 @@ impl SlateCategory {
             Self::MachinesHab => "MACHINES",
             Self::CockpitRover => "COCKPIT",
             Self::Propulsion => "DRIVE",
+            Self::ToolMods => "MODS",
         }
     }
 
@@ -58,6 +62,7 @@ impl SlateCategory {
             Self::MachinesHab => Vec3::new(0.36, 0.98, 0.78),
             Self::CockpitRover => Vec3::new(0.98, 0.78, 0.32),
             Self::Propulsion => Vec3::new(0.48, 0.86, 1.00),
+            Self::ToolMods => Vec3::new(0.84, 0.54, 1.00),
         }
     }
 }
@@ -92,6 +97,16 @@ impl BlueprintEntry {
 
     pub const fn world_printable(self) -> bool {
         self.product.placeable_block() && !matches!(self.product, HeldRelic::FieldCamera)
+    }
+
+    pub const fn nozzle_extension(self) -> Option<ToolNozzle> {
+        if self.recipe_idx == 255
+            || matches!(self.product, HeldRelic::CarbideBore | HeldRelic::PlasmaCutter)
+        {
+            ToolNozzle::from_relic(self.product)
+        } else {
+            None
+        }
     }
 
     pub fn print_mold(self, shape: BlockMold) -> BlockMold {
@@ -132,6 +147,9 @@ impl BlueprintEntry {
                 parts.push(format!("{have}/{need} {}", item.title()));
             }
         }
+        if parts.is_empty() {
+            return "INCLUDED WITH SUIT".to_string();
+        }
         parts.join("  +  ")
     }
 }
@@ -140,6 +158,12 @@ impl BlueprintEntry {
 pub trait SlateCatalog {
     fn collect_category(&self, category: SlateCategory, manifest: &SatchelManifest, out: &mut Vec<BlueprintEntry>);
 }
+
+const MOD_ENTRIES: [BlueprintEntry; 3] = [
+    BlueprintEntry::new(255, HeldRelic::RigWrench, 1, [(HeldRelic::EmptyPalm, 0), (HeldRelic::EmptyPalm, 0)]),
+    BlueprintEntry::new(30, HeldRelic::CarbideBore, 1, [(HeldRelic::ExcavatedEarth, 4), (HeldRelic::EmptyPalm, 0)]),
+    BlueprintEntry::new(31, HeldRelic::PlasmaCutter, 1, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)]),
+];
 
 const EVA_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(17, HeldRelic::RigWrench, 1, [(HeldRelic::TitaniumBillet, 1), (HeldRelic::CopperOre, 1)]),
@@ -206,6 +230,7 @@ impl SlateCatalog for SpaceAgeCatalog {
             SlateCategory::MachinesHab => &MACHINE_ENTRIES,
             SlateCategory::CockpitRover => &COCKPIT_ENTRIES,
             SlateCategory::Propulsion => &PROPULSION_ENTRIES,
+            SlateCategory::ToolMods => &MOD_ENTRIES,
         };
         out.extend_from_slice(slice);
     }
@@ -226,6 +251,8 @@ impl<C> ReadyFirstCatalog<C> {
 impl<C: SlateCatalog> SlateCatalog for ReadyFirstCatalog<C> {
     fn collect_category(&self, category: SlateCategory, manifest: &SatchelManifest, out: &mut Vec<BlueprintEntry>) {
         self.origin.collect_category(category, manifest, out);
-        out.sort_by_key(|entry| !entry.affordable_in(manifest));
+        if !matches!(category, SlateCategory::ToolMods) {
+            out.sort_by_key(|entry| !entry.affordable_in(manifest));
+        }
     }
 }

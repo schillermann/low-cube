@@ -24,6 +24,8 @@ pub enum SurfaceFind {
     RigWrench,
     SuitRadio,
     TitaniumBillet,
+    CarbideBore,
+    PlasmaCutter,
     LooseBlock(BlockMedium),
 }
 
@@ -40,6 +42,8 @@ impl SurfaceFind {
             Self::RigWrench => 1,
             Self::SuitRadio => 2,
             Self::TitaniumBillet => 3,
+            Self::CarbideBore => 4,
+            Self::PlasmaCutter => 5,
             Self::LooseBlock(medium) => 16 + medium.code(),
         }
     }
@@ -50,6 +54,8 @@ impl SurfaceFind {
             1 => Self::RigWrench,
             2 => Self::SuitRadio,
             3 => Self::TitaniumBillet,
+            4 => Self::CarbideBore,
+            5 => Self::PlasmaCutter,
             16..=43 => Self::LooseBlock(BlockMedium::from_code(code - 16)),
             _ => Self::EmptyHanded,
         }
