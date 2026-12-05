@@ -174,6 +174,7 @@ impl BlackBoxDeck for BlackBoxAvatar {
 }
 
 impl SatchelPort for BlackBoxAvatar {
+    fn satchel_open(&self) -> bool { self.origin.satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
 }

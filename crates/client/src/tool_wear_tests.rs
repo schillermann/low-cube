@@ -8,7 +8,7 @@ use crate::attire::{
     BeltSatchel, BodyPose, CrewPhysique, EvaAttire, HeldRelic, MoldedWardrobe, SightMode,
     StrideRhythm, ToolCondition, Wardrobe as _,
 };
-use crate::avatar::{Avatar as _, PlanetaryAvatar};
+use crate::avatar::{Avatar as _, AvatarMotor as _, PlanetaryAvatar};
 
 struct MeshDigest {
     colors: Vec<Vec3>,
@@ -40,10 +40,15 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     let mut engineer = PlanetaryAvatar::at(stand);
     engineer.rotate_degrees(0.0, 70.5);
     engineer.apply_attire(cadet.with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
-    assert!(
-        !engineer.use_right_hand(&mut world) && engineer.use_right_hand(&mut world),
-        "RigWrench must dismantle CrustRock in 2 strokes without shattering"
-    );
+    assert!(!engineer.use_right_hand(&mut world));
+    let mut cleaved = false;
+    for _ in 0..71 {
+        engineer.step_motion(1.0 / 120.0, &crate::controls::KeyMotion::idle(), &world);
+        if engineer.step_digging(&mut world) {
+            cleaved = true;
+        }
+    }
+    assert!(cleaved, "RigWrench must dismantle CrustRock in 72 ticks without shattering");
 
     let satchel = BeltSatchel::empty().reconcile_attire(EvaAttire::eva_equipped());
     assert_eq!(satchel.hand_condition(1.0, EvaAttire::eva_equipped()), ToolCondition::Pristine);
@@ -94,8 +99,8 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     let mut dropper = PlanetaryAvatar::at(spawn);
     dropper.rotate_degrees(0.0, 68.0);
     dropper.apply_attire(EvaAttire::eva_equipped());
-    assert!(dropper.press_world_key(KeyCode::KeyE, &mut world));
-    assert!(dropper.press_world_key(KeyCode::KeyE, &mut world));
+    assert!(dropper.press_world_key(KeyCode::KeyQ, &mut world));
+    assert!(dropper.press_world_key(KeyCode::KeyQ, &mut world));
     let mut surface_mesh = MeshDigest::empty();
     world.emit_surface(&mut surface_mesh);
     assert!(!surface_mesh.colors.is_empty());

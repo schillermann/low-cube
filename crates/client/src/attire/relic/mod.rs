@@ -193,10 +193,7 @@ impl HeldRelic {
     }
     pub const fn stackable_in_tray(self) -> bool { RelicLexicon::new(self).stackable_in_tray() }
     pub const fn rig_tool(self) -> bool { ToolTemper::new(self).rig_tool() }
-    pub const fn metallic_ring(self) -> bool { ToolTemper::new(self).metallic_ring() }
     pub const fn mining_edge(self) -> MiningEdge { ToolTemper::new(self).mining_edge() }
-    pub const fn excavation_effort(self) -> u32 { ToolTemper::new(self).excavation_effort() }
-    pub const fn timber_cutter(self) -> bool { matches!(self, Self::RigWrench) }
     pub const fn placeable_block(self) -> bool { RelicLexicon::new(self).placeable_block() }
     pub const fn block_medium(self) -> BlockMedium { RelicLexicon::new(self).block_medium() }
     pub const fn from_medium(medium: BlockMedium) -> Self { RelicLexicon::from_medium(medium) }

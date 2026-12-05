@@ -41,6 +41,10 @@ impl StrideRhythm {
         Self::with_dual_cleave(self.phase, self.blend, self.right_cleave, 0.001)
     }
 
+    pub fn pulse_side(self, side: f32) -> Self {
+        if side > 0.0 { self.trigger_right_strike() } else { self.trigger_left_strike() }
+    }
+
     pub fn hand_cleave(self, side: f32) -> f32 {
         if side > 0.0 { self.right_cleave } else { self.left_cleave }
     }

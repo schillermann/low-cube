@@ -33,10 +33,9 @@ impl<'a> ArmKinematics<'a> {
         let (phase, walk, run) = rhythm.limb_gait(offset, ground);
         let (s, breath) = (phase.sin() * (1.0 - seated), rhythm.breath_wave(walk) * (1.0 - seated));
         let hold_factor = if (holding || pose.striking_on(side)) && driving < 0.5 { (1.0 - run).max(0.35) } else { 0.0 };
-        let style = martial.active_for(pose.striking_on(side) && driving < 0.5);
-        let imp = style.cleave_impulse(rhythm, side);
+        let imp = martial.cleave_impulse(rhythm, side);
         let (abduct_add, swing_add, elbow_delta, elbow_bend_add, wrist_dx, wrist_dz) =
-            style.external_drive(imp, crouch);
+            martial.external_drive(imp, crouch);
         let (upper_len, fore_len) = (pose.arm_size(0.26), pose.arm_size(0.24));
         let (up_axis, view_fwd, _) = pose.view_axes();
         let hand_lift = view_fwd.dot(up_axis).clamp(-0.85, 0.85) * hold_factor;
@@ -61,7 +60,7 @@ impl<'a> ArmKinematics<'a> {
         );
         let (shoulder_w, elbow_w, wrist_w) = (torso.point(shoulder.x, shoulder.y, shoulder.z), torso.point(elbow.x, elbow.y, elbow.z), torso.point(wrist.x, wrist.y, wrist.z));
         let (forearm_len, forearm_dir) = ((wrist_w - elbow_w).length(), (wrist_w - elbow_w).normalize());
-        let hand_frame = style.external_wrist_orient(side, hold_factor, crouch, imp).orient_hand(&torso, wrist_w, forearm_dir);
+        let hand_frame = martial.external_wrist_orient(side, hold_factor, crouch, imp).orient_hand(&torso, wrist_w, forearm_dir);
         (shoulder_w, elbow_w, hand_frame, forearm_len)
     }
 
@@ -69,8 +68,7 @@ impl<'a> ArmKinematics<'a> {
         let (pose, side, martial) = (self.pose, self.side, self.martial);
         let (rhythm, leap) = pose.motion_factors();
         let (up, view_fwd, right) = pose.view_axes();
-        let style = martial.active_for(pose.striking_on(side));
-        let imp = style.cleave_impulse(rhythm, side);
+        let imp = martial.cleave_impulse(rhythm, side);
         let strike = imp.strike();
         let look_pitch = view_fwd.dot(up).clamp(-0.99, 0.99).asin();
         let pitch_follow = (if look_pitch >= 0.0 { 0.85 } else { 0.62 }) * (1.0 - strike) + strike;
@@ -79,7 +77,7 @@ impl<'a> ArmKinematics<'a> {
         let offset = if side > 0.0 { 0.0 } else { std::f32::consts::PI };
         let (phase, walk, run) = rhythm.limb_gait(offset, calm);
         let (primary, lagged) = (phase.sin(), (phase - 0.48).sin());
-        let (sw_x, sw_y, sw_z, sw_yaw, elbow_add, aim_dip) = style.first_person_swing(imp);
+        let (sw_x, sw_y, sw_z, sw_yaw, elbow_add, aim_dip) = martial.first_person_swing(imp);
         let spread_x = side * (pose.scale(0.195) + down * 0.05 + sw_x - (0.006 * walk + 0.010 * run + primary * (0.010 * walk + 0.014 * run)));
         let arc_y = 0.020 * run + sw_y + leap * 0.025 * calm + primary * (0.018 * walk + 0.024 * run) + rhythm.breath_wave(walk) * 0.004 * calm;
         let arc_z = -0.035 * run + sw_z + (primary * 0.022 + lagged * 0.008) * (0.55 * walk + 0.45 * run);
@@ -93,7 +91,7 @@ impl<'a> ArmKinematics<'a> {
         );
         let (wrist_w, elbow_w) = (raw_frame.point(0.0, 0.0, 0.0), raw_frame.point(elbow_local.x, elbow_local.y, elbow_local.z));
         let (forearm_len, hand_dir) = ((wrist_w - elbow_w).length(), (wrist_w - raw_frame.point(side * 0.015, 0.035 - aim_dip, -0.22)).normalize());
-        let hand_frame = style.first_person_wrist_orient(side, imp).orient_hand(&raw_frame, wrist_w, hand_dir);
+        let hand_frame = martial.first_person_wrist_orient(side, imp).orient_hand(&raw_frame, wrist_w, hand_dir);
         (shoulder_w, elbow_w, hand_frame, forearm_len)
     }
 

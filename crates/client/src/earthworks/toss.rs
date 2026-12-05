@@ -19,7 +19,7 @@ pub enum TossCadence {
 
 impl TossCadence {
     pub const fn prime(side: f32, relic: HeldRelic) -> Self {
-        if relic.gripped() {
+        if relic.gripped() && !relic.rig_tool() {
             Self::Primed {
                 side_positive: side > 0.0,
                 relic,

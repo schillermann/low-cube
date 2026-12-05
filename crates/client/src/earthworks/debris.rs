@@ -1,11 +1,9 @@
 use glam::Vec3;
 use world::{BlockMedium, MeshTarget, PlanetaryWorld};
-use crate::attire::{EvaAttire, FacetedSolid, HeldRelic, LimbFrame, StrideRhythm, TaperedPrism};
-use acoustics::{AcousticWave, CadencedWave, KnuckleWince};
-use crate::grip::{DigGrip, DigStroke};
+use crate::attire::{FacetedSolid, LimbFrame, StrideRhythm, TaperedPrism};
+use crate::grip::DigGrip;
 
 const SUBTERRANEAN_ROOF_OFFSET: f32 = 0.5;
-const OVERHEAD_AIM_DOT: f32 = 0.7;
 
 /// Polymorphic excavation debris state avoiding `active: bool` flags and dummy coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -20,11 +18,6 @@ pub enum DebrisSplash {
 impl DebrisSplash {
     pub fn sub_eye(eye: Vec3, up: Vec3, world: &dyn PlanetaryWorld) -> bool {
         (world.constrain_to_surface(eye, 1.0) - up - eye).dot(up) > SUBTERRANEAN_ROOF_OFFSET
-    }
-
-    pub fn overhead_aim(eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) -> bool {
-        let up = world.surface_up_at(eye);
-        Self::sub_eye(eye, up, world) || view_dir.normalize_or_zero().dot(up) > OVERHEAD_AIM_DOT
     }
 
     pub fn locate_site(eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) -> Vec3 {
@@ -90,32 +83,10 @@ impl DebrisSplash {
     }
 }
 
-/// Polymorphic EVA excavation instrument resonance triggered at a progressive stroke cadence.
-pub trait StrokeResonance {
-    fn resonate(&self, cadence: u32);
-    fn rebound(&self, cadence: u32);
-}
-
-impl StrokeResonance for HeldRelic {
-    fn resonate(&self, cadence: u32) {
-        if self.metallic_ring() {
-            CadencedWave::rig_tool(cadence).thump();
-        } else {
-            CadencedWave::palm(cadence).thump();
-        }
-    }
-
-    fn rebound(&self, cadence: u32) {
-        if self.free_palm() || self.placeable_block() {
-            KnuckleWince::inflected(cadence).thump();
-        }
-    }
-}
-
-/// Encapsulated excavation progress, stroke cadence, dual-hand grip, and debris splash state (`4` fields).
+/// Encapsulated Multi-Tool excavation tick progress, acoustic cadence, hand grip, and debris state (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DigOperation {
-    dig_progress: u32,
+    dig_ticks: u32,
     cadence: u32,
     grip: DigGrip,
     splash: DebrisSplash,
@@ -123,8 +94,8 @@ pub struct DigOperation {
 
 impl DigOperation {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(dig_progress: u32, cadence: u32, grip: DigGrip, splash: DebrisSplash) -> Self {
-        Self { dig_progress, cadence, grip, splash }
+    pub const fn new(dig_ticks: u32, cadence: u32, grip: DigGrip, splash: DebrisSplash) -> Self {
+        Self { dig_ticks, cadence, grip, splash }
     }
 
     pub const fn idle() -> Self {
@@ -140,70 +111,44 @@ impl DigOperation {
     }
 
     pub const fn promoted(self, grip: DigGrip) -> Self {
-        Self::new(self.dig_progress, self.cadence, grip, self.splash)
+        Self::new(self.dig_ticks, self.cadence, grip, self.splash)
     }
 
-    pub fn advanced_stroke(
-        self, progress: u32, grip: DigGrip, site: Vec3, medium: BlockMedium, instrument: &dyn StrokeResonance,
-    ) -> Self {
-        instrument.resonate(self.cadence);
-        Self::new(progress, self.cadence.wrapping_add(1), grip, DebrisSplash::Spraying { site, medium })
+    pub const fn warming_tick(self, ticks: u32, stage_crossed: bool, grip: DigGrip, site: Vec3, medium: BlockMedium) -> Self {
+        let next_cadence = if stage_crossed { self.cadence.wrapping_add(1) } else { self.cadence };
+        Self::new(ticks, next_cadence, grip, DebrisSplash::Spraying { site, medium })
     }
 
-    pub fn loosen_stroke(
-        self, progress: u32, grip: DigGrip, site: Vec3, medium: BlockMedium, instrument: &dyn StrokeResonance,
-    ) -> Self {
-        if progress > self.dig_progress {
-            self.advanced_stroke(progress, grip, site, medium, instrument)
-        } else {
-            Self::new(progress, self.cadence, grip, DebrisSplash::Spraying { site, medium })
-        }
+    pub const fn cleaved_tick(self, grip: DigGrip, site: Vec3, medium: BlockMedium) -> Self {
+        Self::new(0, self.cadence.wrapping_add(1), grip, DebrisSplash::Spraying { site, medium })
     }
 
-    pub fn rebound_stroke(self, grip: DigGrip, instrument: &dyn StrokeResonance) -> Self {
-        instrument.rebound(self.cadence);
-        Self::new(0, self.cadence.wrapping_add(1), grip, DebrisSplash::Calm)
+    pub const fn elapsed_ticks(self) -> u32 {
+        self.dig_ticks
+    }
+
+    pub const fn cadence(self) -> u32 {
+        self.cadence
     }
 
     pub const fn untouched(self) -> bool {
-        self.dig_progress == 0
-    }
-
-    pub const fn scarred(self) -> bool {
-        self.dig_progress > 0
-    }
-
-    pub const fn progressed_from(self, prior: Self) -> bool {
-        self.dig_progress != prior.dig_progress
-    }
-
-    pub const fn step_progress(self, stroke: DigStroke) -> u32 {
-        stroke.advance_progress(self.dig_progress)
+        self.dig_ticks == 0
     }
 
     pub const fn grip(self) -> DigGrip {
         self.grip
     }
 
-    pub fn bare_hand_attire(self, attire: EvaAttire) -> EvaAttire {
-        let (r, l) = attire.held_pair();
-        let (dig_r, dig_l) = self.grip.bare_hand_digging(r.placeable_block(), l.placeable_block(), self.dig_progress);
-        attire.with_relics(
-            if dig_r { HeldRelic::EmptyPalm } else { r },
-            if dig_l { HeldRelic::EmptyPalm } else { l },
-        )
-    }
-
     pub const fn ready_to_perch(self) -> bool {
-        self.grip.pending_perch_any() && self.dig_progress == 0
+        self.grip.pending_perch_any() && self.dig_ticks == 0
     }
 
-    pub const fn ready_to_place(self, overhead: bool) -> bool {
-        self.grip.pending_place_any() && (self.dig_progress == 0 || (overhead && self.dig_progress <= 4))
+    pub const fn ready_to_place(self) -> bool {
+        self.grip.pending_place_any() && self.dig_ticks == 0
     }
 
     pub fn clear_cracks(self, eye: Vec3, view_dir: Vec3, world: &mut dyn PlanetaryWorld) -> bool {
-        if self.dig_progress == 0 {
+        if self.dig_ticks == 0 {
             return false;
         }
         if world.loosen_surface(eye, view_dir, 0).is_some() {

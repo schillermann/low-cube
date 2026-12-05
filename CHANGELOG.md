@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.153.0] - 2026-12-05
+
+### Added
+- Added the `ExcavationBeam` contract and Pure-OOP decorator chain (`ResonantBeam<ToolGatedBeam<StratumHardnessBeam<MultiToolBeam>>>`) in `crates/client/src/earthworks/beam.rs`, replacing melee stroke-count mining with continuous 120 Hz tick-driven EVA Multi-Tool excavation (`36` ticks on soft soil, `54` ticks on stone/ore, `72` ticks on crust/gold/basalt/hull) with evenly spaced crack-stage transitions (`1 -> 2 -> 3 -> Cleaved`) and stage-gated acoustic pulses.
+- Added `SatchelPort::satchel_open` across `EmbodiedAvatar`, `PlanetaryAvatar`, `BlackBoxAvatar`, and `HoloSlateAvatar` so open-satchel hand transfers are never hijacked by Multi-Tool Left-Click excavation or Right-Click holo-printing.
+
+### Changed
+- Removed bare-hand terrain digging (`BarePalmDig`, `DigStroke`, `bare_hand_digging`, `bare_hand_attire`, `excavation_effort`, and `overhead_aim`) across `crates/client/src/earthworks/`, `grip.rs`, `attire/rhythm/martial.rs`, `attire/pose/arms.rs`, and `attire/relic/`: terrain excavation now requires the EVA Multi-Tool (`HeldRelic::RigWrench`), while instant-pickup items (`FieldCamera`, `BlackBoxPod`, `LaserBeacon`), foraging, crane lowering, and seat perching remain available.
+- Bound the EVA Multi-Tool (`HeldRelic::RigWrench`) permanently to the suit in `TossCadence::prime` so players can never accidentally cast away their excavation tool via double-tap `E`.
+
 ## [0.152.0] - 2026-12-02
 
 ### Added

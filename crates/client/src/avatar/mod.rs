@@ -98,6 +98,7 @@ pub trait BlackBoxDeck {
 
 /// Focused satchel manifest and fabrication port for diegetic tool decorators.
 pub trait SatchelPort {
+    fn satchel_open(&self) -> bool { false }
     fn snapshot_manifest(&self) -> world::SatchelManifest {
         world::SatchelManifest::empty()
     }

@@ -4,7 +4,7 @@ use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, MeshTarget, MiningEdge, PlanetaryWorld, Quad,
-    SatchelManifest, SurfaceFind, TerrainMesh as _, WorldEarthworks as _,
+    SatchelManifest, SurfaceFind, WorldEarthworks as _,
 };
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{
@@ -103,12 +103,12 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     miner.rotate_degrees(0.0, 66.0);
     miner.apply_attire(EvaAttire::eva_equipped());
 
-    for stratum in [
-        BlockMedium::QuarriedStone,
-        BlockMedium::CopperOre,
-        BlockMedium::IronOre,
-        BlockMedium::GoldOre,
-        BlockMedium::CrustRock,
+    for (stratum, required_ticks) in [
+        (BlockMedium::QuarriedStone, 54usize),
+        (BlockMedium::CopperOre, 54),
+        (BlockMedium::IronOre, 54),
+        (BlockMedium::GoldOre, 72),
+        (BlockMedium::CrustRock, 72),
     ] {
         assert!(world.place_molded_surface_block(
             aim_eye,
@@ -117,10 +117,15 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
             BlockMold::cube().in_medium(stratum),
         ));
         let elevated = world.constrain_to_surface(probe, 0.0).y;
-        assert!(
-            !miner.use_right_hand(&mut world) && miner.use_right_hand(&mut world),
-            "Space-Age RigWrench must dismantle {stratum:?} in 2 strokes"
-        );
+        assert!(!miner.use_right_hand(&mut world));
+        let mut cleaved = false;
+        for _ in 0..(required_ticks - 1) {
+            miner.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
+            if miner.step_digging(&mut world) {
+                cleaved = true;
+            }
+        }
+        assert!(cleaved, "Space-Age RigWrench must dismantle {stratum:?} in {required_ticks} ticks");
         let _ = miner.release_hand(&mut world);
         assert!((elevated - world.constrain_to_surface(probe, 0.0).y - 0.5).abs() < 1e-4);
     }
@@ -137,11 +142,8 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     avatar.emit_appearance(&mut armed_quads);
     assert!(armed_quads.count > bare_quads.count + 30, "RigWrench + SuitRadio must render 3D chassis geometry");
 
-    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
-    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world), "Double-tap E must cast RigWrench onto ground");
-    let mut ground_quads_before = QuadCounter::empty();
-    world.emit_surface(&mut ground_quads_before);
+    assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world));
+    assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world), "Double-tap Q must cast SuitRadio onto ground");
     assert_eq!(SurfaceFind::from_code(SurfaceFind::RigWrench.code()), SurfaceFind::RigWrench);
     assert_eq!(SurfaceFind::from_code(SurfaceFind::SuitRadio.code()), SurfaceFind::SuitRadio);
-    assert!(ground_quads_before.count > 0);
 }

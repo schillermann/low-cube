@@ -100,21 +100,10 @@ impl ToolTemper {
         matches!(self.relic, HeldRelic::RigWrench)
     }
 
-    pub(super) const fn metallic_ring(self) -> bool {
-        matches!(self.relic, HeldRelic::RigWrench)
-    }
-
     pub(super) const fn mining_edge(self) -> MiningEdge {
         match self.relic {
             HeldRelic::RigWrench => MiningEdge::TitaniumPick,
             _ => MiningEdge::BarePalm,
-        }
-    }
-
-    pub(super) const fn excavation_effort(self) -> u32 {
-        match self.relic {
-            HeldRelic::RigWrench => 4,
-            _ => 1,
         }
     }
 

@@ -111,6 +111,7 @@ impl PhotoPort for PlanetaryAvatar {
 impl BlackBoxDeck for PlanetaryAvatar {}
 
 impl super::SatchelPort for PlanetaryAvatar {
+    fn satchel_open(&self) -> bool { self.core().satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.core().snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.core_mut().commit_manifest(manifest); }
 }

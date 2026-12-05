@@ -1,10 +1,9 @@
 use glam::Vec3;
-use world::{CleaveOutcome, PlanetaryWorld};
+use world::PlanetaryWorld;
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, StrideRhythm};
-use crate::grip::{DigGrip, DigStroke};
-use super::debris::{DebrisSplash, DigOperation};
-
-const EXCAVATION_THRESHOLD: u32 = 8;
+use crate::grip::DigGrip;
+use super::beam::{BeamAdvance, ExcavationBeam, MultiToolBeam, ResonantBeam, StratumHardnessBeam, ToolGatedBeam};
+use super::debris::DigOperation;
 
 /// Encapsulated 3D eye-to-surface sightline and stance eligibility for EVA hand contact operations (`4` fields).
 #[derive(Clone, Copy, Debug)]
@@ -40,6 +39,67 @@ impl SurfaceReach {
         }
     }
 
+    fn advance_beam(
+        self,
+        side: f32,
+        satchel: BeltSatchel,
+        attire: EvaAttire,
+        rhythm: StrideRhythm,
+        dig: DigOperation,
+        world: &mut dyn PlanetaryWorld,
+    ) -> (BeltSatchel, EvaAttire, DigOperation, StrideRhythm, bool) {
+        let (active, other) = attire.hand_pair(side);
+        let next_grip = DigGrip::with_dig_on(side);
+        if !active.rig_tool() {
+            let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
+            return (satchel, attire, dig.halted(), rhythm, cleared);
+        }
+        let Some(medium) = world.aimed_surface_medium(self.eye, self.view_dir) else {
+            let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
+            return (satchel, attire, dig.with_grip(next_grip), rhythm, cleared);
+        };
+        if !world.surface_yields_to(self.eye, self.view_dir, active.mining_edge()) {
+            let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
+            return (satchel, attire, dig.with_grip(next_grip), rhythm, cleared);
+        }
+        let beam = ResonantBeam::new(
+            ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter())),
+            dig.cadence(),
+        );
+        let site = dig.resolve_site(self.eye, self.view_dir, world);
+        match beam.advance_tick(active, medium, dig.elapsed_ticks()) {
+            BeamAdvance::Blocked => {
+                let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
+                (satchel, attire, dig.halted(), rhythm, cleared)
+            }
+            BeamAdvance::Cleaved => {
+                let recipient = if other.free_palm() || other.placeable_block() { -side } else { side };
+                let pulsed = rhythm.pulse_side(side);
+                if let Some(med) = world.harvest_surface(self.eye, self.view_dir) {
+                    let (ns, na) = satchel.collect_excavated_block(recipient, HeldRelic::from_medium(med), attire);
+                    let (ns, na) = ns.strain_hand(side, HeldRelic::harvest_strain(med), na, world);
+                    return (ns, na, dig.cleaved_tick(next_grip, site, med), pulsed, true);
+                }
+                (satchel, attire, dig.with_grip(next_grip), pulsed, false)
+            }
+            BeamAdvance::Warming { ticks, stage, stage_crossed } => {
+                if stage_crossed {
+                    if let Some(med) = world.loosen_surface(self.eye, self.view_dir, stage) {
+                        if med.instant_pickup() && world.harvest_surface(self.eye, self.view_dir) == Some(med) {
+                            let (ns, na) = satchel.collect_excavated_block(side, HeldRelic::from_medium(med), attire);
+                            return (ns, na, dig.with_grip(DigGrip::idle()), rhythm.pulse_side(side), true);
+                        }
+                        let next_dig = dig.warming_tick(ticks, true, next_grip, site, med);
+                        return (satchel, attire, next_dig, rhythm.pulse_side(side), false);
+                    }
+                    return (satchel, attire, dig.with_grip(next_grip), rhythm, false);
+                }
+                let next_dig = dig.warming_tick(ticks, false, next_grip, site, medium);
+                (satchel, attire, next_dig, rhythm, false)
+            }
+        }
+    }
+
     pub fn release(
         self, satchel: BeltSatchel, attire: EvaAttire, dig: DigOperation, world: &mut dyn PlanetaryWorld,
     ) -> (BeltSatchel, EvaAttire, DigOperation, bool, bool) {
@@ -47,9 +107,16 @@ impl SurfaceReach {
             dig.clear_cracks(self.eye, self.view_dir, world);
             return (satchel, attire, dig.with_grip(DigGrip::idle()), true, false);
         }
-        if dig.ready_to_place(DebrisSplash::overhead_aim(self.eye, self.view_dir, world)) {
+        if dig.ready_to_place() {
             dig.clear_cracks(self.eye, self.view_dir, world);
-            let (ns, na, placed) = satchel.place_from_hand(dig.grip().pending_place_side(), attire, self.eye, self.view_dir, self.stance_origin, world);
+            let (ns, na, placed) = satchel.place_from_hand(
+                dig.grip().pending_place_side(),
+                attire,
+                self.eye,
+                self.view_dir,
+                self.stance_origin,
+                world,
+            );
             return (ns, na, dig.with_grip(DigGrip::idle()), false, placed);
         }
         let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
@@ -63,39 +130,21 @@ impl SurfaceReach {
             return (satchel, attire, dig, rhythm, false);
         }
         let side = dig.grip().active_side();
-        if dig.grip().pending_click_on(side) && dig.untouched() {
+        if dig.grip().pending_place_on(side) {
+            return (satchel, attire, dig, rhythm, false);
+        }
+        let active = attire.hand_pair(side).0;
+        if !active.rig_tool() {
+            return (satchel, attire, dig, rhythm, false);
+        }
+        if dig.grip().pending_perch_on(side) && dig.untouched() {
             if rhythm.cleave_surge(side) > 0.0 && rhythm.cleave_arc(side) < 0.0 {
                 return (satchel, attire, dig, rhythm, false);
             }
-            let next_grip = dig.grip().promoted_to_dig(side);
-            let reconciled = satchel.reconcile_attire(attire);
-            if rhythm.cleave_surge(side) > 0.0 {
-                let active = attire.hand_pair(side).0;
-                let step = active.excavation_effort();
-                if world.surface_yields_to(self.eye, self.view_dir, active.mining_edge()) {
-                    if let Some(med) = world.loosen_surface(self.eye, self.view_dir, step.div_ceil(2).clamp(1, 3) as u8) {
-                        let site = dig.resolve_site(self.eye, self.view_dir, world);
-                        return (reconciled, attire, dig.advanced_stroke(step, next_grip, site, med, &active), rhythm, true);
-                    }
-                }
-                let next_dig = if world.aimed_surface_medium(self.eye, self.view_dir).is_some() {
-                    dig.rebound_stroke(next_grip, &active)
-                } else {
-                    dig.with_grip(next_grip)
-                };
-                return (reconciled, attire, next_dig, rhythm, false);
-            }
-            let promoted = dig.promoted(next_grip);
-            let follow = Self::new(self.eye, self.view_dir, self.stance_origin, false);
-            let (ns, na, nd, nr, excavated) = follow.strike(side, reconciled, attire, rhythm, promoted, world);
-            return (ns, na, nd, nr, excavated || nd.scarred());
+            let promoted = dig.promoted(dig.grip().promoted_to_dig(side));
+            return self.advance_beam(side, satchel.reconcile_attire(attire), attire, rhythm, promoted, world);
         }
-        if rhythm.cleave_surge(1.0) > 0.0 || rhythm.cleave_surge(-1.0) > 0.0 {
-            return (satchel, attire, dig, rhythm, false);
-        }
-        let follow = Self::new(self.eye, self.view_dir, self.stance_origin, false);
-        let (ns, na, nd, nr, excavated) = follow.strike(side, satchel, attire, rhythm, dig, world);
-        (ns, na, nd, nr, excavated || nd.progressed_from(dig))
+        self.advance_beam(side, satchel.reconcile_attire(attire), attire, rhythm, dig, world)
     }
 
     pub fn strike(
@@ -106,15 +155,14 @@ impl SurfaceReach {
             let (ns, na) = reconciled.collect_foraged(side, HeldRelic::from_surface_find(find), attire);
             return (ns, na, dig.with_grip(DigGrip::idle()), rhythm, true);
         }
-        let (right, left) = attire.held_pair();
-        let (active, other) = if side > 0.0 { (right, left) } else { (left, right) };
-        if dig.untouched() && !dig.grip().any_held() && world.placed_camera_tripod().is_some() {
-            if let Some(med) = world.loosen_surface(self.eye, self.view_dir, 1) {
-                if med.instant_pickup() && world.harvest_surface(self.eye, self.view_dir) == Some(med) {
-                    let (ns, na) = reconciled.collect_excavated_block(side, HeldRelic::from_medium(med), attire);
-                    return (ns, na, dig.with_grip(DigGrip::idle()), rhythm, true);
-                }
-                world.loosen_surface(self.eye, self.view_dir, 0);
+        let (active, _) = attire.hand_pair(side);
+        if dig.untouched()
+            && !dig.grip().any_held()
+            && world.aimed_surface_medium(self.eye, self.view_dir).is_some_and(world::BlockMedium::instant_pickup)
+        {
+            if let Some(med) = world.harvest_surface(self.eye, self.view_dir) {
+                let (ns, na) = reconciled.collect_excavated_block(side, HeldRelic::from_medium(med), attire);
+                return (ns, na, dig.with_grip(DigGrip::idle()), rhythm, true);
             }
         }
         if dig.untouched()
@@ -132,69 +180,19 @@ impl SurfaceReach {
             && (world.board_vehicle(self.eye, self.view_dir, false).is_some()
                 || world.board_passenger_seat(self.eye, self.view_dir).is_some())
         {
-            let nr = if side > 0.0 { rhythm.trigger_right_strike() } else { rhythm.trigger_left_strike() };
-            return (reconciled, attire, dig.with_grip(DigGrip::with_pending_perch(side)), nr, false);
+            return (reconciled, attire, dig.with_grip(DigGrip::with_pending_perch(side)), rhythm.pulse_side(side), false);
         }
-        let weightless = DebrisSplash::overhead_aim(self.eye, self.view_dir, world);
-        if active.placeable_block() && !weightless && !dig.grip().held_on(side) && !dig.grip().pending_click_any() && dig.untouched() {
-            let nr = if side > 0.0 { rhythm.trigger_right_strike() } else { rhythm.trigger_left_strike() };
-            return (reconciled, attire, dig.with_grip(DigGrip::with_pending_place(side)), nr, false);
+        if active.placeable_block() && !dig.grip().held_on(side) && !dig.grip().pending_click_any() && dig.untouched() {
+            return (reconciled, attire, dig.with_grip(DigGrip::with_pending_place(side)), rhythm.pulse_side(side), false);
         }
-        let deferred = u32::from(dig.grip().pending_click_on(side));
-        let w_place = weightless && active.placeable_block() && !dig.grip().held_on(side) && dig.untouched();
-        let both_dig = (right.free_palm() || right.placeable_block()) && (left.free_palm() || left.placeable_block());
-        let stroke = if active.rig_tool() {
+        if active.rig_tool() {
             let outcome = world.strike_timber(self.eye, self.view_dir);
             if outcome.struck() {
                 let (ns, na) = if outcome.felled() { reconciled.collect_felled_timber(-side, attire) } else { (reconciled, attire) };
-                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side, false)), Self::swing_rhythm(attire, rhythm, side), true);
+                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side)), Self::swing_rhythm(attire, rhythm, side), true);
             }
-            DigStroke::blade(active.excavation_effort(), side, other.free_palm() || other.placeable_block(), rhythm)
-        } else if both_dig && dig.grip().combined_both_held(side) {
-            DigStroke::dual_palm(side, dig.grip(), active.free_palm() || !other.free_palm(), weightless, w_place, rhythm)
-        } else if active.free_palm() || active.placeable_block() {
-            let outcome = if other.timber_cutter() { world.strike_timber(self.eye, self.view_dir) } else { CleaveOutcome::Missed };
-            if outcome.struck() {
-                let (ns, na) = if outcome.felled() { reconciled.collect_felled_timber(side, attire) } else { (reconciled, attire) };
-                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side, false)), Self::swing_rhythm(attire, rhythm, -side), true);
-            }
-            DigStroke::single_palm(side, deferred, weightless, w_place, rhythm)
-        } else {
-            DigStroke::single_palm(side, deferred, weightless, w_place, rhythm)
-        };
-        let (next_grip, next_rhythm) = (stroke.next_grip(), stroke.next_rhythm());
-        let fallback = if w_place { DigGrip::with_pending_place(side) } else { next_grip.without_pending_place() };
-        if !world.surface_yields_to(self.eye, self.view_dir, active.mining_edge()) {
-            let _ = dig.clear_cracks(self.eye, self.view_dir, world);
-            let (ns, na) = if deferred == 0 {
-                reconciled.strain_hand(side, 1, attire, world)
-            } else {
-                (reconciled, attire)
-            };
-            let next_dig = if world.aimed_surface_medium(self.eye, self.view_dir).is_some() {
-                dig.rebound_stroke(fallback, &active)
-            } else {
-                dig.with_grip(fallback)
-            };
-            return (ns, na, next_dig, next_rhythm, false);
+            return self.advance_beam(side, reconciled, attire, rhythm, dig, world);
         }
-        let (site, progress) = (dig.resolve_site(self.eye, self.view_dir, world), dig.step_progress(stroke));
-        if progress >= EXCAVATION_THRESHOLD {
-            if let Some(med) = world.harvest_surface(self.eye, self.view_dir) {
-                let (ns, na) = reconciled.collect_excavated_block(stroke.recipient_side(), HeldRelic::from_medium(med), attire);
-                let (ns, na) = ns.strain_hand(side, HeldRelic::harvest_strain(med), na, world);
-                let harvested_dig = dig.advanced_stroke(0, next_grip.without_pending_place(), site, med, &active);
-                return (ns, na, harvested_dig, next_rhythm, true);
-            }
-            return (reconciled, attire, dig.with_grip(next_grip.without_pending_place()), next_rhythm, false);
-        }
-        if let Some(med) = world.loosen_surface(self.eye, self.view_dir, progress.div_ceil(2).clamp(1, 3) as u8) {
-            if med.instant_pickup() && world.harvest_surface(self.eye, self.view_dir) == Some(med) {
-                let (ns, na) = reconciled.collect_excavated_block(side, HeldRelic::from_medium(med), attire);
-                return (ns, na, dig.with_grip(DigGrip::idle()), next_rhythm, true);
-            }
-            return (reconciled, attire, dig.loosen_stroke(progress, next_grip, site, med, &active), next_rhythm, false);
-        }
-        (reconciled, attire, dig.with_grip(fallback), next_rhythm, false)
+        (reconciled, attire, dig.with_grip(DigGrip::idle()), rhythm, false)
     }
 }

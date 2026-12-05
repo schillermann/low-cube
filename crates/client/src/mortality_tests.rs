@@ -1,7 +1,7 @@
 use glam::Vec3;
 use winit::keyboard::KeyCode;
 use sanctuary::{HostedPlanet, JoinTarget, RemotePlanet, SanctuaryHost};
-use world::{BiomedCubeWorld, CompanionPortal as _, PlanetaryWorld, WorldEarthworks};
+use world::{BiomedCubeWorld, PlanetaryWorld, WorldEarthworks};
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar as _, AvatarMotor as _, AvatarPresence as _, PlanetaryAvatar};
 use crate::controls::KeyMotion;
@@ -28,20 +28,16 @@ fn test_multiplayer_lava_death_while_digging_aborts_cracks_attire_and_respawn_re
     }
     assert!((guest_planet.constrain_to_surface(Vec3::new(0.50, 15.0, 0.50), 0.0).y - core_y).abs() < 1e-3);
 
-    // Guest holds ExcavatedEarth + RigWrench above lava, scars the -Z shaft wall, and bare-hand starts right dig
+    // Guest holds ExcavatedEarth + RigWrench above lava and scars the -Z shaft wall with the Multi-Tool
     let ledge = guest_planet.constrain_to_surface(Vec3::new(2.25, 15.0, 0.25), 0.0);
     let mut lava_avatar = PlanetaryAvatar::at(Vec3::new(0.50, core_y + 1.6, 0.50));
     lava_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::RigWrench));
-    let _ = lava_avatar.use_right_hand(&mut guest_planet);
+    let _ = lava_avatar.use_left_hand(&mut guest_planet);
     lava_avatar.sync_world_presence(&mut guest_planet);
     for _ in 0..3 {
         let _ = guest_planet.step_surface(0.03);
         let _ = host_planet.step_surface(0.03);
     }
-    let mut digging_peers = Vec::new();
-    host_planet.active_companions(&mut digging_peers);
-    let digging_garments = digging_peers[0].transfer(|_, _, _, att| att.transfer(|g, _, _| g));
-    let _ = lava_avatar.use_left_hand(&mut guest_planet);
 
     // Gravity drops the digging avatar onto the lethal core floor WITHOUT releasing mouse button
     for _ in 0..25 {
@@ -50,15 +46,6 @@ fn test_multiplayer_lava_death_while_digging_aborts_cracks_attire_and_respawn_re
     assert!(!lava_avatar.dispatch_wardrobe_key(KeyCode::KeyE), "Perishing avatar must not open satchel");
     assert!(lava_avatar.step_digging(&mut guest_planet), "First tick in lava must clear active dig cracks");
     assert!(!lava_avatar.step_digging(&mut guest_planet), "Second tick in lava must be completely idle");
-    lava_avatar.sync_world_presence(&mut guest_planet);
-    for _ in 0..3 {
-        let _ = guest_planet.step_surface(0.03);
-        let _ = host_planet.step_surface(0.03);
-    }
-    let mut perished_peers = Vec::new();
-    host_planet.active_companions(&mut perished_peers);
-    let perished_garments = perished_peers[0].transfer(|_, _, _, att| att.transfer(|g, _, _| g));
-    assert_ne!(digging_garments, perished_garments, "Dying in lava must immediately restore non-digging hand attire for peers");
 
     // Advance past 2.6s blackout to respawn on surface; immediate post-respawn dig flushes presence and succeeds on host
     for _ in 0..170 {

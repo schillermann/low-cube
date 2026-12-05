@@ -179,6 +179,7 @@ impl BlackBoxDeck for HoloSlateAvatar {
 }
 
 impl SatchelPort for HoloSlateAvatar {
+    fn satchel_open(&self) -> bool { self.origin.satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
 }
@@ -200,6 +201,9 @@ impl AvatarMotor for HoloSlateAvatar {
             }
             return false;
         }
+        if self.origin.satchel_open() {
+            return self.origin.act_hand(side, world);
+        }
         if side > 0.0 && self.try_holo_print(world) {
             return true;
         }
@@ -213,10 +217,7 @@ impl AvatarMotor for HoloSlateAvatar {
     }
 
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        if self.console.open() {
-            return false;
-        }
-        self.origin.release_hand(world)
+        !self.console.open() && self.origin.release_hand(world)
     }
 
     fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
@@ -260,10 +261,7 @@ impl Avatar for HoloSlateAvatar {
         let was_open = self.console.open();
         let manifest = self.origin.snapshot_manifest();
         let (next, outcome) = self.console.handle_trigger(
-            trigger,
-            self.capture().multi_tool_held(),
-            manifest,
-            self.catalog.as_ref(),
+            trigger, self.capture().multi_tool_held(), manifest, self.catalog.as_ref(),
         );
         self.console = next;
         if !was_open && self.console.open() {

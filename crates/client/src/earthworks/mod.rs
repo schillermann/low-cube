@@ -1,4 +1,5 @@
 mod actions;
+mod beam;
 mod debris;
 mod reach;
 mod scale_drag;
@@ -16,6 +17,10 @@ pub use crate::grip::DigGrip;
 use crate::order::LocomotionOrder;
 use self::actions::PalmContact;
 use self::debris::DigOperation;
+#[cfg(test)]
+pub use self::beam::{
+    BeamAdvance, ExcavationBeam, MultiToolBeam, ResonantBeam, StratumHardnessBeam, ToolGatedBeam,
+};
 pub use self::reach::SurfaceReach;
 pub use self::scale_drag::ScaleDrag;
 use self::toss::TossCadence;
@@ -178,8 +183,7 @@ impl PalmEarthworks {
         &self, attire: &EvaAttire, pose: &BodyPose, sight: SightMode,
         inspection_open: bool, target: &mut dyn MeshTarget,
     ) {
-        let active = self.dig.bare_hand_attire(*attire);
-        MoldedWardrobe::new(active, self.satchel.wardrobe_molds(active), inspection_open).emit(pose, sight, target);
+        MoldedWardrobe::new(*attire, self.satchel.wardrobe_molds(*attire), inspection_open).emit(pose, sight, target);
     }
 
     pub fn emit_inspection(&self, folio: &BlueprintFolio, attire: EvaAttire, pose: &BodyPose, target: &mut dyn MeshTarget) {
@@ -188,8 +192,7 @@ impl PalmEarthworks {
     }
 
     pub fn presence_attire(&self, attire: EvaAttire) -> PresenceAttire {
-        let active = self.dig.bare_hand_attire(attire);
-        PresenceAttire::new(active.multiplayer_bytes(), active.region_bytes(), self.satchel.wardrobe_molds(active))
+        PresenceAttire::new(attire.multiplayer_bytes(), attire.region_bytes(), self.satchel.wardrobe_molds(attire))
     }
 
     pub fn emit_debris(&self, view_dir: Vec3, surface_up: Vec3, rhythm: StrideRhythm, target: &mut dyn MeshTarget) {

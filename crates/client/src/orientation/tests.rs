@@ -122,6 +122,15 @@ fn test_avatar_in_two_by_two_shaft_cannot_turn_fully_until_widened() {
     deep_miner.rotate_degrees(90.0, 20.6);
     assert!(forward_of(&deep_miner).x > 0.85, "Deep 2x2 shaft with 2-block internal step must not wedge shoulders");
     let side_top = world.constrain_to_surface(Vec3::new(1.25, 20.0, 0.25), 0.0).y;
-    assert!(!deep_miner.use_right_hand(&mut world) && deep_miner.use_right_hand(&mut world), "Must dig side wall from inside deep 2x2 shaft");
+    assert!(!deep_miner.use_right_hand(&mut world));
+    let mut side_dug = false;
+    for _ in 0..71 {
+        deep_miner.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
+        if deep_miner.step_digging(&mut world) {
+            side_dug = true;
+            break;
+        }
+    }
+    assert!(side_dug, "Must dig side wall from inside deep 2x2 shaft");
     assert!((world.constrain_to_surface(Vec3::new(1.25, 20.0, 0.25), 0.0).y - side_top).abs() < 1e-4, "Mining a side block in a shaft must keep all blocks above it intact");
 }

@@ -190,3 +190,31 @@ fn test_multi_tool_gun_silhouette_and_top_mounted_block_hologram() {
         "Holding a placeable block in off-hand with Multi-Tool must project its hologram atop the gun"
     );
 }
+
+#[test]
+fn test_multi_tool_left_click_excavates_in_ticks_even_with_armed_blueprint() {
+    use crate::avatar::AvatarMotor as _;
+    use crate::controls::KeyMotion;
+
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = equipped_slate_avatar(&world, &[(HeldRelic::TimberBlock, 2)]);
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+
+    let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
+    assert!(!avatar.use_left_hand(&mut world));
+    let mut cleaved = false;
+    for _ in 0..35 {
+        avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
+        if avatar.step_digging(&mut world) {
+            cleaved = true;
+        }
+    }
+    assert!(cleaved, "Holding Left-Click with Multi-Tool must excavate in 36 ticks even while blueprint is armed");
+    let _ = avatar.release_hand(&mut world);
+    assert_eq!(
+        avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()),
+        earth_before + 1,
+        "Left-Click Multi-Tool tick excavation must harvest terrain into satchel"
+    );
+}

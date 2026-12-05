@@ -1,10 +1,13 @@
 use glam::Vec3;
-use world::{BiomedCubeWorld, MeshTarget, PlanetaryWorld, Quad, TerrainMesh as _};
+use world::{BiomedCubeWorld, BlockMedium, MeshTarget, PlanetaryWorld, Quad, TerrainMesh as _};
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{
     Avatar as _, AvatarMotor as _, AvatarOptics as _, AvatarPresence as _, PlanetaryAvatar,
 };
 use crate::controls::{InputTrigger, KeyMotion};
+use crate::earthworks::{
+    BeamAdvance, ExcavationBeam, MultiToolBeam, ResonantBeam, StratumHardnessBeam, ToolGatedBeam,
+};
 
 struct SurfaceLedger { quads: Vec<Quad> }
 impl SurfaceLedger {
@@ -15,76 +18,75 @@ impl MeshTarget for SurfaceLedger {
     fn push_quad(&mut self, quad: Quad) { self.quads.push(quad); }
 }
 
-#[test]
-fn test_digging_speed_one_hand_vs_two_hands_vs_spade_and_abort_on_release() {
-    let mut world_one_hand = BiomedCubeWorld::beveled(16, 1.0);
-    let mut world_two_hands = BiomedCubeWorld::beveled(16, 1.0);
-    let mut world_spade = BiomedCubeWorld::beveled(16, 1.0);
-    let spawn = world_one_hand.constrain_to_surface(Vec3::new(0.0, 9.0, 0.0), 1.0);
-    let mut avatar_one = PlanetaryAvatar::at(spawn);
-    let mut avatar_two = PlanetaryAvatar::at(spawn);
-    let mut avatar_spade = PlanetaryAvatar::at(spawn);
-    avatar_one.rotate_degrees(0.0, 65.3);
-    avatar_one.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
-    for _ in 0..7 { assert!(!avatar_one.use_left_hand(&mut world_one_hand)); }
-    assert!(avatar_one.use_left_hand(&mut world_one_hand));
-
-    avatar_two.rotate_degrees(0.0, 65.3);
-    for _ in 0..4 {
-        assert!(!avatar_two.use_right_hand(&mut world_two_hands));
-        let _ = avatar_two.release_hand(&mut world_two_hands);
+fn hold_ticks(avatar: &mut PlanetaryAvatar, world: &mut dyn PlanetaryWorld, ticks: usize) -> bool {
+    let mut excavated = false;
+    for _ in 0..ticks {
+        avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), world);
+        if avatar.step_digging(world) {
+            excavated = true;
+        }
     }
-    assert!(!avatar_two.use_left_hand(&mut world_two_hands) && !avatar_two.use_right_hand(&mut world_two_hands));
-    for _ in 0..2 { assert!(!avatar_two.use_right_hand(&mut world_two_hands)); }
-    assert!(avatar_two.use_right_hand(&mut world_two_hands));
-
-    avatar_spade.rotate_degrees(0.0, 70.5);
-    avatar_spade.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
-    assert!(!avatar_spade.use_right_hand(&mut world_spade));
-    assert!(avatar_spade.release_hand(&mut world_spade));
-    assert!(!avatar_spade.use_right_hand(&mut world_spade));
-    for _ in 0..40 {
-        avatar_spade.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world_spade);
-        let _ = avatar_spade.step_digging(&mut world_spade);
-    }
-    assert!(!avatar_spade.release_hand(&mut world_spade));
-    let target_probe = Vec3::new(0.0, 9.0, -0.75);
-    let height_after_spade = world_spade.constrain_to_surface(target_probe, 0.0).y;
-    assert!(!avatar_spade.use_left_hand(&mut world_spade));
-    for _ in 0..270 {
-        avatar_spade.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world_spade);
-        let _ = avatar_spade.step_digging(&mut world_spade);
-    }
-    assert!(!avatar_spade.release_hand(&mut world_spade));
-    assert!((height_after_spade - world_spade.constrain_to_surface(target_probe, 0.0).y - 0.5).abs() < 1e-4);
-    assert!(!avatar_spade.use_left_hand(&mut world_spade) && avatar_spade.release_hand(&mut world_spade));
+    excavated
 }
 
 #[test]
-fn test_bare_hand_excavates_and_places_only_with_holding_hand() {
+fn test_excavation_beam_decorator_chain_gates_bare_hands_and_scales_stratum_ticks() {
+    let beam = ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter()));
+    assert_eq!(beam.required_ticks(BlockMedium::Sand), 36);
+    assert_eq!(beam.required_ticks(BlockMedium::QuarriedStone), 54);
+    assert_eq!(beam.required_ticks(BlockMedium::CrustRock), 72);
+
+    assert_eq!(
+        beam.advance_tick(HeldRelic::EmptyPalm, BlockMedium::Sand, 0),
+        BeamAdvance::Blocked,
+        "Bare hands must never advance excavation beam"
+    );
+    assert_eq!(
+        beam.advance_tick(HeldRelic::SuitRadio, BlockMedium::Sand, 0),
+        BeamAdvance::Blocked
+    );
+    assert_eq!(
+        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 0),
+        BeamAdvance::Warming { ticks: 1, stage: 1, stage_crossed: true }
+    );
+    assert_eq!(
+        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 12),
+        BeamAdvance::Warming { ticks: 13, stage: 2, stage_crossed: true }
+    );
+    assert_eq!(
+        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 24),
+        BeamAdvance::Warming { ticks: 25, stage: 3, stage_crossed: true }
+    );
+    assert_eq!(
+        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 35),
+        BeamAdvance::Cleaved
+    );
+}
+
+#[test]
+fn test_multi_tool_tick_excavation_aborts_on_release_while_bare_hands_never_dig() {
     let mut world = BiomedCubeWorld::beveled(16, 1.0);
+    let spawn = world.constrain_to_surface(Vec3::new(0.0, 9.0, 0.0), 1.0);
     let target_probe = Vec3::new(0.0, 9.0, -0.75);
     let initial_height = world.constrain_to_surface(target_probe, 0.0).y;
-    let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(0.0, 16.5, 0.0), 1.0));
-    avatar.rotate_degrees(0.0, 70.5);
-    let (mut empty_hands_mesh, mut held_block_mesh, mut digging_with_block_mesh) =
-        (SurfaceLedger::empty(), SurfaceLedger::empty(), SurfaceLedger::empty());
-    avatar.emit_appearance(&mut empty_hands_mesh);
 
-    assert!(!avatar.use_right_hand(&mut world) && !avatar.use_left_hand(&mut world));
-    for _ in 0..2 {
-        assert!(!avatar.use_left_hand(&mut world));
-    }
-    assert!(avatar.use_left_hand(&mut world));
-    assert!((initial_height - world.constrain_to_surface(target_probe, 0.0).y - 0.5).abs() < 1e-4);
-    avatar.emit_appearance(&mut held_block_mesh);
-    assert!(held_block_mesh.count() == empty_hands_mesh.count() && !avatar.use_right_hand(&mut world));
-    let _ = avatar.release_hand(&mut world);
+    let mut avatar = PlanetaryAvatar::at(spawn);
+    avatar.rotate_degrees(0.0, 70.5);
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+
     assert!(!avatar.use_left_hand(&mut world));
-    avatar.emit_appearance(&mut digging_with_block_mesh);
-    assert_eq!(digging_with_block_mesh.count(), empty_hands_mesh.count());
-    assert!(avatar.release_hand(&mut world));
+    assert!(!hold_ticks(&mut avatar, &mut world, 80), "Empty left hand must never excavate terrain");
+    assert!(!avatar.release_hand(&mut world));
     assert!((world.constrain_to_surface(target_probe, 0.0).y - initial_height).abs() < 1e-4);
+
+    assert!(!avatar.use_right_hand(&mut world));
+    assert!(avatar.release_hand(&mut world), "Releasing Multi-Tool early must clear active cracks");
+    assert!((world.constrain_to_surface(target_probe, 0.0).y - initial_height).abs() < 1e-4);
+
+    assert!(!avatar.use_right_hand(&mut world));
+    assert!(hold_ticks(&mut avatar, &mut world, 35), "36 total ticks must cleave soft surface soil");
+    assert!(!avatar.release_hand(&mut world));
+    assert!((initial_height - world.constrain_to_surface(target_probe, 0.0).y - 0.5).abs() < 1e-4);
 }
 
 #[test]
@@ -94,7 +96,9 @@ fn test_mouse_wheel_molds_rotates_and_places_sloped_and_slab_blocks() {
     let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(0.0, 16.5, 0.0), 1.0));
     avatar.rotate_degrees(0.0, 70.5);
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
-    assert!(!avatar.use_right_hand(&mut world) && avatar.use_right_hand(&mut world));
+    assert!(!avatar.use_right_hand(&mut world));
+    assert!(hold_ticks(&mut avatar, &mut world, 35));
+    let _ = avatar.release_hand(&mut world);
     assert!(avatar.dispatch_trigger(InputTrigger::WheelDown) && avatar.dispatch_trigger(InputTrigger::WheelDown));
 
     let (mut wedge_fwd_mesh, mut wedge_after_click) = (SurfaceLedger::empty(), SurfaceLedger::empty());
@@ -155,33 +159,7 @@ fn test_satchel_stows_and_retrieves_blocks_and_tools_invisibly_when_closed() {
 }
 
 #[test]
-fn test_two_free_hands_swing_both_arms_and_troupe_avatar_excavates_and_places() {
-    let mut world = BiomedCubeWorld::beveled(16, 1.0);
-    let spawn = world.constrain_to_surface(Vec3::new(0.0, 9.0, 0.0), 1.0);
-    let controls = KeyMotion::idle();
-    let mut avatar = PlanetaryAvatar::at(spawn);
-    avatar.rotate_degrees(0.0, 65.3);
-
-    let (mut idle_mesh, mut digging_mesh) = (SurfaceLedger::empty(), SurfaceLedger::empty());
-    avatar.emit_appearance(&mut idle_mesh);
-    assert!(!avatar.use_left_hand(&mut world) && !avatar.use_right_hand(&mut world));
-    for _ in 0..6 {
-        avatar.step_motion(1.0 / 60.0, &controls, &world);
-    }
-    avatar.emit_appearance(&mut digging_mesh);
-    let first_v0 = |ledger: &SurfaceLedger| -> Vec<Vec3> {
-        ledger.quads.iter().map(|q| q.transfer(|v0, _, _, _, _, _| v0)).collect()
-    };
-    assert_ne!(first_v0(&idle_mesh), first_v0(&digging_mesh));
-    for _ in 0..2 {
-        assert!(!avatar.use_right_hand(&mut world));
-    }
-    assert!(avatar.use_right_hand(&mut world) && !avatar.release_hand(&mut world));
-    assert!(!avatar.use_right_hand(&mut world) && avatar.release_hand(&mut world));
-}
-
-#[test]
-fn test_spade_in_left_hand_with_empty_right_hand_excavates_sloped_block_cleanly() {
+fn test_multi_tool_in_left_hand_with_empty_right_hand_excavates_sloped_block_cleanly() {
     let mut world = BiomedCubeWorld::beveled(32, 1.0);
     let mut initial_batch = engine::QuadBatch::empty();
     world.emit_surface(&mut initial_batch);
@@ -202,7 +180,8 @@ fn test_spade_in_left_hand_with_empty_right_hand_excavates_sloped_block_cleanly(
     let mut avatar = PlanetaryAvatar::at(stand_pos);
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::RigWrench));
     avatar.rotate_degrees(0.0, 65.3);
-    assert!(!avatar.use_left_hand(&mut world) && avatar.use_left_hand(&mut world));
+    assert!(!avatar.use_left_hand(&mut world));
+    assert!(hold_ticks(&mut avatar, &mut world, 35));
     assert!(world.constrain_to_surface(Vec3::new(slope_u, 18.0, slope_z), 0.0).y - 16.0 < slope_mid_y);
     assert_eq!(world.face_count(), 6);
     let (mut full_planet_ledger, mut modified_face_ledger) = (SurfaceLedger::empty(), SurfaceLedger::empty());
@@ -216,13 +195,14 @@ fn test_crosshair_aim_excavates_within_three_blocks_and_rejects_beyond_three_blo
     let mut world = BiomedCubeWorld::beveled(16, 1.0);
     let (spawn, far_probe) = (Vec3::new(0.0, 9.0, 0.0), Vec3::new(0.0, 9.0, -2.25));
     let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(spawn, 1.0));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     let (mut idle_avatar, mut air_swing) = (SurfaceLedger::empty(), SurfaceLedger::empty());
     avatar.emit_appearance(&mut idle_avatar);
 
     avatar.rotate_view(0.0, 234.0);
     let initial_far = world.constrain_to_surface(far_probe, 0.0).y;
-    assert!(!avatar.use_left_hand(&mut world));
-    avatar.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
+    assert!(!avatar.use_right_hand(&mut world));
+    avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
     avatar.emit_appearance(&mut air_swing);
     assert_eq!(air_swing.count(), idle_avatar.count());
     assert!((world.constrain_to_surface(far_probe, 0.0).y - initial_far).abs() < 1e-4);
@@ -233,38 +213,36 @@ fn test_crosshair_aim_excavates_within_three_blocks_and_rejects_beyond_three_blo
     let (mut untouched_face, mut loosened_face, mut swing_mesh) =
         (SurfaceLedger::empty(), SurfaceLedger::empty(), SurfaceLedger::empty());
     world.emit_modified_face(&mut untouched_face);
-    assert!(!avatar.use_right_hand(&mut world) && !avatar.use_left_hand(&mut world));
+    assert!(!avatar.use_right_hand(&mut world));
     world.emit_modified_face(&mut loosened_face);
     assert!(loosened_face.count() > untouched_face.count());
-    avatar.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
+    avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
     avatar.emit_appearance(&mut swing_mesh);
     assert!(swing_mesh.count() > air_swing.count());
-    for _ in 0..2 {
-        assert!(!avatar.use_left_hand(&mut world));
-    }
-    assert!(avatar.use_left_hand(&mut world));
+    assert!(hold_ticks(&mut avatar, &mut world, 35));
     assert!((world.constrain_to_surface(closer_probe, 0.0).y - initial_closer).abs() < 1e-4);
     assert!((initial_aimed - world.constrain_to_surface(aimed_probe, 0.0).y - 0.5).abs() < 1e-4);
 }
 
 #[test]
-fn test_sustained_digging_varies_palm_and_spade_sound_via_decorators() {
-    use acoustics::{AcousticWave, CadencedWave, CrumbledWave, DigWaveTrace, InflectedWave, PalmScrape};
+fn test_resonant_beam_emits_distinct_multi_tool_pulses_on_stage_transitions() {
+    use acoustics::{AcousticWave, CadencedWave, DigWaveTrace};
 
-    let base_palm = PalmScrape::earthy();
-    let inflected = InflectedWave::new(base_palm, 0.80, 0.96);
-    let crumbled = CrumbledWave::new(inflected, 0.09, 0.25, 313);
-    assert_ne!(base_palm.riff_wave(), inflected.riff_wave());
-    assert_ne!(inflected.riff_wave(), crumbled.riff_wave());
-
-    let palm_waves: Vec<Vec<u8>> = (0..8).map(|s| CadencedWave::palm(s).riff_wave()).collect();
-    let spade_waves: Vec<Vec<u8>> = (0..8).map(|s| CadencedWave::rig_tool(s).riff_wave()).collect();
+    let tool_waves: Vec<Vec<u8>> = (0..8).map(|s| CadencedWave::rig_tool(s).riff_wave()).collect();
     for i in 0..8 {
         for j in (i + 1)..8 {
-            assert_ne!(palm_waves[i], palm_waves[j]);
-            assert_ne!(spade_waves[i], spade_waves[j]);
+            assert_ne!(tool_waves[i], tool_waves[j]);
         }
     }
+
+    let beam = ResonantBeam::new(ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter())), 0);
+    let silent_mid = DigWaveTrace::new(0).record_variants(|| {
+        assert!(matches!(
+            beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 3),
+            BeamAdvance::Warming { stage_crossed: false, .. }
+        ));
+    });
+    assert!(silent_mid.is_empty(), "Intermediate beam ticks must not spam audio");
 
     let mut world = BiomedCubeWorld::beveled(32, 1.0);
     let spawn = world.constrain_to_surface(Vec3::new(0.0, 18.0, 0.0), 1.0);
@@ -272,28 +250,10 @@ fn test_sustained_digging_varies_palm_and_spade_sound_via_decorators() {
     avatar.rotate_degrees(0.0, 70.5);
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
 
-    let spade_trace = DigWaveTrace::new(2).record_variants(|| {
+    let trace = DigWaveTrace::new(4).record_variants(|| {
         let _ = avatar.use_right_hand(&mut world);
-        for _ in 0..40 {
-            avatar.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
-            let _ = avatar.step_digging(&mut world);
-        }
+        let _ = hold_ticks(&mut avatar, &mut world, 35);
         let _ = avatar.release_hand(&mut world);
     });
-    assert!(spade_trace.windows(2).all(|w| w[0] != w[1]));
-
-    world = BiomedCubeWorld::beveled(32, 1.0);
-    let palm_trace = DigWaveTrace::new(8).record_variants(|| {
-        let _ = avatar.use_left_hand(&mut world);
-        for _ in 0..270 {
-            avatar.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
-            let _ = avatar.step_digging(&mut world);
-        }
-        let _ = avatar.release_hand(&mut world);
-    });
-    assert!(palm_trace.windows(2).all(|w| w[0] != w[1]));
-    let mut unique_palm = palm_trace[..8].to_vec();
-    unique_palm.sort_unstable();
-    unique_palm.dedup();
-    assert_eq!(unique_palm.len(), 8);
+    assert!(trace.windows(2).all(|w| w[0] != w[1]), "Each crack-stage pulse must vary acoustically");
 }

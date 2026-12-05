@@ -49,6 +49,15 @@ fn test_single_tap_stows_while_double_tap_casts_to_ground_and_retrieves() {
 
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::GoldOre));
 
+    // Multi-Tool (RigWrench) must remain permanently bound to the EVA suit and never cast onto the ground
+    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
+    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
+    let mut after_wrench_double_tap = QuadTally::empty();
+    world.emit_face(6, &mut after_wrench_double_tap);
+    assert_eq!(after_wrench_double_tap.quad_count(), base_flora.quad_count(), "EVA Multi-Tool must never be cast away");
+    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
+
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::SuitRadio, HeldRelic::GoldOre));
     assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
     for _ in 0..30 {
         avatar.step_motion(1.0 / 60.0, &controls, &world);
@@ -67,15 +76,15 @@ fn test_single_tap_stows_while_double_tap_casts_to_ground_and_retrieves() {
     }
     assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
 
-    let mut wrench_on_ground = QuadTally::empty();
-    world.emit_face(6, &mut wrench_on_ground);
-    assert!(wrench_on_ground.quad_count() > base_flora.quad_count(), "Dropped RigWrench must appear on ground");
+    let mut radio_on_ground = QuadTally::empty();
+    world.emit_face(6, &mut radio_on_ground);
+    assert!(radio_on_ground.quad_count() > base_flora.quad_count(), "Dropped SuitRadio must appear on ground");
 
     assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world));
     assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world));
     let mut both_on_ground = QuadTally::empty();
     world.emit_face(6, &mut both_on_ground);
-    assert!(both_on_ground.quad_count() > wrench_on_ground.quad_count(), "Dropped ore block must also lie on ground");
+    assert!(both_on_ground.quad_count() > radio_on_ground.quad_count(), "Dropped ore block must also lie on ground");
 
     assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
     let mut check_satchel = QuadTally::empty();

@@ -185,6 +185,10 @@ impl PhotoPort for EmbodiedAvatar {
 impl BlackBoxDeck for EmbodiedAvatar {}
 
 impl super::super::SatchelPort for EmbodiedAvatar {
+    fn satchel_open(&self) -> bool {
+        self.gear.satchel_open()
+    }
+
     fn snapshot_manifest(&self) -> world::SatchelManifest {
         self.gear.survivor_manifest()
     }
