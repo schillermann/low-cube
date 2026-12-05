@@ -25,42 +25,13 @@ pub enum ToolStance {
 }
 
 impl ToolStance {
-    pub const fn holstered() -> Self {
-        Self::HandsFree { last_mode: ToolMode::Excavate }
-    }
-
-    pub const fn drawn_excavate() -> Self {
-        Self::Equipped(ToolMode::Excavate)
-    }
-
-    /// Initializes the stance from currently equipped `(right, left)` relic codes.
-    pub const fn from_hand_codes(hands: (u8, u8)) -> Self {
-        let tool = HeldRelic::RigWrench.code();
-        if hands.0 == tool || hands.1 == tool {
-            Self::drawn_excavate()
+    /// Derives the live stance directly from `origin`'s held-tool truth and the remembered `ToolMode`.
+    pub const fn observed(drawn: bool, mode: ToolMode) -> Self {
+        if drawn {
+            Self::Equipped(mode)
         } else {
-            Self::holstered()
+            Self::HandsFree { last_mode: mode }
         }
-    }
-
-    /// Toggles between `HandsFree` and the last active Multi-Tool mode (`E`).
-    pub const fn toggle_holster(self) -> Self {
-        match self {
-            Self::HandsFree { last_mode } => Self::Equipped(last_mode),
-            Self::Equipped(mode) => Self::HandsFree { last_mode: mode },
-        }
-    }
-
-    /// Toggles between `Excavate` and `Construct` when the Multi-Tool is drawn (`Q`).
-    pub const fn toggle_mode(self) -> Self {
-        match self {
-            Self::HandsFree { last_mode } => Self::HandsFree { last_mode },
-            Self::Equipped(mode) => Self::Equipped(mode.toggled()),
-        }
-    }
-
-    pub const fn hands_free(self) -> bool {
-        matches!(self, Self::HandsFree { .. })
     }
 
     pub const fn excavating_mode(self) -> bool {

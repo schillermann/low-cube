@@ -4,6 +4,8 @@ mod ports;
 mod projection;
 mod stance;
 #[cfg(test)]
+mod landing_tests;
+#[cfg(test)]
 mod tests;
 
 pub use self::avatar::MultiToolAvatar;

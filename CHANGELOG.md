@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.156.1] - 2026-12-05
+
+### Fixed
+- Derived `MultiToolAvatar` stance (`ToolStance::observed`) directly from `origin.tool_muzzle()` and remembered `ToolMode` instead of caching a parallel `ToolStance` field, preventing stale `Equipped` state and phantom holo-pyramid projections when landing on saved worlds with holstered/empty hands or changing held items in `origin`.
+- Removed the fabricated eye-offset muzzle fallback in `MultiToolAvatar::project_excavate` (Fail Fast via `SilentProjection` when no Multi-Tool is gripped) and ensured `MultiToolAvatar::land_on_world` aligns left-held tools to the right hand and resets active extraction beams.
+
 ## [0.156.0] - 2026-12-05
 
 ### Added

@@ -17,7 +17,7 @@ impl AvatarPresence for MultiToolAvatar {
         self.origin.emit_figure_for_sight(sight, target);
     }
     fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
-        if self.stance.constructing_mode() {
+        if self.active_stance().constructing_mode() {
             self.origin.emit_tool_hologram(sight, hologram, target);
         }
     }
@@ -28,7 +28,7 @@ impl AvatarPresence for MultiToolAvatar {
         if self.origin.satchel_open() || self.origin.helm_occupied() {
             return None;
         }
-        self.stance.dispatch_with(
+        self.active_stance().dispatch_with(
             (self, world),
             |_| None,
             |_| None,
@@ -41,7 +41,7 @@ impl AvatarPresence for MultiToolAvatar {
             SilentProjection::new().project(target);
             return;
         }
-        self.stance.dispatch_with(
+        self.active_stance().dispatch_with(
             (self, world, target),
             |(_, _, t)| SilentProjection::new().project(t),
             |(this, w, t)| this.project_excavate(w, t),
@@ -114,7 +114,7 @@ impl Avatar for MultiToolAvatar {
     fn reconcile_cosmic_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.origin.reconcile_cosmic_frame(world)
     }
-    fn land_on_world(&mut self, world: &dyn PlanetaryWorld) { self.origin.land_on_world(world); }
+    fn land_on_world(&mut self, world: &dyn PlanetaryWorld) { self.land_on_tooled_world(world); }
     fn flush_world_notes(&mut self, world: &mut dyn PlanetaryWorld) { self.origin.flush_world_notes(world); }
     fn solar_chart_snapshot(&self, world: &dyn PlanetaryWorld) -> (crate::drive::OrrerySnapshot, f32, bool) {
         self.origin.solar_chart_snapshot(world)
