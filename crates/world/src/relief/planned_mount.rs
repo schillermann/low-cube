@@ -98,19 +98,51 @@ impl MeshTarget for HologramTarget<'_> {
     }
 }
 
-/// Verified 3D block mount uniting target cell, mold orientation, and construction domain.
+/// Encapsulated sight ray and stance datum that produced a `PlannedMount` marker (`3` fields).
+#[derive(Clone, Copy, Debug)]
+pub struct MountBearing {
+    eye: Vec3,
+    direction: Vec3,
+    stance_origin: Vec3,
+}
+
+impl MountBearing {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(eye: Vec3, direction: Vec3, stance_origin: Vec3) -> Self {
+        Self { eye, direction, stance_origin }
+    }
+
+    pub const fn direction(self) -> Vec3 {
+        self.direction
+    }
+
+    pub fn translated(self, delta: Vec3) -> Self {
+        Self::new(self.eye + delta, self.direction, self.stance_origin + delta)
+    }
+
+    pub fn commit_mold(self, mold: BlockMold, world: &mut dyn crate::WorldEarthworks) -> bool {
+        world.place_molded_surface_block(self.eye, self.direction, self.stance_origin, mold)
+    }
+}
+
+/// Verified 3D block mount uniting target cell, mold orientation, sight bearing, and construction domain (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct PlannedMount {
     site: MountSite,
     mold: BlockMold,
-    aim_dir: Vec3,
+    bearing: MountBearing,
     domain: MountDomain,
 }
 
 impl PlannedMount {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(site: MountSite, mold: BlockMold, aim_dir: Vec3, domain: MountDomain) -> Self {
-        Self { site, mold, aim_dir, domain }
+    pub const fn new(
+        site: MountSite,
+        mold: BlockMold,
+        bearing: MountBearing,
+        domain: MountDomain,
+    ) -> Self {
+        Self { site, mold, bearing, domain }
     }
 
     pub const fn domain(self) -> MountDomain {
@@ -121,8 +153,17 @@ impl PlannedMount {
         self.site.cell_coordinates()
     }
 
+    pub fn transfer_mold<R>(&self, f: impl FnOnce(BlockMold) -> R) -> R {
+        f(self.mold)
+    }
+
     pub fn translated(self, delta: Vec3) -> Self {
-        Self::new(self.site.translated(delta), self.mold, self.aim_dir, self.domain)
+        Self::new(self.site.translated(delta), self.mold, self.bearing.translated(delta), self.domain)
+    }
+
+    /// Commits this planned marker directly into `world` using its exact resolved mold and bearing.
+    pub fn mount_into(&self, world: &mut dyn crate::WorldEarthworks) -> bool {
+        self.bearing.commit_mold(self.mold, world)
     }
 
     /// Emits the shape-faithful luminous hologram preview and 3D corner docking brackets.
@@ -134,7 +175,7 @@ impl PlannedMount {
             crate::SpanHologram::new(anchor, spec, self.domain).emit(0.0, &self.site.frame, false, &mut shifted);
             return;
         }
-        let atom = self.mold.atom_for(self.aim_dir, &self.site.frame);
+        let atom = self.mold.atom_for(self.bearing.direction(), &self.site.frame);
         let center = self.site.volume_center();
         let tint = self.domain.tint_color();
         {

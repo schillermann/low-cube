@@ -119,7 +119,10 @@ mod tests {
         BlendPassMode, BufferSlot, FirmamentUniform, FramePass, Mesh, ModuleInstance,
         PointLightCluster, QuadBatch, StreamingMesh,
     };
-    use world::{BlockMold, GridCell, MountDomain, MountSite, PlannedMount, Quad, SurfaceFrame, WorldSeed};
+    use world::{
+        BlockMold, GridCell, MountBearing, MountDomain, MountSite, PlannedMount, Quad, SurfaceFrame,
+        WorldSeed,
+    };
     use crate::attire::{EvaAttire, HeldRelic, SightMode};
     use crate::avatar::{Avatar, AvatarPresence, PlanetaryAvatar};
     use crate::session::headless::HeadlessSurface;
@@ -232,7 +235,7 @@ mod tests {
         let planned = PlannedMount::new(
             site,
             BlockMold::cube(),
-            Vec3::NEG_Y,
+            MountBearing::new(Vec3::new(0.25, 9.5, 0.25), Vec3::NEG_Y, Vec3::new(0.25, 8.0, 0.25)),
             MountDomain::WorldCube,
         );
         let mut actors = empty_actors();

@@ -116,7 +116,7 @@ pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, CellRole, ClipmapLod, CockpitAxes, CraftBlueprint,
     CraftIdentity, CraftPose, CrustVault, DeckFrame, ExposedStratum, FacetedReliefFace, HelmLocks,
     HollowVeins, HullOptic, HullWireframe, JetTone, LivingVeins, MeadowRing, MeadowStamp,
-    MountDomain, MountSite, OpticMount, PilotOrder, PlanetHeightClipmap, PlannedMount,
+    MountBearing, MountDomain, MountSite, OpticMount, PilotOrder, PlanetHeightClipmap, PlannedMount,
     ReliefElevation, ReliefFacet, ReliefPalette, RigidImpulse, SeatOccupancy, SubterraneanVeins,
     SurfaceSightRay, TerracedRelief, VehicleAssembly, VehicleAxes, VehiclePart, VesselSink,
     MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,

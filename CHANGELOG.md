@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.157.1] - 2026-12-05
+
+### Fixed
+- Anchored all block placement (`MultiToolAvatar`, `HoloSlateAvatar`, and `BeltSatchel`) strictly to the active 3D `PlannedMount` marker rather than re-casting an independent crosshair ray, introducing `MountBearing` on `PlannedMount` (`crates/world/src/relief/planned_mount.rs`) with Tell-Don't-Ask `mount_into` and `transfer_mold`.
+- Added Pure-OOP `MarkerMount` decorator chain (`BlueprintFirstMount(SatchelDeductedMount(PlannedBlockMount))` and `SilentMount` Null Object in `crates/client/src/multi_tool/marker_mount.rs`) injected polymorphically into `ToolHandImpulse` so Construct-mode clicks commit the exact previewed marker medium, mold, and coordinates (and refuse placement when no marker is visible).
+- Aligned `SightCapture::aim_ray` (`crates/client/src/holo_slate/sight.rs`) with `BodyPose::eye_origin` via `SurfaceSightRay::brow_origin` so Multi-Tool, Glass Slate, and embodied placement markers share the exact same camera eye origin.
+
 ## [0.157.0] - 2026-12-05
 
 ### Added

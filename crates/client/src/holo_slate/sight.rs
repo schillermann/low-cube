@@ -55,10 +55,12 @@ impl SightCapture {
         self.captured.transfer(|_, kin, _, _| {
             kin.transfer(|pos, surface_rot, view_rot, eye_h, _| {
                 let surface_up = (surface_rot * Vec3::Y).normalize_or_zero();
-                let eye = pos + surface_up * eye_h;
                 let forward = (view_rot * Vec3::NEG_Z).normalize_or_zero();
                 let right = (view_rot * Vec3::X).normalize_or_zero();
                 let cam_up = (view_rot * Vec3::Y).normalize_or_zero();
+                let cranium = pos + surface_up * eye_h.clamp(0.36, 0.80);
+                let eye = world::SurfaceSightRay::new(cranium, forward)
+                    .brow_origin(surface_up, surface_up.cross(right));
                 (eye, forward, pos, right, cam_up)
             })
         })

@@ -1,0 +1,93 @@
+use world::{BlockMedium, PlanetaryWorld, PlannedMount};
+use crate::avatar::Avatar;
+
+/// Narrow polymorphic contract committing a block strictly at a resolved 3D `PlannedMount` marker.
+pub(super) trait MarkerMount {
+    fn commit(&self, origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool;
+}
+
+/// Null-Object `MarkerMount` refusing placement when no 3D block marker is visible (`0` fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SilentMount;
+
+impl SilentMount {
+    /// Primary constructor doing nothing except returning the silent mount.
+    pub(super) const fn new() -> Self {
+        Self
+    }
+}
+
+impl MarkerMount for SilentMount {
+    fn commit(&self, _origin: &mut dyn Avatar, _world: &mut dyn PlanetaryWorld) -> bool {
+        false
+    }
+}
+
+/// Leaf `MarkerMount` committing the visible `PlannedMount` marker directly into the world (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PlannedBlockMount {
+    planned: PlannedMount,
+}
+
+impl PlannedBlockMount {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(planned: PlannedMount) -> Self {
+        Self { planned }
+    }
+}
+
+impl MarkerMount for PlannedBlockMount {
+    fn commit(&self, _origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool {
+        self.planned.mount_into(world)
+    }
+}
+
+/// Pure-OOP `MarkerMount` decorator deducting the mounted block's medium from the satchel while keeping the nozzle (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SatchelDeductedMount<M: MarkerMount> {
+    inner: M,
+    medium: BlockMedium,
+}
+
+impl<M: MarkerMount> SatchelDeductedMount<M> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(inner: M, medium: BlockMedium) -> Self {
+        Self { inner, medium }
+    }
+}
+
+impl<M: MarkerMount> MarkerMount for SatchelDeductedMount<M> {
+    fn commit(&self, origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool {
+        if !self.inner.commit(origin, world) {
+            return false;
+        }
+        let nozzle = origin.mounted_nozzle();
+        let mut updated = origin.snapshot_manifest();
+        updated.deduct_medium_if_present(self.medium);
+        origin.commit_manifest(updated);
+        origin.mount_nozzle(nozzle);
+        true
+    }
+}
+
+/// Pure-OOP `MarkerMount` decorator prioritizing an armed Glass-Slate blueprint marker before satchel blocks (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct BlueprintFirstMount<M: MarkerMount> {
+    fallback: M,
+}
+
+impl<M: MarkerMount> BlueprintFirstMount<M> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(fallback: M) -> Self {
+        Self { fallback }
+    }
+}
+
+impl<M: MarkerMount> MarkerMount for BlueprintFirstMount<M> {
+    fn commit(&self, origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool {
+        if origin.print_armed_blueprint(world) {
+            return true;
+        }
+        self.fallback.commit(origin, world)
+    }
+}

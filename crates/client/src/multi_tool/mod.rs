@@ -1,6 +1,7 @@
 mod avatar;
 mod beam_stream;
 mod impulse;
+mod marker_mount;
 mod ports;
 mod projection;
 mod stance;
@@ -8,6 +9,8 @@ mod stance;
 mod ambidextrous_tests;
 #[cfg(test)]
 mod landing_tests;
+#[cfg(test)]
+mod marker_mount_tests;
 #[cfg(test)]
 mod tests;
 

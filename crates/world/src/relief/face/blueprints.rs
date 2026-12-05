@@ -3,7 +3,7 @@ use crate::block::{BlockMedium, BlockMold, GridCell, MiningEdge};
 use crate::frame::SurfaceFrame;
 use super::super::craft_entity::CraftBlueprint;
 use super::super::elevation::ReliefElevation;
-use super::super::planned_mount::{MountSite, PlannedMount};
+use super::super::planned_mount::{MountBearing, MountSite, PlannedMount};
 use super::super::sight_ray::SurfaceSightRay;
 use super::super::vehicle_assembly::VehicleAssembly;
 
@@ -67,7 +67,12 @@ impl ReliefDomain {
         let (cu, cv, base, effective) = SurfaceSightRay::new(eye, direction)
             .oriented_placement_for_mold(&self.frame, self.relief.as_ref(), half, half_size, avatar_pos, mold)?;
         let (cell, floor_elev, domain) = self.relief.resolve_planned_site(cu, cv, base, effective.medium())?;
-        Some(PlannedMount::new(MountSite::new(self.frame, cell, floor_elev), effective, direction, domain))
+        Some(PlannedMount::new(
+            MountSite::new(self.frame, cell, floor_elev),
+            effective,
+            MountBearing::new(eye, direction, avatar_pos),
+            domain,
+        ))
     }
 
     pub(super) fn place_molded(&mut self, half: i32, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> Option<(i32, i32)> {

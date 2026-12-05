@@ -35,20 +35,28 @@ impl HoloSlateAvatar {
         SightCapture::from_avatar(self.origin.as_ref())
     }
 
-    pub(super) fn try_holo_print(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+    fn armed_blueprint_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
         let sight = self.capture();
         if !sight.multi_tool_held() {
-            return false;
+            return None;
         }
-        let Some((entry, mold)) = self.console.blueprint().selected_entry() else {
+        let (entry, mold) = self.console.blueprint().selected_entry()?;
+        let (eye, forward, foot_pos, _, _) = sight.aim_ray();
+        world.plan_molded_block(eye, forward, foot_pos, entry.print_mold(mold))
+    }
+
+    pub(super) fn try_holo_print(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+        let Some((entry, _)) = self.console.blueprint().selected_entry() else {
+            return false;
+        };
+        let Some(planned) = self.armed_blueprint_mount(world) else {
             return false;
         };
         let manifest = self.origin.snapshot_manifest();
         let Some(remaining) = entry.consume_for_world_print(manifest) else {
             return false;
         };
-        let (eye, forward, foot_pos, _, _) = sight.aim_ray();
-        if !world.place_molded_surface_block(eye, forward, foot_pos, entry.print_mold(mold)) {
+        if !planned.mount_into(world) {
             return false;
         }
         self.origin.commit_manifest(remaining);
@@ -149,14 +157,7 @@ impl AvatarPresence for HoloSlateAvatar {
         if self.console.open() {
             return None;
         }
-        let sight = self.capture();
-        if sight.multi_tool_held() {
-            if let Some((entry, mold)) = self.console.blueprint().selected_entry() {
-                let (eye, forward, foot_pos, _, _) = sight.aim_ray();
-                return world.plan_molded_block(eye, forward, foot_pos, entry.print_mold(mold));
-            }
-        }
-        self.origin.planned_mount(world)
+        self.armed_blueprint_mount(world).or_else(|| self.origin.planned_mount(world))
     }
 
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {

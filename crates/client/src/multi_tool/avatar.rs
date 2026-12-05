@@ -5,6 +5,9 @@ use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardContr
 use crate::holo_slate::SightCapture;
 use super::beam_stream::BeamStream;
 use super::impulse::{HandImpulse, ModalGuardImpulse, OriginImpulse, ToolHandImpulse};
+use super::marker_mount::{
+    BlueprintFirstMount, PlannedBlockMount, SatchelDeductedMount, SilentMount,
+};
 use super::projection::{
     BrightenedProjection, BuildBlockProjection, ExtractionParticles, FaceGlowProjection,
     HoloProjection, PyramidBeamProjection, SilentProjection,
@@ -145,8 +148,23 @@ impl AvatarMotor for MultiToolAvatar {
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
         let stance = self.active_stance();
-        ModalGuardImpulse::new(ToolHandImpulse::new(OriginImpulse::new(), stance))
-            .act(side, self.origin.as_mut(), &mut self.stream, world)
+        let planned = stance.constructing_mode().then(|| self.construct_mount(world)).flatten();
+        match planned {
+            Some(mount) => mount.transfer_mold(|mold| {
+                let marker = BlueprintFirstMount::new(SatchelDeductedMount::new(
+                    PlannedBlockMount::new(mount),
+                    mold.medium(),
+                ));
+                ModalGuardImpulse::new(ToolHandImpulse::new(OriginImpulse::new(), stance, marker))
+                    .act(side, self.origin.as_mut(), &mut self.stream, world)
+            }),
+            None => ModalGuardImpulse::new(ToolHandImpulse::new(
+                OriginImpulse::new(),
+                stance,
+                SilentMount::new(),
+            ))
+            .act(side, self.origin.as_mut(), &mut self.stream, world),
+        }
     }
 
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {

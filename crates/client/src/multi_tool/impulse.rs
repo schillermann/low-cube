@@ -3,7 +3,8 @@ use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::holo_slate::SightCapture;
 use super::beam_stream::BeamStream;
-use super::stance::{GripManifest, SatchelBlockChoice, ToolStance};
+use super::marker_mount::MarkerMount;
+use super::stance::{GripManifest, ToolStance};
 
 /// Focused contract for executing a single hand-side impulse against an avatar origin and world.
 pub(super) trait HandImpulse {
@@ -39,17 +40,18 @@ impl HandImpulse for OriginImpulse {
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator routing clicks only on the hand gripping the Multi-Tool (`2` fields).
+/// Pure-OOP `HandImpulse` decorator routing clicks only on the hand gripping the Multi-Tool (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ToolHandImpulse<I: HandImpulse> {
+pub(super) struct ToolHandImpulse<I: HandImpulse, M: MarkerMount> {
     inner: I,
     stance: ToolStance,
+    mount: M,
 }
 
-impl<I: HandImpulse> ToolHandImpulse<I> {
+impl<I: HandImpulse, M: MarkerMount> ToolHandImpulse<I, M> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: I, stance: ToolStance) -> Self {
-        Self { inner, stance }
+    pub(super) const fn new(inner: I, stance: ToolStance, mount: M) -> Self {
+        Self { inner, stance, mount }
     }
 
     fn begin_excavation(
@@ -76,27 +78,11 @@ impl<I: HandImpulse> ToolHandImpulse<I> {
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         *stream = stream.cease();
-        if origin.print_armed_blueprint(world) {
-            return true;
-        }
-        let manifest = origin.snapshot_manifest();
-        let Some((relic, mold)) = SatchelBlockChoice::new(manifest).selected_block() else {
-            return false;
-        };
-        let (eye, forward, foot_pos, _, _) = SightCapture::from_avatar(origin).aim_ray();
-        if !world.place_molded_surface_block(eye, forward, foot_pos, mold) {
-            return false;
-        }
-        let nozzle = origin.mounted_nozzle();
-        let mut updated = manifest;
-        updated.deduct_code_if_present(relic.code(), 1);
-        origin.commit_manifest(updated);
-        origin.mount_nozzle(nozzle);
-        true
+        self.mount.commit(origin, world)
     }
 }
 
-impl<I: HandImpulse> HandImpulse for ToolHandImpulse<I> {
+impl<I: HandImpulse, M: MarkerMount> HandImpulse for ToolHandImpulse<I, M> {
     fn act(
         &self,
         side: f32,

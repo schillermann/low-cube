@@ -186,7 +186,10 @@ impl BeltSatchel {
     ) -> (Self, EvaAttire, bool) {
         let (hand, _) = attire.hand_pair(side);
         let placed_mold = self.palms.mold_on(side).in_medium(hand.block_medium());
-        if !world.place_molded_surface_block(eye, view_dir, avatar_pos, placed_mold) {
+        let Some(planned) = world.plan_molded_block(eye, view_dir, avatar_pos, placed_mold) else {
+            return (self, attire, false);
+        };
+        if !planned.mount_into(world) {
             return (self, attire, false);
         }
         if hand.field_camera() {
