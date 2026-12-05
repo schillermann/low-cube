@@ -1,6 +1,6 @@
 [package]
 name = "acoustics"
-version = "0.156.1"
+version = "0.157.0"
 edition = "2021"
 
 [dependencies]

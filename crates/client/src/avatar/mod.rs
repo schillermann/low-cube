@@ -109,6 +109,7 @@ pub trait SatchelPort {
         crate::attire::ToolNozzle::RegolithNozzle
     }
     fn mount_nozzle(&mut self, _nozzle: crate::attire::ToolNozzle) {}
+    fn print_armed_blueprint(&mut self, _world: &mut dyn PlanetaryWorld) -> bool { false }
 }
 
 /// Focused active motor, hand interaction, and reticle contract decorated by guard layers.

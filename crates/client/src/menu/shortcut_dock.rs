@@ -63,8 +63,8 @@ impl<'a> ShortcutDockHud<'a> {
         match self.context {
             SlateContext::Pedestrian => {
                 let items = [
-                    ShortcutBadge::new("LMB", "DIG"),
-                    ShortcutBadge::new("RMB", "BUILD"),
+                    ShortcutBadge::new(b.label_for(ControlAction::SatchelLeft), "MODE"),
+                    ShortcutBadge::new(b.label_for(ControlAction::SatchelRight), "TOOL"),
                     ShortcutBadge::new(b.label_for(ControlAction::GlassSlate), "MODS"),
                     ShortcutBadge::new(b.label_for(ControlAction::Satchel), "BAG"),
                     ShortcutBadge::new(b.label_for(ControlAction::SystemMap), "MAP"),

@@ -102,6 +102,9 @@ impl SatchelPort for MultiToolAvatar {
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
     fn mounted_nozzle(&self) -> ToolNozzle { self.origin.mounted_nozzle() }
     fn mount_nozzle(&mut self, nozzle: ToolNozzle) { self.origin.mount_nozzle(nozzle); }
+    fn print_armed_blueprint(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+        self.origin.print_armed_blueprint(world)
+    }
 }
 
 impl Avatar for MultiToolAvatar {

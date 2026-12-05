@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.157.0] - 2026-12-05
+
+### Added
+- Added Pure-OOP `HandImpulse` decorator chain (`ModalGuardImpulse(ToolHandImpulse(OriginImpulse))` in `crates/client/src/multi_tool/impulse.rs`) routing Multi-Tool `Excavate` and `Construct` impulses strictly on the hand gripping the Multi-Tool (`Left` or `Right`) while leaving the opposite hand untouched for offhand items, world interactions, or future shields.
+- Added immutable `ToolHand`, `ToolPosture`, and `GripManifest` domain objects in `crates/client/src/multi_tool/stance.rs` so holstering/drawing (`E`) preserves the opposite hand's held item and restores the Multi-Tool to its remembered hand.
+- Added `SatchelPort::print_armed_blueprint` across `Avatar`, `HoloSlateAvatar`, `MultiToolAvatar`, and `BlackBoxAvatar` so armed Glass Slate blueprints print cleanly from either hand in `Construct` mode without overloading mouse-button sides.
+
+### Changed
+- Removed forced right-hand snapping (`MultiToolAvatar::ensure_right_hand`) and left-click redirection in `HoloSlateAvatar::act_hand` so the EVA Multi-Tool operates symmetrically in either the left or right hand.
+- Updated pedestrian `ShortcutDockHud` badges in `crates/client/src/menu/shortcut_dock.rs` from `LMB DIG / RMB BUILD` to live `MODE` (`Q`) and `TOOL` (`E`) keybindings.
+
 ## [0.156.1] - 2026-12-05
 
 ### Fixed

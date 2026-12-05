@@ -122,9 +122,9 @@ fn test_excavate_aim_lights_only_face_and_mining_streams_beam_and_particles_with
     avatar.emit_placement_preview(&world, &mut aim_quads);
     assert_eq!(aim_quads.count(), 21, "Excavate aim must emit thickened face holo-marking (17) + translucent pyramid (4)");
 
-    // Pressing & holding mouse activates the holo-beam + face-to-tool particle stream and mines without strike swing
+    // Pressing & holding the Multi-Tool hand (right) activates the holo-beam + particle stream without strike swing
     let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
-    assert!(!avatar.use_left_hand(&mut world));
+    assert!(!avatar.use_right_hand(&mut world));
 
     let mut active_sink = VoidTarget;
     let mut active_quads = CountedMeshTarget::new(&mut active_sink);
@@ -175,7 +175,7 @@ fn test_construct_mode_projects_3d_holoblock_and_places_on_mouse_click() {
     avatar.emit_placement_preview(&world, &mut build_quads);
     assert!(build_quads.count() > 20, "Construct mode must emit full 3D holoblock preview");
 
-    assert!(avatar.use_left_hand(&mut world), "Mouse click in Construct mode must place the selected block");
+    assert!(avatar.use_right_hand(&mut world), "Clicking the Multi-Tool hand in Construct mode must place the selected block");
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()),
         2,
@@ -276,7 +276,7 @@ fn test_holo_projection_decorator_chain_stays_on_face_then_streams_to_muzzle() {
 }
 
 #[test]
-fn test_multi_tool_enforces_right_hand_and_pyramid_originates_at_exact_muzzle_tip() {
+fn test_left_hand_multi_tool_keeps_left_grip_and_pyramid_originates_at_left_muzzle() {
     let world = BiomedCubeWorld::barren(16);
     let bindings = ActionBindings::seeded();
     let attire = EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::RigWrench);
@@ -288,11 +288,11 @@ fn test_multi_tool_enforces_right_hand_and_pyramid_originates_at_exact_muzzle_ti
     );
     inner.rotate_degrees(0.0, 48.0);
     let avatar = MultiToolAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
-    assert_eq!(avatar.snapshot_manifest().held_codes(), (HeldRelic::RigWrench.code(), 0));
-    let muzzle = avatar.tool_muzzle().expect("Equipped Multi-Tool must resolve its exact nozzle tip");
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (0, HeldRelic::RigWrench.code()));
+    let muzzle = avatar.tool_muzzle().expect("Equipped left-hand Multi-Tool must resolve its exact nozzle tip");
     let (eye, _, _, right, _) = SightCapture::from_avatar(&avatar).aim_ray();
-    assert!((muzzle - eye).dot(right) > 0.0, "Right-hand Multi-Tool muzzle must sit on the right side of view");
+    assert!((muzzle - eye).dot(right) < 0.0, "Left-hand Multi-Tool muzzle must sit on the left side of view");
     let mut probe = QuadExtentTarget::new(muzzle, (muzzle - eye).normalize());
     avatar.emit_placement_preview(&world, &mut probe);
-    assert!(probe.min_normal_dist() < 0.02, "Holo pyramid apex must originate directly at the Multi-Tool nozzle tip");
+    assert!(probe.min_normal_dist() < 0.02, "Holo pyramid apex must originate directly at the left Multi-Tool nozzle tip");
 }

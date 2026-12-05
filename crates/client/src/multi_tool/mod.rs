@@ -1,8 +1,11 @@
 mod avatar;
 mod beam_stream;
+mod impulse;
 mod ports;
 mod projection;
 mod stance;
+#[cfg(test)]
+mod ambidextrous_tests;
 #[cfg(test)]
 mod landing_tests;
 #[cfg(test)]

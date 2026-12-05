@@ -1,6 +1,6 @@
 use glam::{Mat4, Vec3};
 use world::{BlockMold, MeshTarget, PlanetaryWorld, SightCone};
-use crate::attire::{EvaAttire, HeldRelic, LimbFrame, SightMode, ToolHologram};
+use crate::attire::{EvaAttire, LimbFrame, SightMode, ToolHologram};
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence};
 use crate::black_box::PresenceSink;
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
@@ -35,7 +35,7 @@ impl HoloSlateAvatar {
         SightCapture::from_avatar(self.origin.as_ref())
     }
 
-    fn try_holo_print(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+    pub(super) fn try_holo_print(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         let sight = self.capture();
         if !sight.multi_tool_held() {
             return false;
@@ -196,18 +196,6 @@ impl AvatarMotor for HoloSlateAvatar {
             self.console = next;
             let _ = self.apply_outcome(outcome);
             return false;
-        }
-        if self.origin.satchel_open() {
-            return self.origin.act_hand(side, world);
-        }
-        if side > 0.0 && self.try_holo_print(world) {
-            return true;
-        }
-        if side < 0.0 {
-            let (right, left) = self.capture().hand_codes();
-            if right == HeldRelic::RigWrench.code() && left != HeldRelic::RigWrench.code() {
-                return self.origin.act_hand(1.0, world);
-            }
         }
         self.origin.act_hand(side, world)
     }

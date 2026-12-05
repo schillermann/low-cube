@@ -4,16 +4,17 @@ use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
 use super::beam_stream::BeamStream;
+use super::impulse::{HandImpulse, ModalGuardImpulse, OriginImpulse, ToolHandImpulse};
 use super::projection::{
     BrightenedProjection, BuildBlockProjection, ExtractionParticles, FaceGlowProjection,
     HoloProjection, PyramidBeamProjection, SilentProjection,
 };
-use super::stance::{SatchelBlockChoice, ToolMode, ToolStance};
+use super::stance::{GripManifest, SatchelBlockChoice, ToolHand, ToolPosture, ToolStance};
 
-/// Pure-OOP `Avatar` decorator orchestrating Multi-Tool mode, face highlight, holo-beam, and particles (`4` fields).
+/// Pure-OOP `Avatar` decorator orchestrating ambidextrous Multi-Tool posture, holo-beam, and particles (`4` fields).
 pub struct MultiToolAvatar {
     pub(super) origin: Box<dyn Avatar>,
-    mode: ToolMode,
+    posture: ToolPosture,
     stream: BeamStream,
     bindings: ActionBindings,
 }
@@ -22,22 +23,23 @@ impl MultiToolAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub fn new(
         origin: Box<dyn Avatar>,
-        mode: ToolMode,
+        posture: ToolPosture,
         stream: BeamStream,
         bindings: ActionBindings,
     ) -> Self {
-        Self { origin, mode, stream, bindings }
+        Self { origin, posture, stream, bindings }
     }
 
-    /// Secondary constructor starting in `Excavate` mode and aligning any left-held Multi-Tool to the right hand.
+    /// Secondary constructor starting in `Excavate` mode while respecting whichever hand grips the Multi-Tool.
     pub fn wrapping(origin: Box<dyn Avatar>, bindings: ActionBindings) -> Self {
-        let mut this = Self::new(origin, ToolMode::Excavate, BeamStream::dormant(), bindings);
-        this.ensure_right_hand();
-        this
+        let observed = GripManifest::new(origin.snapshot_manifest())
+            .active_hand(HeldRelic::RigWrench.code())
+            .unwrap_or(ToolHand::Right);
+        Self::new(origin, ToolPosture::excavating(observed), BeamStream::dormant(), bindings)
     }
 
     pub(super) fn active_stance(&self) -> ToolStance {
-        ToolStance::observed(self.origin.tool_muzzle().is_some(), self.mode)
+        self.posture.stance(self.origin.tool_muzzle().is_some())
     }
 
     #[cfg(test)]
@@ -45,39 +47,23 @@ impl MultiToolAvatar {
         self.active_stance()
     }
 
-    fn ensure_right_hand(&mut self) {
-        let tool = HeldRelic::RigWrench.code();
-        let mut manifest = self.origin.snapshot_manifest();
-        let (right, left) = manifest.held_codes();
-        if right != tool && left == tool {
-            let nozzle = self.origin.mounted_nozzle();
-            manifest.reconcile_hands(tool, right);
-            self.origin.commit_manifest(manifest);
-            self.origin.mount_nozzle(nozzle);
-        }
-    }
-
     pub(super) fn land_on_tooled_world(&mut self, world: &dyn PlanetaryWorld) {
         self.origin.land_on_world(world);
-        self.mode = ToolMode::Excavate;
-        self.ensure_right_hand();
+        let observed = GripManifest::new(self.origin.snapshot_manifest())
+            .active_hand(HeldRelic::RigWrench.code());
+        self.posture = self.posture.reset_excavate(observed);
         self.stream = self.stream.cease();
     }
 
     fn toggle_holster_in_origin(&mut self) {
         let nozzle = self.origin.mounted_nozzle();
-        let mut manifest = self.origin.snapshot_manifest();
-        if self.origin.tool_muzzle().is_some() {
-            manifest.reconcile_hands(0, 0);
-        } else {
-            let tool = HeldRelic::RigWrench.code();
-            if manifest.count_of(tool) == 0 {
-                return;
-            }
-            manifest.reconcile_hands(tool, 0);
+        let grip = GripManifest::new(self.origin.snapshot_manifest());
+        let (updated, next_posture, changed) = self.posture.toggle_in(grip, HeldRelic::RigWrench.code());
+        self.posture = next_posture;
+        if changed {
+            self.origin.commit_manifest(updated);
+            self.origin.mount_nozzle(nozzle);
         }
-        self.origin.commit_manifest(manifest);
-        self.origin.mount_nozzle(nozzle);
     }
 
     pub(super) fn construct_mount(&self, world: &dyn PlanetaryWorld) -> Option<PlannedMount> {
@@ -87,37 +73,6 @@ impl MultiToolAvatar {
         let (_, mold) = SatchelBlockChoice::new(self.origin.snapshot_manifest()).selected_block()?;
         let (eye, forward, foot_pos, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
         world.plan_molded_block(eye, forward, foot_pos, mold)
-    }
-
-    fn place_construct_block(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        if self.origin.planned_mount(world).is_some() && self.origin.act_hand(1.0, world) {
-            return true;
-        }
-        let manifest = self.origin.snapshot_manifest();
-        let Some((relic, mold)) = SatchelBlockChoice::new(manifest).selected_block() else {
-            return false;
-        };
-        let (eye, forward, foot_pos, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
-        if !world.place_molded_surface_block(eye, forward, foot_pos, mold) {
-            return false;
-        }
-        let nozzle = self.origin.mounted_nozzle();
-        let mut updated = manifest;
-        updated.deduct_code_if_present(relic.code(), 1);
-        self.origin.commit_manifest(updated);
-        self.origin.mount_nozzle(nozzle);
-        true
-    }
-
-    fn begin_excavation(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        let (eye, forward, _, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
-        let edge = self.origin.mounted_nozzle().mining_edge();
-        if let Some(face) = world.aimed_surface_face(eye, forward) {
-            if world.surface_yields_to(eye, forward, edge) {
-                self.stream = BeamStream::begin(face);
-            }
-        }
-        self.origin.act_hand(-1.0, world)
     }
 
     pub(super) fn project_excavate(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
@@ -145,7 +100,9 @@ impl MultiToolAvatar {
 
     pub(super) fn apply_tool_attire(&mut self, attire: EvaAttire) {
         self.origin.apply_attire(attire);
-        self.ensure_right_hand();
+        let observed = GripManifest::new(self.origin.snapshot_manifest())
+            .active_hand(HeldRelic::RigWrench.code());
+        self.posture = self.posture.with_observed_hand(observed);
         self.stream = self.stream.cease();
     }
 
@@ -168,7 +125,7 @@ impl MultiToolAvatar {
                 return false;
             }
             self.stream = self.stream.cease();
-            self.mode = self.mode.toggled();
+            self.posture = self.posture.toggled_mode();
             return true;
         }
         self.origin.dispatch_trigger(trigger)
@@ -187,22 +144,9 @@ impl AvatarMotor for MultiToolAvatar {
     fn rotate_view(&mut self, dx: f32, dy: f32) { self.origin.rotate_view(dx, dy); }
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
-        if self.origin.satchel_open() || self.origin.helm_occupied() {
-            self.stream = self.stream.cease();
-            return self.origin.act_hand(side, world);
-        }
-        self.active_stance().dispatch_with(
-            (self, world),
-            |(this, w)| {
-                this.stream = this.stream.cease();
-                this.origin.act_hand(side, w)
-            },
-            |(this, w)| this.begin_excavation(w),
-            |(this, w)| {
-                this.stream = this.stream.cease();
-                this.place_construct_block(w)
-            },
-        )
+        let stance = self.active_stance();
+        ModalGuardImpulse::new(ToolHandImpulse::new(OriginImpulse::new(), stance))
+            .act(side, self.origin.as_mut(), &mut self.stream, world)
     }
 
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {

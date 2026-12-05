@@ -78,7 +78,7 @@ fn test_multi_tool_holo_prints_selected_blueprint_into_world_and_consumes_ingred
     avatar.emit_placement_preview(&world, &mut preview_quads);
     assert!(preview_quads.count() > 0, "Armed Multi-Tool must emit luminous 3D placement hologram");
 
-    assert!(avatar.use_right_hand(&mut world), "Right-click with Multi-Tool must print armed blueprint into world");
+    assert!(avatar.print_armed_blueprint(&mut world), "Multi-Tool blueprint print must place armed blueprint into world");
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::TimberBlock.code()),
         1,
@@ -192,7 +192,7 @@ fn test_multi_tool_gun_silhouette_and_top_mounted_block_hologram() {
 }
 
 #[test]
-fn test_multi_tool_left_click_excavates_in_ticks_even_with_armed_blueprint() {
+fn test_multi_tool_hand_excavates_in_ticks_even_with_armed_blueprint() {
     use crate::avatar::AvatarMotor as _;
     use crate::controls::KeyMotion;
 
@@ -202,7 +202,7 @@ fn test_multi_tool_left_click_excavates_in_ticks_even_with_armed_blueprint() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
 
     let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
-    assert!(!avatar.use_left_hand(&mut world));
+    assert!(!avatar.use_right_hand(&mut world));
     let mut cleaved = false;
     for _ in 0..143 {
         avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
@@ -210,12 +210,12 @@ fn test_multi_tool_left_click_excavates_in_ticks_even_with_armed_blueprint() {
             cleaved = true;
         }
     }
-    assert!(cleaved, "Holding Left-Click with Multi-Tool must excavate in 144 ticks even while blueprint is armed");
+    assert!(cleaved, "Holding the Multi-Tool hand must excavate in 144 ticks even while blueprint is armed");
     let _ = avatar.release_hand(&mut world);
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()),
         earth_before + 1,
-        "Left-Click Multi-Tool tick excavation must harvest terrain into satchel"
+        "Multi-Tool tick excavation must harvest terrain into satchel"
     );
 }
 

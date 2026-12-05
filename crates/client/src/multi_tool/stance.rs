@@ -17,6 +17,116 @@ impl ToolMode {
     }
 }
 
+/// Which hand (`Right` or `Left`) grips or remembers the ambidextrous EVA Multi-Tool.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToolHand {
+    Right,
+    Left,
+}
+
+/// Immutable posture combining active Multi-Tool mode and remembered grip hand (`2` fields).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ToolPosture {
+    mode: ToolMode,
+    preferred_hand: ToolHand,
+}
+
+impl ToolPosture {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(mode: ToolMode, preferred_hand: ToolHand) -> Self {
+        Self { mode, preferred_hand }
+    }
+
+    /// Secondary constructor initializing `Excavate` mode with the given preferred hand.
+    pub const fn excavating(preferred_hand: ToolHand) -> Self {
+        Self::new(ToolMode::Excavate, preferred_hand)
+    }
+
+    pub const fn stance(self, drawn: bool) -> ToolStance {
+        ToolStance::observed(drawn, self.mode)
+    }
+
+    pub const fn toggled_mode(self) -> Self {
+        Self::new(self.mode.toggled(), self.preferred_hand)
+    }
+
+    pub const fn with_observed_hand(self, observed: Option<ToolHand>) -> Self {
+        match observed {
+            Some(hand) => Self::new(self.mode, hand),
+            None => self,
+        }
+    }
+
+    pub const fn reset_excavate(self, observed: Option<ToolHand>) -> Self {
+        match observed {
+            Some(hand) => Self::new(ToolMode::Excavate, hand),
+            None => Self::new(ToolMode::Excavate, self.preferred_hand),
+        }
+    }
+
+    pub fn toggle_in(self, grip: GripManifest, tool_code: u8) -> (SatchelManifest, Self, bool) {
+        let (updated, remembered, changed) = grip.toggle_tool(tool_code, self.preferred_hand);
+        (updated, Self::new(self.mode, remembered), changed)
+    }
+}
+
+/// Observed two-handed grip over a survivor's `SatchelManifest` (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub struct GripManifest {
+    manifest: SatchelManifest,
+}
+
+impl GripManifest {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(manifest: SatchelManifest) -> Self {
+        Self { manifest }
+    }
+
+    /// Returns whichever hand currently holds `tool_code`, preferring right if both do.
+    pub fn active_hand(self, tool_code: u8) -> Option<ToolHand> {
+        let (right, left) = self.manifest.held_codes();
+        if right == tool_code {
+            Some(ToolHand::Right)
+        } else if left == tool_code {
+            Some(ToolHand::Left)
+        } else {
+            None
+        }
+    }
+
+    /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) holds `tool_code`.
+    pub fn holds_on_side(self, tool_code: u8, side: f32) -> bool {
+        let (right, left) = self.manifest.held_codes();
+        if side > 0.0 {
+            right == tool_code
+        } else {
+            left == tool_code
+        }
+    }
+
+    /// Holsters or draws `tool_code` on its active/preferred hand while preserving the other hand's item.
+    pub fn toggle_tool(self, tool_code: u8, preferred: ToolHand) -> (SatchelManifest, ToolHand, bool) {
+        let (right, left) = self.manifest.held_codes();
+        let mut updated = self.manifest;
+        if right == tool_code {
+            updated.reconcile_hands(0, left);
+            return (updated, ToolHand::Right, true);
+        }
+        if left == tool_code {
+            updated.reconcile_hands(right, 0);
+            return (updated, ToolHand::Left, true);
+        }
+        if self.manifest.count_of(tool_code) == 0 {
+            return (self.manifest, preferred, false);
+        }
+        match preferred {
+            ToolHand::Right => updated.reconcile_hands(tool_code, left),
+            ToolHand::Left => updated.reconcile_hands(right, tool_code),
+        }
+        (updated, preferred, true)
+    }
+}
+
 /// Three-state Multi-Tool stance uniting free hands (remembering last active mode) and drawn modes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ToolStance {
@@ -70,7 +180,7 @@ impl SatchelBlockChoice {
         Self { manifest }
     }
 
-    /// Returns the first placeable block available in the satchel and its default cube `BlockMold`.
+    /// Returns the first placeable block available in the satchel and its cube `BlockMold`.
     pub fn selected_block(self) -> Option<(HeldRelic, BlockMold)> {
         for relic in HeldRelic::TRAY_ORDER {
             if relic.placeable_block()

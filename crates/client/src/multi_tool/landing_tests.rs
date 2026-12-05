@@ -64,7 +64,7 @@ fn test_landing_on_saved_world_with_holstered_hands_suppresses_phantom_beam() {
 }
 
 #[test]
-fn test_landing_on_saved_world_with_left_hand_tool_moves_it_to_right_hand() {
+fn test_landing_on_saved_world_with_left_hand_tool_preserves_left_hand() {
     let initial_world = BiomedCubeWorld::barren(16);
     let mut avatar = started_avatar(&initial_world, HeldRelic::EmptyPalm, HeldRelic::EmptyPalm);
     assert_eq!(avatar.stance(), ToolStance::HandsFree { last_mode: ToolMode::Excavate });
@@ -76,7 +76,7 @@ fn test_landing_on_saved_world_with_left_hand_tool_moves_it_to_right_hand() {
     avatar.land_on_world(&saved_world);
 
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Excavate));
-    assert_eq!(avatar.snapshot_manifest().held_codes(), (HeldRelic::RigWrench.code(), 0));
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (0, HeldRelic::RigWrench.code()));
     assert!(avatar.tool_muzzle().is_some());
 }
 
