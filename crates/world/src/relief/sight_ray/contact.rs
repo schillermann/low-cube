@@ -1,3 +1,6 @@
+use crate::block::{BlockMedium, GridCell};
+use crate::frame::SurfaceFrame;
+use super::super::aimed_face::AimedFace;
 use super::super::elevation::ReliefElevation;
 
 /// Focused interface for a resolved voxel block placement target.
@@ -183,6 +186,28 @@ impl SightContact {
     pub(super) fn target_layer(&self) -> (i32, i32, f32) {
         let (cu, cv) = self.cell;
         (cu, cv, self.hit_top - Self::LAYER_HALF)
+    }
+
+    pub(super) fn aimed_face(&self, frame: &SurfaceFrame, medium: BlockMedium) -> AimedFace {
+        let (cu, cv) = self.cell;
+        let cell = GridCell::new(cu, cv);
+        let (uc, vc) = cell.center();
+        let ((u0, u1), (v0, v1)) = (cell.u_bounds(), cell.v_bounds());
+        let (t, b, n) = (frame.tangent(), frame.bitangent(), frame.normal());
+        match self.face {
+            ContactFace::Top(block_top) => AimedFace::new(frame.point_at(uc, vc, block_top), n, (t, b), medium),
+            ContactFace::Underside(base) => AimedFace::new(frame.point_at(uc, vc, base + Self::CELL_SPAN), -n, (t, -b), medium),
+            ContactFace::Lateral((ncu, ncv), base) => {
+                let z_mid = base + Self::LAYER_HALF;
+                match (ncu - cu, ncv - cv) {
+                    (du, _) if du > 0 => AimedFace::new(frame.point_at(u1, vc, z_mid), t, (b, n), medium),
+                    (du, _) if du < 0 => AimedFace::new(frame.point_at(u0, vc, z_mid), -t, (-b, n), medium),
+                    (_, dv) if dv > 0 => AimedFace::new(frame.point_at(uc, v1, z_mid), b, (-t, n), medium),
+                    (_, dv) if dv < 0 => AimedFace::new(frame.point_at(uc, v0, z_mid), -b, (t, n), medium),
+                    _ => AimedFace::new(frame.point_at(uc, vc, base + Self::CELL_SPAN), n, (t, b), medium),
+                }
+            }
+        }
     }
 }
 

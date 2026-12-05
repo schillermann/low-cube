@@ -156,6 +156,16 @@ impl SurfaceSightRay {
             .map(|contact| contact.target_layer())
     }
 
+    /// Resolves the exact targeted block face along the sight ray, resolving material via `medium_at`.
+    pub fn aimed_face(
+        &self, frame: &SurfaceFrame, relief: &dyn ReliefElevation, half_blocks: i32, half_size: f32,
+        medium_at: impl FnOnce(i32, i32, f32) -> BlockMedium,
+    ) -> Option<super::aimed_face::AimedFace> {
+        let contact = self.trace_contact(frame, relief, half_blocks, half_size)?;
+        let (cu, cv, layer) = contact.target_layer();
+        Some(contact.aimed_face(frame, medium_at(cu, cv, layer)))
+    }
+
     fn trace_contact(
         &self, frame: &SurfaceFrame, relief: &dyn ReliefElevation, half_blocks: i32, half_size: f32,
     ) -> Option<SightContact> {
@@ -228,13 +238,7 @@ impl SurfaceSightRay {
 
     /// Resolves a placement cell for `mold`, honoring side-wall pod rules and cantilever crane redirects.
     pub fn placement_for_mold(
-        &self,
-        frame: &SurfaceFrame,
-        relief: &dyn ReliefElevation,
-        half_blocks: i32,
-        half_size: f32,
-        avatar_pos: Vec3,
-        mold: BlockMold,
+        &self, frame: &SurfaceFrame, relief: &dyn ReliefElevation, half_blocks: i32, half_size: f32, avatar_pos: Vec3, mold: BlockMold,
     ) -> Option<(i32, i32, f32)> {
         self.oriented_placement_for_mold(frame, relief, half_blocks, half_size, avatar_pos, mold)
             .map(|(cu, cv, base, _)| (cu, cv, base))
@@ -242,22 +246,10 @@ impl SurfaceSightRay {
 
     /// Resolves a placement cell and surface-oriented `BlockMold` (auto-inverting underside rocket cameras to `BellyPod`).
     pub fn oriented_placement_for_mold(
-        &self,
-        frame: &SurfaceFrame,
-        relief: &dyn ReliefElevation,
-        half_blocks: i32,
-        half_size: f32,
-        avatar_pos: Vec3,
-        mold: BlockMold,
+        &self, frame: &SurfaceFrame, relief: &dyn ReliefElevation, half_blocks: i32, half_size: f32, avatar_pos: Vec3, mold: BlockMold,
     ) -> Option<(i32, i32, f32, BlockMold)> {
         let (cu, cv, base, underside) = self.resolve_placement(
-            frame,
-            relief,
-            half_blocks,
-            half_size,
-            avatar_pos,
-            !mold.wall_mounted_pod(),
-            mold.medium() != BlockMedium::CantileverRig,
+            frame, relief, half_blocks, half_size, avatar_pos, !mold.wall_mounted_pod(), mold.medium() != BlockMedium::CantileverRig,
         )?;
         let effective = if underside { mold.mounted_on_underside() } else { mold };
         Some((cu, cv, base, effective))

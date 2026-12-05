@@ -159,6 +159,7 @@ impl WorldEarthworks for HostedPlanet {
     fn loosen_surface(&mut self, eye: Vec3, direction: Vec3, stage: u8) -> Option<BlockMedium> { self.host.with_chronicled(|w| w.loosen_surface(eye, direction, stage)) }
     fn surface_yields_to(&self, eye: Vec3, direction: Vec3, edge: MiningEdge) -> bool { self.host.world().surface_yields_to(eye, direction, edge) }
     fn aimed_surface_medium(&self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> { self.host.world().aimed_surface_medium(eye, direction) }
+    fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<world::AimedFace> { self.host.world().aimed_surface_face(eye, direction) }
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome { self.host.with_chronicled(|w| w.strike_timber(eye, direction)) }
     fn forage_surface(&mut self, eye: Vec3, direction: Vec3) -> SurfaceFind { self.host.with_chronicled(|w| w.forage_surface(eye, direction)) }
     fn cast_surface_find(&mut self, eye: Vec3, direction: Vec3, find: SurfaceFind) -> bool { self.host.with_chronicled(|w| w.cast_surface_find(eye, direction, find)) }

@@ -12,7 +12,7 @@ use super::state::{SlateConsole, SlateMode, SlateOutcome};
 /// Pure-OOP `Avatar` decorator adding the frameless Expanse glass slate and EVA Multi-Tool holo-printing (`3` fields).
 pub struct HoloSlateAvatar {
     pub(super) origin: Box<dyn Avatar>,
-    console: SlateConsole,
+    pub(super) console: SlateConsole,
     catalog: Box<dyn SlateCatalog>,
 }
 
@@ -178,6 +178,7 @@ impl AvatarPresence for HoloSlateAvatar {
     }
     fn sync_world_presence(&self, world: &mut dyn PlanetaryWorld) { self.origin.sync_world_presence(world); }
     fn report_presence(&self, sink: &mut dyn PresenceSink) { self.origin.report_presence(sink); }
+    fn helm_occupied(&self) -> bool { self.origin.helm_occupied() }
 }
 
 impl AvatarMotor for HoloSlateAvatar {

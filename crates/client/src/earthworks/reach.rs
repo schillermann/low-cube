@@ -81,23 +81,22 @@ impl SurfaceReach {
             }
             BeamAdvance::Cleaved => {
                 let recipient = if other.free_palm() || other.placeable_block() { -side } else { side };
-                let pulsed = rhythm.pulse_side(side);
                 if let Some(med) = world.harvest_surface(self.eye, self.view_dir) {
                     let (ns, na) = satchel.collect_excavated_block(recipient, HeldRelic::from_medium(med), attire);
                     let (ns, na) = ns.strain_hand(side, HeldRelic::harvest_strain(med), na, world);
-                    return (ns, na, dig.cleaved_tick(next_grip, site, med), pulsed, true);
+                    return (ns, na, dig.cleaved_tick(next_grip, site, med), rhythm, true);
                 }
-                (satchel, attire, dig.with_grip(next_grip), pulsed, false)
+                (satchel, attire, dig.with_grip(next_grip), rhythm, false)
             }
             BeamAdvance::Warming { ticks, stage, stage_crossed } => {
                 if stage_crossed {
                     if let Some(med) = world.loosen_surface(self.eye, self.view_dir, stage) {
                         if med.instant_pickup() && world.harvest_surface(self.eye, self.view_dir) == Some(med) {
                             let (ns, na) = satchel.collect_excavated_block(side, HeldRelic::from_medium(med), attire);
-                            return (ns, na, dig.with_grip(DigGrip::idle()), rhythm.pulse_side(side), true);
+                            return (ns, na, dig.with_grip(DigGrip::idle()), rhythm, true);
                         }
                         let next_dig = dig.warming_tick(ticks, true, next_grip, site, med);
-                        return (satchel, attire, next_dig, rhythm.pulse_side(side), false);
+                        return (satchel, attire, next_dig, rhythm, false);
                     }
                     return (satchel, attire, dig.with_grip(next_grip), rhythm, false);
                 }
@@ -196,7 +195,7 @@ impl SurfaceReach {
             let outcome = world.strike_timber(self.eye, self.view_dir);
             if outcome.struck() {
                 let (ns, na) = if outcome.felled() { reconciled.collect_felled_timber(-side, attire) } else { (reconciled, attire) };
-                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side)), Self::swing_rhythm(attire, rhythm, side), true);
+                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side)), rhythm, true);
             }
             return self.advance_beam(side, reconciled, attire, rhythm, dig, world);
         }

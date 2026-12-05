@@ -76,6 +76,7 @@ pub trait AvatarPresence {
     }
     fn sync_world_presence(&self, _world: &mut dyn PlanetaryWorld) {}
     fn report_presence(&self, _sink: &mut dyn PresenceSink) {}
+    fn helm_occupied(&self) -> bool { false }
 }
 
 /// Focused diegetic camera shutter and Polaroid exposure contract.

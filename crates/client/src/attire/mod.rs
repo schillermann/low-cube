@@ -38,7 +38,7 @@ pub use garments::{PlssHarness, SuitShell};
 pub use hands::{HeldPalms, SuitGauntlet};
 pub use headgear::LampBeam;
 pub use intercom::IntercomBust;
-pub use limb::{FacetedSolid, LimbFrame, TaperedPrism};
+pub use limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
 pub use palette::{ComplexionSwatch, PigmentSwatch};
 pub use pose::{BodyPose, RocketControls};
 pub use pouch::BeltSatchel;

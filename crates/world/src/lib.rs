@@ -113,7 +113,7 @@ pub use survivor::{
     RelicCatalog, SatchelManifest, SurvivorRecord, SurvivorWelcome, RELIC_SLOT_COUNT,
 };
 pub use relief::{
-    AttitudeGuidance, BlueprintCatalog, CellRole, ClipmapLod, CockpitAxes, CraftBlueprint,
+    AimedFace, AttitudeGuidance, BlueprintCatalog, CellRole, ClipmapLod, CockpitAxes, CraftBlueprint,
     CraftIdentity, CraftPose, CrustVault, DeckFrame, ExposedStratum, FacetedReliefFace, HelmLocks,
     HollowVeins, HullOptic, HullWireframe, JetTone, LivingVeins, MeadowRing, MeadowStamp,
     MountDomain, MountSite, OpticMount, PilotOrder, PlanetHeightClipmap, PlannedMount,
@@ -189,6 +189,7 @@ pub trait Face: Send + Sync {
     fn loosen(&mut self, _eye: Vec3, _direction: Vec3, _stage: u8) -> Option<BlockMedium> { None }
     fn surface_yields_to(&self, _eye: Vec3, _direction: Vec3, _edge: MiningEdge) -> Option<bool> { None }
     fn aimed_surface_medium(&self, _eye: Vec3, _direction: Vec3) -> Option<BlockMedium> { None }
+    fn aimed_surface_face(&self, _eye: Vec3, _direction: Vec3) -> Option<AimedFace> { None }
     fn strike_timber(&mut self, _eye: Vec3, _direction: Vec3) -> CleaveOutcome { CleaveOutcome::Missed }
     fn forage_timber(&mut self, _eye: Vec3, _direction: Vec3) -> SurfaceFind { SurfaceFind::EmptyHanded }
     fn cast_litter(&mut self, _eye: Vec3, _direction: Vec3, _find: SurfaceFind) -> bool { false }

@@ -161,6 +161,10 @@ impl AvatarPresence for EmbodiedAvatar {
     fn report_presence(&self, sink: &mut dyn crate::black_box::PresenceSink) {
         sink.receive_presence(self.current_presence());
     }
+
+    fn helm_occupied(&self) -> bool {
+        self.body.driving() || self.body.perished() || self.body.hull_camera_lens().is_some()
+    }
 }
 
 impl PhotoPort for EmbodiedAvatar {

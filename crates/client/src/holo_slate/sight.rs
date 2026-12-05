@@ -5,7 +5,7 @@ use crate::avatar::Avatar;
 use crate::black_box::PresenceSink;
 
 /// Stack-allocated `PresenceSink` capturing avatar eye ray, basis vectors, and held tool codes without getters.
-pub(super) struct SightCapture {
+pub(crate) struct SightCapture {
     captured: CompanionPresence,
 }
 
@@ -15,7 +15,7 @@ impl SightCapture {
         Self { captured }
     }
 
-    pub(super) fn from_avatar(avatar: &dyn Avatar) -> Self {
+    pub(crate) fn from_avatar(avatar: &dyn Avatar) -> Self {
         let mut sink = Self::new(CompanionPresence::new(
             0,
             PresenceKinematics::new(Vec3::ZERO, Quat::IDENTITY, Quat::IDENTITY, (0.8, 0.0)),
@@ -51,7 +51,7 @@ impl SightCapture {
         })
     }
 
-    pub(super) fn aim_ray(&self) -> (Vec3, Vec3, Vec3, Vec3, Vec3) {
+    pub(crate) fn aim_ray(&self) -> (Vec3, Vec3, Vec3, Vec3, Vec3) {
         self.captured.transfer(|_, kin, _, _| {
             kin.transfer(|pos, surface_rot, view_rot, eye_h, _| {
                 let surface_up = (surface_rot * Vec3::Y).normalize_or_zero();

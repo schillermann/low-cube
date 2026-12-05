@@ -234,7 +234,7 @@ fn test_crosshair_aim_excavates_within_three_blocks_and_rejects_beyond_three_blo
     assert!(loosened_face.count() > untouched_face.count());
     avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
     avatar.emit_appearance(&mut swing_mesh);
-    assert!(swing_mesh.count() > air_swing.count());
+    assert_eq!(swing_mesh.count(), air_swing.count(), "Multi-Tool excavation must not trigger legacy strike debris");
     assert!(hold_ticks(&mut avatar, &mut world, 35));
     assert!((world.constrain_to_surface(closer_probe, 0.0).y - initial_closer).abs() < 1e-4);
     assert!((initial_aimed - world.constrain_to_surface(aimed_probe, 0.0).y - 0.5).abs() < 1e-4);

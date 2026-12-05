@@ -98,6 +98,7 @@ impl AvatarPresence for PlanetaryAvatar {
     }
     fn sync_world_presence(&self, world: &mut dyn PlanetaryWorld) { self.core().sync_world_presence(world); }
     fn report_presence(&self, sink: &mut dyn crate::black_box::PresenceSink) { self.core().report_presence(sink); }
+    fn helm_occupied(&self) -> bool { self.core().helm_occupied() }
 }
 
 impl PhotoPort for PlanetaryAvatar {

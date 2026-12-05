@@ -91,7 +91,8 @@ impl HeadlessSession {
         )
         .with_starting_satchel(&ServerSatchel::assembled());
         let slated = crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(inner), bindings);
-        let avatar = Box::new(BlackBoxAvatar::wrapping(Box::new(slated), Box::new(LiveTape::fresh())));
+        let tooled = crate::multi_tool::MultiToolAvatar::wrapping(Box::new(slated), bindings);
+        let avatar = Box::new(BlackBoxAvatar::wrapping(Box::new(tooled), Box::new(LiveTape::fresh())));
         Self::with_world_and_modal(world, avatar, modal)
     }
 

@@ -150,6 +150,9 @@ impl WorldEarthworks for LoopbackPlanet {
     fn aimed_surface_medium(&self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
         self.kernel().world().aimed_surface_medium(eye, direction)
     }
+    fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<world::AimedFace> {
+        self.kernel().world().aimed_surface_face(eye, direction)
+    }
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         self.with_chronicled(|w| w.strike_timber(eye, direction))
     }

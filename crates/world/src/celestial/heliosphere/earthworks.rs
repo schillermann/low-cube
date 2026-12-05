@@ -52,6 +52,15 @@ impl WorldEarthworks for HeliosphereWorld {
         self.earth.aimed_surface_medium(eye, direction)
     }
 
+    fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<crate::AimedFace> {
+        let mut vic = self.vicinity.borrow_mut();
+        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
+            return body.planet_mut().aimed_surface_face(eye, direction);
+        }
+        drop(vic);
+        self.earth.aimed_surface_face(eye, direction)
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         if self.near_earth(eye) { self.earth.strike_timber(eye, direction) } else { CleaveOutcome::Missed }
     }

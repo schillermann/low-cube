@@ -145,6 +145,7 @@ impl AvatarPresence for BlackBoxAvatar {
     }
     fn sync_world_presence(&self, world: &mut dyn PlanetaryWorld) { self.origin.sync_world_presence(world); }
     fn report_presence(&self, sink: &mut dyn PresenceSink) { self.origin.report_presence(sink); }
+    fn helm_occupied(&self) -> bool { self.origin.helm_occupied() }
 }
 
 impl PhotoPort for BlackBoxAvatar {

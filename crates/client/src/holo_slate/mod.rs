@@ -8,6 +8,7 @@ mod state;
 mod tests;
 
 pub use self::avatar::HoloSlateAvatar;
+pub(crate) use self::sight::SightCapture;
 #[cfg(test)]
 pub use self::catalog::{ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};
 #[cfg(test)]

@@ -118,8 +118,10 @@ impl SessionAssembly for SessionLaunch {
             use crate::avatar::Avatar as _;
             embodied.land_on_world(planet.as_ref());
         }
+        let slated = Box::new(crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(embodied), bindings));
+        let tooled = Box::new(crate::multi_tool::MultiToolAvatar::wrapping(slated, bindings));
         let avatar = Box::new(BlackBoxAvatar::wrapping(
-            Box::new(crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(embodied), bindings)),
+            tooled,
             FileBlackBox::profile().load_tape(),
         ));
 

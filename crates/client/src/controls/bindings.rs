@@ -45,7 +45,7 @@ impl ControlAction {
             Self::MoveLeft => "MOVE LEFT", Self::MoveRight => "MOVE RIGHT",
             Self::Jump => "JUMP", Self::Sneak => "SNEAK", Self::Sprint => "SPRINT",
             Self::Satchel => "SATCHEL", Self::HelmetLamp => "HELMET LAMP",
-            Self::SatchelLeft => "EMPTY LEFT", Self::SatchelRight => "EMPTY RIGHT",
+            Self::SatchelLeft => "TOOL MODE", Self::SatchelRight => "MULTI-TOOL",
             Self::MoldForm => "TURN BLOCK", Self::MoldLeft => "PREV SHAPE", Self::MoldRight => "NEXT SHAPE",
             Self::GlassSlate => "GLASS SLATE",
             Self::FlightGuidance => "FLIGHT COMPUTER", Self::RollLeft => "ROLL LEFT",

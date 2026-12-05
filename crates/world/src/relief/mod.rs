@@ -1,3 +1,4 @@
+mod aimed_face;
 mod cantilever_rig;
 mod clipmap;
 mod column_clearance;
@@ -63,6 +64,7 @@ pub use face::{FacetedReliefFace, MeadowRing, MeadowStamp, MEADOW_RING_SLOTS};
 pub use facet::ReliefFacet;
 pub use mineral_vein::{ExposedStratum, HollowVeins, LivingVeins, SubterraneanVeins};
 pub use palette::ReliefPalette;
+pub use aimed_face::AimedFace;
 pub use planned_mount::{MountDomain, MountSite, PlannedMount};
 pub use sight_ray::SurfaceSightRay;
 pub use terraced::TerracedRelief;

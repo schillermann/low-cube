@@ -43,6 +43,7 @@ mod phase;
 mod photo_plate;
 mod physics;
 mod holo_slate;
+mod multi_tool;
 mod portal_config;
 mod posture;
 mod preview_strip;
