@@ -72,12 +72,6 @@ impl TerrainMesh for CubePlanet {
         self.active_face(center).emit_meadow_around(center, view_dir, target);
     }
 
-    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) {
-        for face in &self.faces {
-            face.emit_dig_cracks(target);
-        }
-    }
-
     fn visible_slice_mask(&self, position: Vec3) -> u32 {
         ModifiedSlices::horizon_mask(&self.faces, position, self.surface_up_at(position), self.boundary.half_span())
     }

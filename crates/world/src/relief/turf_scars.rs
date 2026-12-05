@@ -113,14 +113,6 @@ impl ExcavationCracks {
         });
         expired
     }
-
-    pub fn visit_active(&self, visitor: &mut dyn FnMut(i32, i32, i32, u8)) {
-        for (&(u, v), crack) in &self.cells {
-            if crack.stage > 0 {
-                visitor(u, v, crack.layer_step, crack.stage);
-            }
-        }
-    }
 }
 
 /// Bare-soil regrowth progress on the natural ground and per-cell digging cracks.
@@ -164,10 +156,6 @@ impl TurfScars {
         self.cracks.record(u, v, layer_elev, stage)
     }
 
-    pub fn visit_cracks(&self, visitor: &mut dyn FnMut(i32, i32, i32, u8)) {
-        self.cracks.visit_active(visitor);
-    }
-
     pub fn regrow_step(
         &mut self,
         strata: &NaturalStrata,
@@ -175,8 +163,7 @@ impl TurfScars {
         body: &GridBody,
         dt: f32,
     ) -> (Vec<(i32, i32)>, bool) {
-        let _ = self.cracks.expire_step(dt);
-        let mut refreshed = Vec::new();
+        let mut refreshed = self.cracks.expire_step(dt);
         if self.bare_dirt.is_empty() {
             return (refreshed, !self.cracks.dormant());
         }

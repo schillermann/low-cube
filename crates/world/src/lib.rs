@@ -167,7 +167,6 @@ pub trait Face: Send + Sync {
     fn emit_terrain(&self, target: &mut dyn MeshTarget) { self.emit_surface(target); }
     fn emit_flora(&self, _target: &mut dyn MeshTarget) {}
     fn emit_meadow_around(&self, _center: Vec3, _view_dir: Vec3, _target: &mut dyn MeshTarget) {}
-    fn emit_dig_cracks(&self, _target: &mut dyn MeshTarget) {}
     fn terrain_patch_count(&self) -> usize { 0 }
     fn emit_terrain_patch(&self, _patch_slot: usize, _target: &mut dyn MeshTarget) {}
     fn pending_terrain_patches(&self) -> bool { false }

@@ -204,13 +204,13 @@ fn test_multi_tool_left_click_excavates_in_ticks_even_with_armed_blueprint() {
     let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
     assert!(!avatar.use_left_hand(&mut world));
     let mut cleaved = false;
-    for _ in 0..35 {
+    for _ in 0..143 {
         avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
         if avatar.step_digging(&mut world) {
             cleaved = true;
         }
     }
-    assert!(cleaved, "Holding Left-Click with Multi-Tool must excavate in 36 ticks even while blueprint is armed");
+    assert!(cleaved, "Holding Left-Click with Multi-Tool must excavate in 144 ticks even while blueprint is armed");
     let _ = avatar.release_hand(&mut world);
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()),

@@ -105,7 +105,6 @@ impl<S: DynamicStage> DynamicStage for DiegeticCueStage<S> {
         let cone = lens.sight_cone(avatar);
         actors.emit_diegetic_cues(|cues| {
             lens.emit_preview(avatar, world, cues);
-            world.emit_dig_cracks(cues);
             world.emit_cosmic_field(cone, cues);
         });
     }

@@ -10,7 +10,7 @@ use crate::black_box::PresenceProbe;
 use crate::controls::{ActionBindings, InputTrigger, KeyMotion};
 use crate::holo_slate::{HoloSlateAvatar, SightCapture};
 use super::{
-    ActiveBeamProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,
+    BrightenedProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,
     MultiToolAvatar, PyramidBeamProjection, SilentProjection, ToolMode, ToolStance,
 };
 
@@ -20,10 +20,8 @@ impl MeshTarget for VoidTarget {
 }
 
 struct QuadExtentTarget {
-    count: usize,
-    translucent_count: usize,
-    max_normal_dist: f32,
-    min_normal_dist: f32,
+    counts: (usize, usize),
+    normal_span: (f32, f32),
     face_center: Vec3,
     face_normal: Vec3,
 }
@@ -31,27 +29,30 @@ struct QuadExtentTarget {
 impl QuadExtentTarget {
     const fn new(face_center: Vec3, face_normal: Vec3) -> Self {
         Self {
-            count: 0,
-            translucent_count: 0,
-            max_normal_dist: 0.0,
-            min_normal_dist: f32::INFINITY,
+            counts: (0, 0),
+            normal_span: (f32::INFINITY, 0.0),
             face_center,
             face_normal,
         }
     }
+
+    const fn count(&self) -> usize { self.counts.0 }
+    const fn translucent_count(&self) -> usize { self.counts.1 }
+    const fn min_normal_dist(&self) -> f32 { self.normal_span.0 }
+    const fn max_normal_dist(&self) -> f32 { self.normal_span.1 }
 }
 
 impl MeshTarget for QuadExtentTarget {
     fn push_quad(&mut self, quad: Quad) {
-        self.count += 1;
+        self.counts.0 += 1;
         if quad.radiate(|g| g < -7.5) {
-            self.translucent_count += 1;
+            self.counts.1 += 1;
         }
         quad.transfer(|v0, v1, v2, v3, _, _| {
             for v in [v0, v1, v2, v3] {
                 let d = (v - self.face_center).dot(self.face_normal).abs();
-                self.max_normal_dist = self.max_normal_dist.max(d);
-                self.min_normal_dist = self.min_normal_dist.min(d);
+                self.normal_span.0 = self.normal_span.0.min(d);
+                self.normal_span.1 = self.normal_span.1.max(d);
             }
         });
     }
@@ -135,7 +136,7 @@ fn test_excavate_aim_lights_only_face_and_mining_streams_beam_and_particles_with
     );
 
     let mut cleaved = false;
-    for _ in 0..36 {
+    for _ in 0..144 {
         avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
         if avatar.step_digging(&mut world) {
             cleaved = true;
@@ -220,42 +221,49 @@ fn test_holo_projection_decorator_chain_stays_on_face_then_streams_to_muzzle() {
 
     let mut face_only = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
     FaceGlowProjection::cyan(face, 0.25).project(&mut face_only);
-    assert_eq!(face_only.count, 17);
-    assert_eq!(face_only.translucent_count, 1, "FaceGlowProjection must include translucent cyan face pane");
+    assert_eq!(face_only.count(), 17);
+    assert_eq!(face_only.translucent_count(), 1, "FaceGlowProjection must include translucent cyan face pane");
     assert!(
-        face_only.min_normal_dist <= 0.005 && face_only.max_normal_dist > 0.048 && face_only.max_normal_dist < 0.07,
+        face_only.min_normal_dist() <= 0.005 && face_only.max_normal_dist() > 0.048 && face_only.max_normal_dist() < 0.07,
         "FaceGlowProjection must sit flush on the block face (<= 5 mm) and thicken above 0.048 m contour terraces"
     );
 
     let mut with_pyramid = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
-    PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.25), muzzle, face, 0.10).project(&mut with_pyramid);
-    assert_eq!(with_pyramid.count, face_only.count + 4, "PyramidBeamProjection must emit 4 pyramid sides");
+    PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.25), muzzle, face).project(&mut with_pyramid);
+    assert_eq!(with_pyramid.count(), face_only.count() + 4, "PyramidBeamProjection must emit 4 pyramid sides");
     assert_eq!(
-        with_pyramid.translucent_count,
-        face_only.translucent_count + 4,
+        with_pyramid.translucent_count(),
+        face_only.translucent_count() + 4,
         "All 4 pyramid sides must render in the translucent shader band"
     );
-    assert!(with_pyramid.max_normal_dist > 1.0, "PyramidBeamProjection must extend to the Multi-Tool muzzle");
+    assert!(with_pyramid.max_normal_dist() > 1.0, "PyramidBeamProjection must extend to the Multi-Tool muzzle");
 
-    let mut with_beam = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
-    ActiveBeamProjection::new(FaceGlowProjection::cyan(face, 0.25), muzzle, face, 0.25).project(&mut with_beam);
-    assert!(with_beam.count > face_only.count);
-    assert!(
-        with_beam.translucent_count > face_only.translucent_count,
-        "ActiveBeamProjection must render its beam transparently"
-    );
-    assert!(with_beam.max_normal_dist > 1.0, "ActiveBeamProjection must extend to the Multi-Tool muzzle");
+    struct PyramidRadiance(f32, f32, usize);
+    impl MeshTarget for PyramidRadiance {
+        fn push_quad(&mut self, quad: Quad) {
+            self.0 += quad.radiate(|g| (-g - 8.0).max(0.0));
+            self.1 += quad.transfer(|_, _, _, _, _, c| c.x + c.y + c.z);
+            self.2 += 1;
+        }
+    }
+    let (mut aim_rad, mut extract_rad) = (PyramidRadiance(0.0, 0.0, 0), PyramidRadiance(0.0, 0.0, 0));
+    PyramidBeamProjection::new(SilentProjection::new(), muzzle, face).project(&mut aim_rad);
+    BrightenedProjection::new(PyramidBeamProjection::new(SilentProjection::new(), muzzle, face), 0.25)
+        .project(&mut extract_rad);
+    assert_eq!((aim_rad.2, extract_rad.2), (4, 4), "BrightenedProjection must brighten the 4-sided pyramid without adding a round beam");
+    assert!(extract_rad.0 > aim_rad.0 * 2.0, "Brightened pyramid must be significantly more opaque");
+    assert!(extract_rad.1 > aim_rad.1 * 1.2, "Brightened pyramid must be visibly brighter");
 
     let mut with_particles = QuadExtentTarget::new(Vec3::new(0.0, 8.0, 0.0), Vec3::Y);
     ExtractionParticles::new(
-        ActiveBeamProjection::new(FaceGlowProjection::cyan(face, 0.25), muzzle, face, 0.25),
+        BrightenedProjection::new(PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.25), muzzle, face), 0.25),
         muzzle,
         face,
         0.25,
     )
     .project(&mut with_particles);
     assert!(
-        with_particles.count > with_beam.count + 30,
+        with_particles.count() > with_pyramid.count() + 30,
         "ExtractionParticles decorator must emit detaching material particles flying toward the muzzle"
     );
 
@@ -264,7 +272,7 @@ fn test_holo_projection_decorator_chain_stays_on_face_then_streams_to_muzzle() {
     ExtractionParticles::new(SilentProjection::new(), muzzle, face, 0.05).project(&mut early);
     let mut mid = QuadExtentTarget::new(muzzle, Vec3::Y);
     ExtractionParticles::new(SilentProjection::new(), muzzle, face, 0.45).project(&mut mid);
-    assert!(early.count > 30 && mid.count == early.count);
+    assert!(early.count() > 30 && mid.count() == early.count());
 }
 
 #[test]
@@ -286,5 +294,5 @@ fn test_multi_tool_enforces_right_hand_and_pyramid_originates_at_exact_muzzle_ti
     assert!((muzzle - eye).dot(right) > 0.0, "Right-hand Multi-Tool muzzle must sit on the right side of view");
     let mut probe = QuadExtentTarget::new(muzzle, (muzzle - eye).normalize());
     avatar.emit_placement_preview(&world, &mut probe);
-    assert!(probe.min_normal_dist < 0.02, "Holo pyramid apex must originate directly at the Multi-Tool nozzle tip");
+    assert!(probe.min_normal_dist() < 0.02, "Holo pyramid apex must originate directly at the Multi-Tool nozzle tip");
 }

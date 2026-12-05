@@ -20,7 +20,6 @@ impl TerrainMesh for RemotePlanet {
         self.world.drain_stale_meadow_patch(center, ring, target)
     }
     fn emit_meadow_around(&self, center: Vec3, view_dir: Vec3, target: &mut dyn MeshTarget) { self.world.emit_meadow_around(center, view_dir, target); }
-    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) { self.world.emit_dig_cracks(target); }
     fn emit_cosmic_field(&self, cone: SightCone, target: &mut dyn MeshTarget) {
         self.world.emit_cosmic_field(cone, target);
         self.journal.emit_sky_signals(cone, target);

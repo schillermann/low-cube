@@ -2,7 +2,7 @@ use acoustics::{AcousticWave, CadencedWave};
 use world::BlockMedium;
 use crate::attire::{HeldRelic, ToolNozzle};
 
-const EVA_SOFT_TICKS: u32 = 36;
+const EVA_SOFT_TICKS: u32 = 144;
 
 /// Outcome of advancing a continuous EVA Multi-Tool excavation beam by one simulation tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,7 +34,7 @@ impl MultiToolBeam {
         Self { soft_ticks }
     }
 
-    /// Secondary constructor for the nominal 120 Hz EVA Multi-Tool emitter (`36` ticks = `0.30 s` on soft soil).
+    /// Secondary constructor for the nominal 120 Hz EVA Multi-Tool emitter (`144` ticks = `1.20 s` on soft soil).
     pub const fn eva_emitter() -> Self {
         Self::new(EVA_SOFT_TICKS)
     }

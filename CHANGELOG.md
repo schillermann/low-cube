@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.156.0] - 2026-12-05
+
+### Added
+- Added `BrightenedProjection<P>` (`HoloProjection` decorator) and `RadiantBandTarget` (`MeshTarget` decorator) in `crates/client/src/multi_tool/projection.rs` to brighten and pulse the translucent holo-pyramid during active Multi-Tool extraction via Pure-OOP decorator composition.
+
+### Changed
+- Restored live 3D block cratering animation during excavation (`FacetedReliefFace::loosen`, `CubePlanet::loosen_surface`, and `TurfScars::regrow_step`) by refreshing the affected local `4 m × 4 m` sector on dig-stage transitions and crack lease expiration.
+- Slowed base un-upgraded EVA Multi-Tool excavation (`EVA_SOFT_TICKS` in `crates/client/src/earthworks/beam.rs`) from `36` ticks (`0.30 s`) to `144` ticks (`1.20 s` on soft soil, `216` ticks on stone/ore, `288` ticks on crust/gold/basalt/hull) so each of the 3 crater stages reads clearly.
+
+### Removed
+- Removed the overlaid block-face fracture cross (`CrackOverlay`, `emit_dig_cracks`, and `visit_active_cracks` across `world`, `sanctuary`, and `client`) superseded by the Multi-Tool holo-beam and live 3D cratering.
+- Removed the redundant cylindrical mining beam (`ActiveBeamProjection`) in `crates/client/src/multi_tool/projection.rs` in favor of brightening `PyramidBeamProjection` through `BrightenedProjection`.
+
 ## [0.155.0] - 2026-12-05
 
 ### Added

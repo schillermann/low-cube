@@ -37,7 +37,6 @@ impl TerrainMesh for LoopbackPlanet {
     fn emit_meadow_around(&self, center: Vec3, view_dir: Vec3, target: &mut dyn MeshTarget) {
         self.kernel().world().emit_meadow_around(center, view_dir, target);
     }
-    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) { self.kernel().world().emit_dig_cracks(target); }
     fn emit_cosmic_field(&self, cone: SightCone, target: &mut dyn MeshTarget) {
         self.kernel().world().emit_cosmic_field(cone, target);
     }

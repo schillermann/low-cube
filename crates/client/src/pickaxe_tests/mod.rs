@@ -121,11 +121,11 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     use crate::attire::ToolNozzle;
     use crate::avatar::SatchelPort as _;
     for (nozzle, stratum, required_ticks) in [
-        (ToolNozzle::CarbideBore, BlockMedium::QuarriedStone, 54usize),
-        (ToolNozzle::CarbideBore, BlockMedium::CopperOre, 54),
-        (ToolNozzle::CarbideBore, BlockMedium::IronOre, 54),
-        (ToolNozzle::PlasmaCutter, BlockMedium::GoldOre, 72),
-        (ToolNozzle::PlasmaCutter, BlockMedium::CrustRock, 72),
+        (ToolNozzle::CarbideBore, BlockMedium::QuarriedStone, 216usize),
+        (ToolNozzle::CarbideBore, BlockMedium::CopperOre, 216),
+        (ToolNozzle::CarbideBore, BlockMedium::IronOre, 216),
+        (ToolNozzle::PlasmaCutter, BlockMedium::GoldOre, 288),
+        (ToolNozzle::PlasmaCutter, BlockMedium::CrustRock, 288),
     ] {
         miner.mount_nozzle(nozzle);
         assert!(world.place_molded_surface_block(

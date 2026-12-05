@@ -33,9 +33,9 @@ fn hold_ticks(avatar: &mut PlanetaryAvatar, world: &mut dyn PlanetaryWorld, tick
 #[test]
 fn test_excavation_beam_decorator_chain_gates_bare_hands_and_scales_stratum_ticks() {
     let beam = ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter()));
-    assert_eq!(beam.required_ticks(BlockMedium::Sand), 36);
-    assert_eq!(beam.required_ticks(BlockMedium::QuarriedStone), 54);
-    assert_eq!(beam.required_ticks(BlockMedium::CrustRock), 72);
+    assert_eq!(beam.required_ticks(BlockMedium::Sand), 144);
+    assert_eq!(beam.required_ticks(BlockMedium::QuarriedStone), 216);
+    assert_eq!(beam.required_ticks(BlockMedium::CrustRock), 288);
 
     assert_eq!(
         beam.advance_tick(HeldRelic::EmptyPalm, BlockMedium::Sand, 0),
@@ -51,15 +51,15 @@ fn test_excavation_beam_decorator_chain_gates_bare_hands_and_scales_stratum_tick
         BeamAdvance::Warming { ticks: 1, stage: 1, stage_crossed: true }
     );
     assert_eq!(
-        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 12),
-        BeamAdvance::Warming { ticks: 13, stage: 2, stage_crossed: true }
+        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 48),
+        BeamAdvance::Warming { ticks: 49, stage: 2, stage_crossed: true }
     );
     assert_eq!(
-        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 24),
-        BeamAdvance::Warming { ticks: 25, stage: 3, stage_crossed: true }
+        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 96),
+        BeamAdvance::Warming { ticks: 97, stage: 3, stage_crossed: true }
     );
     assert_eq!(
-        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 35),
+        beam.advance_tick(HeldRelic::RigWrench, BlockMedium::Sand, 143),
         BeamAdvance::Cleaved
     );
 
@@ -100,7 +100,7 @@ fn test_multi_tool_tick_excavation_aborts_on_release_while_bare_hands_never_dig(
     assert!((world.constrain_to_surface(target_probe, 0.0).y - initial_height).abs() < 1e-4);
 
     assert!(!avatar.use_right_hand(&mut world));
-    assert!(hold_ticks(&mut avatar, &mut world, 35), "36 total ticks must cleave soft surface soil");
+    assert!(hold_ticks(&mut avatar, &mut world, 143), "144 total ticks must cleave soft surface soil");
     assert!(!avatar.release_hand(&mut world));
     assert!((initial_height - world.constrain_to_surface(target_probe, 0.0).y - 0.5).abs() < 1e-4);
 }
@@ -113,7 +113,7 @@ fn test_mouse_wheel_molds_rotates_and_places_sloped_and_slab_blocks() {
     avatar.rotate_degrees(0.0, 70.5);
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert!(!avatar.use_right_hand(&mut world));
-    assert!(hold_ticks(&mut avatar, &mut world, 35));
+    assert!(hold_ticks(&mut avatar, &mut world, 143));
     let _ = avatar.release_hand(&mut world);
     assert!(avatar.dispatch_trigger(InputTrigger::WheelDown) && avatar.dispatch_trigger(InputTrigger::WheelDown));
 
@@ -197,7 +197,7 @@ fn test_multi_tool_in_left_hand_with_empty_right_hand_excavates_sloped_block_cle
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::RigWrench));
     avatar.rotate_degrees(0.0, 65.3);
     assert!(!avatar.use_left_hand(&mut world));
-    assert!(hold_ticks(&mut avatar, &mut world, 35));
+    assert!(hold_ticks(&mut avatar, &mut world, 143));
     assert!(world.constrain_to_surface(Vec3::new(slope_u, 18.0, slope_z), 0.0).y - 16.0 < slope_mid_y);
     assert_eq!(world.face_count(), 6);
     let (mut full_planet_ledger, mut modified_face_ledger) = (SurfaceLedger::empty(), SurfaceLedger::empty());
@@ -209,13 +209,13 @@ fn test_multi_tool_in_left_hand_with_empty_right_hand_excavates_sloped_block_cle
 #[test]
 fn test_crosshair_aim_excavates_within_three_blocks_and_rejects_beyond_three_blocks() {
     let mut world = BiomedCubeWorld::beveled(16, 1.0);
-    let (spawn, far_probe) = (Vec3::new(0.0, 9.0, 0.0), Vec3::new(0.0, 9.0, -2.25));
+    let (spawn, far_probe) = (Vec3::new(0.0, 9.0, 0.0), Vec3::new(0.0, 9.0, -3.25));
     let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(spawn, 1.0));
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     let (mut idle_avatar, mut air_swing) = (SurfaceLedger::empty(), SurfaceLedger::empty());
     avatar.emit_appearance(&mut idle_avatar);
 
-    avatar.rotate_view(0.0, 234.0);
+    avatar.rotate_view(0.0, 200.0);
     let initial_far = world.constrain_to_surface(far_probe, 0.0).y;
     assert!(!avatar.use_right_hand(&mut world));
     avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
@@ -223,19 +223,24 @@ fn test_crosshair_aim_excavates_within_three_blocks_and_rejects_beyond_three_blo
     assert_eq!(air_swing.count(), idle_avatar.count());
     assert!((world.constrain_to_surface(far_probe, 0.0).y - initial_far).abs() < 1e-4);
 
-    avatar.rotate_view(0.0, 41.0);
+    avatar.rotate_view(0.0, 75.0);
     let (closer_probe, aimed_probe) = (Vec3::new(0.0, 9.0, -1.25), Vec3::new(0.0, 9.0, -1.75));
     let (initial_closer, initial_aimed) = (world.constrain_to_surface(closer_probe, 0.0).y, world.constrain_to_surface(aimed_probe, 0.0).y);
     let (mut untouched_face, mut loosened_face, mut swing_mesh) =
         (SurfaceLedger::empty(), SurfaceLedger::empty(), SurfaceLedger::empty());
-    world.emit_modified_face(&mut untouched_face);
+    let f0 = world.emit_modified_face(&mut untouched_face);
     assert!(!avatar.use_right_hand(&mut world));
-    world.emit_modified_face(&mut loosened_face);
-    assert!(loosened_face.count() > untouched_face.count());
+    let f1 = world.emit_modified_face(&mut loosened_face);
+    assert!(
+        loosened_face.count() > untouched_face.count(),
+        "loosened_face (face {f1}, {} quads) must exceed untouched_face (face {f0}, {} quads)",
+        loosened_face.count(),
+        untouched_face.count()
+    );
     avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
     avatar.emit_appearance(&mut swing_mesh);
     assert_eq!(swing_mesh.count(), air_swing.count(), "Multi-Tool excavation must not trigger legacy strike debris");
-    assert!(hold_ticks(&mut avatar, &mut world, 35));
+    assert!(hold_ticks(&mut avatar, &mut world, 143));
     assert!((world.constrain_to_surface(closer_probe, 0.0).y - initial_closer).abs() < 1e-4);
     assert!((initial_aimed - world.constrain_to_surface(aimed_probe, 0.0).y - 0.5).abs() < 1e-4);
 }
@@ -268,7 +273,7 @@ fn test_resonant_beam_emits_distinct_multi_tool_pulses_on_stage_transitions() {
 
     let trace = DigWaveTrace::new(4).record_variants(|| {
         let _ = avatar.use_right_hand(&mut world);
-        let _ = hold_ticks(&mut avatar, &mut world, 35);
+        let _ = hold_ticks(&mut avatar, &mut world, 143);
         let _ = avatar.release_hand(&mut world);
     });
     assert!(trace.windows(2).all(|w| w[0] != w[1]), "Each crack-stage pulse must vary acoustically");

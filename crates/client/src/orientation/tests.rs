@@ -124,7 +124,7 @@ fn test_avatar_in_two_by_two_shaft_cannot_turn_fully_until_widened() {
     let side_top = world.constrain_to_surface(Vec3::new(1.25, 20.0, 0.25), 0.0).y;
     assert!(!deep_miner.use_right_hand(&mut world));
     let mut side_dug = false;
-    for _ in 0..71 {
+    for _ in 0..287 {
         deep_miner.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
         if deep_miner.step_digging(&mut world) {
             side_dug = true;

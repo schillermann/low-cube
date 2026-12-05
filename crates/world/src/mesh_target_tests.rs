@@ -123,17 +123,15 @@ fn test_sector_patch_grid_and_toroidal_meadow_ring_update_o1_subpatches() {
 
     let g = world.constrain_to_surface(Vec3::new(0.25, 50.0, 0.25), 0.0).y;
     assert!(world.loosen_surface(Vec3::new(0.25, g + 1.5, 0.25), Vec3::NEG_Y, 2).is_some());
-    assert!(!world.pending_slices(), "Dig-crack loosening must not dirty terrain slices");
-    assert!(world.drain_modified_patch(&mut QuadLedger::empty()).is_none(), "Dig-crack loosening must trigger 0 terrain patch rebuilds");
-    assert!(world.drain_stale_meadow_patch(center0, &mut ring, &mut QuadLedger::empty()).is_none(), "Dig-crack loosening must trigger 0 meadow rebuilds");
-    let mut crack_buf = QuadLedger::empty();
-    world.emit_dig_cracks(&mut crack_buf);
-    assert!(!crack_buf.quads.is_empty(), "Active dig crack must emit dynamic fracture overlay quads");
+    assert!(world.pending_slices(), "3D crater loosening must queue the affected local terrain sector");
+    let mut dirty_loosen = 0usize;
+    while world.drain_modified_patch(&mut QuadLedger::empty()).is_some() {
+        dirty_loosen += 1;
+    }
+    assert_eq!(dirty_loosen, 1, "Single-block 3D crater loosening must rebuild only 1 local sector");
+    while world.drain_stale_meadow_patch(center0, &mut ring, &mut QuadLedger::empty()).is_some() {}
 
     assert!(world.harvest_surface(Vec3::new(0.25, g + 1.5, 0.25), Vec3::NEG_Y).is_some());
-    let mut crack_after = QuadLedger::empty();
-    world.emit_dig_cracks(&mut crack_after);
-    assert!(crack_after.quads.is_empty(), "Harvesting a block must immediately clear its crack overlay");
 
     let mut dirty_terrain = 0usize;
     while world.drain_modified_patch(&mut QuadLedger::empty()).is_some() {

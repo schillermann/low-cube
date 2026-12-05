@@ -86,10 +86,6 @@ impl Face for ForestedFace {
         self.origin.emit_meadow_around(center, view_dir, target);
     }
 
-    fn emit_dig_cracks(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit_dig_cracks(target);
-    }
-
     fn terrain_patch_count(&self) -> usize { self.origin.terrain_patch_count() }
     fn emit_terrain_patch(&self, patch_slot: usize, target: &mut dyn MeshTarget) { self.origin.emit_terrain_patch(patch_slot, target); }
     fn pending_terrain_patches(&self) -> bool { self.origin.pending_terrain_patches() }

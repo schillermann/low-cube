@@ -80,9 +80,6 @@ impl OverhangMolds {
     pub fn record_stage(&mut self, u: i32, v: i32, layer_elev: f32, stage: u8) -> bool {
         self.scars.record_stage(u, v, layer_elev, stage)
     }
-    pub fn visit_active_cracks(&self, visitor: &mut dyn FnMut(i32, i32, i32, u8)) {
-        self.scars.visit_cracks(visitor);
-    }
 
     pub fn top_steps_at(&self, u: i32, v: i32, floor_steps: i32) -> i32 {
         self.decorated().top_steps_at(u, v, floor_steps)

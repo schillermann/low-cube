@@ -42,13 +42,13 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     engineer.apply_attire(cadet.with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
     assert!(!engineer.use_right_hand(&mut world));
     let mut cleaved = false;
-    for _ in 0..71 {
+    for _ in 0..287 {
         engineer.step_motion(1.0 / 120.0, &crate::controls::KeyMotion::idle(), &world);
         if engineer.step_digging(&mut world) {
             cleaved = true;
         }
     }
-    assert!(cleaved, "RigWrench must dismantle CrustRock in 72 ticks without shattering");
+    assert!(cleaved, "RigWrench must dismantle CrustRock in 288 ticks without shattering");
 
     let satchel = BeltSatchel::empty().reconcile_attire(EvaAttire::eva_equipped());
     assert_eq!(satchel.hand_condition(1.0, EvaAttire::eva_equipped()), ToolCondition::Pristine);

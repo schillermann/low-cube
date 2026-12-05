@@ -140,7 +140,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     let mut miner = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(0.75, 22.0, 1.25), 1.0));
     miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert!(!miner.use_right_hand(&mut world));
-    for _ in 0..80 {
+    for _ in 0..150 {
         miner.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
         let _ = miner.step_digging(&mut world);
     }
@@ -241,7 +241,7 @@ fn test_holding_mouse_button_dismantles_seat_while_short_click_perches() {
     miner.rotate_degrees(0.0, 58.0);
     miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     let stand_eye = cam_pos(&miner);
-    assert!(HandGesture::RightHold(65).perform(&mut miner, &mut world));
+    assert!(HandGesture::RightHold(190).perform(&mut miner, &mut world));
     assert!((cam_pos(&miner) - stand_eye).length() < 0.05, "Avatar must remain standing while dismantling seat");
     assert!((world.constrain_to_surface(Vec3::new(2.25, 22.0, 0.25), 0.0).y - g0).abs() < 1e-4, "Held Multi-Tool must dismantle the seat");
 
@@ -249,7 +249,7 @@ fn test_holding_mouse_button_dismantles_seat_while_short_click_perches() {
     assert!(HandGesture::RightTap.perform(&mut miner, &mut world));
     assert!(cam_pos(&miner).z < 0.6, "Short click must perch on the seat");
     miner.rotate_degrees(0.0, 88.0);
-    assert!(HandGesture::RightHold(65).perform(&mut miner, &mut world));
+    assert!(HandGesture::RightHold(190).perform(&mut miner, &mut world));
     miner.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
     assert!((world.constrain_to_surface(Vec3::new(2.25, 22.0, 0.25), 0.0).y - g0).abs() < 1e-4, "Holding Multi-Tool while seated must also dismantle the seat");
 }

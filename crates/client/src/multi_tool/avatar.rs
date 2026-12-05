@@ -6,7 +6,7 @@ use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardContr
 use crate::holo_slate::SightCapture;
 use super::beam_stream::BeamStream;
 use super::projection::{
-    ActiveBeamProjection, BuildBlockProjection, ExtractionParticles, FaceGlowProjection,
+    BrightenedProjection, BuildBlockProjection, ExtractionParticles, FaceGlowProjection,
     HoloProjection, PyramidBeamProjection, SilentProjection,
 };
 use super::stance::{SatchelBlockChoice, ToolStance};
@@ -126,16 +126,16 @@ impl MultiToolAvatar {
     pub(super) fn project_excavate(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         let muzzle = self.muzzle_origin();
         if let Some((face, phase)) = self.stream.active_face() {
-            let pyramid = PyramidBeamProjection::new(FaceGlowProjection::cyan(face, phase), muzzle, face, 0.18);
-            let beam = ActiveBeamProjection::new(pyramid, muzzle, face, phase);
-            ExtractionParticles::new(beam, muzzle, face, phase).project(target);
+            let pyramid = PyramidBeamProjection::new(FaceGlowProjection::cyan(face, phase), muzzle, face);
+            let brightened = BrightenedProjection::new(pyramid, phase);
+            ExtractionParticles::new(brightened, muzzle, face, phase).project(target);
             return;
         }
         let (eye, forward, _, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
         let edge = self.origin.mounted_nozzle().mining_edge();
         if let Some(face) = world.aimed_surface_face(eye, forward) {
             if world.surface_yields_to(eye, forward, edge) {
-                PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.0), muzzle, face, 0.10)
+                PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.0), muzzle, face)
                     .project(target);
                 return;
             }

@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{AimedFace, MeshTarget, PlannedMount, Quad};
-use crate::attire::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
+use crate::attire::{FacetedSolid, LimbFrame, TaperedPrism};
 
 const HOLO_CYAN: Vec3 = Vec3::new(0.24, 0.94, 1.08);
 const HOLO_CORE: Vec3 = Vec3::new(0.68, 1.00, 1.12);
@@ -10,8 +10,8 @@ const FRAME_BORDER: f32 = 0.042;
 const DIEGETIC_GLOW: f32 = 0.70;
 const HOLO_FACE_TINT: f32 = -8.14;
 const APEX_RADIUS: f32 = 0.012;
-const CORE_BEAM_ALPHA: f32 = 0.36;
-const SHEATH_BEAM_ALPHA: f32 = 0.16;
+const AIM_PYRAMID_ALPHA: f32 = 0.10;
+const EXTRACT_ALPHA_BOOST: f32 = 0.22;
 
 /// Narrow polymorphic contract for diegetic Multi-Tool holo projections composed via decorators.
 pub trait HoloProjection {
@@ -48,10 +48,6 @@ impl<'a> NozzleTintTarget<'a> {
 
     fn glowing(tint: Vec3, origin: &'a mut dyn MeshTarget) -> Self {
         Self::new(tint, DIEGETIC_GLOW, origin)
-    }
-
-    fn translucent(tint: Vec3, alpha: f32, origin: &'a mut dyn MeshTarget) -> Self {
-        Self::new(tint, -(8.0 + alpha.clamp(0.04, 0.50)), origin)
     }
 }
 
@@ -122,19 +118,47 @@ impl HoloProjection for FaceGlowProjection {
     }
 }
 
-/// `HoloProjection` decorator projecting a translucent 4-sided holo-pyramid from Multi-Tool nozzle to aimed face (`4` fields).
+/// `MeshTarget` decorator brightening and pulsing translucent holo-band quads during active extraction (`2` fields).
+struct RadiantBandTarget<'a> {
+    pulse: f32,
+    origin: &'a mut dyn MeshTarget,
+}
+
+impl<'a> RadiantBandTarget<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    fn new(pulse: f32, origin: &'a mut dyn MeshTarget) -> Self {
+        Self { pulse, origin }
+    }
+}
+
+impl MeshTarget for RadiantBandTarget<'_> {
+    fn push_quad(&mut self, quad: Quad) {
+        let brightened = if quad.radiate(|g| g < -7.5) {
+            let base_alpha = quad.radiate(|g| (-g - 8.0).clamp(0.04, 0.50));
+            let next_alpha = (base_alpha + EXTRACT_ALPHA_BOOST * self.pulse).clamp(0.04, 0.50);
+            quad.transfer(|v0, v1, v2, v3, n, col| {
+                let lit = col.lerp(HOLO_CORE, 0.78 * self.pulse) * (1.0 + 0.25 * self.pulse);
+                Quad::glowing(v0, v1, v2, v3, n, lit, -(8.0 + next_alpha))
+            })
+        } else {
+            quad
+        };
+        self.origin.push_quad(brightened);
+    }
+}
+
+/// `HoloProjection` decorator projecting a translucent 4-sided holo-pyramid from Multi-Tool nozzle to aimed face (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct PyramidBeamProjection<P> {
     origin: P,
     muzzle: Vec3,
     face: AimedFace,
-    alpha: f32,
 }
 
 impl<P> PyramidBeamProjection<P> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: P, muzzle: Vec3, face: AimedFace, alpha: f32) -> Self {
-        Self { origin, muzzle, face, alpha }
+    pub const fn new(origin: P, muzzle: Vec3, face: AimedFace) -> Self {
+        Self { origin, muzzle, face }
     }
 }
 
@@ -154,7 +178,7 @@ impl<P: HoloProjection> HoloProjection for PyramidBeamProjection<P> {
             let radial = (offset - dir * offset.dot(dir)).normalize_or_zero();
             self.muzzle + radial * APEX_RADIUS
         });
-        let glow = -(8.0 + self.alpha.clamp(0.04, 0.45));
+        let glow = -(8.0 + AIM_PYRAMID_ALPHA);
         for idx in 0..4 {
             let next = (idx + 1) % 4;
             let side_n = (base[idx] - tip[idx]).cross(base[next] - base[idx]).normalize_or_zero();
@@ -164,38 +188,25 @@ impl<P: HoloProjection> HoloProjection for PyramidBeamProjection<P> {
     }
 }
 
-/// `HoloProjection` decorator projecting the translucent active excavation beam from muzzle to targeted face (`4` fields).
+/// `HoloProjection` decorator brightening and pulsing translucent holo surfaces during active mining (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct ActiveBeamProjection<P> {
+pub struct BrightenedProjection<P> {
     origin: P,
-    muzzle: Vec3,
-    face: AimedFace,
     phase: f32,
 }
 
-impl<P> ActiveBeamProjection<P> {
+impl<P> BrightenedProjection<P> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: P, muzzle: Vec3, face: AimedFace, phase: f32) -> Self {
-        Self { origin, muzzle, face, phase }
+    pub const fn new(origin: P, phase: f32) -> Self {
+        Self { origin, phase }
     }
 }
 
-impl<P: HoloProjection> HoloProjection for ActiveBeamProjection<P> {
+impl<P: HoloProjection> HoloProjection for BrightenedProjection<P> {
     fn project(&self, target: &mut dyn MeshTarget) {
-        self.origin.project(target);
-        let lift = self.face.surface_clearance();
-        let impact = self.face.surface_point(0.0, 0.0, lift + 0.010);
-        if (impact - self.muzzle).length_squared() < 1e-4 {
-            return;
-        }
-        let world_frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
-        let pulse = 0.88 + 0.12 * (self.phase * std::f32::consts::TAU * 2.0).sin();
-        let mut core_target = NozzleTintTarget::translucent(HOLO_CORE, CORE_BEAM_ALPHA, target);
-        AxialLimb::new(self.muzzle, impact, 0.009 * pulse, 0.016 * pulse, HOLO_CORE)
-            .emit(&world_frame, false, &mut core_target);
-        let mut sheath_target = NozzleTintTarget::translucent(HOLO_CYAN, SHEATH_BEAM_ALPHA, target);
-        AxialLimb::new(self.muzzle, impact, 0.018 * pulse, 0.032 * pulse, HOLO_CYAN)
-            .emit(&world_frame, false, &mut sheath_target);
+        let pulse = 0.92 + 0.08 * (self.phase * std::f32::consts::TAU * 2.0).sin();
+        let mut radiant = RadiantBandTarget::new(pulse, target);
+        self.origin.project(&mut radiant);
     }
 }
 
