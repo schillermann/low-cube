@@ -97,6 +97,14 @@ impl BeltSatchel {
             Some((1.0, self.palms.mold_on(1.0).in_medium(right.block_medium())))
         } else if left.placeable_block() {
             Some((-1.0, self.palms.mold_on(-1.0).in_medium(left.block_medium())))
+        } else if right == HeldRelic::RigWrench || left == HeldRelic::RigWrench {
+            let (chosen, _) = self.tray.selected_slot();
+            if chosen.placeable_block() && !matches!(chosen, HeldRelic::FieldCamera | HeldRelic::VehicleBlueprint) {
+                let tool_side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
+                Some((tool_side, self.palms.mold_on(tool_side).in_medium(chosen.block_medium())))
+            } else {
+                None
+            }
         } else {
             None
         }

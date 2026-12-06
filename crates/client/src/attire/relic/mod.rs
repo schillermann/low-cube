@@ -174,6 +174,9 @@ impl HeldRelic {
     pub fn parse_token(&self, token: &str) -> Option<Self> { RelicLexicon::new(*self).parse(token) }
     pub const fn gripped(self) -> bool { !matches!(self, Self::EmptyPalm) }
     pub const fn free_palm(self) -> bool { matches!(self, Self::EmptyPalm) }
+    pub const fn handheld_tool(self) -> bool {
+        matches!(self, Self::RigWrench | Self::SuitRadio | Self::FieldCamera)
+    }
     pub const fn field_camera(self) -> bool { matches!(self, Self::FieldCamera) }
     pub const fn scalable_module(self) -> bool {
         matches!(self, Self::PropulsionBell | Self::PropellantTank | Self::ThermalFin)

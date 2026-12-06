@@ -3,6 +3,7 @@ use world::{BiomedCubeWorld, BlockMedium, MeshTarget, PlanetaryWorld, Quad, Terr
 use crate::attire::{EvaAttire, HeldRelic, ToolNozzle};
 use crate::avatar::{
     Avatar as _, AvatarMotor as _, AvatarOptics as _, AvatarPresence as _, PlanetaryAvatar,
+    SatchelPort as _,
 };
 use crate::controls::{InputTrigger, KeyMotion};
 use crate::earthworks::{
@@ -115,18 +116,8 @@ fn test_mouse_wheel_molds_rotates_and_places_sloped_and_slab_blocks() {
     assert!(!avatar.use_right_hand(&mut world));
     assert!(hold_ticks(&mut avatar, &mut world, 143));
     let _ = avatar.release_hand(&mut world);
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelDown) && avatar.dispatch_trigger(InputTrigger::WheelDown));
-
-    let (mut wedge_fwd_mesh, mut wedge_after_click) = (SurfaceLedger::empty(), SurfaceLedger::empty());
-    avatar.emit_appearance(&mut wedge_fwd_mesh);
-    assert!(!avatar.dispatch_trigger(InputTrigger::WheelClick));
-    avatar.emit_appearance(&mut wedge_after_click);
-    let vertices = |ledger: &SurfaceLedger| -> Vec<Vec3> {
-        ledger.quads.iter().map(|q| q.transfer(|v0, _, _, _, _, _| v0)).collect()
-    };
-    assert_eq!(vertices(&wedge_fwd_mesh), vertices(&wedge_after_click));
-    assert!(!avatar.use_left_hand(&mut world) && avatar.release_hand(&mut world));
-    assert!(world.constrain_to_surface(Vec3::new(0.25, 9.0, -0.95), 0.0).y > world.constrain_to_surface(Vec3::new(0.25, 9.0, -0.55), 0.0).y + 0.3);
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (HeldRelic::RigWrench.code(), 0));
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 1);
 
     let mut slab_world = BiomedCubeWorld::beveled(16, 1.0);
     let slab_initial = slab_world.constrain_to_surface(target_probe, 0.0).y;
@@ -157,7 +148,7 @@ fn test_satchel_stows_and_retrieves_blocks_and_tools_invisibly_when_closed() {
     avatar.emit_inspection(&mut empty_satchel_mesh);
     assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab));
 
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::ExcavatedEarth));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
     assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyQ) && avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyE));
     avatar.emit_appearance(&mut closed_mesh);
     assert_eq!(closed_mesh.count(), empty_hands_mesh.count());

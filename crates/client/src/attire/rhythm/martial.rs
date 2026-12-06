@@ -58,11 +58,10 @@ impl WristPosture {
     }
 }
 
-/// Polymorphic EVA hand action style bound to the held tool, radio, block, or empty glove.
+/// Polymorphic EVA hand action style bound to the held tool, radio, or empty glove.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MartialStyle {
     Unarmed,
-    PalmCradle,
     RigTorque,
     RadioSignal,
 }
@@ -80,50 +79,37 @@ impl MartialStyle {
     pub fn external_drive(self, imp: CleaveImpulse, _crouch: f32) -> (f32, f32, Vec3, f32, f32, f32) {
         let (wind, strike, bow, surge) = imp.factors();
         let abduct = match self {
-            Self::RadioSignal | Self::PalmCradle => 0.0,
+            Self::RadioSignal => 0.0,
             _ => 0.36 * wind + 0.42 * bow,
         };
         let swing = match self {
             Self::RadioSignal => -0.18 * wind + 0.62 * strike + 0.30 * surge,
-            Self::PalmCradle => 0.12 * bow + 0.10 * strike,
             _ => 0.38 * wind + 0.55 * bow + 0.52 * strike,
         };
         let elbow_delta = match self {
-            Self::PalmCradle => Vec3::new(0.0, 0.0, 0.04 * bow + 0.04 * strike),
             Self::RadioSignal => Vec3::new(-0.02 * wind - 0.03 * strike, 0.0, 0.12 * strike + 0.08 * surge),
             _ => Vec3::new(0.04 * wind + 0.05 * bow - 0.06 * strike, 0.08 * wind, 0.08 * bow + 0.12 * strike),
         };
         let elbow_bend = match self {
-            Self::PalmCradle => 0.10 * wind - 0.12 * strike,
             Self::RadioSignal => 0.35 * wind - 0.55 * strike,
             _ => 0.85 * wind - 0.15 * bow - 0.52 * strike,
         };
         let wrist_dx = match self {
-            Self::PalmCradle => 0.0,
             Self::RadioSignal => -0.02 * wind - 0.04 * strike,
             _ => 0.04 * wind + 0.10 * bow + 0.04 * strike,
         };
-        let wrist_dz = match self {
-            Self::PalmCradle => 0.04 * bow + 0.04 * strike,
-            _ => 0.0,
-        };
-        (abduct, swing, elbow_delta, elbow_bend, wrist_dx, wrist_dz)
+        (abduct, swing, elbow_delta, elbow_bend, wrist_dx, 0.0)
     }
 
     pub fn external_wrist_orient(self, side: f32, hold_factor: f32, crouch: f32, imp: CleaveImpulse) -> WristPosture {
         let (wind, strike, bow, surge) = imp.factors();
         let (rx, ry) = match self {
-            Self::PalmCradle => (0.0, -side),
             Self::RadioSignal => (1.0, side * (0.10 * hold_factor + 0.16 * wind + 0.08 * strike)),
             _ => (1.0, side * (0.08 * hold_factor + 0.55 * crouch - 0.25 * wind - 0.55 * bow - 0.68 * strike)),
         };
-        let wrist_yaw = match self {
-            Self::PalmCradle => 0.0,
-            _ => side * crouch * 0.35,
-        };
+        let wrist_yaw = side * crouch * 0.35;
         let wrist_snap = match self {
             Self::RadioSignal => -0.18 * wind + 1.12 * strike + 0.16 * surge,
-            Self::PalmCradle => -0.14,
             _ => -0.20 * wind + 0.35 * bow + 0.62 * strike,
         };
         WristPosture::new(rx, ry, wrist_yaw, wrist_snap)
@@ -132,17 +118,15 @@ impl MartialStyle {
     pub fn first_person_swing(self, imp: CleaveImpulse) -> (f32, f32, f32, f32, Vec3, f32) {
         let (wind, strike, bow, surge) = imp.factors();
         let (sw_x, sw_y, sw_z, sw_yaw) = match self {
-            Self::PalmCradle => (0.0, -0.04 * bow - 0.03 * strike, 0.05 * bow + 0.04 * strike, 0.0),
             Self::RadioSignal => (-0.015 * wind - 0.0350 * strike, 0.14 * wind + 0.2121 * strike, -0.05 * wind + 0.18 * strike + 0.04 * surge, -0.05 * wind - 0.0221 * strike),
             _ => (0.04 * wind + 0.11 * bow - 0.2307 * strike, 0.30 * wind + 0.21 * bow + 0.1516 * strike, -0.03 * wind + 0.025 * bow + 0.025 * strike, -0.10 * wind - 0.16 * bow - 0.2044 * strike),
         };
         let elbow_add = match self {
-            Self::PalmCradle => Vec3::ZERO,
             Self::RadioSignal => Vec3::new(-0.015 * wind - 0.02 * strike, 0.06 * wind - 0.02 * strike, 0.0),
             _ => Vec3::new(0.05 * wind + 0.06 * bow, 0.06 * wind - 0.02 * strike, 0.0),
         };
         let aim_dip = match self {
-            Self::PalmCradle | Self::RadioSignal => 0.0,
+            Self::RadioSignal => 0.0,
             _ => 0.14 * wind + 0.05 * bow,
         };
         (sw_x, sw_y, sw_z, sw_yaw, elbow_add, aim_dip)
@@ -151,13 +135,11 @@ impl MartialStyle {
     pub fn first_person_wrist_orient(self, side: f32, imp: CleaveImpulse) -> WristPosture {
         let (wind, strike, bow, _) = imp.factors();
         let (rx, ry) = match self {
-            Self::PalmCradle => (0.0, -side),
             Self::RadioSignal => (1.0, side * (0.10 + 0.16 * wind - 0.04 * strike)),
             _ => (1.0, side * (0.08 - 0.35 * wind - 0.62 * bow - std::f32::consts::FRAC_PI_4 * strike)),
         };
         let wrist_snap = match self {
             Self::RadioSignal => -0.18 * wind + 1.32 * strike,
-            Self::PalmCradle => -0.16,
             _ => -0.22 * wind + 0.34 * bow + 0.550 * strike,
         };
         WristPosture::new(rx, ry, 0.0, wrist_snap)

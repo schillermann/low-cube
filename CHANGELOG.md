@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.158.0] - 2026-12-06
+
+### Added
+- Added Pure-OOP `ArmPosture` decorator chain (`SatchelFramedArm(FirstPersonToolArm(RunningEmptyArm(ExternalArm)))` in `crates/client/src/attire/pose/posture.rs`) and `ArmKinematics::first_person_run` so empty hands stay down when standing/walking and gently bob up and down with the vertical hand edge (`Handkante`) pointing upward exclusively while running.
+- Added Pure-OOP `EmptyHandGuardImpulse` (`HandImpulse` decorator in `crates/client/src/multi_tool/impulse.rs`) so clicking an empty hand (left mouse button for empty left hand, right mouse button for empty right hand) is a strict no-op, while each mouse button activates only the handheld tool in its corresponding hand.
+- Added Pure-OOP `TintedProjection<P>` (`HoloProjection` decorator in `crates/client/src/multi_tool/build_projection.rs`) unifying Construct-mode 3D block holograms and gun-top `ToolHologram` projections to the exact `HOLO_CYAN` hue of the Excavate-mode targeting marker.
+
+### Changed
+- Restricted hand-held relics strictly to handheld tools (`HeldRelic::handheld_tool`: `RigWrench`, `SuitRadio`, `FieldCamera`), routing all mined blocks, felled timber, foraged items, and satchel-selected items straight into `BeltSatchel` storage while allowing satchel-selected blocks to feed Multi-Tool Construct mode directly.
+
+### Removed
+- Removed `MartialStyle::PalmCradle` and all empty-palm raising gestures across `attire` (`martial.rs`, `temper.rs`, `hands.rs`, `sight.rs`, `pose/arms.rs`, `pose/mod.rs`).
+
 ## [0.157.1] - 2026-12-05
 
 ### Fixed

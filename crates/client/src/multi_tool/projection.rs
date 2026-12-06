@@ -1,8 +1,8 @@
 use glam::Vec3;
-use world::{AimedFace, MeshTarget, PlannedMount, Quad};
+use world::{AimedFace, MeshTarget, Quad};
 use crate::attire::{FacetedSolid, LimbFrame, TaperedPrism};
 
-const HOLO_CYAN: Vec3 = Vec3::new(0.24, 0.94, 1.08);
+pub(super) const HOLO_CYAN: Vec3 = Vec3::new(0.24, 0.94, 1.08);
 const HOLO_CORE: Vec3 = Vec3::new(0.68, 1.00, 1.12);
 const BASE_LIFT: f32 = 0.004;
 const FACE_INSET: f32 = 0.012;
@@ -259,24 +259,5 @@ impl<P: HoloProjection> HoloProjection for ExtractionParticles<P> {
             TaperedPrism::new(4, pos, tip, rad, rad, rad * 0.65, rad * 0.65, tone)
                 .emit(&world_frame, true, &mut tinted);
         }
-    }
-}
-
-/// `HoloProjection` displaying the selected Construct-mode block as a luminous 3D holoblock (`1` field).
-#[derive(Clone, Copy, Debug)]
-pub struct BuildBlockProjection {
-    planned: PlannedMount,
-}
-
-impl BuildBlockProjection {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(planned: PlannedMount) -> Self {
-        Self { planned }
-    }
-}
-
-impl HoloProjection for BuildBlockProjection {
-    fn project(&self, target: &mut dyn MeshTarget) {
-        self.planned.emit_hologram(target);
     }
 }

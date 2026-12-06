@@ -116,10 +116,9 @@ impl ToolTemper {
 
     pub(super) const fn martial_style(self) -> MartialStyle {
         match self.relic {
-            HeldRelic::EmptyPalm => MartialStyle::Unarmed,
             HeldRelic::RigWrench => MartialStyle::RigTorque,
-            HeldRelic::SuitRadio => MartialStyle::RadioSignal,
-            _ => MartialStyle::PalmCradle,
+            HeldRelic::SuitRadio | HeldRelic::FieldCamera => MartialStyle::RadioSignal,
+            _ => MartialStyle::Unarmed,
         }
     }
 }

@@ -1,5 +1,6 @@
 mod arms;
 mod helm;
+mod posture;
 
 use glam::{Quat, Vec3};
 use world::SurfaceSightRay;
@@ -9,6 +10,9 @@ use super::rhythm::{MartialStyle, StrideRhythm};
 pub use arms::ArmKinematics;
 use helm::CockpitPosture;
 pub use helm::RocketControls;
+pub use posture::{
+    ArmPosture, ExternalArm, FirstPersonToolArm, RunningEmptyArm, SatchelFramedArm,
+};
 
 #[derive(Clone, Copy, Debug)]
 struct PoseStance {
@@ -114,7 +118,6 @@ impl BodyPose {
         (right * 0.35 + up * 0.65 - fwd * 0.67).normalize()
     }
 
-    pub fn striking_on(&self, side: f32) -> bool { self.motion.rhythm.hand_cleave(side) > 0.0 }
     pub fn feminine(&self) -> bool { self.motion.physique.feminine() }
     pub fn scale(&self, measure: f32) -> f32 { self.motion.physique.scale(measure) }
     pub fn crown_size(&self, measure: f32) -> f32 { self.motion.physique.crown_size(measure) }
@@ -248,6 +251,10 @@ impl BodyPose {
         let hand_pitch = view_fwd.dot(up).clamp(-0.90, 0.90);
         let crouch_shift = (self.stance.eye_height + self.motion.leap) - 0.80;
         (hand_pitch, crouch_shift)
+    }
+
+    pub fn running_factor(&self) -> f32 {
+        self.motion.rhythm.limb_gait(0.0, 1.0).2
     }
 
     pub const fn arm<'a>(&'a self, side: f32, martial: MartialStyle) -> ArmKinematics<'a> {

@@ -32,7 +32,7 @@ fn handed_avatar(
 }
 
 #[test]
-fn test_right_hand_multi_tool_leaves_left_hand_free_for_offhand_interaction() {
+fn test_right_hand_multi_tool_with_empty_left_hand_makes_left_click_no_op() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = handed_avatar(
         &world,
@@ -43,20 +43,16 @@ fn test_right_hand_multi_tool_leaves_left_hand_free_for_offhand_interaction() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
 
-    // Place a salvageable BlackBoxPod in view: left hand must interact instead of building
+    // Place a salvageable BlackBoxPod in view: empty left hand click must do nothing
     let (eye, fwd, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     assert!(world.place_molded_surface_block(eye, fwd, foot, BlockMold::cube().in_medium(BlockMedium::BlackBoxPod)));
-    assert!(avatar.use_left_hand(&mut world), "Left hand must remain free for offhand/world interaction");
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 1);
+    assert!(!avatar.use_left_hand(&mut world), "Empty left hand click must be a strict no-op");
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 0);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 2);
 
     // Right hand holding Multi-Tool places a block in Construct mode (deducting the chosen satchel block)
-    let blocks_before = avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code())
-        + avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
     assert!(avatar.use_right_hand(&mut world));
-    let blocks_after = avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code())
-        + avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
-    assert_eq!(blocks_after, blocks_before - 1);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 1);
 }
 
 #[test]
@@ -138,4 +134,41 @@ fn test_open_glass_slate_in_construct_mode_bypasses_world_block_placement() {
         2,
         "Clicking while Glass Slate is open must never place a satchel block into the world"
     );
+}
+
+#[test]
+fn test_construct_mode_hologram_matches_excavate_marker_color() {
+    use world::{MeshTarget, Quad};
+    use crate::avatar::AvatarPresence;
+
+    struct ChromaLedger(Vec<Vec3>);
+    impl MeshTarget for ChromaLedger {
+        fn push_quad(&mut self, quad: Quad) {
+            self.0.push(quad.transfer(|_, _, _, _, _, col| col.normalize_or_zero()));
+        }
+    }
+
+    let world = BiomedCubeWorld::barren(16);
+    let mut avatar = handed_avatar(
+        &world,
+        HeldRelic::RigWrench,
+        HeldRelic::EmptyPalm,
+        &[(HeldRelic::ExcavatedEarth, 2)],
+    );
+    let mut excavate_colors = ChromaLedger(Vec::new());
+    avatar.emit_placement_preview(&world, &mut excavate_colors);
+    assert!(!excavate_colors.0.is_empty());
+    let marker_chroma = excavate_colors.0[0];
+
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
+    let mut construct_colors = ChromaLedger(Vec::new());
+    avatar.emit_placement_preview(&world, &mut construct_colors);
+    assert!(construct_colors.0.len() > 20);
+    for col in &construct_colors.0 {
+        assert!(
+            (*col - marker_chroma).length() < 1e-3,
+            "Construct holo chromaticity {col:?} must match Excavate marker chromaticity {marker_chroma:?}"
+        );
+    }
 }

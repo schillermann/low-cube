@@ -104,6 +104,13 @@ impl GripManifest {
         }
     }
 
+    /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) grips a handheld tool.
+    pub fn holds_tool_on_side(self, side: f32) -> bool {
+        let (right, left) = self.manifest.held_codes();
+        let code = if side > 0.0 { right } else { left };
+        HeldRelic::from_code(code).handheld_tool()
+    }
+
     /// Holsters or draws `tool_code` on its active/preferred hand while preserving the other hand's item.
     pub fn toggle_tool(self, tool_code: u8, preferred: ToolHand) -> (SatchelManifest, ToolHand, bool) {
         let (right, left) = self.manifest.held_codes();

@@ -1,6 +1,6 @@
 use glam::Vec3;
 use super::super::limb::LimbFrame;
-use super::super::rhythm::MartialStyle;
+use super::super::rhythm::{MartialStyle, WristPosture};
 use super::BodyPose;
 
 /// Decorator over `BodyPose` evaluating unilateral arm, wrist, and finger kinematics for a martial style.
@@ -32,7 +32,7 @@ impl<'a> ArmKinematics<'a> {
         let offset = if side > 0.0 { 0.0 } else { std::f32::consts::PI };
         let (phase, walk, run) = rhythm.limb_gait(offset, ground);
         let (s, breath) = (phase.sin() * (1.0 - seated), rhythm.breath_wave(walk) * (1.0 - seated));
-        let hold_factor = if (holding || pose.striking_on(side)) && driving < 0.5 { (1.0 - run).max(0.35) } else { 0.0 };
+        let hold_factor = if holding && driving < 0.5 { (1.0 - run).max(0.35) } else { 0.0 };
         let imp = martial.cleave_impulse(rhythm, side);
         let (abduct_add, swing_add, elbow_delta, elbow_bend_add, wrist_dx, wrist_dz) =
             martial.external_drive(imp, crouch);
@@ -95,21 +95,47 @@ impl<'a> ArmKinematics<'a> {
         (shoulder_w, elbow_w, hand_frame, forearm_len)
     }
 
+    /// Gentle first-person running bob for an empty hand with vertical hand-edge (`Handkante`) pointing upward.
+    pub fn first_person_run(self) -> (Vec3, Vec3, LimbFrame, f32) {
+        let (pose, side) = (self.pose, self.side);
+        let (rhythm, leap) = pose.motion_factors();
+        let (up, view_fwd, right) = pose.view_axes();
+        let look_pitch = view_fwd.dot(up).clamp(-0.99, 0.99).asin();
+        let pitch_follow = if look_pitch >= 0.0 { 0.75 } else { 0.55 };
+        let eye_frame = LimbFrame::new(pose.eye_origin(), right, up, up.cross(right).normalize())
+            .pitched(-look_pitch * pitch_follow);
+        let offset = if side > 0.0 { 0.0 } else { std::f32::consts::PI };
+        let (phase, _, run) = rhythm.limb_gait(offset, 1.0);
+        let bob = phase.sin();
+        let spread_x = side * (pose.scale(0.205) - 0.010 * run - bob * 0.010 * run);
+        let arc_y = -0.36 + 0.215 * run + bob * 0.042 * run + leap * 0.020;
+        let arc_z = 0.34 + 0.02 * run + bob * 0.038 * run;
+        let raw_frame = eye_frame.shifted(spread_x, arc_y, arc_z).yawed(side * 0.12);
+        let cam_y = (pose.eye_origin() - pose.foot_origin()).dot(up);
+        let shoulder_w = pose.torso_frame().point(
+            side * pose.scale(0.222),
+            cam_y - 0.34 + (pose.torso_size(0.64) - 0.64),
+            -0.066,
+        );
+        let elbow_w = raw_frame.point(side * (0.028 + 0.022 * run), -0.155 - 0.010 * run, -0.155);
+        let wrist_w = raw_frame.point(0.0, 0.0, 0.0);
+        let forearm_len = (wrist_w - elbow_w).length();
+        let hand_dir = (wrist_w - raw_frame.point(side * 0.010, -0.025, -0.22)).normalize();
+        let hand_frame = WristPosture::new(1.0, 0.0, 0.0, 0.0).orient_hand(&raw_frame, wrist_w, hand_dir);
+        (shoulder_w, elbow_w, hand_frame, forearm_len)
+    }
+
     pub fn finger_curl(self, holding_relic: bool) -> f32 {
-        let (pose, side, martial) = (self.pose, self.side, self.martial);
+        let (pose, side) = (self.pose, self.side);
         if pose.piloting_rocket() {
             return if side > 0.0 { 0.90 } else { 0.86 };
-        }
-        if matches!(martial, MartialStyle::PalmCradle) {
-            return 0.34;
         }
         if holding_relic || pose.driving_factor() > 0.5 {
             return 0.88;
         }
         let (rhythm, _) = pose.motion_factors();
-        let (arc, surge) = if pose.striking_on(side) { (rhythm.cleave_arc(side), rhythm.cleave_surge(side)) } else { (0.0, 0.0) };
         let offset = if side > 0.0 { 0.0 } else { std::f32::consts::PI };
         let (phase, walk, run) = rhythm.limb_gait(offset, 1.0);
-        (0.18 + 0.32 * (1.0 - arc * arc) * surge + 0.76 * arc.max(0.0) + 0.07 * walk + 0.70 * run + phase.sin().max(0.0) * 0.06 * run).clamp(0.18, 0.96)
+        (0.18 + 0.07 * walk + 0.14 * run + phase.sin().max(0.0) * 0.04 * run).clamp(0.18, 0.42)
     }
 }

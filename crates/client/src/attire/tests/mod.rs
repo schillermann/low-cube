@@ -1,6 +1,7 @@
 mod burden;
 mod camera;
 mod encumbrance;
+mod run_hand;
 
 use glam::{Quat, Vec3};
 use winit::keyboard::KeyCode;
@@ -161,8 +162,8 @@ fn test_rig_wrench_fells_timber_and_salvages_placed_planks() {
     let mut world = world::BiomedCubeWorld::beveled(32, 1.0);
     let (satchel, attire) = super::BeltSatchel::empty()
         .collect_felled_timber(1.0, EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
-    assert_eq!(attire.held_pair(), (HeldRelic::RigWrench, HeldRelic::TimberBlock));
-    assert_eq!(satchel.resource_tally(HeldRelic::TimberBlock, attire), 3, "Felling a tree must yield 3 WOOD BLOCKs into hand + satchel");
+    assert_eq!(attire.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    assert_eq!(satchel.resource_tally(HeldRelic::TimberBlock, attire), 3, "Felling a tree must stow 3 WOOD BLOCKs in satchel without filling hands");
     let (satchel_planks, attire_planks) = satchel.consume_and_equip(
         [(HeldRelic::TimberBlock, 1), (HeldRelic::EmptyPalm, 0)],
         HeldRelic::PlankBlock,
@@ -170,7 +171,7 @@ fn test_rig_wrench_fells_timber_and_salvages_placed_planks() {
         -1.0,
         attire,
     );
-    assert_eq!(attire_planks.held_pair(), (HeldRelic::RigWrench, HeldRelic::PlankBlock));
+    assert_eq!(attire_planks.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert_eq!(satchel_planks.resource_tally(HeldRelic::TimberBlock, attire_planks), 2);
     assert_eq!(satchel_planks.resource_tally(HeldRelic::PlankBlock, attire_planks), 4);
     let (aim_eye, aim_dir) = (Vec3::new(0.25, 16.92, 0.25), Vec3::new(0.0, -0.75, -0.75).normalize());
@@ -179,35 +180,37 @@ fn test_rig_wrench_fells_timber_and_salvages_placed_planks() {
 }
 
 #[test]
-fn test_rig_tool_and_dirt_block_replaces_held_block_when_excavating_different_medium() {
+fn test_excavated_items_stow_in_satchel_without_entering_player_hands() {
     let dual_tools = EvaAttire::eva_equipped();
     let (satchel, next_attire) = super::BeltSatchel::empty().collect_excavated_block(1.0, HeldRelic::ExcavatedEarth, dual_tools);
     assert_eq!(next_attire.held_pair(), (HeldRelic::RigWrench, HeldRelic::SuitRadio));
     assert_eq!(satchel.resource_tally(HeldRelic::ExcavatedEarth, next_attire), 1);
 
-    let wrench_and_dirt = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::ExcavatedEarth);
-    let satchel = super::BeltSatchel::empty().reconcile_attire(wrench_and_dirt);
+    let right_tool = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
     let crust_harvested = HeldRelic::from_medium(world::BlockMedium::CrustRock);
     assert_eq!(crust_harvested, HeldRelic::CrustBlock);
-    let (satchel_after_crust, attire_after_crust) = satchel.collect_excavated_block(-1.0, crust_harvested, wrench_and_dirt);
-    assert_eq!(attire_after_crust.held_pair(), (HeldRelic::RigWrench, HeldRelic::CrustBlock));
+    let (satchel_after_crust, attire_after_crust) = super::BeltSatchel::empty()
+        .collect_excavated_block(1.0, HeldRelic::ExcavatedEarth, right_tool);
+    let (satchel_after_crust, attire_after_crust) = satchel_after_crust
+        .collect_excavated_block(-1.0, crust_harvested, attire_after_crust);
+    assert_eq!(attire_after_crust.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert_eq!(satchel_after_crust.resource_tally(HeldRelic::ExcavatedEarth, attire_after_crust), 1);
     assert_eq!(satchel_after_crust.resource_tally(HeldRelic::CrustBlock, attire_after_crust), 1);
     let (satchel_same, attire_same) = satchel_after_crust.collect_excavated_block(-1.0, HeldRelic::CrustBlock, attire_after_crust);
-    assert_eq!(attire_same.held_pair(), (HeldRelic::RigWrench, HeldRelic::CrustBlock));
+    assert_eq!(attire_same.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert_eq!(satchel_same.resource_tally(HeldRelic::CrustBlock, attire_same), 2);
 
-    let wheel_in_right = EvaAttire::astronaut().with_relics(HeldRelic::CarWheel, HeldRelic::EmptyPalm);
-    let wheel_satchel = super::BeltSatchel::empty().reconcile_attire(wheel_in_right);
-    let (satchel_after_wheel, attire_after_wheel) = wheel_satchel.collect_excavated_block(1.0, HeldRelic::CarWheel, wheel_in_right);
-    assert_eq!(attire_after_wheel.held_pair(), (HeldRelic::CarWheel, HeldRelic::EmptyPalm));
+    let (satchel_after_wheel, attire_after_wheel) = super::BeltSatchel::empty()
+        .with_stowed_relic(HeldRelic::CarWheel, 1)
+        .collect_excavated_block(1.0, HeldRelic::CarWheel, right_tool);
+    assert_eq!(attire_after_wheel.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert_eq!(satchel_after_wheel.resource_tally(HeldRelic::CarWheel, attire_after_wheel), 2);
     let pose = BodyPose::new(
         Vec3::new(0.0, 9.0, 0.0), Quat::IDENTITY, Quat::IDENTITY, 0.8,
         StrideRhythm::new(0.0, 1.0), CrewPhysique::OrbitalCadet,
     );
     let (mut tray_one, mut tray_eight) = (QuadLedger::empty(), QuadLedger::empty());
-    satchel_after_wheel.with_open(true).emit_for_attire(&pose, attire_after_wheel, &mut tray_one);
+    super::BeltSatchel::empty().with_stowed_relic(HeldRelic::CarWheel, 1).with_open(true).emit_for_attire(&pose, attire_after_wheel, &mut tray_one);
     satchel_after_wheel.with_stowed_relic(HeldRelic::CarWheel, 7).with_open(true).emit_for_attire(&pose, attire_after_wheel, &mut tray_eight);
     assert_ne!(tray_one.quads.len(), tray_eight.quads.len());
 }

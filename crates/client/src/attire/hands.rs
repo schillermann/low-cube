@@ -110,7 +110,7 @@ impl SuitGauntlet {
 
         for side in [-1.0f32, 1.0f32] {
             let hand_relic = palms.relic_on(side);
-            let holding = hand_relic.gripped();
+            let holding = hand_relic.handheld_tool();
             let martial = hand_relic.martial_style();
             let (shoulder_world, elbow_world, arm_frame, forearm_len) =
                 sight.arm_joints(pose, side, holding, martial, palms.tray_open);
@@ -172,15 +172,13 @@ impl SuitGauntlet {
             let (hs, hg) = if pose.feminine() { (1.0, 1.0) } else { (1.18, 1.16) };
             let hand_frame = arm_frame.scaled(hs);
             let palm_frame = arm_frame.pitched(std::f32::consts::FRAC_PI_2).scaled(hs);
-            let cradle = !pose.piloting_rocket() && matches!(martial, super::relic::MartialStyle::PalmCradle);
-            let cup = if cradle { side * 0.003 } else { 0.0 };
             AxialLimb::new(Vec3::new(0.0, 0.0, -0.024), Vec3::new(0.0, 0.0, 0.004), pose.arm_girth(0.031 * hg), pose.arm_girth(0.028 * hg), ring_col).emit(&forearm_frame, true, target);
-            TaperedPrism::new(8, Vec3::new(0.0, -0.004, 0.0), Vec3::new(cup, 0.032, 0.0), pose.arm_girth(0.014), pose.arm_girth(0.026 * hg), pose.arm_girth(0.012), pose.arm_girth(0.034 * hg), palm_col).emit(&palm_frame, false, target);
-            TaperedPrism::new(8, Vec3::new(cup, 0.032, 0.0), Vec3::new(cup, 0.068, 0.0), pose.arm_girth(0.012), pose.arm_girth(0.034 * hg), pose.arm_girth(0.010), pose.arm_girth(0.035 * hg), palm_col).emit(&palm_frame, true, target);
+            TaperedPrism::new(8, Vec3::new(0.0, -0.004, 0.0), Vec3::new(0.0, 0.032, 0.0), pose.arm_girth(0.014), pose.arm_girth(0.026 * hg), pose.arm_girth(0.012), pose.arm_girth(0.034 * hg), palm_col).emit(&palm_frame, false, target);
+            TaperedPrism::new(8, Vec3::new(0.0, 0.032, 0.0), Vec3::new(0.0, 0.068, 0.0), pose.arm_girth(0.012), pose.arm_girth(0.034 * hg), pose.arm_girth(0.010), pose.arm_girth(0.035 * hg), palm_col).emit(&palm_frame, true, target);
 
             let curl = pose.arm(side, martial).finger_curl(holding);
             let open = (1.0 - curl).clamp(0.0, 1.0);
-            let thumb_knuckle = Vec3::new(-side * 0.002, pose.arm_girth((if cradle { 0.031 } else { 0.027 }) * hg), 0.024);
+            let thumb_knuckle = Vec3::new(-side * 0.002, pose.arm_girth(0.027 * hg), 0.024);
             let thumb_mid = thumb_knuckle + Vec3::new(-side * (0.006 * open + 0.024 * curl), 0.018 * open - 0.002 * curl, 0.016);
             let thumb_tip = thumb_mid + Vec3::new(-side * (0.010 * open + 0.014 * curl), 0.014 * open - 0.014 * curl, 0.016);
             AxialLimb::new(thumb_knuckle, thumb_mid, pose.arm_girth(0.0125 * hg), pose.arm_girth(0.0094 * hg), palm_col).emit(&hand_frame, false, target);
@@ -189,15 +187,14 @@ impl SuitGauntlet {
             for f in 0..4 {
                 let t = (f as f32) / 3.0;
                 let len_scale = if f == 1 || f == 2 { 1.0 } else { 0.90 };
-                let knuckle = Vec3::new(cup, pose.arm_girth((0.022 - t * 0.044) * hg), 0.062 - t * 0.003);
+                let knuckle = Vec3::new(0.0, pose.arm_girth((0.022 - t * 0.044) * hg), 0.062 - t * 0.003);
                 let mid_joint = knuckle + Vec3::new(-side * (0.007 + 0.020 * curl), 0.002 * open, (0.048 * open + 0.015 * curl) * len_scale);
                 let tip = mid_joint + Vec3::new(-side * (0.016 * open + 0.018 * curl), -0.004 * open, (0.036 * open - 0.026 * curl) * len_scale);
                 AxialLimb::new(knuckle, mid_joint, pose.arm_girth(0.0105 * hg), pose.arm_girth(0.0080 * hg), finger_col).emit(&hand_frame, true, target);
                 AxialLimb::new(mid_joint, tip, pose.arm_girth(0.0080 * hg), pose.arm_girth(0.0054 * hg), finger_col).emit(&hand_frame, true, target);
             }
 
-            let relic_frame = if cradle && !pose.feminine() { arm_frame.shifted(-side * 0.003, 0.0, 0.008) } else { arm_frame };
-            palms.emit_in_palm(side, &relic_frame, target);
+            palms.emit_in_palm(side, &arm_frame, target);
         }
     }
 }

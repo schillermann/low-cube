@@ -6,7 +6,9 @@ use super::crown::HelmStyle;
 use super::headgear::LampBeam;
 use super::limb::LimbFrame;
 use super::palette::{ComplexionSwatch, PigmentSwatch};
-use super::pose::BodyPose;
+use super::pose::{
+    ArmPosture, BodyPose, ExternalArm, FirstPersonToolArm, RunningEmptyArm, SatchelFramedArm,
+};
 use super::relic::MartialStyle;
 
 /// Polymorphic camera sight mode switching between First-Person and external Front, Angled, and Side views.
@@ -127,7 +129,7 @@ impl SightMode {
         }
     }
 
-    /// Resolves shoulder, elbow, wrist-aligned LimbFrame, and forearm length polymorphically; frames open satchel without overlap.
+    /// Resolves shoulder, elbow, wrist-aligned LimbFrame, and forearm length via `ArmPosture` decorators.
     pub fn arm_joints(
         self,
         pose: &BodyPose,
@@ -138,26 +140,12 @@ impl SightMode {
     ) -> (Vec3, Vec3, LimbFrame, f32) {
         match self {
             Self::FirstPersonSight => {
-                if satchel_open && holding {
-                    let vf = pose.view_frame();
-                    let cradle = matches!(martial, MartialStyle::PalmCradle);
-                    let raw = vf.shifted(side * 0.420, -0.260, 0.560).yawed(-side * 0.05);
-                    let shoulder_w = vf.point(side * 0.500, -0.560, 0.420);
-                    let elbow_w = raw.point(side * 0.032, -0.155, -0.140);
-                    let wrist_w = raw.point(0.0, 0.0, 0.0);
-                    let hand_dir = (wrist_w - raw.point(side * 0.010, 0.030, -0.220)).normalize();
-                    let (rx, ry) = if cradle { (0.0, -side) } else { (1.0, -side * 0.06) };
-                    let hand_up = (raw.point(rx, ry, 0.0) - wrist_w).cross(hand_dir).normalize();
-                    let frame = LimbFrame::new(wrist_w, hand_dir.cross(hand_up).normalize(), hand_up, hand_dir)
-                        .pitched(if cradle { -0.16 } else { 0.0 });
-                    (shoulder_w, elbow_w, frame, (wrist_w - elbow_w).length())
-                } else if (holding || pose.striking_on(side)) && pose.driving_factor() < 0.5 {
-                    pose.arm(side, martial).first_person()
-                } else {
-                    pose.arm(side, MartialStyle::Unarmed).external(false)
-                }
+                let leaf = ExternalArm::new(pose, side, false, MartialStyle::Unarmed);
+                let running = RunningEmptyArm::new(leaf, pose, side, holding);
+                let tooled = FirstPersonToolArm::new(running, pose, side, martial);
+                SatchelFramedArm::new(tooled, pose, side, satchel_open && holding).joints()
             }
-            _ => pose.arm(side, martial).external(holding),
+            _ => ExternalArm::new(pose, side, holding, martial).joints(),
         }
     }
 

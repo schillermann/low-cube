@@ -4,13 +4,16 @@ use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
 use super::beam_stream::BeamStream;
-use super::impulse::{HandImpulse, ModalGuardImpulse, OriginImpulse, ToolHandImpulse};
+use super::build_projection::{BuildBlockProjection, TintedProjection};
+use super::impulse::{
+    EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse, OriginImpulse, ToolHandImpulse,
+};
 use super::marker_mount::{
     BlueprintFirstMount, PlannedBlockMount, SatchelDeductedMount, SilentMount,
 };
 use super::projection::{
-    BrightenedProjection, BuildBlockProjection, ExtractionParticles, FaceGlowProjection,
-    HoloProjection, PyramidBeamProjection, SilentProjection,
+    BrightenedProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,
+    PyramidBeamProjection, SilentProjection,
 };
 use super::stance::{GripManifest, SatchelBlockChoice, ToolHand, ToolPosture, ToolStance};
 
@@ -136,7 +139,7 @@ impl MultiToolAvatar {
 
     pub(super) fn project_construct(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         if let Some(planned) = self.construct_mount(world) {
-            BuildBlockProjection::new(planned).project(target);
+            TintedProjection::excavate_cyan(BuildBlockProjection::new(planned)).project(target);
         } else {
             SilentProjection::new().project(target);
         }
@@ -155,14 +158,18 @@ impl AvatarMotor for MultiToolAvatar {
                     PlannedBlockMount::new(mount),
                     mold.medium(),
                 ));
-                ModalGuardImpulse::new(ToolHandImpulse::new(OriginImpulse::new(), stance, marker))
-                    .act(side, self.origin.as_mut(), &mut self.stream, world)
+                ModalGuardImpulse::new(EmptyHandGuardImpulse::new(ToolHandImpulse::new(
+                    OriginImpulse::new(),
+                    stance,
+                    marker,
+                )))
+                .act(side, self.origin.as_mut(), &mut self.stream, world)
             }),
-            None => ModalGuardImpulse::new(ToolHandImpulse::new(
+            None => ModalGuardImpulse::new(EmptyHandGuardImpulse::new(ToolHandImpulse::new(
                 OriginImpulse::new(),
                 stance,
                 SilentMount::new(),
-            ))
+            )))
             .act(side, self.origin.as_mut(), &mut self.stream, world),
         }
     }

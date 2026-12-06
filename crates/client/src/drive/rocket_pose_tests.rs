@@ -28,8 +28,8 @@ fn test_rocket_pilot_arms_drive_four_way_stick_and_fore_aft_throttle_grip() {
     );
     let sample_arm = |ctrl: RocketControls, side: f32| {
         let pose = base.with_rocket_controls(ctrl);
-        let (_, _, hand, _) = pose.arm(side, MartialStyle::PalmCradle).external(true);
-        let curl = pose.arm(side, MartialStyle::PalmCradle).finger_curl(false);
+        let (_, _, hand, _) = pose.arm(side, MartialStyle::Unarmed).external(true);
+        let curl = pose.arm(side, MartialStyle::Unarmed).finger_curl(false);
         (hand, curl)
     };
 

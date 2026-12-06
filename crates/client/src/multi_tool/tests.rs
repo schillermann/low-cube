@@ -184,7 +184,7 @@ fn test_construct_mode_projects_3d_holoblock_and_places_on_mouse_click() {
 }
 
 #[test]
-fn test_hands_free_allows_world_interaction_via_mouse_and_blocks_mining() {
+fn test_hands_free_empty_mouse_clicks_are_strict_no_op() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = equipped_multi_tool_avatar(&world, &[]);
 
@@ -192,9 +192,10 @@ fn test_hands_free_allows_world_interaction_via_mouse_and_blocks_mining() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
     assert_eq!(avatar.stance(), ToolStance::HandsFree { last_mode: ToolMode::Excavate });
 
-    // Holding mouse on ordinary terrain does not mine when hands are free
+    // Holding mouse on ordinary terrain does not mine when hands are empty
     let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
     assert!(!avatar.use_left_hand(&mut world));
+    assert!(!avatar.use_right_hand(&mut world));
     for _ in 0..40 {
         avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
         assert!(!avatar.step_digging(&mut world));
@@ -202,11 +203,12 @@ fn test_hands_free_allows_world_interaction_via_mouse_and_blocks_mining() {
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), earth_before);
     let _ = avatar.release_hand(&mut world);
 
-    // Place a salvageable BlackBoxPod at the aimed cell and verify HandsFree mouse-click picks it up
+    // Place a salvageable BlackBoxPod at the aimed cell: empty hand clicks must do nothing
     let (eye, fwd, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     assert!(world.place_molded_surface_block(eye, fwd, foot, BlockMold::cube().in_medium(BlockMedium::BlackBoxPod)));
-    assert!(avatar.use_left_hand(&mut world), "HandsFree mouse click must perform world interaction (instant pickup)");
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 1);
+    assert!(!avatar.use_left_hand(&mut world), "Empty left hand click must do nothing");
+    assert!(!avatar.use_right_hand(&mut world), "Empty right hand click must do nothing");
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 0);
 }
 
 #[test]

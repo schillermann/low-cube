@@ -29,7 +29,9 @@ impl SatchelIntake {
     ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire) {
         let clean = manifest.sanitized();
         let (rc, lc) = clean.held_codes();
-        let (right, left) = (HeldRelic::from_code(rc), HeldRelic::from_code(lc));
+        let (raw_r, raw_l) = (HeldRelic::from_code(rc), HeldRelic::from_code(lc));
+        let right = if raw_r.handheld_tool() { raw_r } else { HeldRelic::EmptyPalm };
+        let left = if raw_l.handheld_tool() { raw_l } else { HeldRelic::EmptyPalm };
         let next_attire = attire.with_relics(right, left);
         for code in 1..(HeldRelic::COUNT as u8) {
             let held = u32::from(right.code() == code) + u32::from(left.code() == code);
@@ -87,6 +89,9 @@ impl SatchelIntake {
                 }
             }
         }
+        if !relic.handheld_tool() {
+            return (self.palms, self.tray.focused_on(side).stowed_with(relic, 1), self.temper, attire);
+        }
         let (hand, other) = attire.hand_pair(side);
         if hand.free_palm() || (!hand.placeable_block() && other.free_palm()) {
             let (target, opp) = if hand.free_palm() { (side, other) } else { (-side, hand) };
@@ -118,8 +123,12 @@ impl SatchelIntake {
         relic: HeldRelic,
         attire: EvaAttire,
     ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire) {
-        let (r, l) = attire.held_pair();
         self.tray = self.tray.focused_on(side);
+        if !relic.handheld_tool() {
+            self.tray = self.tray.stowed_with(relic, 1);
+            return (self.palms, self.tray, self.temper, attire);
+        }
+        let (r, l) = attire.held_pair();
         let next_attire = if (side > 0.0 && r.free_palm()) || (r.free_palm() && !l.free_palm()) {
             if !l.placeable_block() || relic.independent_palm_mold() || l.independent_palm_mold() {
                 self.palms.reset_mold(1.0);
@@ -145,23 +154,9 @@ impl SatchelIntake {
         side: f32,
         attire: EvaAttire,
     ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire) {
-        let (r, l) = attire.held_pair();
-        let next_attire = if r.free_palm() {
-            self.palms.assign_blocks(1.0, 1);
-            self.temper.assign_palm_wear(1.0, 0);
-            self.tray = self.tray.stowed_with(HeldRelic::TimberBlock, 2);
-            attire.with_relics(HeldRelic::TimberBlock, l)
-        } else if l.free_palm() {
-            self.palms.assign_blocks(-1.0, 1);
-            self.temper.assign_palm_wear(-1.0, 0);
-            self.tray = self.tray.stowed_with(HeldRelic::TimberBlock, 2);
-            attire.with_relics(r, HeldRelic::TimberBlock)
-        } else {
-            self.tray = self.tray.stowed_with(HeldRelic::TimberBlock, 3);
-            attire
-        };
-        self.palms.reconcile_attire(next_attire);
-        (self.palms, self.tray.focused_on(side), self.temper, next_attire)
+        self.tray = self.tray.stowed_with(HeldRelic::TimberBlock, 3);
+        self.palms.reconcile_attire(attire);
+        (self.palms, self.tray.focused_on(side), self.temper, attire)
     }
 
     #[cfg(test)]
@@ -193,7 +188,7 @@ impl SatchelIntake {
             }
         }
         let (hand, other) = attire.hand_pair(side);
-        if hand.gripped() && !other.free_palm() {
+        if product.handheld_tool() && hand.gripped() && !other.free_palm() {
             self.temper.push_stowed_wear(hand, self.temper.palm_wear(side));
             self.temper.assign_palm_wear(side, 0);
             self.tray = self.tray.stowed_with(hand, self.palms.blocks_on(side));

@@ -44,7 +44,7 @@ impl ToolHologram {
     /// Secondary constructor coloring the hologram in electric cyan when ready or warm amber when ingredients lack.
     pub const fn for_readiness(relic: HeldRelic, mold: BlockMold, spin: f32, ready: bool) -> Self {
         let tint = if ready {
-            Vec3::new(0.28, 1.08, 1.32)
+            Vec3::new(0.24, 0.94, 1.08)
         } else {
             Vec3::new(1.24, 0.72, 0.22)
         };
