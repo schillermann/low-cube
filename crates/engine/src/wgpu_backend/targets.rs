@@ -1,4 +1,5 @@
 use crate::atmosphere_lut::{SKY_CUBE_FACES, SKY_CUBE_FACE_DIM};
+use crate::glyph_atlas::{ATLAS_BYTES, ATLAS_HEIGHT, ATLAS_WIDTH};
 use crate::lighting::SUN_SHADOW_MAP_DIM;
 use crate::radiance_volume::{RADIANCE_BYTES, RADIANCE_DIM};
 use crate::vram_ledger::VramAccount;
@@ -61,6 +62,7 @@ pub struct ShadowLutPair {
     shadow: (wgpu::Texture, wgpu::TextureView),
     lut: (wgpu::Texture, wgpu::TextureView),
     radiance: (wgpu::Texture, wgpu::TextureView),
+    font_sdf: (wgpu::Texture, wgpu::TextureView),
 }
 
 impl ShadowLutPair {
@@ -68,8 +70,9 @@ impl ShadowLutPair {
         shadow: (wgpu::Texture, wgpu::TextureView),
         lut: (wgpu::Texture, wgpu::TextureView),
         radiance: (wgpu::Texture, wgpu::TextureView),
+        font_sdf: (wgpu::Texture, wgpu::TextureView),
     ) -> Self {
-        Self { shadow, lut, radiance }
+        Self { shadow, lut, radiance, font_sdf }
     }
 
     pub fn allocate(device: &wgpu::Device, vram: &mut dyn VramAccount) -> Self {
@@ -78,7 +81,7 @@ impl ShadowLutPair {
             * (SKY_CUBE_FACE_DIM as u64)
             * (SKY_CUBE_FACES as u64)
             * 4;
-        vram.credit_allocation(shadow_bytes + lut_bytes + (RADIANCE_BYTES as u64));
+        vram.credit_allocation(shadow_bytes + lut_bytes + (RADIANCE_BYTES as u64) + (ATLAS_BYTES as u64));
 
         let shadow_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("sun_shadow_1024"),
@@ -123,7 +126,19 @@ impl ShadowLutPair {
             view_formats: &[],
         });
         let rad_view = rad_tex.create_view(&wgpu::TextureViewDescriptor::default());
-        Self::new((shadow_tex, shadow_view), (lut_tex, lut_view), (rad_tex, rad_view))
+
+        let font_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("glyph_sdf_atlas_1024x512"),
+            size: wgpu::Extent3d { width: ATLAS_WIDTH, height: ATLAS_HEIGHT, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let font_view = font_tex.create_view(&wgpu::TextureViewDescriptor::default());
+        Self::new((shadow_tex, shadow_view), (lut_tex, lut_view), (rad_tex, rad_view), (font_tex, font_view))
     }
 
     pub const fn shadow_view(&self) -> &wgpu::TextureView { &self.shadow.1 }
@@ -131,6 +146,21 @@ impl ShadowLutPair {
     pub const fn lut_view(&self) -> &wgpu::TextureView { &self.lut.1 }
     pub const fn radiance_texture(&self) -> &wgpu::Texture { &self.radiance.0 }
     pub const fn radiance_view(&self) -> &wgpu::TextureView { &self.radiance.1 }
+    pub const fn font_sdf_view(&self) -> &wgpu::TextureView { &self.font_sdf.1 }
+
+    pub fn upload_font_sdf(&self, queue: &wgpu::Queue, bytes: &[u8]) {
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.font_sdf.0,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            bytes,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(ATLAS_WIDTH), rows_per_image: Some(ATLAS_HEIGHT) },
+            wgpu::Extent3d { width: ATLAS_WIDTH, height: ATLAS_HEIGHT, depth_or_array_layers: 1 },
+        );
+    }
 
     pub fn upload_lut(&self, queue: &wgpu::Queue, bytes: &[u8]) {
         queue.write_texture(

@@ -1,9 +1,10 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
 use crate::attire::{LimbFrame, ToolNozzle};
-use crate::menu::PixelStamp;
+use crate::menu::{HaloInkTarget, PixelStamp};
 use super::catalog::{BlueprintEntry, SlateCategory};
 use super::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour, SmokyWellSlab};
+use super::slab_bands::{FooterBandSlab, HeaderBandSlab};
 
 const HOLO_MINIATURE_GLOW: f32 = 0.68;
 const FOCUS_PILL_GLOW: f32 = -8.38;
@@ -31,33 +32,6 @@ impl<'a> MeshTarget for HoloTintTarget<'a> {
     }
 }
 
-/// Pure-OOP `MeshTarget` decorator lifting glyph or accent quads into self-luminous Expanse UI ink (`2` fields).
-pub struct LuminousInkTarget<'a> {
-    glow: f32,
-    origin: &'a mut dyn MeshTarget,
-}
-
-impl<'a> LuminousInkTarget<'a> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(glow: f32, origin: &'a mut dyn MeshTarget) -> Self {
-        Self { glow, origin }
-    }
-
-    /// Full self-luminous UI ink independent of planetary sun angle.
-    pub fn radiant(origin: &'a mut dyn MeshTarget) -> Self {
-        Self::new(1.0, origin)
-    }
-}
-
-impl<'a> MeshTarget for LuminousInkTarget<'a> {
-    fn push_quad(&mut self, quad: Quad) {
-        let lit = quad.transfer(|v0, v1, v2, v3, n, col| {
-            Quad::glowing(v0, v1, v2, v3, n, col, self.glow)
-        });
-        self.origin.push_quad(lit);
-    }
-}
-
 /// View-space 3D projection rendering the frameless Expanse glass slab, tabs, recipes, and rotating holo miniature (`4` fields).
 pub(super) struct SlateProjection<'a> {
     category: SlateCategory,
@@ -82,26 +56,32 @@ impl<'a> SlateProjection<'a> {
         let (rx, ry) = (0.310, 0.195);
         let contour = SlabContour::expanse(rx, ry);
         let accent = self.category.accent_tint();
-        SmokyWellSlab::new(
-            EdgeDiodeSlab::new(
-                BeveledEdgeSlab::new(
-                    CrystalPlate::expanse(contour),
+        FooterBandSlab::new(
+            HeaderBandSlab::new(
+                SmokyWellSlab::new(
+                    EdgeDiodeSlab::new(
+                        BeveledEdgeSlab::new(
+                            CrystalPlate::expanse(contour),
+                            contour,
+                            Vec3::new(0.82, 0.95, 1.0),
+                        ),
+                        contour,
+                        accent,
+                    ),
                     contour,
-                    Vec3::new(0.82, 0.95, 1.0),
+                    accent,
                 ),
                 contour,
-                accent,
             ),
             contour,
-            accent,
         )
         .emit(&slate, target);
 
         self.emit_tabs(&slate, &contour, rx, ry, target);
         self.emit_rows(&slate, &contour, rx, ry, mounted, target);
         self.emit_preview(&slate, armed_mold, mounted, target);
-        let mut ink = LuminousInkTarget::radiant(target);
-        PixelStamp::new(0.0017, 0.0017, Vec3::new(0.42, 0.86, 0.96)).emit_on_frame(
+        let mut ink = HaloInkTarget::daylight(target);
+        PixelStamp::new(0.0019, 0.0019, Vec3::new(0.42, 0.90, 1.0)).emit_on_frame(
             "A/D: CATEGORY   W/S: SELECT   ENTER: CONFIRM   C/ESC: STOW",
             -0.012,
             -ry + 0.018,
@@ -125,7 +105,7 @@ impl<'a> SlateProjection<'a> {
             } else {
                 Vec3::new(0.48, 0.72, 0.86)
             };
-            let mut ink = LuminousInkTarget::radiant(target);
+            let mut ink = HaloInkTarget::daylight(target);
             PixelStamp::new(0.0022, 0.0022, ink_color)
                 .emit_on_frame(tab.tab_label(), cx, tab_y, 0.014, slate, &mut ink);
             if active {
@@ -181,7 +161,7 @@ impl<'a> SlateProjection<'a> {
                 _ => entry.product().title(),
             };
             let line = format!("{badge} {title}");
-            let mut ink = LuminousInkTarget::radiant(target);
+            let mut ink = HaloInkTarget::daylight(target);
             PixelStamp::new(0.0019, 0.0019, ink_color)
                 .emit_on_frame(&line, -0.140, row_y, 0.014, slate, &mut ink);
         }
@@ -211,7 +191,7 @@ impl<'a> SlateProjection<'a> {
             None if entry.world_printable() => "MULTI-TOOL HOLO PRINT",
             None => "DIRECT FABRICATION",
         };
-        let mut ink = LuminousInkTarget::radiant(target);
+        let mut ink = HaloInkTarget::daylight(target);
         PixelStamp::new(0.0018, 0.0018, Vec3::new(0.46, 0.94, 1.0))
             .emit_on_frame(mode_caption, 0.156, -0.070, 0.014, slate, &mut ink);
         let req = entry.requirement_caption(self.manifest);

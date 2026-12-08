@@ -13,6 +13,7 @@ mod uniforms;
 
 use glam::Vec3;
 use crate::exposure::ExposureAperture;
+use crate::glyph_atlas::{GlyphAtlas, VectorSdfAtlas, ATLAS_BYTES};
 use crate::lighting::{PointLightCluster, SpotlightBeam};
 use crate::power_profile::GpuPowerProfile;
 use crate::quad_batch::QuadBatch;
@@ -92,6 +93,9 @@ impl WgpuStage {
         let layouts = SceneBindLayouts::assembled(&device);
         let pipelines = StagePipelines::assembled(&device, &layouts, format);
         let targets = WgpuTargets::allocate(&device, (config.width, config.height), format, &mut vram);
+        let mut sdf_texels = vec![0u8; ATLAS_BYTES];
+        VectorSdfAtlas::expanse().bake_sdf(&mut sdf_texels);
+        targets.shadow_lut().upload_font_sdf(&queue, &sdf_texels);
         let arena = WgpuBufferArena::allocate(&device, &queue, &layouts, &mut vram);
         let binds = WgpuBindGroups::allocate(&device, layouts, &targets, &mut vram);
         (Self::new(WgpuDeviceQueue::new(device, queue, vram, format), pipelines, targets, (arena, binds)), config)

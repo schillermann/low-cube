@@ -50,7 +50,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: 
     let glow = c3.w;
     let world = pf.model * vec4<f32>(local_p, 1.0);
     let xform_n = (pf.model * vec4<f32>(raw_n, 0.0)).xyz;
-    let eff_n = select(xform_n, raw_n, glow < 0.0 && glow > -1.5);
+    let eff_n = select(xform_n, raw_n, (glow < 0.0 && glow > -1.5) || glow <= -15.5);
     let uv = vec2<f32>(
         select(0.0, 1.0, c == 1u || c == 2u),
         select(0.0, 1.0, c >= 2u),
@@ -74,6 +74,27 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let raw_sun = u_scene.sun_dir_shadow.xyz;
     let sun_dir = normalize(select(vec3<f32>(0.0, 1.0, 0.0), raw_sun, dot(raw_sun, raw_sun) > 1e-6));
 
+    if (v_glow <= -15.5) {
+        let gid = u32(floor(-v_glow - 16.0 + 0.5));
+        let col_i = gid % 16u;
+        let row_i = gid / 16u;
+        let cell_uv = vec2<f32>(
+            (f32(col_i) + clamp(v_uv.x, 0.02, 0.98)) / 16.0,
+            (f32(row_i) + clamp(1.0 - v_uv.y, 0.02, 0.98)) / 8.0,
+        );
+        let sd = textureSampleLevel(t_font_sdf, s_font_sdf, cell_uv, 0.0).r;
+        let aa = max(fwidth(sd), 0.018);
+        let fill_a = smoothstep(0.5 - aa, 0.5 + aa, sd);
+        let halo = clamp(in.normal.x, 0.0, 1.0);
+        if (halo > 0.01) {
+            let outline_a = smoothstep(0.28 - aa, 0.28 + aa, sd);
+            if (outline_a < 0.01) { discard; }
+            let rgb = mix(vec3<f32>(0.01, 0.02, 0.04), min(in.color, vec3<f32>(1.0)), fill_a);
+            return vec4<f32>(rgb, outline_a * mix(0.82 * halo, 1.0, fill_a));
+        }
+        if (fill_a < 0.01) { discard; }
+        return vec4<f32>(min(in.color, vec3<f32>(1.0)), fill_a);
+    }
     if (v_glow < -7.5) {
         let base_a = clamp(-v_glow - 8.0, 0.01, 0.58);
         return vec4<f32>(in.color, base_a);

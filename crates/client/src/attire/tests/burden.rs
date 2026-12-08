@@ -33,8 +33,8 @@ fn test_satchel_renders_all_fifteen_slots_and_navigates_empty_and_occupied_compa
     let mut empty_ledger = QuadLedger::empty();
     empty_satchel.emit_for_attire(&pose, EvaAttire::astronaut(), &mut empty_ledger);
     assert!(
-        empty_ledger.quads.len() >= 15 * 73,
-        "Empty satchel must still render all 15 available slot frames, got {}",
+        empty_ledger.quads.len() >= 250,
+        "Empty satchel Expanse glass tablet must render slab + all 15 slot tiles + SDF text, got {}",
         empty_ledger.quads.len()
     );
 

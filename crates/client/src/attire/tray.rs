@@ -1,5 +1,9 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget};
+use crate::holo_slate::{
+    BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, HeaderBandSlab, SlabContour,
+};
+use crate::menu::{HaloInkTarget, PixelStamp};
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
 use super::compartment::{
     CompartmentBackplate, LegendCompartment, ShowcasedCompartment, SlotPlaque, TalliedCompartment,
@@ -168,6 +172,24 @@ impl SatchelTray {
             BlockMold::cube(),
             self.cursor.min(TRAY_SLOTS - 1),
         );
+        let tablet = tray.shifted(0.0, -0.024, 0.0);
+        let contour = SlabContour::expanse(0.215, 0.312);
+        HeaderBandSlab::new(
+            EdgeDiodeSlab::new(
+                BeveledEdgeSlab::new(
+                    CrystalPlate::expanse(contour),
+                    contour,
+                    Vec3::new(0.82, 0.95, 1.0),
+                ),
+                contour,
+                Vec3::new(0.28, 0.88, 1.0),
+            ),
+            contour,
+        )
+        .emit(&tablet, target);
+        let mut header_ink = HaloInkTarget::daylight(target);
+        PixelStamp::new(0.0024, 0.0024, Vec3::new(0.46, 0.96, 1.0))
+            .emit_on_frame("INVENTORY", 0.0, 0.288, 0.014, &tablet, &mut header_ink);
         for (i, &item) in slots.iter().enumerate() {
             let (col, row) = (i % 3, i / 3);
             let sx = ((col as f32) - 1.0) * 0.104;

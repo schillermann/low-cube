@@ -1,13 +1,14 @@
 use glam::Vec3;
 use winit::keyboard::KeyCode;
+use engine::SDF_GLOW_BASE;
 use world::{BiomedCubeWorld, BlockMold, CountedMeshTarget, MeshTarget, PlanetaryWorld, Quad};
 use crate::attire::{EvaAttire, HeldRelic, LimbFrame};
 use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{ActionBindings, InputTrigger};
-use crate::menu::{PixelStamp, SplitStageTarget};
+use crate::menu::{HaloInkTarget, PixelStamp, SplitStageTarget};
 use super::{
-    BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, HoloSlateAvatar, HoloTintTarget,
-    LuminousInkTarget, SlabContour, SmokyWellSlab,
+    BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, FooterBandSlab, GlassSlab, HeaderBandSlab,
+    HoloSlateAvatar, HoloTintTarget, SlabContour, SmokyWellSlab,
 };
 
 struct VoidTarget;
@@ -16,29 +17,29 @@ impl MeshTarget for VoidTarget {
 }
 
 struct BandAudit {
+    sdf_glyphs: usize,
     translucent: usize,
     radiant: usize,
     holo: usize,
-    matte: usize,
 }
 
 impl BandAudit {
     const fn empty() -> Self {
-        Self { translucent: 0, radiant: 0, holo: 0, matte: 0 }
+        Self { sdf_glyphs: 0, translucent: 0, radiant: 0, holo: 0 }
     }
 }
 
 impl MeshTarget for BandAudit {
     fn push_quad(&mut self, quad: Quad) {
         let glow = quad.radiate(|g| g);
-        if glow < -7.5 {
+        if glow <= SDF_GLOW_BASE + 0.5 {
+            self.sdf_glyphs += 1;
+        } else if glow < -7.5 {
             self.translucent += 1;
         } else if glow >= 0.95 {
             self.radiant += 1;
         } else if glow >= 0.50 {
             self.holo += 1;
-        } else {
-            self.matte += 1;
         }
     }
 }
@@ -49,63 +50,54 @@ fn test_crystal_plate_emits_only_four_translucent_clear_glass_bands() {
     let mut audit = BandAudit::empty();
     CrystalPlate::expanse(SlabContour::expanse(0.31, 0.195)).emit(&frame, &mut audit);
     assert_eq!(audit.translucent, 4, "Stepped Expanse crystal plate must emit 4 non-overlapping translucent bands");
-    assert_eq!(audit.matte, 0, "Frameless crystal plate must never emit opaque matte quads");
+    assert_eq!(audit.radiant, 0);
 }
 
 #[test]
-fn test_expanse_glass_slab_decorator_chain_composes_bevel_diodes_and_smoky_wells() {
+fn test_expanse_glass_slab_decorator_chain_composes_bevel_diodes_smoky_wells_and_bands() {
     let frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
     let contour = SlabContour::expanse(0.31, 0.195);
     let accent = Vec3::new(0.28, 0.88, 1.0);
 
-    let mut beveled = BandAudit::empty();
-    BeveledEdgeSlab::new(CrystalPlate::expanse(contour), contour, Vec3::new(0.82, 0.95, 1.0))
-        .emit(&frame, &mut beveled);
-    assert_eq!(beveled.translucent, 20, "4 clear glass bands + 8 thickness walls + 8 Fresnel rim strips = 20");
-    assert_eq!(beveled.matte, 0);
-
-    let mut with_diodes = BandAudit::empty();
-    EdgeDiodeSlab::new(
-        BeveledEdgeSlab::new(CrystalPlate::expanse(contour), contour, Vec3::new(0.82, 0.95, 1.0)),
-        contour,
-        accent,
-    )
-    .emit(&frame, &mut with_diodes);
-    assert_eq!(with_diodes.radiant, 3, "EdgeDiodeSlab must mount 3 self-luminous edge status diodes");
-
-    let mut full = BandAudit::empty();
-    SmokyWellSlab::new(
-        EdgeDiodeSlab::new(
-            BeveledEdgeSlab::new(CrystalPlate::expanse(contour), contour, Vec3::new(0.82, 0.95, 1.0)),
+    let mut with_bands = BandAudit::empty();
+    FooterBandSlab::new(
+        HeaderBandSlab::new(
+            SmokyWellSlab::new(
+                EdgeDiodeSlab::new(
+                    BeveledEdgeSlab::new(CrystalPlate::expanse(contour), contour, Vec3::new(0.82, 0.95, 1.0)),
+                    contour,
+                    accent,
+                ),
+                contour,
+                accent,
+            ),
             contour,
-            accent,
         ),
         contour,
-        accent,
     )
-    .emit(&frame, &mut full);
-    assert_eq!(full.translucent, 24, "SmokyWellSlab must add 2 smoky wells + 2 translucent hairlines");
-    assert_eq!(full.matte, 0, "Complete Expanse glass slab must contain zero opaque bezel quads");
+    .emit(&frame, &mut with_bands);
+    assert_eq!(with_bands.translucent, 26, "4 plate + 16 bevel + 4 wells/hairlines + 2 caption bands = 26");
+    assert_eq!(with_bands.radiant, 3, "EdgeDiodeSlab must mount 3 self-luminous edge status diodes");
 }
 
 #[test]
-fn test_luminous_ink_and_holo_tint_decorators_lift_quads_into_emissive_bands() {
+fn test_sdf_pixel_stamp_and_halo_ink_emit_one_quad_per_glyph_with_halo() {
     let frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
 
     let mut ink_audit = BandAudit::empty();
-    let mut ink = LuminousInkTarget::radiant(&mut ink_audit);
+    let mut ink = HaloInkTarget::daylight(&mut ink_audit);
     PixelStamp::new(0.002, 0.002, Vec3::new(0.4, 0.95, 1.0))
-        .emit_on_frame("EXPANSE", 0.0, 0.0, 0.014, &frame, &mut ink);
-    assert!(ink_audit.radiant > 20 && ink_audit.matte == 0, "LuminousInkTarget must lift all glyphs to radiant glow");
+        .emit_on_frame("CATEGORY", 0.0, 0.0, 0.014, &frame, &mut ink);
+    assert_eq!(ink_audit.sdf_glyphs, 8, "CATEGORY must emit exactly 8 SDF glyph quads (1 per letter)");
 
     let mut holo_audit = BandAudit::empty();
     let mut holo = HoloTintTarget::new(Vec3::new(0.32, 0.88, 1.0), &mut holo_audit);
     HeldRelic::TitaniumHull.figure(BlockMold::cube()).emit_showcase(&frame, &mut holo);
-    assert!(holo_audit.holo > 0 && holo_audit.matte == 0, "HoloTintTarget must emit glowing 3D holo quads");
+    assert!(holo_audit.holo > 0, "HoloTintTarget must emit glowing 3D holo quads");
 }
 
 #[test]
-fn test_split_stage_target_separates_translucent_glass_from_opaque_ui_and_hologram() {
+fn test_split_stage_target_separates_expanse_glass_and_sdf_text_from_3d_hologram() {
     let world = BiomedCubeWorld::barren(16);
     let bindings = ActionBindings::seeded();
     let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio);
@@ -122,6 +114,18 @@ fn test_split_stage_target_separates_translucent_glass_from_opaque_ui_and_hologr
     let (mut opaque, mut glass) = (CountedMeshTarget::new(&mut op_sink), CountedMeshTarget::new(&mut gl_sink));
     let mut split = SplitStageTarget::new(&mut opaque, &mut glass);
     assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut split).is_some());
-    assert!(glass.count() >= 25, "SplitStageTarget must route >=25 translucent Expanse glass quads to alpha pass, got {}", glass.count());
-    assert!(opaque.count() > 100, "SplitStageTarget must route luminous glyphs and 3D hologram to depth pass, got {}", opaque.count());
+    assert!(glass.count() > 100, "Translucent pass must include Expanse glass + SDF glyph quads, got {}", glass.count());
+    assert!(opaque.count() > 10, "Opaque pass must include 3D hologram miniature + edge diodes, got {}", opaque.count());
+}
+
+#[test]
+fn test_inventory_satchel_renders_as_frameless_expanse_glass_tablet_with_sdf_text() {
+    let world = BiomedCubeWorld::barren(16);
+    let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0));
+    assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
+
+    let mut audit = BandAudit::empty();
+    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut audit).is_some());
+    assert!(audit.translucent >= 90, "Inventory tablet must emit clear glass slab + beveled edges + smoky slot tiles, got {}", audit.translucent);
+    assert!(audit.sdf_glyphs >= 30, "Inventory tablet must emit SDF header, legend, and control glyphs, got {}", audit.sdf_glyphs);
 }

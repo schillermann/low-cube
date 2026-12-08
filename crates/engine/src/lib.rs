@@ -4,6 +4,7 @@ mod atmosphere_lut;
 mod camera_relative;
 mod composite_mesh;
 mod exposure;
+mod glyph_atlas;
 mod greedy_brick;
 mod instanced_module;
 mod lighting;
@@ -32,6 +33,9 @@ pub use self::composite_mesh::{CoarseMesh, CompositeMesh, PlanetaryMesh};
 pub use self::exposure::{
     AdaptedVisor, BeamPhotometry, CavityPhotometry, ExposureAperture, GlowPhotometry,
     InstantAperture, OpticPhotometry, ReliefGlarePhotometry, SolarPhotometry, VisorExposure,
+};
+pub use self::glyph_atlas::{
+    GlyphAtlas, KerningAtlas, VectorSdfAtlas, ATLAS_BYTES, SDF_GLOW_BASE,
 };
 pub use self::greedy_brick::{ArenaNeighbors, BrickNeighborhood, GreedyBrickQuads, VacantNeighbors};
 pub use self::instanced_module::{

@@ -88,6 +88,8 @@ impl WgpuBindGroups {
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(targets.linear_sampler()) },
                 wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(targets.shadow_lut().radiance_view()) },
                 wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::Sampler(targets.radiance_sampler()) },
+                wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(targets.shadow_lut().font_sdf_view()) },
+                wgpu::BindGroupEntry { binding: 8, resource: wgpu::BindingResource::Sampler(targets.linear_sampler()) },
             ],
         });
 

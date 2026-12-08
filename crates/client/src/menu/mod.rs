@@ -45,7 +45,7 @@ pub use clipboard::{SystemClipboard, TextClipboard};
 pub use controls_slate::{ControlsSlate, ControlsSlateHud, SlateContext};
 pub use shortcut_dock::ShortcutDockHud;
 pub use escape_menu::EscapeMenu;
-pub use glyph::PixelStamp;
+pub use glyph::{HaloInkTarget, PixelStamp};
 pub use inspection_modal::InspectionModal;
 #[cfg(test)]
 pub use inspection_modal::SplitStageTarget;

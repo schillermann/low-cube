@@ -117,25 +117,25 @@ fn test_portal_studio_distinguishes_os_clipboard_copy_from_local_scratch_fallbac
 }
 
 #[test]
-fn test_every_crockford_portal_symbol_renders_unique_5x7_glyph_geometry() {
+fn test_every_crockford_portal_symbol_renders_unique_sdf_glyph_slot() {
     use crate::menu::PixelStamp;
 
     let stamp = PixelStamp::title(Vec3::ONE);
     let symbols: Vec<char> = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".chars().collect();
-    let mut rendered: Vec<(char, Vec<Vec3>)> = Vec::with_capacity(symbols.len());
+    let mut rendered: Vec<(char, i32)> = Vec::with_capacity(symbols.len());
 
     for &ch in &symbols {
         let mut capture = QuadCapture::empty();
         stamp.emit_centered(&ch.to_string(), 0.0, 0.0, &mut capture);
-        assert!(capture.count() >= 5, "Glyph '{ch}' must emit visible pixel quads");
-        let verts = capture.positions();
-        for (prev_ch, prev_verts) in &rendered {
+        assert_eq!(capture.count(), 1, "Glyph '{ch}' must emit exactly one SDF quad");
+        let slot_key = capture.quads[0].radiate(|g| g.round() as i32);
+        for &(prev_ch, prev_slot) in &rendered {
             assert_ne!(
-                &verts, prev_verts,
-                "Glyph '{ch}' must never share identical pixel geometry with '{prev_ch}' (e.g. '5' vs 'S')"
+                slot_key, prev_slot,
+                "Glyph '{ch}' must never share identical SDF slot with '{prev_ch}' (e.g. '5' vs 'S')"
             );
         }
-        rendered.push((ch, verts));
+        rendered.push((ch, slot_key));
     }
 }
 

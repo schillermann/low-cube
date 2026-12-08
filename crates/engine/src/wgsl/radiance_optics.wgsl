@@ -23,6 +23,8 @@ struct SceneGlobals {
 @group(0) @binding(4) var s_sky_lut: sampler;
 @group(0) @binding(5) var t_radiance: texture_3d<f32>;
 @group(0) @binding(6) var s_radiance: sampler;
+@group(0) @binding(7) var t_font_sdf: texture_2d<f32>;
+@group(0) @binding(8) var s_font_sdf: sampler;
 
 fn perspective_camera() -> bool {
     let w = vec3<f32>(u_scene.view_proj[0][3], u_scene.view_proj[1][3], u_scene.view_proj[2][3]);

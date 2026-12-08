@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.163.0] - 2026-12-08
+
+### Added
+- Added Pure-OOP `GlyphAtlas` contract, `VectorSdfAtlas`, `KerningAtlas<A>` decorator, and `StrokeGlyph`/`StrokeCatalog` in `crates/engine/src/glyph_atlas/` baking a `1024×512` (`64×64` per glyph, `512 KB` VRAM) analytical Signed-Distance-Field typography atlas with proportional advances and optical kerning pairs (`CA`, `AV`, `TA`, `GA`).
+- Bound `t_font_sdf` / `s_font_sdf` in `@group(0)` (`crates/engine/src/wgpu_backend/` & `radiance_optics.wgsl`) and added analytical `fwidth(sd)` anti-aliased SDF glyph + dark daylight-contrast halo rendering in `crates/engine/src/wgsl/free_quad.wgsl`.
+- Added `HaloInkTarget` (`MeshTarget` decorator in `crates/client/src/menu/glyph.rs`) and `HeaderBandSlab<S>` / `FooterBandSlab<S>` (`GlassSlab` decorators in `crates/client/src/holo_slate/slab_bands.rs`).
+
+### Changed
+- Replaced the legacy 5×7 quad-per-pixel bitmap in `PixelStamp` (`crates/client/src/menu/glyph.rs`) cleanly with 1-quad-per-character proportional kerned SDF typography across the entire client (zero legacy font baggage).
+- Converted the waist inventory (`SatchelTray` & `CompartmentBackplate`/`TalliedCompartment`/`LegendCompartment` in `crates/client/src/attire/tray.rs` & `compartment.rs`) into a frameless Expanse clear-glass tablet composing `HeaderBandSlab(EdgeDiodeSlab(BeveledEdgeSlab(CrystalPlate)))` with smoky-glass slot tiles and haloed SDF typography.
+
 ## [0.162.0] - 2026-12-08
 
 ### Added
