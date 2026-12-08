@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.162.0] - 2026-12-08
+
+### Added
+- Added Pure-OOP `GlassSlab` trait and composable Expanse hand-terminal decorators (`SlabContour`, `CrystalPlate`, `BeveledEdgeSlab<S>`, `EdgeDiodeSlab<S>`, and `SmokyWellSlab<S>` in `crates/client/src/holo_slate/slab.rs`) rendering a stepped frameless clear-glass crafting tablet with 3D beveled thickness walls, Fresnel rim sheen, luminous edge status diodes, and smoky charcoal readability wells.
+- Added Pure-OOP `MeshTarget` decorators `LuminousInkTarget` (`crates/client/src/holo_slate/glass.rs`) for sun-independent self-luminous UI ink and `SplitStageTarget` (`crates/client/src/menu/inspection_modal.rs`) routing translucent glass quads separately from depth-writing opaque glyphs and 3D holograms.
+- Added atomic unit tests in `crates/client/src/holo_slate/slab_tests.rs` covering the clear-glass plate, decorator stack, luminous ink, glowing hologram miniature, and dual-pass stage splitting.
+
+### Changed
+- Upgraded `InspectionModal::draw_layer` (`crates/client/src/menu/inspection_modal.rs`) to render depth-writing UI/hologram geometry in `OpaqueDepth` followed by alpha-blended Expanse glass in `TranslucentPlume` (restoring `OpaqueDepth` afterward).
+- Upgraded `HoloTintTarget` and `SlateProjection` (`crates/client/src/holo_slate/glass.rs`) to emit glowing 3D miniatures (`glow = 0.68`), self-luminous typography (`glow = 1.0`), and translucent cyan focus pills over the frameless clear-glass slab.
+
 ## [0.161.0] - 2026-12-08
 
 ### Added

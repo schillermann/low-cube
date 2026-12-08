@@ -47,6 +47,8 @@ pub use shortcut_dock::ShortcutDockHud;
 pub use escape_menu::EscapeMenu;
 pub use glyph::PixelStamp;
 pub use inspection_modal::InspectionModal;
+#[cfg(test)]
+pub use inspection_modal::SplitStageTarget;
 pub use lobby_modal::LobbyGateModal;
 pub use orrery_hud::{ChannelStripOverlay, OpticOverlay, ShipOpticHud};
 #[cfg(test)]

@@ -1,12 +1,37 @@
 use winit::keyboard::KeyCode;
 use engine::{BlendPassMode, FramePass, QuadBatch};
-use world::MeshTarget;
+use world::{MeshTarget, Quad};
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::surface::PlatformSurface;
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
 use super::{ModalDirective, SessionModal};
+
+const TRANSLUCENT_BAND_CEILING: f32 = -7.5;
+
+/// Pure-OOP `MeshTarget` decorator routing translucent glass quads separately from depth-writing opaque quads (`2` fields).
+pub struct SplitStageTarget<'a> {
+    opaque: &'a mut dyn MeshTarget,
+    translucent: &'a mut dyn MeshTarget,
+}
+
+impl<'a> SplitStageTarget<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(opaque: &'a mut dyn MeshTarget, translucent: &'a mut dyn MeshTarget) -> Self {
+        Self { opaque, translucent }
+    }
+}
+
+impl<'a> MeshTarget for SplitStageTarget<'a> {
+    fn push_quad(&mut self, quad: Quad) {
+        if quad.radiate(|glow| glow < TRANSLUCENT_BAND_CEILING) {
+            self.translucent.push_quad(quad);
+        } else {
+            self.opaque.push_quad(quad);
+        }
+    }
+}
 
 /// Decorator over any `SessionModal` rendering open 3D satchel, crafting tome, and blueprint stages over a cleared depth buffer.
 pub struct InspectionModal<M> {
@@ -118,12 +143,20 @@ impl<M: SessionModal> SessionModal for InspectionModal<M> {
 
     fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
         if !self.origin.open() {
-            let mut stage_batch = QuadBatch::empty();
-            if let Some((vp, light)) = avatar.emit_inspection_stage(aspect, &mut stage_batch) {
+            let (mut opaque_batch, mut glass_batch) = (QuadBatch::empty(), QuadBatch::empty());
+            let mut split = SplitStageTarget::new(&mut opaque_batch, &mut glass_batch);
+            if let Some((vp, light)) = avatar.emit_inspection_stage(aspect, &mut split) {
                 pass.clear_depth_layer();
-                pass.select_blend(BlendPassMode::OpaqueDepth);
                 pass.bind_camera(vp, light);
-                pass.stream_quads(&stage_batch);
+                if !opaque_batch.vacant() {
+                    pass.select_blend(BlendPassMode::OpaqueDepth);
+                    pass.stream_quads(&opaque_batch);
+                }
+                if !glass_batch.vacant() {
+                    pass.select_blend(BlendPassMode::TranslucentPlume);
+                    pass.stream_quads(&glass_batch);
+                    pass.select_blend(BlendPassMode::OpaqueDepth);
+                }
             }
         }
         self.origin.draw_layer(pass, avatar, aspect);
