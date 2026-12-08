@@ -217,8 +217,28 @@ impl EvaAttire {
         ]
     }
 
-    pub(super) fn scaled_pose(&self, pose: &BodyPose) -> BodyPose {
+    pub fn scaled_pose(&self, pose: &BodyPose) -> BodyPose {
         pose.with_physique(self.identity.physique())
+    }
+
+    /// Projects a floating 3D block hologram atop every gripped Multi-Tool using this suit's scaled physique.
+    pub fn emit_tool_hologram(
+        &self,
+        pose: &BodyPose,
+        sight: SightMode,
+        tray_open: bool,
+        hologram: ToolHologram,
+        target: &mut dyn MeshTarget,
+    ) {
+        let scaled_pose = self.scaled_pose(pose);
+        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tray_open)
+            .emit_tool_hologram(&scaled_pose, sight, hologram, target);
+    }
+
+    /// Resolves the exact world-space nozzle tip of a gripped Multi-Tool using this suit's scaled physique.
+    pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode, tray_open: bool, nozzle: ToolNozzle) -> Option<glam::Vec3> {
+        let scaled_pose = self.scaled_pose(pose);
+        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tray_open).tool_muzzle(&scaled_pose, sight, nozzle)
     }
 
     pub(super) fn emit_bust_with_headset(&self, pose: &BodyPose, target: &mut dyn MeshTarget) -> BodyPose {

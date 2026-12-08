@@ -52,7 +52,7 @@ impl AvatarOptics for EmbodiedAvatar {
             let gaze = self.sight_line.view_direction();
             ((-gaze.dot(tright)).atan2(gaze.dot(tfwd)), gaze.dot(tup).clamp(-0.9, 0.9).asin())
         });
-        Some(self.gear.emit_intercom(aspect, angles, target))
+        Some(self.gear.stage().emit_intercom(aspect, angles, target))
     }
 
     fn emit_inspection_stage(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
@@ -60,7 +60,7 @@ impl AvatarOptics for EmbodiedAvatar {
             return None;
         }
         let pose = self.visual_pose();
-        self.gear.emit_inspection(&pose, target);
+        self.gear.stage().emit_inspection(&pose, target);
         let vp = self.project_at_sight(aspect, SightMode::FirstPersonSight, None);
         Some((vp, pose.inspection_light()))
     }
@@ -83,7 +83,7 @@ impl AvatarPresence for EmbodiedAvatar {
         } else {
             self.bearing.sight()
         };
-        self.gear.emit_appearance(
+        self.gear.stage().emit_appearance(
             &self.visual_pose(),
             sight,
             self.sight_line.view_direction(),
@@ -95,7 +95,7 @@ impl AvatarPresence for EmbodiedAvatar {
 
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         if !matches!(sight, SightMode::FirstPersonSight) {
-            self.gear.emit_appearance(
+            self.gear.stage().emit_appearance(
                 &self.visual_pose(),
                 sight,
                 self.sight_line.view_direction(),
@@ -113,7 +113,7 @@ impl AvatarPresence for EmbodiedAvatar {
             None if self.body.hull_camera_lens().is_some() => SightMode::LookingGlassSight,
             None => self.bearing.sight(),
         };
-        self.gear.emit_tool_hologram(&self.visual_pose(), resolved, hologram, target);
+        self.gear.stage().emit_tool_hologram(&self.visual_pose(), resolved, hologram, target);
     }
 
     fn tool_muzzle(&self) -> Option<Vec3> {
@@ -122,7 +122,7 @@ impl AvatarPresence for EmbodiedAvatar {
         } else {
             self.bearing.sight()
         };
-        self.gear.tool_muzzle(&self.visual_pose(), sight)
+        self.gear.stage().tool_muzzle(&self.visual_pose(), sight)
     }
 
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) {
@@ -131,13 +131,13 @@ impl AvatarPresence for EmbodiedAvatar {
 
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
         (!self.body.driving() && !self.body.perished() && self.body.hull_camera_lens().is_none())
-            .then(|| self.gear.planned_mount(self.surface_reach(), world))
+            .then(|| self.gear.stage().planned_mount(self.surface_reach(), world))
             .flatten()
     }
 
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         if !self.body.driving() && !self.body.perished() && self.body.hull_camera_lens().is_none() {
-            self.gear.emit_preview(self.surface_reach(), world, target);
+            self.gear.stage().emit_preview(self.surface_reach(), world, target);
         }
     }
 

@@ -8,16 +8,24 @@ use super::projection::{HoloProjection, SilentProjection};
 use super::MultiToolAvatar;
 
 impl AvatarPresence for MultiToolAvatar {
-    fn emit_appearance(&self, target: &mut dyn MeshTarget) { self.origin.emit_appearance(target); }
+    fn emit_appearance(&self, target: &mut dyn MeshTarget) {
+        self.origin.emit_appearance(target);
+        self.emit_satchel_hologram(None, target);
+    }
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_appearance_for_sight(sight, target);
+        self.emit_satchel_hologram(Some(sight), target);
     }
-    fn emit_figure(&self, target: &mut dyn MeshTarget) { self.origin.emit_figure(target); }
+    fn emit_figure(&self, target: &mut dyn MeshTarget) {
+        self.origin.emit_figure(target);
+        self.emit_satchel_hologram(None, target);
+    }
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_figure_for_sight(sight, target);
+        self.emit_satchel_hologram(Some(sight), target);
     }
     fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
-        if self.active_stance().constructing_mode() {
+        if !self.origin.satchel_open() && !self.origin.helm_occupied() && self.origin.tool_muzzle().is_some() {
             self.origin.emit_tool_hologram(sight, hologram, target);
         }
     }

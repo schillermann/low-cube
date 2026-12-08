@@ -1,4 +1,5 @@
 mod optics;
+mod pose_chain;
 
 use glam::{Mat4, Quat, Vec3};
 use world::{MeshTarget, PlanetaryWorld};
@@ -17,6 +18,7 @@ use super::condition::AvatarCondition;
 use super::gear::AvatarGear;
 use super::sight::AvatarSight;
 use super::AvatarMotor;
+use self::pose_chain::{AttireScaledPose, HorizonPose, PoseSource, VehicleShapedPose};
 
 /// Core embodied player entity executing unguarded living kinematics, sight, and hand interactions.
 pub(in crate::avatar) struct EmbodiedAvatar {
@@ -57,7 +59,14 @@ impl EmbodiedAvatar {
     }
 
     fn pose_at(&self, pos: Vec3) -> BodyPose {
-        self.body.shape_pose(self.sight_line.body_pose(pos, self.body.posture(), self.bearing.rhythm()))
+        AttireScaledPose::new(
+            VehicleShapedPose::new(
+                HorizonPose::new(&self.sight_line, pos, self.body.posture(), self.bearing.rhythm()),
+                &self.body,
+            ),
+            &self.gear,
+        )
+        .pose()
     }
 
     fn visual_pose(&self) -> BodyPose {

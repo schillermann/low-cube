@@ -1,5 +1,5 @@
 use world::{MeshTarget, PlanetaryWorld, PlannedMount};
-use crate::attire::{EvaAttire, HeldRelic};
+use crate::attire::{EvaAttire, HeldRelic, SightMode, ToolHologram};
 use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
@@ -90,6 +90,17 @@ impl MultiToolAvatar {
         let (_, mold) = SatchelBlockChoice::new(self.origin.snapshot_manifest()).selected_block()?;
         let (eye, forward, foot_pos, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
         world.plan_molded_block(eye, forward, foot_pos, mold)
+    }
+
+    pub(super) fn emit_satchel_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
+        if self.origin.satchel_open() || self.origin.helm_occupied() || self.origin.tool_muzzle().is_none() {
+            return;
+        }
+        let Some((relic, mold)) = SatchelBlockChoice::new(self.origin.snapshot_manifest()).selected_block() else {
+            return;
+        };
+        let hologram = ToolHologram::for_readiness(relic, mold, 0.0, true);
+        self.origin.emit_tool_hologram(sight, hologram, target);
     }
 
     pub(super) fn project_excavate(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {

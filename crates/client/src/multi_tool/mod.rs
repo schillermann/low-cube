@@ -12,6 +12,8 @@ mod ambidextrous_tests;
 #[cfg(test)]
 mod build_spin_tests;
 #[cfg(test)]
+mod holo_deck_tests;
+#[cfg(test)]
 mod landing_tests;
 #[cfg(test)]
 mod marker_mount_tests;

@@ -83,6 +83,11 @@ impl HoloSlateAvatar {
         }
     }
 
+    fn gun_hologram_active(&self) -> bool {
+        self.console.blueprint().selected_entry().is_some()
+            || self.capture().offhand_block_for_tool().is_some()
+    }
+
     fn emit_gun_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
         if self.console.open() {
             return;
@@ -149,6 +154,12 @@ impl AvatarPresence for HoloSlateAvatar {
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_figure_for_sight(sight, target);
         self.emit_gun_hologram(Some(sight), target);
+    }
+    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
+        if self.console.open() || self.gun_hologram_active() {
+            return;
+        }
+        self.origin.emit_tool_hologram(sight, hologram.at_spin(self.console.spin_phase()), target);
     }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
     fn tool_muzzle(&self) -> Option<Vec3> { self.origin.tool_muzzle() }

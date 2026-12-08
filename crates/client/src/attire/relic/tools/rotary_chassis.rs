@@ -52,6 +52,12 @@ impl RotaryChassis {
     /// Front Z coordinate of the hexagonal brass bayonet collar relative to palm grip `gz`.
     pub(super) const BAYONET_Z_OFFSET: f32 = 0.146;
 
+    /// Top holo-deck Z offset relative to palm grip `gz` (`0.054 + 0.036 = 0.090`).
+    pub(super) const HOLO_DECK_Z_OFFSET: f32 = 0.036;
+
+    /// Local `(dx, y, dz)` tip coordinates of the four titanium emitter prongs framing the holo lens.
+    pub(super) const HOLO_PRONG_TIP: (f32, f32, f32) = (0.019, 0.118, 0.020);
+
     fn emit_rear_battery(self, gx: f32, gz: f32, pal: RotaryPalette, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let amber_cap = Vec3::new(0.99, 0.78, 0.22);
         SquarePlinth::new(
@@ -165,7 +171,8 @@ impl RotaryChassis {
     }
 
     fn emit_holo_pad(self, gx: f32, gz: f32, pal: RotaryPalette, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let deck_z = gz + 0.036;
+        let deck_z = gz + Self::HOLO_DECK_Z_OFFSET;
+        let (tip_x, tip_y, tip_z) = Self::HOLO_PRONG_TIP;
         TaperedPrism::new(
             8,
             Vec3::new(gx, 0.098, deck_z),
@@ -191,7 +198,7 @@ impl RotaryChassis {
         for (px, pz) in [(-1.0_f32, -1.0_f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
             AxialLimb::new(
                 Vec3::new(gx + px * 0.016, 0.105, deck_z + pz * 0.017),
-                Vec3::new(gx + px * 0.019, 0.118, deck_z + pz * 0.020),
+                Vec3::new(gx + px * tip_x, tip_y, deck_z + pz * tip_z),
                 0.0028,
                 0.0018,
                 pal.alloy.1,

@@ -2,6 +2,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad};
 use super::super::super::limb::{AxialLimb, FacetedSolid, LimbFrame};
 use super::super::HeldRelic;
+use super::rotary_chassis::RotaryChassis;
 
 /// Self-illuminated holographic `MeshTarget` decorator projecting gun-mounted miniatures without phantom point lights (`2` fields).
 struct HoloBeamTarget<'a> {
@@ -51,24 +52,30 @@ impl ToolHologram {
         Self::new(relic, mold, spin, tint)
     }
 
+    /// Returns a copy of this hologram rotated to the given continuous `spin` angle in radians.
+    pub const fn at_spin(self, spin: f32) -> Self {
+        Self::new(self.relic, self.mold, spin, self.tint)
+    }
+
     /// Emits the upward projection filaments and rotating 3D block hologram atop the Multi-Tool emitter deck.
     pub fn emit_atop_gun(self, side: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         if !self.relic.placeable_block() || matches!(self.relic, HeldRelic::FieldCamera) {
             return;
         }
-        let (gx, deck_z) = (-side * 0.025, 0.090);
+        let (gx, deck_z) = (-side * 0.025, 0.054 + RotaryChassis::HOLO_DECK_Z_OFFSET);
+        let (tip_x, tip_y, tip_z) = RotaryChassis::HOLO_PRONG_TIP;
         let mut beam = HoloBeamTarget::new(self.tint, target);
         for (sx, sz) in [(-1.0_f32, -1.0_f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
             AxialLimb::new(
-                Vec3::new(gx + sx * 0.011, 0.110, deck_z + sz * 0.011),
-                Vec3::new(gx + sx * 0.025, 0.146, deck_z + sz * 0.025),
+                Vec3::new(gx + sx * tip_x, tip_y, deck_z + sz * tip_z),
+                Vec3::new(gx + sx * 0.015, 0.138, deck_z + sz * 0.015),
                 0.0014,
                 0.0009,
                 self.tint,
             )
             .emit(frame, false, &mut beam);
         }
-        let holo_frame = frame.shifted(gx, 0.172, deck_z).yawed(self.spin);
+        let holo_frame = frame.shifted(gx, 0.166, deck_z).yawed(self.spin);
         self.relic.figure(self.mold).emit_gun_hologram(&holo_frame, &mut beam);
     }
 }

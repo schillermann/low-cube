@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.166.0] - 2026-12-08
+
+### Added
+- Automatic Multi-Tool holo-deck projection for excavated satchel blocks (`MultiToolAvatar::emit_satchel_hologram`, `HoloSlateAvatar::emit_tool_hologram`, `ToolHologram::at_spin`): mined terrain blocks such as `ExcavatedEarth` now immediately project as rotating 3D holograms atop the Multi-Tool emitter deck in sync with `SatchelBlockChoice` while yielding cleanly to armed Holo-Slate blueprints or off-hand blocks.
+- Pure-OOP `PoseSource` decorator chain (`AttireScaledPose(VehicleShapedPose(HorizonPose))` in `crates/client/src/avatar/embodied/pose_chain.rs`) and `GearStage` (`crates/client/src/avatar/gear/projection.rs`) applying `CrewPhysique` scaling once at `EmbodiedAvatar::pose_at`.
+- Added atomic unit tests in `crates/client/src/multi_tool/holo_deck_tests.rs` verifying excavated dirt holo-block projection, blueprint precedence, and custom-physique alignment of both the top hologram beams and nozzle muzzle tip.
+
+### Fixed
+- Anchored `ToolHologram::emit_atop_gun` projection filaments directly to `RotaryChassis::HOLO_PRONG_TIP` and `RotaryChassis::HOLO_DECK_Z_OFFSET`, and fixed `EvaAttire::emit_tool_hologram` / `EvaAttire::tool_muzzle` to use physique-scaled poses so the top hologram and beam muzzle never drift away from the Multi-Tool on customized `CrewPhysique` builds.
+
 ## [0.165.0] - 2026-12-08
 
 ### Added

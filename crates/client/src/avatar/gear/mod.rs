@@ -1,6 +1,8 @@
+mod projection;
+
 use glam::Vec3;
-use world::{MeshTarget, PlanetaryWorld, PresenceAttire};
-use crate::attire::{BodyPose, CameraMount, EvaAttire, HeldRelic, SightMode, StrideRhythm};
+use world::{PlanetaryWorld, PresenceAttire};
+use crate::attire::{CameraMount, EvaAttire, HeldRelic, StrideRhythm};
 use crate::blueprint::BlueprintFolio;
 use crate::controls::{ActionBindings, InputTrigger};
 use crate::earthworks::{PalmEarthworks, SurfaceReach};
@@ -10,6 +12,7 @@ use crate::server_satchel::StartingSatchel;
 use super::bearing::AvatarBearing;
 use super::body::AvatarBody;
 use super::sight::AvatarSight;
+pub use self::projection::GearStage;
 
 /// Encapsulated EVA wardrobe attire, dual-hand earthworks, CAD blueprint folio, and input bindings (`4` fields).
 pub struct AvatarGear {
@@ -264,36 +267,7 @@ impl AvatarGear {
         (next_rhythm, changed)
     }
 
-    pub fn emit_appearance(&self, pose: &BodyPose, sight: SightMode, view_dir: Vec3, up: Vec3, rhythm: StrideRhythm, target: &mut dyn MeshTarget) {
-        self.earthworks.emit_attire(&self.attire, pose, sight, self.satchel_open(), target);
-        self.earthworks.emit_debris(view_dir, up, rhythm, target);
-    }
-
-    pub fn emit_tool_hologram(&self, pose: &BodyPose, sight: SightMode, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
-        let palms = crate::attire::HeldPalms::new(self.attire.held_pair(), world::PalmMolds::cubes(), self.satchel_open());
-        palms.emit_tool_hologram(pose, sight, hologram, target);
-    }
-
-    pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode) -> Option<Vec3> {
-        let palms = crate::attire::HeldPalms::new(self.attire.held_pair(), world::PalmMolds::cubes(), self.satchel_open());
-        palms.tool_muzzle(pose, sight, self.mounted_nozzle())
-    }
-
-    pub fn emit_inspection(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.earthworks.emit_inspection(&self.folio, self.attire, pose, target);
-    }
-
-    pub fn planned_mount(&self, reach: SurfaceReach, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
-        (!self.folio.open()).then(|| self.earthworks.planned_mount(reach, self.attire, world)).flatten()
-    }
-
-    pub fn emit_preview(&self, reach: SurfaceReach, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        if !self.folio.open() {
-            self.earthworks.emit_preview(reach, self.attire, world, target);
-        }
-    }
-
-    pub fn emit_intercom(&self, aspect: f32, head_angles: (f32, f32), target: &mut dyn MeshTarget) -> glam::Mat4 {
-        crate::attire::IntercomBust::new(self.attire, head_angles).emit(aspect, target)
+    pub const fn stage(&self) -> GearStage<'_> {
+        GearStage::new(&self.attire, &self.earthworks, &self.folio)
     }
 }
