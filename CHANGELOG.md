@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.160.0] - 2026-12-08
+
+### Added
+- Added material-focused EVA excavation acoustic decorators `StratumGrain<W>` and `StratumTimbre` (`Loam`, `Stone`, `Timber`, `Alloy` in `crates/acoustics/src/vacuum_suction/stratum_grain.rs`) plus `IntakeClunk<W>` (`crates/acoustics/src/vacuum_suction/mod.rs`) for realistic downward pneumatic chute-thump block cleaves.
+- Added `CadencedWave::suction_beam_for` and `CadencedWave::suction_gulp_for` (`crates/acoustics/src/dig_decorators/mod.rs`) with per-material stereo WAV cache slots and clean `crumb_scale` isolation so stone, timber, and alloy excavations do not inherit soil-crumble bleed.
+- Added `MediumTimbre` in `crates/client/src/earthworks/beam.rs` routing `BlockMedium` targets in `ResonantBeam::advance_tick` to their corresponding `StratumTimbre`.
+
+### Changed
+- Re-voiced `VacuumTurbine::eva_impeller` (`112 Hz`, `0.30 s`) and `AirflowVortex` (6-tap low-pass hose hush with `7.5 Hz` pressure breath) into a subtle, warm EVA suction undertone beneath the foreground material texture.
+
+### Removed
+- Removed the synthetic `IonicWhine` sine-vibrato and upward-chirp `SuctionGulp` decorators from `crates/acoustics/src/vacuum_suction/mod.rs`.
+
 ## [0.159.0] - 2026-12-08
 
 ### Added

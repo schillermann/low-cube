@@ -1,4 +1,4 @@
-use acoustics::{AcousticWave, CadencedWave};
+use acoustics::{AcousticWave, CadencedWave, StratumTimbre};
 use world::BlockMedium;
 use crate::attire::{HeldRelic, ToolNozzle};
 
@@ -158,6 +158,32 @@ impl<B: ExcavationBeam> ExcavationBeam for NozzleGatedBeam<B> {
     }
 }
 
+/// Acoustic material classification mapping a world `BlockMedium` to its EVA vacuum timbre (`1` field).
+#[derive(Clone, Copy, Debug)]
+struct MediumTimbre {
+    medium: BlockMedium,
+}
+
+impl MediumTimbre {
+    const fn new(medium: BlockMedium) -> Self {
+        Self { medium }
+    }
+
+    const fn stratum(self) -> StratumTimbre {
+        match self.medium {
+            BlockMedium::TurfEarth | BlockMedium::Sand => StratumTimbre::Loam,
+            BlockMedium::CrustRock
+            | BlockMedium::QuarriedStone
+            | BlockMedium::VitrifiedBasalt
+            | BlockMedium::CarbonSilicate
+            | BlockMedium::SpawnStone
+            | BlockMedium::OriginStone => StratumTimbre::Stone,
+            BlockMedium::RawTimber | BlockMedium::PlanedPlanks => StratumTimbre::Timber,
+            _ => StratumTimbre::Alloy,
+        }
+    }
+}
+
 /// `ExcavationBeam` decorator emitting cadenced EVA Multi-Tool acoustic pulses on stage transitions (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct ResonantBeam<B> {
@@ -179,12 +205,13 @@ impl<B: ExcavationBeam> ExcavationBeam for ResonantBeam<B> {
 
     fn advance_tick(&self, active: HeldRelic, medium: BlockMedium, elapsed_ticks: u32) -> BeamAdvance {
         let outcome = self.origin.advance_tick(active, medium, elapsed_ticks);
+        let timbre = MediumTimbre::new(medium).stratum();
         match outcome {
             BeamAdvance::Warming { stage_crossed: true, .. } => {
-                CadencedWave::suction_beam(self.cadence).thump();
+                CadencedWave::suction_beam_for(timbre, self.cadence).thump();
             }
             BeamAdvance::Cleaved => {
-                CadencedWave::suction_gulp(self.cadence).thump();
+                CadencedWave::suction_gulp_for(timbre, self.cadence).thump();
             }
             _ => {}
         }

@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock};
 use self::stereo::StereoDigBake;
 pub use self::trace::DigWaveTrace;
 use super::tape::TapeSample;
-use super::vacuum_suction::{AirflowVortex, IonicWhine, SuctionGulp, VacuumTurbine};
+use super::vacuum_suction::{AirflowVortex, IntakeClunk, StratumGrain, StratumTimbre, VacuumTurbine};
 use super::{AcousticWave, PalmScrape, SoundStage};
 
 const DIG_VARIATIONS: usize = 8;
@@ -136,28 +136,39 @@ impl StrokeContour {
         Self { pitch_ratio, gain, crumb_delay, crumb_gain }
     }
 
-    const fn decorate<W: AcousticWave + Copy>(self, origin: W, grain_seed: u32) -> CrumbledWave<InflectedWave<W>> {
+    const fn decorate<W: AcousticWave + Copy>(
+        self,
+        origin: W,
+        grain_seed: u32,
+        crumb_scale: f32,
+    ) -> CrumbledWave<InflectedWave<W>> {
         CrumbledWave::new(
             InflectedWave::new(origin, self.pitch_ratio, self.gain),
             self.crumb_delay,
-            self.crumb_gain,
+            self.crumb_gain * crumb_scale,
             grain_seed,
         )
     }
 }
 
-/// Acoustic decorator cycling an underlying excavation waveform across 8 inflected and crumbled contours.
+/// Acoustic decorator cycling an underlying excavation waveform across 8 inflected contours (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct CadencedWave<W: AcousticWave + Copy> {
     origin: W,
     cadence: u32,
     slots: &'static [&'static str; DIG_VARIATIONS],
+    crumb_scale: f32,
 }
 
 impl<W: AcousticWave + Copy> CadencedWave<W> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: W, cadence: u32, slots: &'static [&'static str; DIG_VARIATIONS]) -> Self {
-        Self { origin, cadence, slots }
+    pub const fn new(
+        origin: W,
+        cadence: u32,
+        slots: &'static [&'static str; DIG_VARIATIONS],
+        crumb_scale: f32,
+    ) -> Self {
+        Self { origin, cadence, slots, crumb_scale }
     }
 
     const fn composed(&self) -> CrumbledWave<InflectedWave<W>> {
@@ -173,7 +184,7 @@ impl<W: AcousticWave + Copy> CadencedWave<W> {
         ];
         let idx = (self.cadence as usize) % DIG_VARIATIONS;
         let seed = (idx as u32).wrapping_mul(7919).wrapping_add(313);
-        CONTOURS[idx].decorate(self.origin, seed)
+        CONTOURS[idx].decorate(self.origin, seed, self.crumb_scale)
     }
 
     /// Encodes a clean 48 kHz 16-bit stereo RIFF WAVE with gentle alternating hand pan.
@@ -197,36 +208,36 @@ impl CadencedWave<BrightenedWave<InflectedWave<PalmScrape>>> {
         ];
         let raised = InflectedWave::new(PalmScrape::stroke(cadence as usize), 1.58, 1.0);
         let crisp = BrightenedWave::new(raised, 0.86, 2.85);
-        Self::new(crisp, cadence, &PALM_SLOTS)
+        Self::new(crisp, cadence, &PALM_SLOTS, 1.0)
     }
 }
 
-impl CadencedWave<IonicWhine<AirflowVortex<VacuumTurbine>>> {
-    /// Secondary constructor decorating `VacuumTurbine` with `AirflowVortex` and `IonicWhine` for EVA suction mining.
+impl CadencedWave<StratumGrain<AirflowVortex<VacuumTurbine>>> {
+    /// Secondary constructor layering material-focused excavation grain atop a subtle EVA vacuum airflow undertone.
+    pub const fn suction_beam_for(timbre: StratumTimbre, cadence: u32) -> Self {
+        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 7.5, 0.24, timbre.noise_seed());
+        let grain = StratumGrain::new(vortex, timbre, 0.62, cadence);
+        Self::new(grain, cadence, timbre.beam_slots(), 0.0)
+    }
+
+    /// Secondary constructor targeting loam/soil material excavation atop the EVA vacuum undertone.
     pub const fn suction_beam(cadence: u32) -> Self {
-        const BEAM_SLOTS: [&str; DIG_VARIATIONS] = [
-            "low_cube_vacuum_beam_v1_0.wav", "low_cube_vacuum_beam_v1_1.wav",
-            "low_cube_vacuum_beam_v1_2.wav", "low_cube_vacuum_beam_v1_3.wav",
-            "low_cube_vacuum_beam_v1_4.wav", "low_cube_vacuum_beam_v1_5.wav",
-            "low_cube_vacuum_beam_v1_6.wav", "low_cube_vacuum_beam_v1_7.wav",
-        ];
-        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 29.0, 0.34, 419);
-        Self::new(IonicWhine::new(vortex, 940.0, 0.22), cadence, &BEAM_SLOTS)
+        Self::suction_beam_for(StratumTimbre::Loam, cadence)
     }
 }
 
-impl CadencedWave<SuctionGulp<IonicWhine<AirflowVortex<VacuumTurbine>>>> {
-    /// Secondary constructor adding a `SuctionGulp` intake sweep atop the EVA vacuum stack when a block cleaves.
+impl CadencedWave<IntakeClunk<StratumGrain<AirflowVortex<VacuumTurbine>>>> {
+    /// Secondary constructor adding a muted downward pneumatic chute clunk atop material grain when a block cleaves.
+    pub const fn suction_gulp_for(timbre: StratumTimbre, cadence: u32) -> Self {
+        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 8.0, 0.26, timbre.noise_seed() + 97);
+        let grain = StratumGrain::new(vortex, timbre, 0.66, cadence);
+        let clunk = IntakeClunk::new(grain, 0.03, timbre.clunk_hz(), timbre.clunk_gain());
+        Self::new(clunk, cadence, timbre.cleave_slots(), 0.0)
+    }
+
+    /// Secondary constructor targeting loam/soil cleave intake atop the EVA vacuum undertone.
     pub const fn suction_gulp(cadence: u32) -> Self {
-        const GULP_SLOTS: [&str; DIG_VARIATIONS] = [
-            "low_cube_vacuum_gulp_v1_0.wav", "low_cube_vacuum_gulp_v1_1.wav",
-            "low_cube_vacuum_gulp_v1_2.wav", "low_cube_vacuum_gulp_v1_3.wav",
-            "low_cube_vacuum_gulp_v1_4.wav", "low_cube_vacuum_gulp_v1_5.wav",
-            "low_cube_vacuum_gulp_v1_6.wav", "low_cube_vacuum_gulp_v1_7.wav",
-        ];
-        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 31.0, 0.36, 733);
-        let ionic = IonicWhine::new(vortex, 980.0, 0.24);
-        Self::new(SuctionGulp::new(ionic, 0.04, 780.0, 0.36), cadence, &GULP_SLOTS)
+        Self::suction_gulp_for(StratumTimbre::Loam, cadence)
     }
 }
 
@@ -241,9 +252,9 @@ impl<W: AcousticWave + Copy> AcousticWave for CadencedWave<W> {
 
     fn thump(&self) {
         let idx = (self.cadence as usize) % DIG_VARIATIONS;
-        let tag_offset = if self.slots[0].contains("vacuum_gulp") {
+        let tag_offset = if self.slots[0].contains("_cleave_") {
             150u8
-        } else if self.slots[0].contains("vacuum_beam") {
+        } else if self.slots[0].contains("_beam_") {
             100u8
         } else {
             0u8
