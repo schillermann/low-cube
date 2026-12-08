@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.164.1] - 2026-12-08
+
+### Changed
+- Rendered rotating 3D item previews on the crafting tablet (`crates/client/src/holo_slate/glass.rs`) in their real material colors and increased tablet typography scale (`0.0020–0.0024`) for crisp legibility.
+
+### Fixed
+- Tightened `SDF_BOX_EM_SPAN` (`1.45 -> 1.05`) and SDF spread (`0.14 -> 0.12`) in `crates/engine/src/glyph_atlas/mod.rs`, clamped `fwidth(sd)` anti-aliasing (`clamp(fwidth(sd) * 0.72, 0.015, 0.11)`) with `0.47` fill edge in `crates/engine/src/wgsl/free_quad.wgsl`, and calibrated `PixelStamp` (`ADVANCE_SCALE = 6.2`, `GLYPH_HEIGHT_SCALE = 7.4`) so small Rajdhani SDF glyphs remain crisp instead of blurring or being swallowed by the dark halo.
+
+### Removed
+- Removed the obsolete `HangingSack` (`crates/client/src/attire/sack.rs`), its dead `SatchelBurden::swell` / `pigment` helpers, and `HoloTintTarget` from the Expanse glass tablets.
+
 ## [0.164.0] - 2026-12-08
 
 ### Added

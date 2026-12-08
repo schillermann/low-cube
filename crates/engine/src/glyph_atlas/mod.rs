@@ -12,7 +12,7 @@ pub const ATLAS_WIDTH: u32 = ATLAS_COLS * CELL_DIM;
 pub const ATLAS_HEIGHT: u32 = ATLAS_ROWS * CELL_DIM;
 pub const ATLAS_BYTES: usize = (ATLAS_WIDTH * ATLAS_HEIGHT) as usize;
 pub const SDF_GLOW_BASE: f32 = -16.0;
-pub const SDF_BOX_EM_SPAN: f32 = 1.45;
+pub const SDF_BOX_EM_SPAN: f32 = 1.05;
 
 const FIRST_ASCII: u8 = 32;
 const LAST_ASCII: u8 = 126;
@@ -41,7 +41,7 @@ impl TrueTypeSdfAtlas {
 
     /// Geometric Expanse-style Rajdhani SemiBold (SIL OFL) TrueType SDF profile.
     pub const fn expanse() -> Self {
-        Self::new(RAJDHANI_SEMIBOLD_TTF, 0.14)
+        Self::new(RAJDHANI_SEMIBOLD_TTF, 0.12)
     }
 
     fn parsed_face(&self) -> Face<'static> {

@@ -8,7 +8,7 @@ use crate::controls::{ActionBindings, InputTrigger};
 use crate::menu::{HaloInkTarget, PixelStamp, SplitStageTarget};
 use super::{
     BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, FooterBandSlab, GlassSlab, HeaderBandSlab,
-    HoloSlateAvatar, HoloTintTarget, SlabContour, SmokyWellSlab,
+    HoloSlateAvatar, SlabContour, SmokyWellSlab,
 };
 
 struct VoidTarget;
@@ -90,10 +90,10 @@ fn test_sdf_pixel_stamp_and_halo_ink_emit_one_quad_per_glyph_with_halo() {
         .emit_on_frame("CATEGORY", 0.0, 0.0, 0.014, &frame, &mut ink);
     assert_eq!(ink_audit.sdf_glyphs, 8, "CATEGORY must emit exactly 8 SDF glyph quads (1 per letter)");
 
-    let mut holo_audit = BandAudit::empty();
-    let mut holo = HoloTintTarget::new(Vec3::new(0.32, 0.88, 1.0), &mut holo_audit);
-    HeldRelic::TitaniumHull.figure(BlockMold::cube()).emit_showcase(&frame, &mut holo);
-    assert!(holo_audit.holo > 0, "HoloTintTarget must emit glowing 3D holo quads");
+    let mut showcase_sink = VoidTarget;
+    let mut showcase = CountedMeshTarget::new(&mut showcase_sink);
+    HeldRelic::TitaniumHull.figure(BlockMold::cube()).emit_showcase(&frame, &mut showcase);
+    assert!(showcase.count() > 0, "Crafting tablet preview must emit real-color 3D showcase geometry");
 }
 
 #[test]

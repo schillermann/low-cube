@@ -4,7 +4,7 @@ use world::{BiomedCubeWorld, BlockMold, CountedMeshTarget, MeshTarget, Planetary
 use crate::attire::{EvaAttire, HeldRelic, LimbFrame};
 use crate::avatar::{Avatar, AvatarOptics, AvatarPresence, PlanetaryAvatar, SatchelPort};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
-use super::{HoloSlateAvatar, HoloTintTarget, ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};
+use super::{HoloSlateAvatar, ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};
 
 struct VoidTarget;
 impl MeshTarget for VoidTarget {
@@ -114,11 +114,10 @@ fn test_holo_tint_target_and_no_palm_block_rendering() {
     HeldRelic::RigWrench.figure(BlockMold::cube()).emit_in_palm(1.0, &frame, &mut tool_quads);
     assert!(tool_quads.count() > 0, "EVA Multi-Tool must still render gripped in the right hand");
 
-    let mut holo_sink = VoidTarget;
-    let mut holo_quads = CountedMeshTarget::new(&mut holo_sink);
-    let mut tinted = HoloTintTarget::new(Vec3::new(0.35, 1.2, 1.4), &mut holo_quads);
-    HeldRelic::TitaniumHull.figure(BlockMold::cube()).emit_showcase(&frame, &mut tinted);
-    assert!(holo_quads.count() > 0, "HoloTintTarget decorator must project 3D showcase miniatures onto glass slate");
+    let mut showcase_sink = VoidTarget;
+    let mut showcase_quads = CountedMeshTarget::new(&mut showcase_sink);
+    HeldRelic::TitaniumHull.figure(BlockMold::cube()).emit_showcase(&frame, &mut showcase_quads);
+    assert!(showcase_quads.count() > 0, "Showcase must project real-color 3D miniatures onto glass slate");
     assert_eq!(ActionBindings::seeded().label_for(ControlAction::GlassSlate), "C");
 }
 

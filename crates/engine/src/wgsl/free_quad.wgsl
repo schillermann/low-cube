@@ -83,8 +83,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             (f32(row_i) + clamp(1.0 - v_uv.y, 0.02, 0.98)) / 8.0,
         );
         let sd = textureSampleLevel(t_font_sdf, s_font_sdf, cell_uv, 0.0).r;
-        let aa = max(fwidth(sd), 0.018);
-        let fill_a = smoothstep(0.5 - aa, 0.5 + aa, sd);
+        let aa = clamp(fwidth(sd) * 0.72, 0.015, 0.11);
+        let fill_a = smoothstep(0.47 - aa, 0.47 + aa, sd);
         let halo = clamp(in.normal.x, 0.0, 1.0);
         if (halo > 0.01) {
             let outline_a = smoothstep(0.36 - aa, 0.36 + aa, sd);

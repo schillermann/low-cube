@@ -20,6 +20,4 @@ pub use self::slab_bands::FooterBandSlab;
 #[cfg(test)]
 pub use self::catalog::{ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};
 #[cfg(test)]
-pub use self::glass::HoloTintTarget;
-#[cfg(test)]
 pub use self::slab::SmokyWellSlab;

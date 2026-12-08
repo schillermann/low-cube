@@ -11,7 +11,6 @@ use super::compartment::{
 };
 use super::pose::BodyPose;
 use super::relic::{HeldRelic, ToolCondition};
-use super::sack::HangingSack;
 
 const TRAY_SLOTS: usize = 15;
 
@@ -158,7 +157,7 @@ impl SatchelTray {
     pub fn emit_with_burden(
         &self,
         pose: &BodyPose,
-        burden: SatchelBurden,
+        _burden: SatchelBurden,
         condition_at: impl Fn(HeldRelic, usize) -> ToolCondition,
         target: &mut dyn MeshTarget,
     ) {
@@ -224,7 +223,6 @@ impl SatchelTray {
             );
             compartment.emit_slot(&tray.shifted(sx, sy, sz), target);
         }
-        HangingSack::new(burden).emit_slot(&tray, target);
         let chosen = slots[sel];
         let chosen_rank = slots[..sel].iter().filter(|&&r| r == chosen).count();
         let chosen_qty = if chosen.gripped() {

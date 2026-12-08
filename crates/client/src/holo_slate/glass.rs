@@ -6,33 +6,9 @@ use super::catalog::{BlueprintEntry, SlateCategory};
 use super::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour, SmokyWellSlab};
 use super::slab_bands::{FooterBandSlab, HeaderBandSlab};
 
-const HOLO_MINIATURE_GLOW: f32 = 0.68;
 const FOCUS_PILL_GLOW: f32 = -8.38;
 
-/// Pure-OOP `MeshTarget` decorator projecting any 3D miniature into a glowing holographic cyan or amber tint (`2` fields).
-pub struct HoloTintTarget<'a> {
-    tint: Vec3,
-    origin: &'a mut dyn MeshTarget,
-}
-
-impl<'a> HoloTintTarget<'a> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(tint: Vec3, origin: &'a mut dyn MeshTarget) -> Self {
-        Self { tint, origin }
-    }
-}
-
-impl<'a> MeshTarget for HoloTintTarget<'a> {
-    fn push_quad(&mut self, quad: Quad) {
-        let holo = quad.transfer(|v0, v1, v2, v3, n, col| {
-            let luma = (col.x * 0.299 + col.y * 0.587 + col.z * 0.114).clamp(0.28, 1.0);
-            Quad::glowing(v0, v1, v2, v3, n, self.tint * (0.72 + 0.65 * luma), HOLO_MINIATURE_GLOW)
-        });
-        self.origin.push_quad(holo);
-    }
-}
-
-/// View-space 3D projection rendering the frameless Expanse glass slab, tabs, recipes, and rotating holo miniature (`4` fields).
+/// View-space 3D projection rendering the frameless Expanse glass slab, tabs, recipes, and rotating 3D item preview (`4` fields).
 pub(super) struct SlateProjection<'a> {
     category: SlateCategory,
     entries: &'a [BlueprintEntry],
@@ -81,7 +57,7 @@ impl<'a> SlateProjection<'a> {
         self.emit_rows(&slate, &contour, rx, ry, mounted, target);
         self.emit_preview(&slate, armed_mold, mounted, target);
         let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.0019, 0.0019, Vec3::new(0.42, 0.90, 1.0)).emit_on_frame(
+        PixelStamp::new(0.0021, 0.0021, Vec3::new(0.42, 0.90, 1.0)).emit_on_frame(
             "A/D: CATEGORY   W/S: SELECT   ENTER: CONFIRM   C/ESC: STOW",
             -0.012,
             -ry + 0.018,
@@ -106,7 +82,7 @@ impl<'a> SlateProjection<'a> {
                 Vec3::new(0.48, 0.72, 0.86)
             };
             let mut ink = HaloInkTarget::daylight(target);
-            PixelStamp::new(0.0022, 0.0022, ink_color)
+            PixelStamp::new(0.0024, 0.0024, ink_color)
                 .emit_on_frame(tab.tab_label(), cx, tab_y, 0.014, slate, &mut ink);
             if active {
                 target.push_quad(Quad::glowing(
@@ -162,7 +138,7 @@ impl<'a> SlateProjection<'a> {
             };
             let line = format!("{badge} {title}");
             let mut ink = HaloInkTarget::daylight(target);
-            PixelStamp::new(0.0019, 0.0019, ink_color)
+            PixelStamp::new(0.0022, 0.0022, ink_color)
                 .emit_on_frame(&line, -0.140, row_y, 0.014, slate, &mut ink);
         }
     }
@@ -175,14 +151,8 @@ impl<'a> SlateProjection<'a> {
         let ready = entry
             .nozzle_extension()
             .map_or_else(|| entry.affordable_in(self.manifest), |n| n.owned_in(self.manifest) || entry.affordable_in(self.manifest));
-        let holo_tint = if ready {
-            Vec3::new(0.32, 0.88, 1.0)
-        } else {
-            Vec3::new(1.0, 0.58, 0.18)
-        };
         let preview_frame = slate.shifted(0.160, 0.036, -0.022).yawed(self.cursor_and_spin.1).scaled(1.25);
-        let mut holo_sink = HoloTintTarget::new(holo_tint, target);
-        entry.product().figure(entry.print_mold(armed_mold)).emit_showcase(&preview_frame, &mut holo_sink);
+        entry.product().figure(entry.print_mold(armed_mold)).emit_showcase(&preview_frame, target);
 
         let mode_caption = match entry.nozzle_extension() {
             Some(n) if n == mounted => "MOUNTED ON MULTI-TOOL",
@@ -192,7 +162,7 @@ impl<'a> SlateProjection<'a> {
             None => "DIRECT FABRICATION",
         };
         let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.0018, 0.0018, Vec3::new(0.46, 0.94, 1.0))
+        PixelStamp::new(0.0021, 0.0021, Vec3::new(0.46, 0.94, 1.0))
             .emit_on_frame(mode_caption, 0.156, -0.070, 0.014, slate, &mut ink);
         let req = entry.requirement_caption(self.manifest);
         let req_ink = if ready {
@@ -200,10 +170,10 @@ impl<'a> SlateProjection<'a> {
         } else {
             Vec3::new(1.0, 0.58, 0.22)
         };
-        PixelStamp::new(0.0016, 0.0016, req_ink)
+        PixelStamp::new(0.0020, 0.0020, req_ink)
             .emit_on_frame(&req, 0.156, -0.104, 0.014, slate, &mut ink);
         let yield_text = format!("YIELD: {}X", entry.batch_yield());
-        PixelStamp::new(0.0017, 0.0017, Vec3::new(0.84, 0.94, 1.0))
+        PixelStamp::new(0.0020, 0.0020, Vec3::new(0.84, 0.94, 1.0))
             .emit_on_frame(&yield_text, 0.156, -0.134, 0.014, slate, &mut ink);
     }
 }

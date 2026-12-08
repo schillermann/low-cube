@@ -3,9 +3,9 @@ use engine::{GlyphAtlas, KerningAtlas, SDF_BOX_EM_SPAN, SDF_GLOW_BASE};
 use world::{MeshTarget, Quad};
 use crate::attire::LimbFrame;
 
-const ADVANCE_SCALE: f32 = 5.1;
+const ADVANCE_SCALE: f32 = 6.2;
 const GLYPH_WIDTH_SCALE: f32 = SDF_BOX_EM_SPAN * ADVANCE_SCALE;
-const GLYPH_HEIGHT_SCALE: f32 = 7.6;
+const GLYPH_HEIGHT_SCALE: f32 = 7.4;
 
 /// Pure-OOP `MeshTarget` decorator adding a dark daylight-contrast SDF halo to glyph quads (`2` private fields).
 pub struct HaloInkTarget<'a> {

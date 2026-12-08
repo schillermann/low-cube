@@ -1,7 +1,5 @@
 mod slot;
 
-use glam::Vec3;
-
 pub use self::slot::SlotBurden;
 
 /// Interface for any held item, slot stack, or stowed collection contributing physical mass to encumbrance.
@@ -59,26 +57,6 @@ impl SatchelBurden {
             unencumbered_pace
         } else {
             unencumbered_pace * (0.34 + 0.66 / (1.0 + (self.mass as f32) * 0.026))
-        }
-    }
-
-    pub fn swell(self, empty_val: f32, full_delta: f32) -> f32 {
-        if self.mass == 0 {
-            empty_val
-        } else {
-            let m = self.mass as f32;
-            let ratio = (0.08 + 0.92 * (m / (m + 36.0))).clamp(0.0, 1.0);
-            empty_val + full_delta * ratio
-        }
-    }
-
-    pub const fn pigment(self) -> Vec3 {
-        match self.mass {
-            0 => Vec3::new(0.46, 0.34, 0.20),
-            1..=19 => Vec3::new(0.24, 1.32, 0.50),
-            20..=39 => Vec3::new(1.48, 1.12, 0.22),
-            40..=79 => Vec3::new(1.56, 0.68, 0.16),
-            _ => Vec3::new(1.52, 0.28, 0.22),
         }
     }
 }
