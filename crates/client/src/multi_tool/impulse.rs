@@ -2,7 +2,7 @@ use world::PlanetaryWorld;
 use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::holo_slate::SightCapture;
-use super::marker_mount::MarkerMount;
+use super::marker_mount::BuildSeed;
 use super::nozzle_notice::ToolDeck;
 use super::stance::{GripManifest, ToolStance};
 
@@ -42,16 +42,16 @@ impl HandImpulse for OriginImpulse {
 
 /// Pure-OOP `HandImpulse` decorator routing clicks only on the hand gripping the Multi-Tool (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ToolHandImpulse<I: HandImpulse, M: MarkerMount> {
+pub(super) struct ToolHandImpulse<I: HandImpulse, S: BuildSeed> {
     inner: I,
     stance: ToolStance,
-    mount: M,
+    seed: S,
 }
 
-impl<I: HandImpulse, M: MarkerMount> ToolHandImpulse<I, M> {
+impl<I: HandImpulse, S: BuildSeed> ToolHandImpulse<I, S> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: I, stance: ToolStance, mount: M) -> Self {
-        Self { inner, stance, mount }
+    pub(super) const fn new(inner: I, stance: ToolStance, seed: S) -> Self {
+        Self { inner, stance, seed }
     }
 
     fn begin_excavation(
@@ -71,18 +71,12 @@ impl<I: HandImpulse, M: MarkerMount> ToolHandImpulse<I, M> {
         self.inner.act(side, origin, deck, world)
     }
 
-    fn place_construct_block(
-        &self,
-        origin: &mut dyn Avatar,
-        deck: &mut ToolDeck,
-        world: &mut dyn PlanetaryWorld,
-    ) -> bool {
-        *deck = deck.without_stream();
-        self.mount.commit(origin, world)
+    fn begin_construction(&self, deck: &mut ToolDeck) -> bool {
+        self.seed.ignite(deck)
     }
 }
 
-impl<I: HandImpulse, M: MarkerMount> HandImpulse for ToolHandImpulse<I, M> {
+impl<I: HandImpulse, S: BuildSeed> HandImpulse for ToolHandImpulse<I, S> {
     fn act(
         &self,
         side: f32,
@@ -101,7 +95,7 @@ impl<I: HandImpulse, M: MarkerMount> HandImpulse for ToolHandImpulse<I, M> {
                 self.inner.act(side, orig, dk, w)
             },
             |(orig, dk, w)| self.begin_excavation(side, orig, dk, w),
-            |(orig, dk, w)| self.place_construct_block(orig, dk, w),
+            |(_, dk, _)| self.begin_construction(dk),
         )
     }
 }

@@ -3,13 +3,14 @@ use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
-use super::build_projection::{BuildBlockProjection, TintedProjection};
+use super::build_projection::{BuildBlockProjection, RisingBuildProjection, TintedProjection};
 use super::impulse::{
     EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse, OreWarningImpulse, OriginImpulse,
     ToolHandImpulse,
 };
 use super::marker_mount::{
-    BlueprintFirstMount, PlannedBlockMount, SatchelDeductedMount, SilentMount,
+    BlueprintFirstMount, MarkerMount, PlannedBlockMount, PlannedSeed, SatchelDeductedMount,
+    SilentSeed,
 };
 use super::nozzle_notice::ToolDeck;
 use super::projection::{
@@ -53,11 +54,22 @@ impl MultiToolAvatar {
         self.deck.notice()
     }
 
+    #[cfg(test)]
+    pub(super) fn nozzle_spin(&self) -> f32 {
+        self.deck.nozzle_spin()
+    }
+
+    #[cfg(test)]
+    pub(super) fn build_progress(&self) -> Option<f32> {
+        self.deck.active_build().map(|(_, p)| p)
+    }
+
     pub(super) fn land_on_tooled_world(&mut self, world: &dyn PlanetaryWorld) {
         self.origin.land_on_world(world);
         let observed = GripManifest::new(self.origin.snapshot_manifest())
             .active_hand(HeldRelic::RigWrench.code());
         self.deck = self.deck.reset_excavate(observed);
+        self.origin.turn_nozzle(self.deck.nozzle_spin());
     }
 
     fn toggle_holster_in_origin(&mut self) {
@@ -143,11 +155,30 @@ impl MultiToolAvatar {
     }
 
     pub(super) fn project_construct(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        if let Some(planned) = self.construct_mount(world) {
+        if let Some((mount, progress)) = self.deck.active_build() {
+            let (floor_origin, up) = mount.floor_plane();
+            let rising = RisingBuildProjection::new(
+                BuildBlockProjection::new(mount),
+                floor_origin,
+                up,
+                progress,
+            );
+            TintedProjection::excavate_cyan(rising).project(target);
+        } else if let Some(planned) = self.construct_mount(world) {
             TintedProjection::excavate_cyan(BuildBlockProjection::new(planned)).project(target);
         } else {
             SilentProjection::new().project(target);
         }
+    }
+
+    fn commit_mount(&mut self, mount: PlannedMount, world: &mut dyn PlanetaryWorld) -> bool {
+        mount.transfer_mold(|mold| {
+            BlueprintFirstMount::new(SatchelDeductedMount::new(
+                PlannedBlockMount::new(mount),
+                mold.medium(),
+            ))
+            .commit(self.origin.as_mut(), world)
+        })
     }
 }
 
@@ -158,19 +189,13 @@ impl AvatarMotor for MultiToolAvatar {
         let stance = self.active_stance();
         let planned = stance.constructing_mode().then(|| self.construct_mount(world)).flatten();
         match planned {
-            Some(mount) => mount.transfer_mold(|mold| {
-                let marker = BlueprintFirstMount::new(SatchelDeductedMount::new(
-                    PlannedBlockMount::new(mount),
-                    mold.medium(),
-                ));
-                ModalGuardImpulse::new(EmptyHandGuardImpulse::new(OreWarningImpulse::new(
-                    ToolHandImpulse::new(OriginImpulse::new(), stance, marker),
-                    stance,
-                )))
-                .act(side, self.origin.as_mut(), &mut self.deck, world)
-            }),
+            Some(mount) => ModalGuardImpulse::new(EmptyHandGuardImpulse::new(OreWarningImpulse::new(
+                ToolHandImpulse::new(OriginImpulse::new(), stance, PlannedSeed::new(mount)),
+                stance,
+            )))
+            .act(side, self.origin.as_mut(), &mut self.deck, world),
             None => ModalGuardImpulse::new(EmptyHandGuardImpulse::new(OreWarningImpulse::new(
-                ToolHandImpulse::new(OriginImpulse::new(), stance, SilentMount::new()),
+                ToolHandImpulse::new(OriginImpulse::new(), stance, SilentSeed::new()),
                 stance,
             )))
             .act(side, self.origin.as_mut(), &mut self.deck, world),
@@ -184,23 +209,40 @@ impl AvatarMotor for MultiToolAvatar {
 
     fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         let changed = self.origin.step_digging(world);
-        if self.origin.satchel_open() || self.origin.helm_occupied() || !self.active_stance().excavating_mode() {
+        if self.origin.satchel_open() || self.origin.helm_occupied() {
             self.deck = self.deck.without_stream();
             return changed;
         }
-        if self.deck.extracting() {
+        let stance = self.active_stance();
+        if stance.excavating_mode() && self.deck.extracting() {
             let (eye, forward, _, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
             let edge = self.origin.mounted_nozzle().mining_edge();
             if let Some(face) = world.aimed_surface_face(eye, forward) {
                 if world.surface_yields_to(eye, forward, edge) {
                     self.deck = self.deck.sustained_stream(face, 1.0 / 120.0);
+                    self.origin.turn_nozzle(self.deck.nozzle_spin());
                 } else {
                     self.deck = self.deck.without_stream();
                 }
             } else {
                 self.deck = self.deck.without_stream();
             }
+            return changed;
         }
+        if stance.constructing_mode() && self.deck.constructing() {
+            if let Some(mount) = self.construct_mount(world) {
+                let (next_deck, completed) = self.deck.sustained_build(mount, 1.0 / 120.0);
+                self.deck = next_deck;
+                self.origin.turn_nozzle(self.deck.nozzle_spin());
+                if let Some(finished) = completed {
+                    return self.commit_mount(finished, world) || changed;
+                }
+            } else {
+                self.deck = self.deck.without_stream();
+            }
+            return changed;
+        }
+        self.deck = self.deck.without_stream();
         changed
     }
 

@@ -60,7 +60,15 @@ fn test_construct_mode_places_exact_marker_medium_and_cell_instead_of_satchel_fa
     let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
     let stone_before = avatar.snapshot_manifest().count_of(HeldRelic::QuarriedStone.code());
 
-    assert!(avatar.use_right_hand(&mut world), "Clicking Multi-Tool must commit the visible marker");
+    assert!(!avatar.use_right_hand(&mut world), "Pressing Multi-Tool must begin bottom-to-top holo materialization");
+    let mut placed = false;
+    for _ in 0..60 {
+        if avatar.step_digging(&mut world) {
+            placed = true;
+            break;
+        }
+    }
+    assert!(placed, "Completing holo materialization must commit the visible marker");
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()),
         earth_before - 1,

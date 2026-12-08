@@ -6,18 +6,29 @@ use super::pose::BodyPose;
 use super::relic::{HeldRelic, ToolHologram};
 use super::sight::SightMode;
 
-/// Encapsulated dual-hand held relics, active palm molds, and open-satchel inspection posture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Encapsulated dual-hand held relics, active palm molds, open-satchel posture, and Multi-Tool nozzle spin (`4` fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HeldPalms {
     relics: (HeldRelic, HeldRelic),
     molds: PalmMolds,
     tray_open: bool,
+    nozzle_spin: f32,
 }
 
 impl HeldPalms {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_nozzle_spin(
+        relics: (HeldRelic, HeldRelic),
+        molds: PalmMolds,
+        tray_open: bool,
+        nozzle_spin: f32,
+    ) -> Self {
+        Self { relics, molds, tray_open, nozzle_spin }
+    }
+
+    /// Secondary constructor defaulting nozzle spin to `0.0` radians.
     pub const fn new(relics: (HeldRelic, HeldRelic), molds: PalmMolds, tray_open: bool) -> Self {
-        Self { relics, molds, tray_open }
+        Self::with_nozzle_spin(relics, molds, tray_open, 0.0)
     }
 
     const fn relic_on(self, side: f32) -> HeldRelic {
@@ -25,7 +36,9 @@ impl HeldPalms {
     }
 
     fn emit_in_palm(self, side: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.relic_on(side).figure(self.molds.on_side(side)).emit_in_palm(side, frame, target);
+        self.relic_on(side)
+            .figure(self.molds.on_side(side))
+            .emit_in_palm_with_spin(side, self.nozzle_spin, frame, target);
     }
 
     /// Projects a floating 3D block hologram atop every currently gripped Multi-Tool gun.

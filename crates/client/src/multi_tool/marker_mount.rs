@@ -1,5 +1,49 @@
 use world::{BlockMedium, PlanetaryWorld, PlannedMount};
 use crate::avatar::Avatar;
+use super::nozzle_notice::ToolDeck;
+
+/// Narrow polymorphic contract initiating a bottom-to-top construction stream in `ToolDeck`.
+pub(super) trait BuildSeed {
+    fn ignite(&self, deck: &mut ToolDeck) -> bool;
+}
+
+/// Null-Object `BuildSeed` refusing construction when no 3D block marker is visible (`0` fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SilentSeed;
+
+impl SilentSeed {
+    /// Primary constructor doing nothing except returning the silent seed.
+    pub(super) const fn new() -> Self {
+        Self
+    }
+}
+
+impl BuildSeed for SilentSeed {
+    fn ignite(&self, deck: &mut ToolDeck) -> bool {
+        *deck = deck.without_stream();
+        false
+    }
+}
+
+/// Leaf `BuildSeed` starting bottom-to-top hologram materialization at the resolved `PlannedMount` (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PlannedSeed {
+    planned: PlannedMount,
+}
+
+impl PlannedSeed {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(planned: PlannedMount) -> Self {
+        Self { planned }
+    }
+}
+
+impl BuildSeed for PlannedSeed {
+    fn ignite(&self, deck: &mut ToolDeck) -> bool {
+        *deck = deck.with_build(self.planned);
+        false
+    }
+}
 
 /// Narrow polymorphic contract committing a block strictly at a resolved 3D `PlannedMount` marker.
 pub(super) trait MarkerMount {

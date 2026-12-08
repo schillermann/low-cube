@@ -181,6 +181,7 @@ impl SatchelPort for BlackBoxAvatar {
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
     fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.origin.mounted_nozzle() }
     fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) { self.origin.mount_nozzle(nozzle); }
+    fn turn_nozzle(&mut self, radians: f32) { self.origin.turn_nozzle(radians); }
     fn print_armed_blueprint(&mut self, world: &mut dyn PlanetaryWorld) -> bool { self.origin.print_armed_blueprint(world) }
 }
 

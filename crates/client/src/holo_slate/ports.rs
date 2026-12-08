@@ -28,6 +28,7 @@ impl SatchelPort for HoloSlateAvatar {
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
     fn mounted_nozzle(&self) -> ToolNozzle { self.origin.mounted_nozzle() }
     fn mount_nozzle(&mut self, nozzle: ToolNozzle) { self.origin.mount_nozzle(nozzle); }
+    fn turn_nozzle(&mut self, radians: f32) { self.origin.turn_nozzle(radians); }
     fn print_armed_blueprint(&mut self, world: &mut dyn world::PlanetaryWorld) -> bool {
         self.try_holo_print(world)
     }

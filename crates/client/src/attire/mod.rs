@@ -236,6 +236,7 @@ impl EvaAttire {
         sight: SightMode,
         molds: PalmMolds,
         tray_open: bool,
+        nozzle_spin: f32,
         target: &mut dyn MeshTarget,
     ) {
         let scaled_pose = self.scaled_pose(pose);
@@ -248,7 +249,7 @@ impl EvaAttire {
             &scaled_pose,
             sight,
             (complexion, pigment),
-            HeldPalms::new(self.held_pair(), molds, tray_open),
+            HeldPalms::with_nozzle_spin(self.held_pair(), molds, tray_open, nozzle_spin),
             target,
         );
         sight.emit_helm(self.identity.helm(), &scaled_pose, (complexion, pigment), self.lamp, target);

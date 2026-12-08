@@ -50,8 +50,16 @@ fn test_right_hand_multi_tool_with_empty_left_hand_makes_left_click_no_op() {
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 0);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 2);
 
-    // Right hand holding Multi-Tool places a block in Construct mode (deducting the chosen satchel block)
-    assert!(avatar.use_right_hand(&mut world));
+    // Right hand holding Multi-Tool materializes and places a block in Construct mode (deducting the chosen satchel block)
+    assert!(!avatar.use_right_hand(&mut world));
+    let mut placed = false;
+    for _ in 0..60 {
+        if avatar.step_digging(&mut world) {
+            placed = true;
+            break;
+        }
+    }
+    assert!(placed);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 1);
 }
 
@@ -91,7 +99,15 @@ fn test_left_hand_multi_tool_excavates_and_constructs_on_left_click_only() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
     assert!(!avatar.use_right_hand(&mut world));
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), earth_before + 1);
-    assert!(avatar.use_left_hand(&mut world));
+    assert!(!avatar.use_left_hand(&mut world));
+    let mut placed = false;
+    for _ in 0..60 {
+        if avatar.step_digging(&mut world) {
+            placed = true;
+            break;
+        }
+    }
+    assert!(placed);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), earth_before);
 }
 

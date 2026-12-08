@@ -87,8 +87,9 @@ impl PalmEarthworks {
         manifest: world::SatchelManifest,
         attire: EvaAttire,
     ) -> (Self, EvaAttire) {
+        let spin = self.satchel.nozzle_spin();
         let (next_satchel, next_attire) = BeltSatchel::from_survivor_manifest(manifest, attire);
-        (Self::with_dig(next_satchel, DigOperation::idle()), next_attire)
+        (Self::with_dig(next_satchel.with_nozzle_spin(spin), DigOperation::idle()), next_attire)
     }
 
     pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
@@ -97,6 +98,10 @@ impl PalmEarthworks {
 
     pub fn with_nozzle(self, nozzle: crate::attire::ToolNozzle) -> Self {
         self.with_satchel(self.satchel.with_nozzle(nozzle))
+    }
+
+    pub fn with_nozzle_spin(self, spin: f32) -> Self {
+        self.with_satchel(self.satchel.with_nozzle_spin(spin))
     }
 
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {
@@ -192,7 +197,13 @@ impl PalmEarthworks {
         &self, attire: &EvaAttire, pose: &BodyPose, sight: SightMode,
         inspection_open: bool, target: &mut dyn MeshTarget,
     ) {
-        MoldedWardrobe::new(*attire, self.satchel.wardrobe_molds(*attire), inspection_open).emit(pose, sight, target);
+        MoldedWardrobe::with_nozzle_spin(
+            *attire,
+            self.satchel.wardrobe_molds(*attire),
+            inspection_open,
+            self.satchel.nozzle_spin(),
+        )
+        .emit(pose, sight, target);
     }
 
     pub fn emit_inspection(&self, folio: &BlueprintFolio, attire: EvaAttire, pose: &BodyPose, target: &mut dyn MeshTarget) {

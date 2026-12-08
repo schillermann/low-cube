@@ -217,6 +217,10 @@ impl super::super::SatchelPort for EmbodiedAvatar {
     fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) {
         self.gear.mount_nozzle(nozzle);
     }
+
+    fn turn_nozzle(&mut self, radians: f32) {
+        self.gear.turn_nozzle(radians);
+    }
 }
 
 impl Avatar for EmbodiedAvatar {

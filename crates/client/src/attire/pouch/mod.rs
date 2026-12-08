@@ -65,6 +65,14 @@ impl BeltSatchel {
         Self::new(self.palms, self.tray, self.tripod, self.temper.with_nozzle(nozzle))
     }
 
+    pub const fn nozzle_spin(&self) -> f32 {
+        self.temper.nozzle_spin()
+    }
+
+    pub const fn with_nozzle_spin(self, spin: f32) -> Self {
+        Self::new(self.palms, self.tray, self.tripod, self.temper.with_nozzle_spin(spin))
+    }
+
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {
         SatchelIntake::new(self.palms, self.tray, self.temper).to_manifest(attire)
     }

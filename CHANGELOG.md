@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.165.0] - 2026-12-08
+
+### Added
+- Counter-rotating Multi-Tool bayonet nozzle animation (`LimbFrame::rolled`, `NozzleBayonet`, `ToolSculpture`, `BeamStream::spin_delta`, `SatchelPort::turn_nozzle`): the mounted attachment spins in the positive direction while excavating and in the opposite direction while constructing.
+- Bottom-to-top holographic block materialization (`PlannedMount::floor_plane`, `RisingBuildProjection`, `RisingFloorTarget`, `BeamStream::Constructing`, `PlannedSeed`): holding the Multi-Tool in Construct mode grows the holo block smoothly from its floor plane to full height (`0.40 s`), then commits the real block in its place while releasing early cancels without deducting materials.
+- Added atomic unit tests in `crates/client/src/multi_tool/build_spin_tests.rs` verifying opposite nozzle rotation directions, 3D nozzle mesh rotation, monotonic bottom-to-top holo growth, block commitment at full height, and early release cancellation.
+
 ## [0.164.1] - 2026-12-08
 
 ### Changed

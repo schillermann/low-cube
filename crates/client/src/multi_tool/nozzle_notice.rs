@@ -1,5 +1,6 @@
+use std::f32::consts::TAU;
 use glam::Vec3;
-use world::{AimedFace, BlockMedium, MeshTarget, SatchelManifest};
+use world::{AimedFace, BlockMedium, MeshTarget, PlannedMount, SatchelManifest};
 use crate::attire::ToolNozzle;
 use crate::menu::{PixelStamp, ScreenBounds};
 use super::beam_stream::BeamStream;
@@ -111,22 +112,28 @@ impl NozzleNotice {
     }
 }
 
-/// Immutable Multi-Tool operating state uniting grip posture, extraction beam, and nozzle notice (`3` fields).
+/// Immutable Multi-Tool operating state uniting grip posture, beam stream, nozzle notice, and spin (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct ToolDeck {
     posture: ToolPosture,
     stream: BeamStream,
     notice: NozzleNotice,
+    nozzle_spin: f32,
 }
 
 impl ToolDeck {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(posture: ToolPosture, stream: BeamStream, notice: NozzleNotice) -> Self {
-        Self { posture, stream, notice }
+    pub const fn with_spin(
+        posture: ToolPosture,
+        stream: BeamStream,
+        notice: NozzleNotice,
+        nozzle_spin: f32,
+    ) -> Self {
+        Self { posture, stream, notice, nozzle_spin }
     }
 
     pub const fn excavating(hand: ToolHand) -> Self {
-        Self::new(ToolPosture::excavating(hand), BeamStream::dormant(), NozzleNotice::silent())
+        Self::with_spin(ToolPosture::excavating(hand), BeamStream::dormant(), NozzleNotice::silent(), 0.0)
     }
 
     pub const fn stance(self, drawn: bool) -> ToolStance {
@@ -137,45 +144,75 @@ impl ToolDeck {
         self.stream.active_face()
     }
 
+    pub const fn active_build(self) -> Option<(PlannedMount, f32)> {
+        self.stream.active_build()
+    }
+
     pub const fn extracting(self) -> bool {
         self.stream.extracting()
     }
 
+    pub const fn constructing(self) -> bool {
+        self.stream.constructing()
+    }
+
+    pub const fn nozzle_spin(self) -> f32 {
+        self.nozzle_spin
+    }
+
     pub const fn with_stream(self, face: AimedFace) -> Self {
-        Self::new(self.posture, BeamStream::begin(face), NozzleNotice::silent())
+        Self::with_spin(self.posture, BeamStream::begin(face), NozzleNotice::silent(), self.nozzle_spin)
+    }
+
+    pub const fn with_build(self, mount: PlannedMount) -> Self {
+        Self::with_spin(self.posture, BeamStream::begin_construct(mount), NozzleNotice::silent(), self.nozzle_spin)
     }
 
     pub fn sustained_stream(self, face: AimedFace, dt: f32) -> Self {
-        Self::new(self.posture, self.stream.sustain(face, dt), self.notice)
+        let next_stream = self.stream.sustain(face, dt);
+        let next_spin = (self.nozzle_spin + next_stream.spin_delta(dt)) % (TAU * 1024.0);
+        Self::with_spin(self.posture, next_stream, self.notice, next_spin)
+    }
+
+    pub fn sustained_build(self, mount: PlannedMount, dt: f32) -> (Self, Option<PlannedMount>) {
+        let spin_step = self.stream.spin_delta(dt);
+        let next_spin = (self.nozzle_spin + spin_step) % (TAU * 1024.0);
+        let (next_stream, completed) = self.stream.sustain_construct(mount, dt);
+        (Self::with_spin(self.posture, next_stream, self.notice, next_spin), completed)
     }
 
     pub const fn without_stream(self) -> Self {
-        Self::new(self.posture, self.stream.cease(), self.notice)
+        Self::with_spin(self.posture, self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
     pub fn with_ore_warning(self, ore: BlockMedium, manifest: &SatchelManifest) -> Self {
-        Self::new(self.posture, self.stream.cease(), NozzleNotice::for_ore(ore, manifest))
+        Self::with_spin(self.posture, self.stream.cease(), NozzleNotice::for_ore(ore, manifest), self.nozzle_spin)
     }
 
     pub fn advanced_notice(self, dt: f32, mounted: ToolNozzle) -> Self {
-        Self::new(self.posture, self.stream, self.notice.advance(dt).reconcile_nozzle(mounted))
+        Self::with_spin(
+            self.posture,
+            self.stream,
+            self.notice.advance(dt).reconcile_nozzle(mounted),
+            self.nozzle_spin,
+        )
     }
 
     pub const fn toggled_mode(self) -> Self {
-        Self::new(self.posture.toggled_mode(), self.stream.cease(), self.notice)
+        Self::with_spin(self.posture.toggled_mode(), self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
     pub fn toggled_holster(self, grip: GripManifest, tool_code: u8) -> (SatchelManifest, Self, bool) {
         let (updated, next_posture, changed) = self.posture.toggle_in(grip, tool_code);
-        (updated, Self::new(next_posture, self.stream.cease(), self.notice), changed)
+        (updated, Self::with_spin(next_posture, self.stream.cease(), self.notice, self.nozzle_spin), changed)
     }
 
     pub const fn reset_excavate(self, observed: Option<ToolHand>) -> Self {
-        Self::new(self.posture.reset_excavate(observed), self.stream.cease(), NozzleNotice::silent())
+        Self::with_spin(self.posture.reset_excavate(observed), self.stream.cease(), NozzleNotice::silent(), 0.0)
     }
 
     pub const fn with_observed_hand(self, observed: Option<ToolHand>) -> Self {
-        Self::new(self.posture.with_observed_hand(observed), self.stream.cease(), self.notice)
+        Self::with_spin(self.posture.with_observed_hand(observed), self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
     pub fn emit_notice(self, slate_key: &str, target: &mut dyn MeshTarget) {

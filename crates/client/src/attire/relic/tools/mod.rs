@@ -17,24 +17,31 @@ pub(super) trait ToolSculpt {
     fn sculpt(&self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget);
 }
 
-/// Sculpted 3D Space-Age EVA Multi-Tool ("ROTARY-04"), snap-on nozzle modules, and transceiver geometry (`3` fields).
+/// Sculpted 3D Space-Age EVA Multi-Tool ("ROTARY-04"), snap-on nozzle modules, and transceiver geometry (`4` fields).
 #[derive(Clone, Copy)]
 pub(crate) struct ToolSculpture {
     relic: HeldRelic,
     condition: ToolCondition,
     nozzle: ToolNozzle,
+    spin: f32,
 }
 
 impl ToolSculpture {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(relic: HeldRelic, condition: ToolCondition, nozzle: ToolNozzle) -> Self {
-        Self { relic, condition, nozzle }
+    pub(super) const fn with_spin(
+        relic: HeldRelic,
+        condition: ToolCondition,
+        nozzle: ToolNozzle,
+        spin: f32,
+    ) -> Self {
+        Self { relic, condition, nozzle, spin }
     }
 
     fn emit_multi_tool_gun(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         NozzleBayonet::new(
             RotaryChassis::new(self.condition),
             NozzleModule::new(self.nozzle, self.condition),
+            self.spin,
         )
         .sculpt(gx, gz, frame, target);
     }

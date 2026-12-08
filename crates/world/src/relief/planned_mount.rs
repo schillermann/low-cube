@@ -153,6 +153,13 @@ impl PlannedMount {
         self.site.cell_coordinates()
     }
 
+    /// World-space floor plane origin and outward surface normal for vertical bottom-to-top projection.
+    pub fn floor_plane(self) -> (Vec3, Vec3) {
+        let (uc, vc) = self.site.cell.center();
+        let origin = self.site.frame.point_at(uc, vc, self.site.floor_elev) + self.site.shift;
+        (origin, self.site.frame.normal())
+    }
+
     pub fn transfer_mold<R>(&self, f: impl FnOnce(BlockMold) -> R) -> R {
         f(self.mold)
     }

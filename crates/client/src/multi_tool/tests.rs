@@ -161,29 +161,6 @@ fn test_excavate_aim_lights_only_face_and_mining_streams_beam_and_particles_with
 }
 
 #[test]
-fn test_construct_mode_projects_3d_holoblock_and_places_on_mouse_click() {
-    let mut world = BiomedCubeWorld::barren(16);
-    let mut avatar = equipped_multi_tool_avatar(&world, &[(HeldRelic::ExcavatedEarth, 3)]);
-
-    // Switch to Construct mode via Q
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
-    assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
-    assert!(avatar.planned_mount(&world).is_some(), "Construct mode must resolve a 3D PlannedMount");
-
-    let mut build_sink = VoidTarget;
-    let mut build_quads = CountedMeshTarget::new(&mut build_sink);
-    avatar.emit_placement_preview(&world, &mut build_quads);
-    assert!(build_quads.count() > 20, "Construct mode must emit full 3D holoblock preview");
-
-    assert!(avatar.use_right_hand(&mut world), "Clicking the Multi-Tool hand in Construct mode must place the selected block");
-    assert_eq!(
-        avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()),
-        2,
-        "Placing a block in Construct mode must deduct 1 from satchel"
-    );
-}
-
-#[test]
 fn test_hands_free_empty_mouse_clicks_are_strict_no_op() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = equipped_multi_tool_avatar(&world, &[]);

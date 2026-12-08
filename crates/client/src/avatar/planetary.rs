@@ -118,6 +118,7 @@ impl super::SatchelPort for PlanetaryAvatar {
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.core_mut().commit_manifest(manifest); }
     fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.core().mounted_nozzle() }
     fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) { self.core_mut().mount_nozzle(nozzle); }
+    fn turn_nozzle(&mut self, radians: f32) { self.core_mut().turn_nozzle(radians); }
 }
 
 impl AvatarMotor for PlanetaryAvatar {

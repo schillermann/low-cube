@@ -4,26 +4,28 @@ use super::super::EvaAttire;
 
 const TRACKED_COPIES: usize = 4;
 
-/// Per-hand tool surface-finish memory and mounted Multi-Tool barrel attachment (`3` fields).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Per-hand tool surface-finish memory, mounted Multi-Tool barrel attachment, and nozzle spin angle (`4` fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct SatchelTemper {
     palms: (u16, u16),
     stowed: [[u16; TRACKED_COPIES]; HeldRelic::COUNT],
     nozzle: ToolNozzle,
+    nozzle_spin: f32,
 }
 
 impl SatchelTemper {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(
+    pub(super) const fn with_spin(
         palms: (u16, u16),
         stowed: [[u16; TRACKED_COPIES]; HeldRelic::COUNT],
         nozzle: ToolNozzle,
+        nozzle_spin: f32,
     ) -> Self {
-        Self { palms, stowed, nozzle }
+        Self { palms, stowed, nozzle, nozzle_spin }
     }
 
     pub(super) const fn empty() -> Self {
-        Self::new((0, 0), [[0; TRACKED_COPIES]; HeldRelic::COUNT], ToolNozzle::RegolithNozzle)
+        Self::with_spin((0, 0), [[0; TRACKED_COPIES]; HeldRelic::COUNT], ToolNozzle::RegolithNozzle, 0.0)
     }
 
     pub(super) const fn mounted_nozzle(self) -> ToolNozzle {
@@ -31,7 +33,15 @@ impl SatchelTemper {
     }
 
     pub(super) const fn with_nozzle(self, nozzle: ToolNozzle) -> Self {
-        Self::new(self.palms, self.stowed, nozzle)
+        Self::with_spin(self.palms, self.stowed, nozzle, self.nozzle_spin)
+    }
+
+    pub(super) const fn nozzle_spin(self) -> f32 {
+        self.nozzle_spin
+    }
+
+    pub(super) const fn with_nozzle_spin(self, nozzle_spin: f32) -> Self {
+        Self::with_spin(self.palms, self.stowed, self.nozzle, nozzle_spin)
     }
 
     pub(super) const fn palm_wear(self, side: f32) -> u16 {

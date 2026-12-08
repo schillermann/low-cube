@@ -114,6 +114,7 @@ impl AvatarGear {
     pub fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) {
         self.earthworks = self.earthworks.with_nozzle(nozzle);
     }
+    pub fn turn_nozzle(&mut self, radians: f32) { self.earthworks = self.earthworks.with_nozzle_spin(radians); }
     pub fn step_timers(&mut self, dt: f32) { self.earthworks = self.earthworks.step_toss(dt); }
 
     pub fn calm_hands(&mut self) {

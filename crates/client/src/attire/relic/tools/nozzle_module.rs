@@ -139,23 +139,27 @@ impl NozzleModule {
     }
 }
 
-/// `ToolSculpt` decorator snapping a `NozzleModule` onto the front bayonet collar of an underlying chassis (`2` fields).
+/// `ToolSculpt` decorator snapping a rotating `NozzleModule` onto the front bayonet collar of a chassis (`3` fields).
 #[derive(Clone, Copy)]
 pub(super) struct NozzleBayonet<T> {
     origin: T,
     module: NozzleModule,
+    spin: f32,
 }
 
 impl<T> NozzleBayonet<T> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: T, module: NozzleModule) -> Self {
-        Self { origin, module }
+    pub(super) const fn new(origin: T, module: NozzleModule, spin: f32) -> Self {
+        Self { origin, module, spin }
     }
 }
 
 impl<T: ToolSculpt> ToolSculpt for NozzleBayonet<T> {
     fn sculpt(&self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         self.origin.sculpt(gx, gz, frame, target);
-        self.module.emit(gx, 0.066, gz + RotaryChassis::BAYONET_Z_OFFSET, frame, target);
+        let bayonet = frame
+            .shifted(gx, 0.066, gz + RotaryChassis::BAYONET_Z_OFFSET)
+            .rolled(self.spin);
+        self.module.emit(0.0, 0.0, 0.0, &bayonet, target);
     }
 }

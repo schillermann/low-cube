@@ -83,6 +83,10 @@ impl RelicFigure {
     }
 
     pub fn emit_in_palm(self, side: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.emit_in_palm_with_spin(side, 0.0, frame, target);
+    }
+
+    pub fn emit_in_palm_with_spin(self, side: f32, spin: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let (gx, gz) = (-side * 0.025, 0.054);
         if self.relic.free_palm() {
             return;
@@ -93,7 +97,7 @@ impl RelicFigure {
                 .yawed(self.mold.palm_camera_yaw(side));
             Self::emit_camera(&cradle, target);
         } else if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {
-            ToolSculpture::new(self.relic, self.condition, ToolNozzle::from_mold(self.mold))
+            ToolSculpture::with_spin(self.relic, self.condition, ToolNozzle::from_mold(self.mold), spin)
                 .emit_in_palm(gx, gz, frame, target);
         }
     }
