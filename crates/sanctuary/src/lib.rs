@@ -53,7 +53,10 @@ pub use chat_medium::{
     AtmosphericVoiceMedium, CabinIntercomMedium, ChatLocus, ChatMedium, HelmetContactMedium,
     SuitTransceiverMedium, HELMET_TOUCH_METERS, SUIT_RADIO_METERS,
 };
-pub use chronicle_decorators::{CompactedChronicle, DiskVaultChronicle, VaultStream};
+pub use chronicle_decorators::{
+    CleanHeaderTape, CompactedChronicle, DiskVaultChronicle, FactTape, Lz4VaultTape, VaultJournal,
+    VaultStream, VaultTape,
+};
 pub use chronicle_log::{ChronicleEntry, ChronicleLog, ChronicleStore};
 pub use inbox_batch::{InboundBatch, ParallelInbox, PulseInbox, SequentialInbox};
 pub use seal_batch::{OutboundFrame, ParallelSeals, PulseDelivery, SequentialDelivery};

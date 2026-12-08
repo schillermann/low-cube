@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use world::{CraftIdentity, PlanetaryWorld, WorldFact};
 use crate::chronicle_log::ChronicleStore;
-pub use crate::vault_stream::VaultStream;
+pub use crate::vault_stream::{CleanHeaderTape, FactTape, Lz4VaultTape, VaultJournal, VaultStream, VaultTape};
 
 /// `ChronicleStore` decorator deduplicating idempotent stratum disclosures and vehicle blueprint commissions.
 pub struct CompactedChronicle<S> {
@@ -106,7 +106,12 @@ impl<S: ChronicleStore> DiskVaultChronicle<S> {
         world: &mut dyn PlanetaryWorld,
     ) -> std::io::Result<Self> {
         let journal_path = path.as_ref().to_path_buf();
-        if let Some(decoded) = VaultStream::read_decoded_frames(&journal_path)? {
+        let tape = FactTape::new(CleanHeaderTape::new(
+            Lz4VaultTape::new(journal_path.clone()),
+            journal_path.clone(),
+        ));
+        let decoded = tape.read_facts()?;
+        if !decoded.is_empty() {
             let folded = Self::fold_fleet_history(decoded);
             let foldable_count = folded.iter().filter(|f| f.snapshot_foldable()).count();
             for fact in &folded {
@@ -116,7 +121,7 @@ impl<S: ChronicleStore> DiskVaultChronicle<S> {
             world.drain_disclosures(&mut stale_disc);
             if foldable_count >= 8 {
                 let compacted = Self::build_snapshot_log(folded, world);
-                VaultStream::rewrite_atomic(&journal_path, &compacted)?;
+                tape.rewrite_facts(&compacted)?;
                 for fact in compacted {
                     origin.record(fact);
                 }
@@ -126,7 +131,7 @@ impl<S: ChronicleStore> DiskVaultChronicle<S> {
                 }
             }
         }
-        let stream = VaultStream::open_append(&journal_path)?;
+        let stream = tape.open_stream()?;
         Ok(Self::with_stream(origin, journal_path, stream, false))
     }
 

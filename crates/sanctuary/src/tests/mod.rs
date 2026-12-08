@@ -13,6 +13,7 @@ mod sky_signals;
 mod survivor_persistence;
 mod vacuum_chat;
 mod vacuum_smelting;
+mod vault_tape;
 mod wormhole;
 
 use std::net::UdpSocket;

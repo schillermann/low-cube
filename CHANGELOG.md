@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.160.1] - 2026-12-08
+
+### Fixed
+- Replaced static procedural WAL helpers on `VaultStream` with Pure-OOP `VaultTape` objects and decorators (`Lz4VaultTape`, `CleanHeaderTape<T>`, `FactTape<T>`, and polymorphic `VaultJournal` in `crates/sanctuary/src/vault_stream.rs`).
+- Enforced fail-fast `LCWAL03\n` header verification in `Lz4VaultTape::open_stream` and composed `CleanHeaderTape` into both `DiskVaultChronicle::replay_and_open` and `DiskVaultSurvivors::replay_and_open`, preventing legacy `LCWAL02\n` chronicle files from being silently appended with unreadable `LCWAL03` frames and losing dug holes across restarts.
+- Added atomic unit tests in `crates/sanctuary/src/tests/vault_tape.rs` verifying fail-fast header rejection, `CleanHeaderTape` reset behavior, and dug-hole persistence across `LoopbackPlanet::open` restarts.
+
 ## [0.160.0] - 2026-12-08
 
 ### Added

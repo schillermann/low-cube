@@ -3,7 +3,7 @@ mod roster;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use world::{Callsign, SatchelManifest, SurvivorRecord, SurvivorWelcome};
-use crate::chronicle_decorators::VaultStream;
+use crate::chronicle_decorators::{CleanHeaderTape, Lz4VaultTape, VaultJournal, VaultStream, VaultTape};
 pub use self::roster::RosterSheet;
 
 /// Authoritative per-identity survivor inventory, position, and disambiguated callsign store.
@@ -141,24 +141,19 @@ impl<S: SurvivorStore> DiskVaultSurvivors<S> {
     /// Replays LZ4-compressed `LCWAL03` `[pubkey (32B), SurvivorRecord]` frames into `origin` and opens `path` for append.
     pub fn replay_and_open(path: impl AsRef<Path>, mut origin: S) -> std::io::Result<Self> {
         let vault_path = path.as_ref().to_path_buf();
-        match VaultStream::read_raw_frames(&vault_path)? {
-            Some(frames) => {
-                for slice in frames {
-                    if slice.len() > 32 {
-                        let mut pubkey = [0u8; 32];
-                        pubkey.copy_from_slice(&slice[..32]);
-                        if let Some((record, _)) = SurvivorRecord::decode(&slice[32..]) {
-                            origin.commit(pubkey, record, false);
-                        }
+        let tape = CleanHeaderTape::new(Lz4VaultTape::new(vault_path.clone()), vault_path.clone());
+        if let VaultJournal::Frames(frames) = tape.read_journal()? {
+            for slice in frames {
+                if slice.len() > 32 {
+                    let mut pubkey = [0u8; 32];
+                    pubkey.copy_from_slice(&slice[..32]);
+                    if let Some((record, _)) = SurvivorRecord::decode(&slice[32..]) {
+                        origin.commit(pubkey, record, false);
                     }
                 }
             }
-            None if vault_path.exists() => {
-                let _ = std::fs::remove_file(&vault_path);
-            }
-            None => {}
         }
-        let stream = VaultStream::open_append(&vault_path)?;
+        let stream = tape.open_stream()?;
         let built = Self::with_stream(origin, vault_path, stream, false);
         built.sync_roster_sheet();
         Ok(built)
