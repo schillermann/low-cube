@@ -1,51 +1,17 @@
 mod stereo;
+mod trace;
 #[cfg(test)]
 mod tests;
 
 use std::f32::consts::PI;
 use std::sync::{Mutex, OnceLock};
 use self::stereo::StereoDigBake;
+pub use self::trace::DigWaveTrace;
 use super::tape::TapeSample;
-use super::{AcousticWave, PalmScrape, RigStrike, SoundStage};
+use super::vacuum_suction::{AirflowVortex, IonicWhine, SuctionGulp, VacuumTurbine};
+use super::{AcousticWave, PalmScrape, SoundStage};
 
 const DIG_VARIATIONS: usize = 8;
-
-thread_local! {
-    static TRACE_RECORDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static TRACE_VARIANTS: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-/// Acoustic trace capturing emitted digging stroke variations when recording.
-#[derive(Clone, Copy, Debug)]
-pub struct DigWaveTrace {
-    expected_min: usize,
-}
-
-impl DigWaveTrace {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(expected_min: usize) -> Self {
-        Self { expected_min }
-    }
-
-    pub fn record_variants<F: FnOnce()>(self, action: F) -> Vec<u8> {
-        TRACE_VARIANTS.with(|v| v.borrow_mut().clear());
-        TRACE_RECORDING.with(|r| r.set(true));
-        action();
-        TRACE_RECORDING.with(|r| r.set(false));
-        let out = TRACE_VARIANTS.with(|v| v.borrow().clone());
-        assert!(out.len() >= self.expected_min, "expected at least {} dig waves, got {}", self.expected_min, out.len());
-        out
-    }
-
-    pub(super) fn note_variant(self, tag: u8) {
-        let _ = self.expected_min;
-        TRACE_RECORDING.with(|r| {
-            if r.get() {
-                TRACE_VARIANTS.with(|v| v.borrow_mut().push(tag));
-            }
-        });
-    }
-}
 
 /// Acoustic decorator warping pitch, modal frequencies, and stroke duration of an underlying waveform.
 #[derive(Clone, Copy, Debug)]
@@ -235,20 +201,32 @@ impl CadencedWave<BrightenedWave<InflectedWave<PalmScrape>>> {
     }
 }
 
-impl CadencedWave<RigStrike> {
-    /// Secondary constructor decorating titanium `RigStrike::titanium()` with progressive cadence variation.
-    pub const fn rig_tool(cadence: u32) -> Self {
-        const RIG_SLOTS: [&str; DIG_VARIATIONS] = [
-            "low_cube_rig_dig_v4_0.wav",
-            "low_cube_rig_dig_v4_1.wav",
-            "low_cube_rig_dig_v4_2.wav",
-            "low_cube_rig_dig_v4_3.wav",
-            "low_cube_rig_dig_v4_4.wav",
-            "low_cube_rig_dig_v4_5.wav",
-            "low_cube_rig_dig_v4_6.wav",
-            "low_cube_rig_dig_v4_7.wav",
+impl CadencedWave<IonicWhine<AirflowVortex<VacuumTurbine>>> {
+    /// Secondary constructor decorating `VacuumTurbine` with `AirflowVortex` and `IonicWhine` for EVA suction mining.
+    pub const fn suction_beam(cadence: u32) -> Self {
+        const BEAM_SLOTS: [&str; DIG_VARIATIONS] = [
+            "low_cube_vacuum_beam_v1_0.wav", "low_cube_vacuum_beam_v1_1.wav",
+            "low_cube_vacuum_beam_v1_2.wav", "low_cube_vacuum_beam_v1_3.wav",
+            "low_cube_vacuum_beam_v1_4.wav", "low_cube_vacuum_beam_v1_5.wav",
+            "low_cube_vacuum_beam_v1_6.wav", "low_cube_vacuum_beam_v1_7.wav",
         ];
-        Self::new(RigStrike::titanium(), cadence, &RIG_SLOTS)
+        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 29.0, 0.34, 419);
+        Self::new(IonicWhine::new(vortex, 940.0, 0.22), cadence, &BEAM_SLOTS)
+    }
+}
+
+impl CadencedWave<SuctionGulp<IonicWhine<AirflowVortex<VacuumTurbine>>>> {
+    /// Secondary constructor adding a `SuctionGulp` intake sweep atop the EVA vacuum stack when a block cleaves.
+    pub const fn suction_gulp(cadence: u32) -> Self {
+        const GULP_SLOTS: [&str; DIG_VARIATIONS] = [
+            "low_cube_vacuum_gulp_v1_0.wav", "low_cube_vacuum_gulp_v1_1.wav",
+            "low_cube_vacuum_gulp_v1_2.wav", "low_cube_vacuum_gulp_v1_3.wav",
+            "low_cube_vacuum_gulp_v1_4.wav", "low_cube_vacuum_gulp_v1_5.wav",
+            "low_cube_vacuum_gulp_v1_6.wav", "low_cube_vacuum_gulp_v1_7.wav",
+        ];
+        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 31.0, 0.36, 733);
+        let ionic = IonicWhine::new(vortex, 980.0, 0.24);
+        Self::new(SuctionGulp::new(ionic, 0.04, 780.0, 0.36), cadence, &GULP_SLOTS)
     }
 }
 
@@ -263,7 +241,13 @@ impl<W: AcousticWave + Copy> AcousticWave for CadencedWave<W> {
 
     fn thump(&self) {
         let idx = (self.cadence as usize) % DIG_VARIATIONS;
-        let tag_offset = if self.slots[0].contains("rig_dig") { 100u8 } else { 0u8 };
+        let tag_offset = if self.slots[0].contains("vacuum_gulp") {
+            150u8
+        } else if self.slots[0].contains("vacuum_beam") {
+            100u8
+        } else {
+            0u8
+        };
         DigWaveTrace::new(0).note_variant(tag_offset + (idx as u8));
         if SoundStage::active() {
             static WAVE_BANK: OnceLock<Mutex<Vec<(&'static str, &'static [u8])>>> = OnceLock::new();

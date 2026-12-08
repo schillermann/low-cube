@@ -11,6 +11,7 @@ mod shutter;
 mod sink;
 mod spatial;
 mod tape;
+mod vacuum_suction;
 mod voice;
 mod work_waves;
 
@@ -34,6 +35,7 @@ pub use self::rain_patter::{
 pub use self::shutter::ShutterClick;
 pub use self::spatial::{MonoSource, SpatialStage};
 pub use self::tape::TapeSample;
+pub use self::vacuum_suction::{AirflowVortex, IonicWhine, SuctionGulp, VacuumTurbine};
 pub use self::work_waves::{EngineRumble, PalmScrape, RigStrike};
 
 static LIVE_AUDIO: AtomicBool = AtomicBool::new(false);

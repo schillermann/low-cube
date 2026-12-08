@@ -180,8 +180,11 @@ impl<B: ExcavationBeam> ExcavationBeam for ResonantBeam<B> {
     fn advance_tick(&self, active: HeldRelic, medium: BlockMedium, elapsed_ticks: u32) -> BeamAdvance {
         let outcome = self.origin.advance_tick(active, medium, elapsed_ticks);
         match outcome {
-            BeamAdvance::Warming { stage_crossed: true, .. } | BeamAdvance::Cleaved => {
-                CadencedWave::rig_tool(self.cadence).thump();
+            BeamAdvance::Warming { stage_crossed: true, .. } => {
+                CadencedWave::suction_beam(self.cadence).thump();
+            }
+            BeamAdvance::Cleaved => {
+                CadencedWave::suction_gulp(self.cadence).thump();
             }
             _ => {}
         }

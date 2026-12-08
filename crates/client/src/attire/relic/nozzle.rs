@@ -81,12 +81,12 @@ impl ToolNozzle {
         }
     }
 
-    /// Forward emitter extension beyond the Multi-Tool barrel collar (`gz + 0.220`).
+    /// Forward emitter extension beyond the Variant-D front bayonet collar (`gz + 0.146`).
     pub const fn tip_reach(self) -> f32 {
         match self {
-            Self::RegolithNozzle => 0.016,
-            Self::CarbideBore => 0.046,
-            Self::PlasmaCutter => 0.056,
+            Self::RegolithNozzle => 0.082,
+            Self::CarbideBore => 0.122,
+            Self::PlasmaCutter => 0.136,
         }
     }
 }

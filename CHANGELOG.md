@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.159.0] - 2026-12-08
+
+### Added
+- Added Variant-D ("ROTARY-04") bullpup EVA Multi-Tool chassis and snap-on hexagonal bayonet nozzle modules via Pure-OOP `ToolSculpt` decorator composition (`NozzleBayonet<RotaryChassis>` in `crates/client/src/attire/relic/tools/rotary_chassis.rs` and `nozzle_module.rs`) with distinct flat-shaded geometry for `RegolithNozzle` (cyan), `CarbideBore` (amber), and `PlasmaCutter` (violet).
+- Added Pure-OOP futuristic vacuum-excavation acoustic decorator chain (`VacuumTurbine`, `AirflowVortex<W>`, `IonicWhine<W>`, and `SuctionGulp<W>` in `crates/acoustics/src/vacuum_suction/mod.rs`), composed through `CadencedWave::suction_beam` and `CadencedWave::suction_gulp` (`CrumbledWave<InflectedWave<...>>`) for brushless impeller hum, vortex airflow, ionic whine, and pneumatic block-cleave intake sweeps.
+- Added Multi-Tool concept sheets ([multi_tool_variants.jpg](multi_tool_variants.jpg) and [multi_tool_d_attachments.jpg](multi_tool_d_attachments.jpg)).
+
+### Changed
+- Updated `ResonantBeam` (`crates/client/src/earthworks/beam.rs`) to emit `CadencedWave::suction_beam` on warming crack-stage transitions and `CadencedWave::suction_gulp` on block cleave, replacing the legacy metallic `RigStrike` excavation pulse.
+- Calibrated `ToolNozzle::tip_reach` and `ToolSculpture::muzzle_tip` to align excavation beam origins with the Variant-D front bayonet collar (`gz + 0.146`) across all three nozzle tiers.
+- Extracted `DigWaveTrace` into `crates/acoustics/src/dig_decorators/trace.rs` to keep every source file strictly under 300 lines.
+
 ## [0.158.0] - 2026-12-06
 
 ### Added

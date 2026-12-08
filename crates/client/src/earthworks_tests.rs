@@ -240,10 +240,13 @@ fn test_crosshair_aim_excavates_within_three_blocks_and_rejects_beyond_three_blo
 fn test_resonant_beam_emits_distinct_multi_tool_pulses_on_stage_transitions() {
     use acoustics::{AcousticWave, CadencedWave, DigWaveTrace};
 
-    let tool_waves: Vec<Vec<u8>> = (0..8).map(|s| CadencedWave::rig_tool(s).riff_wave()).collect();
+    let beam_waves: Vec<Vec<u8>> = (0..8).map(|s| CadencedWave::suction_beam(s).riff_wave()).collect();
+    let gulp_waves: Vec<Vec<u8>> = (0..8).map(|s| CadencedWave::suction_gulp(s).riff_wave()).collect();
     for i in 0..8 {
+        assert_ne!(beam_waves[i], gulp_waves[i]);
         for j in (i + 1)..8 {
-            assert_ne!(tool_waves[i], tool_waves[j]);
+            assert_ne!(beam_waves[i], beam_waves[j]);
+            assert_ne!(gulp_waves[i], gulp_waves[j]);
         }
     }
 
