@@ -3,6 +3,7 @@ use world::{AimedFace, MeshTarget, Quad};
 use crate::attire::{FacetedSolid, LimbFrame, TaperedPrism};
 
 pub(super) const HOLO_CYAN: Vec3 = Vec3::new(0.24, 0.94, 1.08);
+pub(super) const HOLO_CRIMSON: Vec3 = Vec3::new(1.06, 0.22, 0.20);
 const HOLO_CORE: Vec3 = Vec3::new(0.68, 1.00, 1.12);
 const BASE_LIFT: f32 = 0.004;
 const FACE_INSET: f32 = 0.012;

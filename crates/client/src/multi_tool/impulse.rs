@@ -2,8 +2,8 @@ use world::PlanetaryWorld;
 use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::holo_slate::SightCapture;
-use super::beam_stream::BeamStream;
 use super::marker_mount::MarkerMount;
+use super::nozzle_notice::ToolDeck;
 use super::stance::{GripManifest, ToolStance};
 
 /// Focused contract for executing a single hand-side impulse against an avatar origin and world.
@@ -12,7 +12,7 @@ pub(super) trait HandImpulse {
         &self,
         side: f32,
         origin: &mut dyn Avatar,
-        stream: &mut BeamStream,
+        deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool;
 }
@@ -33,7 +33,7 @@ impl HandImpulse for OriginImpulse {
         &self,
         side: f32,
         origin: &mut dyn Avatar,
-        _stream: &mut BeamStream,
+        _deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         origin.act_hand(side, world)
@@ -58,26 +58,26 @@ impl<I: HandImpulse, M: MarkerMount> ToolHandImpulse<I, M> {
         &self,
         side: f32,
         origin: &mut dyn Avatar,
-        stream: &mut BeamStream,
+        deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
         let edge = origin.mounted_nozzle().mining_edge();
         if let Some(face) = world.aimed_surface_face(eye, forward) {
             if world.surface_yields_to(eye, forward, edge) {
-                *stream = BeamStream::begin(face);
+                *deck = deck.with_stream(face);
             }
         }
-        self.inner.act(side, origin, stream, world)
+        self.inner.act(side, origin, deck, world)
     }
 
     fn place_construct_block(
         &self,
         origin: &mut dyn Avatar,
-        stream: &mut BeamStream,
+        deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        *stream = stream.cease();
+        *deck = deck.without_stream();
         self.mount.commit(origin, world)
     }
 }
@@ -87,22 +87,58 @@ impl<I: HandImpulse, M: MarkerMount> HandImpulse for ToolHandImpulse<I, M> {
         &self,
         side: f32,
         origin: &mut dyn Avatar,
-        stream: &mut BeamStream,
+        deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let grip = GripManifest::new(origin.snapshot_manifest());
         if !grip.holds_on_side(HeldRelic::RigWrench.code(), side) {
-            return self.inner.act(side, origin, stream, world);
+            return self.inner.act(side, origin, deck, world);
         }
         self.stance.dispatch_with(
-            (origin, stream, world),
-            |(orig, st, w)| {
-                *st = st.cease();
-                self.inner.act(side, orig, st, w)
+            (origin, deck, world),
+            |(orig, dk, w)| {
+                *dk = dk.without_stream();
+                self.inner.act(side, orig, dk, w)
             },
-            |(orig, st, w)| self.begin_excavation(side, orig, st, w),
-            |(orig, st, w)| self.place_construct_block(orig, st, w),
+            |(orig, dk, w)| self.begin_excavation(side, orig, dk, w),
+            |(orig, dk, w)| self.place_construct_block(orig, dk, w),
         )
+    }
+}
+
+/// Pure-OOP `HandImpulse` decorator emitting a `NozzleNotice` when excavating an ore too hard for the mounted nozzle (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct OreWarningImpulse<I: HandImpulse> {
+    inner: I,
+    stance: ToolStance,
+}
+
+impl<I: HandImpulse> OreWarningImpulse<I> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(inner: I, stance: ToolStance) -> Self {
+        Self { inner, stance }
+    }
+}
+
+impl<I: HandImpulse> HandImpulse for OreWarningImpulse<I> {
+    fn act(
+        &self,
+        side: f32,
+        origin: &mut dyn Avatar,
+        deck: &mut ToolDeck,
+        world: &mut dyn PlanetaryWorld,
+    ) -> bool {
+        let grip = GripManifest::new(origin.snapshot_manifest());
+        if self.stance.excavating_mode() && grip.holds_on_side(HeldRelic::RigWrench.code(), side) {
+            let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
+            let edge = origin.mounted_nozzle().mining_edge();
+            if let Some(face) = world.aimed_surface_face(eye, forward) {
+                if !world.surface_yields_to(eye, forward, edge) && face.medium().ore() {
+                    *deck = deck.with_ore_warning(face.medium(), &origin.snapshot_manifest());
+                }
+            }
+        }
+        self.inner.act(side, origin, deck, world)
     }
 }
 
@@ -124,14 +160,14 @@ impl<I: HandImpulse> HandImpulse for EmptyHandGuardImpulse<I> {
         &self,
         side: f32,
         origin: &mut dyn Avatar,
-        stream: &mut BeamStream,
+        deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let grip = GripManifest::new(origin.snapshot_manifest());
         if !grip.holds_tool_on_side(side) {
             return false;
         }
-        self.inner.act(side, origin, stream, world)
+        self.inner.act(side, origin, deck, world)
     }
 }
 
@@ -153,13 +189,13 @@ impl<I: HandImpulse> HandImpulse for ModalGuardImpulse<I> {
         &self,
         side: f32,
         origin: &mut dyn Avatar,
-        stream: &mut BeamStream,
+        deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         if origin.satchel_open() || origin.helm_occupied() {
-            *stream = stream.cease();
+            *deck = deck.without_stream();
             return origin.act_hand(side, world);
         }
-        self.inner.act(side, origin, stream, world)
+        self.inner.act(side, origin, deck, world)
     }
 }

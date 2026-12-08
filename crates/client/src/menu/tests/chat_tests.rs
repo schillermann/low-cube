@@ -88,3 +88,33 @@ fn test_proximity_chat_modal_decorator_composes_submits_and_fades_feed() {
     modal.emit_ui(&avatar, &mut faded_counter);
     assert_eq!(faded_counter.count(), reticle_quads, "Proximity chat lines must expire cleanly after TTL");
 }
+
+#[test]
+fn test_proximity_chat_ignores_enter_while_glass_slate_or_satchel_is_open() {
+    use crate::avatar::{Avatar, SatchelPort};
+    let surface = MockSurface::active();
+    let base = InspectionModal::new(EscapeMenu::with_clipboard(
+        PortalInvite::empty(),
+        SystemClipboard::new().detached(),
+    ));
+    let mut modal = ProximityChatModal::wrapping(base);
+    let world = world::BiomedCubeWorld::barren(16);
+    let bindings = crate::controls::ActionBindings::seeded();
+    let attire = crate::attire::EvaAttire::astronaut()
+        .with_relics(crate::attire::HeldRelic::RigWrench, crate::attire::HeldRelic::EmptyPalm);
+    let inner = PlanetaryAvatar::with_attire_and_bindings(
+        world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0),
+        Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
+        attire,
+        bindings,
+    );
+    let mut avatar = crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(inner), bindings);
+
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+    assert!(avatar.satchel_open(), "Glass Slate must report satchel_open while displayed");
+    assert!(
+        !modal.toggle_gameplay_trigger(InputTrigger::Key(KeyCode::Enter), &surface, &mut avatar, &world),
+        "Enter must not open ProximityChatModal while Glass Slate is open"
+    );
+    assert!(!modal.open(), "ProximityChatModal must remain closed when confirming Glass Slate entries");
+}

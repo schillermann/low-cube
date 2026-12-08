@@ -92,7 +92,7 @@ fn test_direct_fabrication_crafts_titanium_billet_into_satchel() {
     let mut avatar = equipped_slate_avatar(&world, &[(HeldRelic::CrustBlock, 1), (HeldRelic::IronOre, 1)]);
 
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::TitaniumBillet.code()),
         2,
@@ -266,4 +266,25 @@ fn test_holo_slate_mods_tab_crafts_mounts_swaps_and_sculpts_multi_tool_attachmen
         counts[idx] = counter.count();
     }
     assert!(counts[1] > counts[0] && counts[2] > counts[1], "Upgraded attachments must add distinct 3D muzzle geometry: {counts:?}");
+}
+
+#[test]
+fn test_glass_slate_confirms_strictly_on_enter_ignoring_e_q_and_mouse_click() {
+    use crate::avatar::AvatarMotor;
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = equipped_slate_avatar(&world, &[(HeldRelic::CrustBlock, 1), (HeldRelic::IronOre, 1)]);
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+
+    let _ = avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE));
+    let _ = avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ));
+    assert!(!avatar.act_hand(1.0, &mut world));
+    assert!(!avatar.act_hand(-1.0, &mut world));
+    assert_eq!(
+        avatar.snapshot_manifest().count_of(HeldRelic::TitaniumBillet.code()),
+        0,
+        "E, Q, and mouse clicks must not select or craft highlighted Glass Slate entries"
+    );
+
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::TitaniumBillet.code()), 2);
 }

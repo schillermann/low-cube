@@ -188,10 +188,7 @@ impl SlateConsole {
             let next_mode = SlateMode::Open { category, cursor: (cursor + 1) % len };
             return (Self::new(next_mode, self.blueprint, self.bindings, self.spin_phase), SlateOutcome::Consumed);
         }
-        if trigger == InputTrigger::Key(KeyCode::Enter)
-            || self.bindings.matches(ControlAction::SatchelRight, trigger)
-            || self.bindings.matches(ControlAction::SatchelLeft, trigger)
-        {
+        if matches!(trigger, InputTrigger::Key(KeyCode::Enter | KeyCode::NumpadEnter)) {
             return self.activate_highlighted(manifest, catalog);
         }
         (self, SlateOutcome::Consumed)

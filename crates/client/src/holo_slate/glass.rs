@@ -118,7 +118,7 @@ impl<'a> SlateProjection<'a> {
         self.emit_rows(&slate, rx, ry, mounted, target);
         self.emit_preview(&slate, armed_mold, mounted, target);
         PixelStamp::new(0.0017, 0.0017, Vec3::new(0.68, 1.38, 1.56)).emit_on_frame(
-            "A/D: CATEGORY   W/S: SELECT   CLICK/E: ARM OR PRINT   C/ESC: STOW",
+            "A/D: CATEGORY   W/S: SELECT   ENTER: CONFIRM   C/ESC: STOW",
             0.0,
             -ry + 0.018,
             0.016,

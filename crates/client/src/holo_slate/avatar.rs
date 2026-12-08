@@ -192,10 +192,6 @@ impl AvatarMotor for HoloSlateAvatar {
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
         if self.console.open() {
-            let manifest = self.origin.snapshot_manifest();
-            let (next, outcome) = self.console.activate_highlighted(manifest, self.catalog.as_ref());
-            self.console = next;
-            let _ = self.apply_outcome(outcome);
             return false;
         }
         self.origin.act_hand(side, world)

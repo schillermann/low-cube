@@ -113,7 +113,7 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
         avatar: &mut dyn Avatar,
         world: &dyn PlanetaryWorld,
     ) -> bool {
-        if self.origin.open() || self.composing() {
+        if self.origin.open() || self.composing() || avatar.satchel_open() || avatar.typing_text() {
             return self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world);
         }
         if matches!(trigger, InputTrigger::Key(KeyCode::Enter | KeyCode::KeyT)) {

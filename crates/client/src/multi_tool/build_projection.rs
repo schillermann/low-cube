@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{MeshTarget, PlannedMount, Quad};
-use super::projection::{HoloProjection, HOLO_CYAN};
+use super::projection::{HoloProjection, HOLO_CRIMSON, HOLO_CYAN};
 
 /// `MeshTarget` decorator unifying Construct-mode block holograms with the Excavate-mode marker hue (`2` fields).
 struct ExcavateToneTarget<'a> {
@@ -42,6 +42,11 @@ impl<P> TintedProjection<P> {
     /// Secondary constructor matching the Excavate-mode cyan marker hue.
     pub const fn excavate_cyan(origin: P) -> Self {
         Self::new(origin, HOLO_CYAN)
+    }
+
+    /// Secondary constructor re-tinting any wrapped hologram into crimson warning hue for unbreakable ore.
+    pub const fn crimson_warning(origin: P) -> Self {
+        Self::new(origin, HOLO_CRIMSON)
     }
 }
 

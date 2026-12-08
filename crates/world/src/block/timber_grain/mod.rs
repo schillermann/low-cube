@@ -202,6 +202,11 @@ impl BlockMedium {
         matches!(self, Self::VitrifiedBasalt | Self::BlackBoxPod)
     }
 
+    /// Indicates whether this medium is a mineral ore deposit (copper, iron, or gold).
+    pub const fn ore(self) -> bool {
+        matches!(self, Self::CopperOre | Self::IronOre | Self::GoldOre)
+    }
+
     /// Indicates whether this medium yields to the given `MiningEdge` during excavation.
     pub const fn yields_to(self, edge: MiningEdge) -> bool {
         match self {

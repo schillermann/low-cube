@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.161.0] - 2026-12-08
+
+### Added
+- Added `BlockMedium::ore` predicate in `crates/world/src/block/timber_grain/mod.rs` and composed `TintedProjection::crimson_warning` over `PyramidBeamProjection(FaceGlowProjection)` in `crates/client/src/multi_tool/avatar.rs` so ore blocks that exceed the mounted Multi-Tool nozzle's hardness display a crimson warning hologram instead of vanishing.
+- Added polymorphic `NozzleNotice`, immutable `ToolDeck`, and the `OreWarningImpulse<I>` `HandImpulse` decorator (`crates/client/src/multi_tool/nozzle_notice.rs` & `impulse.rs`) rendering a 5-second HUD banner with actionable craft/mount guidance (`PRESS [C] -> MODS -> ...`) whenever the player attempts to mine an ore without the required attachment.
+- Added atomic unit tests in `crates/client/src/multi_tool/ore_notice_tests.rs`, `crates/client/src/holo_slate/tests.rs`, and `crates/client/src/menu/tests/chat_tests.rs`.
+
+### Changed
+- Restricted Glass Slate (`C`) recipe confirmation in `crates/client/src/holo_slate/state.rs` and `avatar.rs` strictly to `Enter` / `NumpadEnter` (ignoring `E`, `Q`, and mouse clicks) and updated the Glass Slate footer prompt to `ENTER: CONFIRM`.
+
+### Fixed
+- Guarded `ProximityChatModal::toggle_gameplay_trigger` (`crates/client/src/menu/chat_modal.rs`) with `avatar.satchel_open() || avatar.typing_text()` so pressing `Enter` inside the Glass Slate or satchel no longer opens the proximity chat input.
+
 ## [0.160.1] - 2026-12-08
 
 ### Fixed

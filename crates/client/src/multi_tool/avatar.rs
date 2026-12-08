@@ -3,37 +3,32 @@ use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
-use super::beam_stream::BeamStream;
 use super::build_projection::{BuildBlockProjection, TintedProjection};
 use super::impulse::{
-    EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse, OriginImpulse, ToolHandImpulse,
+    EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse, OreWarningImpulse, OriginImpulse,
+    ToolHandImpulse,
 };
 use super::marker_mount::{
     BlueprintFirstMount, PlannedBlockMount, SatchelDeductedMount, SilentMount,
 };
+use super::nozzle_notice::ToolDeck;
 use super::projection::{
     BrightenedProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,
     PyramidBeamProjection, SilentProjection,
 };
-use super::stance::{GripManifest, SatchelBlockChoice, ToolHand, ToolPosture, ToolStance};
+use super::stance::{GripManifest, SatchelBlockChoice, ToolHand, ToolStance};
 
-/// Pure-OOP `Avatar` decorator orchestrating ambidextrous Multi-Tool posture, holo-beam, and particles (`4` fields).
+/// Pure-OOP `Avatar` decorator orchestrating ambidextrous Multi-Tool posture, holo-beam, and particles (`3` fields).
 pub struct MultiToolAvatar {
     pub(super) origin: Box<dyn Avatar>,
-    posture: ToolPosture,
-    stream: BeamStream,
+    deck: ToolDeck,
     bindings: ActionBindings,
 }
 
 impl MultiToolAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(
-        origin: Box<dyn Avatar>,
-        posture: ToolPosture,
-        stream: BeamStream,
-        bindings: ActionBindings,
-    ) -> Self {
-        Self { origin, posture, stream, bindings }
+    pub fn new(origin: Box<dyn Avatar>, deck: ToolDeck, bindings: ActionBindings) -> Self {
+        Self { origin, deck, bindings }
     }
 
     /// Secondary constructor starting in `Excavate` mode while respecting whichever hand grips the Multi-Tool.
@@ -41,11 +36,11 @@ impl MultiToolAvatar {
         let observed = GripManifest::new(origin.snapshot_manifest())
             .active_hand(HeldRelic::RigWrench.code())
             .unwrap_or(ToolHand::Right);
-        Self::new(origin, ToolPosture::excavating(observed), BeamStream::dormant(), bindings)
+        Self::new(origin, ToolDeck::excavating(observed), bindings)
     }
 
     pub(super) fn active_stance(&self) -> ToolStance {
-        self.posture.stance(self.origin.tool_muzzle().is_some())
+        self.deck.stance(self.origin.tool_muzzle().is_some())
     }
 
     #[cfg(test)]
@@ -53,19 +48,23 @@ impl MultiToolAvatar {
         self.active_stance()
     }
 
+    #[cfg(test)]
+    pub(super) fn active_notice(&self) -> super::nozzle_notice::NozzleNotice {
+        self.deck.notice()
+    }
+
     pub(super) fn land_on_tooled_world(&mut self, world: &dyn PlanetaryWorld) {
         self.origin.land_on_world(world);
         let observed = GripManifest::new(self.origin.snapshot_manifest())
             .active_hand(HeldRelic::RigWrench.code());
-        self.posture = self.posture.reset_excavate(observed);
-        self.stream = self.stream.cease();
+        self.deck = self.deck.reset_excavate(observed);
     }
 
     fn toggle_holster_in_origin(&mut self) {
         let nozzle = self.origin.mounted_nozzle();
         let grip = GripManifest::new(self.origin.snapshot_manifest());
-        let (updated, next_posture, changed) = self.posture.toggle_in(grip, HeldRelic::RigWrench.code());
-        self.posture = next_posture;
+        let (updated, next_deck, changed) = self.deck.toggled_holster(grip, HeldRelic::RigWrench.code());
+        self.deck = next_deck;
         if changed {
             self.origin.commit_manifest(updated);
             self.origin.mount_nozzle(nozzle);
@@ -86,7 +85,7 @@ impl MultiToolAvatar {
             SilentProjection::new().project(target);
             return;
         };
-        if let Some((face, phase)) = self.stream.active_face() {
+        if let Some((face, phase)) = self.deck.active_face() {
             let pyramid = PyramidBeamProjection::new(FaceGlowProjection::cyan(face, phase), muzzle, face);
             let brightened = BrightenedProjection::new(pyramid, phase);
             ExtractionParticles::new(brightened, muzzle, face, phase).project(target);
@@ -100,6 +99,15 @@ impl MultiToolAvatar {
                     .project(target);
                 return;
             }
+            if face.medium().ore() {
+                TintedProjection::crimson_warning(PyramidBeamProjection::new(
+                    FaceGlowProjection::cyan(face, 0.0),
+                    muzzle,
+                    face,
+                ))
+                .project(target);
+                return;
+            }
         }
         SilentProjection::new().project(target);
     }
@@ -108,8 +116,7 @@ impl MultiToolAvatar {
         self.origin.apply_attire(attire);
         let observed = GripManifest::new(self.origin.snapshot_manifest())
             .active_hand(HeldRelic::RigWrench.code());
-        self.posture = self.posture.with_observed_hand(observed);
-        self.stream = self.stream.cease();
+        self.deck = self.deck.with_observed_hand(observed);
     }
 
     pub(super) fn apply_tool_bindings(&mut self, bindings: ActionBindings) {
@@ -122,7 +129,6 @@ impl MultiToolAvatar {
             return self.origin.dispatch_trigger(trigger);
         }
         if self.bindings.matches(ControlAction::SatchelRight, trigger) {
-            self.stream = self.stream.cease();
             self.toggle_holster_in_origin();
             return true;
         }
@@ -130,8 +136,7 @@ impl MultiToolAvatar {
             if self.origin.tool_muzzle().is_none() {
                 return false;
             }
-            self.stream = self.stream.cease();
-            self.posture = self.posture.toggled_mode();
+            self.deck = self.deck.toggled_mode();
             return true;
         }
         self.origin.dispatch_trigger(trigger)
@@ -158,44 +163,42 @@ impl AvatarMotor for MultiToolAvatar {
                     PlannedBlockMount::new(mount),
                     mold.medium(),
                 ));
-                ModalGuardImpulse::new(EmptyHandGuardImpulse::new(ToolHandImpulse::new(
-                    OriginImpulse::new(),
+                ModalGuardImpulse::new(EmptyHandGuardImpulse::new(OreWarningImpulse::new(
+                    ToolHandImpulse::new(OriginImpulse::new(), stance, marker),
                     stance,
-                    marker,
                 )))
-                .act(side, self.origin.as_mut(), &mut self.stream, world)
+                .act(side, self.origin.as_mut(), &mut self.deck, world)
             }),
-            None => ModalGuardImpulse::new(EmptyHandGuardImpulse::new(ToolHandImpulse::new(
-                OriginImpulse::new(),
+            None => ModalGuardImpulse::new(EmptyHandGuardImpulse::new(OreWarningImpulse::new(
+                ToolHandImpulse::new(OriginImpulse::new(), stance, SilentMount::new()),
                 stance,
-                SilentMount::new(),
             )))
-            .act(side, self.origin.as_mut(), &mut self.stream, world),
+            .act(side, self.origin.as_mut(), &mut self.deck, world),
         }
     }
 
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        self.stream = self.stream.cease();
+        self.deck = self.deck.without_stream();
         self.origin.release_hand(world)
     }
 
     fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         let changed = self.origin.step_digging(world);
         if self.origin.satchel_open() || self.origin.helm_occupied() || !self.active_stance().excavating_mode() {
-            self.stream = self.stream.cease();
+            self.deck = self.deck.without_stream();
             return changed;
         }
-        if self.stream.extracting() {
+        if self.deck.extracting() {
             let (eye, forward, _, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
             let edge = self.origin.mounted_nozzle().mining_edge();
             if let Some(face) = world.aimed_surface_face(eye, forward) {
                 if world.surface_yields_to(eye, forward, edge) {
-                    self.stream = self.stream.sustain(face, 1.0 / 120.0);
+                    self.deck = self.deck.sustained_stream(face, 1.0 / 120.0);
                 } else {
-                    self.stream = self.stream.cease();
+                    self.deck = self.deck.without_stream();
                 }
             } else {
-                self.stream = self.stream.cease();
+                self.deck = self.deck.without_stream();
             }
         }
         changed
@@ -218,9 +221,14 @@ impl AvatarMotor for MultiToolAvatar {
 
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
         self.origin.step_motion(dt, controls, world);
+        self.deck = self.deck.advanced_notice(dt, self.origin.mounted_nozzle());
     }
 
     fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
         self.origin.emit_reticle_for_aspect(aspect, target);
+        if !self.origin.satchel_open() && !self.origin.helm_occupied() {
+            let slate_key = self.bindings.label_for(ControlAction::GlassSlate);
+            self.deck.emit_notice(slate_key, target);
+        }
     }
 }

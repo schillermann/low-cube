@@ -3,6 +3,7 @@ mod beam_stream;
 mod build_projection;
 mod impulse;
 mod marker_mount;
+mod nozzle_notice;
 mod ports;
 mod projection;
 mod stance;
@@ -12,6 +13,8 @@ mod ambidextrous_tests;
 mod landing_tests;
 #[cfg(test)]
 mod marker_mount_tests;
+#[cfg(test)]
+mod ore_notice_tests;
 #[cfg(test)]
 mod tests;
 

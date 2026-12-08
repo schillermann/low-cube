@@ -80,7 +80,7 @@ pub use version_stamp::VersionStamp;
 #[cfg(test)]
 pub use view::{MenuView, VersionedView};
 pub use viewfinder::{ActiveChannel, CameraFeed, GuidanceReadout, PreviewStripLayout};
-pub use widget::ScreenPoint;
+pub use widget::{ScreenBounds, ScreenPoint};
 #[cfg(test)]
 pub use worlds::{SavedWorldStudio, WorldLayout, WorldStudio};
 
