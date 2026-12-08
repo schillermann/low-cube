@@ -87,10 +87,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let fill_a = smoothstep(0.5 - aa, 0.5 + aa, sd);
         let halo = clamp(in.normal.x, 0.0, 1.0);
         if (halo > 0.01) {
-            let outline_a = smoothstep(0.28 - aa, 0.28 + aa, sd);
+            let outline_a = smoothstep(0.36 - aa, 0.36 + aa, sd);
             if (outline_a < 0.01) { discard; }
             let rgb = mix(vec3<f32>(0.01, 0.02, 0.04), min(in.color, vec3<f32>(1.0)), fill_a);
-            return vec4<f32>(rgb, outline_a * mix(0.82 * halo, 1.0, fill_a));
+            return vec4<f32>(rgb, outline_a * mix(0.76 * halo, 1.0, fill_a));
         }
         if (fill_a < 0.01) { discard; }
         return vec4<f32>(min(in.color, vec3<f32>(1.0)), fill_a);

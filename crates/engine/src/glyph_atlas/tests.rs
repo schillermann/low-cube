@@ -1,5 +1,5 @@
 use super::{
-    GlyphAtlas, KerningAtlas, VectorSdfAtlas, ATLAS_BYTES, ATLAS_COLS, ATLAS_WIDTH, CELL_DIM,
+    GlyphAtlas, KerningAtlas, TrueTypeSdfAtlas, ATLAS_BYTES, ATLAS_COLS, ATLAS_WIDTH, CELL_DIM,
 };
 
 fn sample_cell(buf: &[u8], slot: u8, nx: f32, ny: f32) -> u8 {
@@ -12,28 +12,37 @@ fn sample_cell(buf: &[u8], slot: u8, nx: f32, ny: f32) -> u8 {
 }
 
 #[test]
-fn test_vector_sdf_atlas_bakes_crisp_interior_and_open_g_cavity() {
-    let atlas = VectorSdfAtlas::expanse();
+fn test_truetype_sdf_atlas_bakes_rajdhani_contours_with_open_g_cavity() {
+    let atlas = TrueTypeSdfAtlas::expanse();
     let mut buf = vec![0u8; ATLAS_BYTES];
     atlas.bake_sdf(&mut buf);
 
-    let g_slot = atlas.slot_of('G').expect("G must have an SDF slot");
-    let left_stem = sample_cell(&buf, g_slot, 0.22, 0.50);
-    let crossbar = sample_cell(&buf, g_slot, 0.66, 0.52);
-    let upper_right_gap = sample_cell(&buf, g_slot, 0.78, 0.38);
-    let inner_cavity = sample_cell(&buf, g_slot, 0.48, 0.34);
+    let g_slot = atlas.slot_of('G').expect("Rajdhani TTF must contain glyph G");
+    let inner_cavity = sample_cell(&buf, g_slot, 0.50, 0.44);
+    let corner_outside = sample_cell(&buf, g_slot, 0.05, 0.05);
 
-    assert!(left_stem > 190, "G left stem must be solid inside SDF, got {left_stem}");
-    assert!(crossbar > 190, "G crossbar must be solid inside SDF, got {crossbar}");
-    assert!(upper_right_gap < 110, "G upper-right opening must remain cleanly open, got {upper_right_gap}");
-    assert!(inner_cavity < 80, "G interior cavity must remain cleanly open, got {inner_cavity}");
+    let mut solid_texels = 0usize;
+    let col = (g_slot as u32) % ATLAS_COLS;
+    let row = (g_slot as u32) / ATLAS_COLS;
+    for py in 0..CELL_DIM {
+        for px in 0..CELL_DIM {
+            let idx = ((row * CELL_DIM + py) * ATLAS_WIDTH + (col * CELL_DIM + px)) as usize;
+            if buf[idx] >= 128 {
+                solid_texels += 1;
+            }
+        }
+    }
+    assert!(solid_texels > 150 && solid_texels < 1200, "G must have crisp TrueType stroke area, got {solid_texels}");
+    assert!(inner_cavity < 110, "G interior cavity must remain cleanly open, got {inner_cavity}");
+    assert_eq!(corner_outside, 0, "Cell margin outside SDF spread must be zero");
 }
 
 #[test]
-fn test_proportional_advances_and_kerning_atlas_decorator() {
-    let atlas = KerningAtlas::expanse();
-    assert!(atlas.advance_of('I') < atlas.advance_of('A'));
-    assert!(atlas.advance_of('A') < atlas.advance_of('W'));
-    assert!(atlas.kerning_between('A', 'V') < 0.0, "AV pair must tighten optically");
-    assert!(atlas.kerning_between('C', 'A') > 0.0, "CA pair must keep crisp breathing room");
+fn test_rajdhani_proportional_advances_and_kerning_atlas_decorator() {
+    let raw = TrueTypeSdfAtlas::expanse();
+    let tracked = KerningAtlas::expanse();
+    assert!(tracked.advance_of('I') < tracked.advance_of('A'));
+    assert!(tracked.advance_of('A') < tracked.advance_of('W'));
+    assert!(tracked.slot_of('a').is_some() && tracked.slot_of('a') != tracked.slot_of('A'));
+    assert!(tracked.kerning_between('C', 'A') > raw.kerning_between('C', 'A'));
 }

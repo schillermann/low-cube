@@ -1,8 +1,9 @@
-mod strokes;
+mod contour;
 #[cfg(test)]
 mod tests;
 
-use self::strokes::StrokeCatalog;
+use ttf_parser::Face;
+use self::contour::GlyphContour;
 
 pub const ATLAS_COLS: u32 = 16;
 pub const ATLAS_ROWS: u32 = 8;
@@ -11,9 +12,11 @@ pub const ATLAS_WIDTH: u32 = ATLAS_COLS * CELL_DIM;
 pub const ATLAS_HEIGHT: u32 = ATLAS_ROWS * CELL_DIM;
 pub const ATLAS_BYTES: usize = (ATLAS_WIDTH * ATLAS_HEIGHT) as usize;
 pub const SDF_GLOW_BASE: f32 = -16.0;
+pub const SDF_BOX_EM_SPAN: f32 = 1.45;
 
 const FIRST_ASCII: u8 = 32;
 const LAST_ASCII: u8 = 126;
+const RAJDHANI_SEMIBOLD_TTF: &[u8] = include_bytes!("../../assets/rajdhani_semibold.ttf");
 
 /// Focused contract for an analytical Signed-Distance-Field typography atlas and kerning metrics.
 pub trait GlyphAtlas {
@@ -23,29 +26,32 @@ pub trait GlyphAtlas {
     fn kerning_between(&self, prev: char, next: char) -> f32;
 }
 
-/// Core pure-Rust vector Signed-Distance-Field atlas (`2` private fields, zero I/O in constructor).
+/// Core TrueType Signed-Distance-Field atlas backed by an embedded Open-Source TTF (`2` private fields, clean constructor).
 #[derive(Clone, Copy, Debug)]
-pub struct VectorSdfAtlas {
-    stroke_radius: f32,
+pub struct TrueTypeSdfAtlas {
+    font_bytes: &'static [u8],
     spread: f32,
 }
 
-impl VectorSdfAtlas {
+impl TrueTypeSdfAtlas {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(stroke_radius: f32, spread: f32) -> Self {
-        Self { stroke_radius, spread }
+    pub const fn new(font_bytes: &'static [u8], spread: f32) -> Self {
+        Self { font_bytes, spread }
     }
 
-    /// Crisp geometric Expanse-style technical typography profile.
+    /// Geometric Expanse-style Rajdhani SemiBold (SIL OFL) TrueType SDF profile.
     pub const fn expanse() -> Self {
-        Self::new(0.062, 0.16)
+        Self::new(RAJDHANI_SEMIBOLD_TTF, 0.14)
+    }
+
+    fn parsed_face(&self) -> Face<'static> {
+        Face::parse(self.font_bytes, 0).expect("Embedded Rajdhani TTF font must parse cleanly")
     }
 
     fn normalized_ascii(&self, ch: char) -> Option<u8> {
         let _ = self;
-        let upper = ch.to_ascii_uppercase();
-        if upper.is_ascii() {
-            let code = upper as u8;
+        if ch.is_ascii() {
+            let code = ch as u8;
             if (FIRST_ASCII..=LAST_ASCII).contains(&code) {
                 return Some(code);
             }
@@ -54,27 +60,39 @@ impl VectorSdfAtlas {
     }
 }
 
-impl GlyphAtlas for VectorSdfAtlas {
+impl GlyphAtlas for TrueTypeSdfAtlas {
     fn bake_sdf(&self, out: &mut [u8]) {
         assert_eq!(out.len(), ATLAS_BYTES, "SDF atlas buffer must match 1024x512 R8Unorm footprint");
         out.fill(0);
-        let catalog = StrokeCatalog;
+        let face = self.parsed_face();
+        let units_per_em = face.units_per_em() as f32;
+        let box_span = SDF_BOX_EM_SPAN * units_per_em;
         let inv_cell = 1.0 / (CELL_DIM as f32);
-        for code in FIRST_ASCII..=LAST_ASCII {
-            let Some(glyph) = catalog.glyph_for(code as char) else {
+
+        for code in (FIRST_ASCII + 1)..=LAST_ASCII {
+            let Some(glyph_id) = face.glyph_index(code as char) else {
                 continue;
             };
+            let mut outline = GlyphContour::empty();
+            if face.outline_glyph(glyph_id, &mut outline).is_none() || outline.empty_outline() {
+                continue;
+            }
+            let adv_w = face.glyph_hor_advance(glyph_id).unwrap_or(units_per_em as u16) as f32;
+            let (min_p, max_p) = outline.normalize_into_cell(adv_w, units_per_em, box_span);
             let slot = (code - FIRST_ASCII) as u32;
-            let col = slot % ATLAS_COLS;
-            let row = slot / ATLAS_COLS;
-            let ox = col * CELL_DIM;
-            let oy = row * CELL_DIM;
-            for py in 0..CELL_DIM {
+            let ox = (slot % ATLAS_COLS) * CELL_DIM;
+            let oy = (slot / ATLAS_COLS) * CELL_DIM;
+            let x_lo = ((min_p[0] - self.spread) * (CELL_DIM as f32)).floor().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
+            let x_hi = ((max_p[0] + self.spread) * (CELL_DIM as f32)).ceil().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
+            let y_lo = ((min_p[1] - self.spread) * (CELL_DIM as f32)).floor().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
+            let y_hi = ((max_p[1] + self.spread) * (CELL_DIM as f32)).ceil().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
+
+            for py in y_lo..=y_hi {
                 let ny = ((py as f32) + 0.5) * inv_cell;
                 let dst_row = ((oy + py) * ATLAS_WIDTH + ox) as usize;
-                for px in 0..CELL_DIM {
+                for px in x_lo..=x_hi {
                     let nx = ((px as f32) + 0.5) * inv_cell;
-                    let sd = glyph.signed_distance(nx, ny, self.stroke_radius);
+                    let sd = outline.signed_distance(nx, ny);
                     let encoded = (0.5 + sd / self.spread).clamp(0.0, 1.0);
                     out[dst_row + (px as usize)] = (encoded * 255.0).round() as u8;
                 }
@@ -84,42 +102,54 @@ impl GlyphAtlas for VectorSdfAtlas {
 
     fn slot_of(&self, ch: char) -> Option<u8> {
         let code = self.normalized_ascii(ch)?;
-        StrokeCatalog.glyph_for(code as char)?;
+        if code == FIRST_ASCII {
+            return None;
+        }
+        self.parsed_face().glyph_index(code as char)?;
         Some(code - FIRST_ASCII)
     }
 
     fn advance_of(&self, ch: char) -> f32 {
-        if ch == ' ' {
-            return 0.54;
-        }
-        self.normalized_ascii(ch)
-            .and_then(|code| StrokeCatalog.glyph_for(code as char))
-            .map_or(0.60, |glyph| glyph.advance())
+        let face = self.parsed_face();
+        let em = face.units_per_em() as f32;
+        face.glyph_index(ch)
+            .and_then(|gid| face.glyph_hor_advance(gid))
+            .map_or(0.50, |adv| (adv as f32) / em)
     }
 
-    fn kerning_between(&self, _prev: char, _next: char) -> f32 {
-        0.0
+    fn kerning_between(&self, prev: char, next: char) -> f32 {
+        let face = self.parsed_face();
+        let (Some(g0), Some(g1)) = (face.glyph_index(prev), face.glyph_index(next)) else {
+            return 0.0;
+        };
+        let em = face.units_per_em() as f32;
+        let kern = face
+            .tables()
+            .kern
+            .and_then(|tbl| tbl.subtables.into_iter().find_map(|st| st.glyphs_kerning(g0, g1)))
+            .unwrap_or(0);
+        (kern as f32) / em
     }
 }
 
-/// Pure-OOP `GlyphAtlas` decorator applying optical kerning pairs for crisp legibility (`2` private fields).
+/// Pure-OOP `GlyphAtlas` decorator applying crisp tracking and optical spacing over any `GlyphAtlas` (`2` private fields).
 #[derive(Clone, Copy, Debug)]
 pub struct KerningAtlas<A> {
     origin: A,
-    scale: f32,
+    tracking_em: f32,
 }
 
 impl<A> KerningAtlas<A> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: A, scale: f32) -> Self {
-        Self { origin, scale }
+    pub const fn new(origin: A, tracking_em: f32) -> Self {
+        Self { origin, tracking_em }
     }
 }
 
-impl KerningAtlas<VectorSdfAtlas> {
-    /// Expanse-tuned optical kerning over `VectorSdfAtlas`.
+impl KerningAtlas<TrueTypeSdfAtlas> {
+    /// Expanse-tuned Rajdhani SemiBold typography with subtle technical tracking.
     pub const fn expanse() -> Self {
-        Self::new(VectorSdfAtlas::expanse(), 1.0)
+        Self::new(TrueTypeSdfAtlas::expanse(), 0.04)
     }
 }
 
@@ -137,15 +167,6 @@ impl<A: GlyphAtlas> GlyphAtlas for KerningAtlas<A> {
     }
 
     fn kerning_between(&self, prev: char, next: char) -> f32 {
-        let base = self.origin.kerning_between(prev, next);
-        let pair = (prev.to_ascii_uppercase(), next.to_ascii_uppercase());
-        let delta = match pair {
-            ('A', 'V') | ('V', 'A') | ('A', 'W') | ('W', 'A') => -0.08,
-            ('T', 'A') | ('A', 'T') | ('L', 'T') | ('L', 'V') | ('L', 'Y') => -0.07,
-            ('T', 'O') | ('T', 'Y') | ('Y', 'A') | ('F', 'A') | ('P', 'A') => -0.05,
-            ('C', 'A') | ('G', 'A') | ('A', 'C') | ('A', 'G') => 0.04,
-            _ => 0.0,
-        };
-        base + delta * self.scale
+        self.origin.kerning_between(prev, next) + self.tracking_em
     }
 }

@@ -35,7 +35,7 @@ pub use self::exposure::{
     InstantAperture, OpticPhotometry, ReliefGlarePhotometry, SolarPhotometry, VisorExposure,
 };
 pub use self::glyph_atlas::{
-    GlyphAtlas, KerningAtlas, VectorSdfAtlas, ATLAS_BYTES, SDF_GLOW_BASE,
+    GlyphAtlas, KerningAtlas, TrueTypeSdfAtlas, ATLAS_BYTES, SDF_BOX_EM_SPAN, SDF_GLOW_BASE,
 };
 pub use self::greedy_brick::{ArenaNeighbors, BrickNeighborhood, GreedyBrickQuads, VacantNeighbors};
 pub use self::instanced_module::{

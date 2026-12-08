@@ -1,11 +1,11 @@
 use glam::Vec3;
-use engine::{GlyphAtlas, KerningAtlas, SDF_GLOW_BASE};
+use engine::{GlyphAtlas, KerningAtlas, SDF_BOX_EM_SPAN, SDF_GLOW_BASE};
 use world::{MeshTarget, Quad};
 use crate::attire::LimbFrame;
 
-const GLYPH_WIDTH_SCALE: f32 = 4.4;
-const GLYPH_HEIGHT_SCALE: f32 = 6.94;
-const ADVANCE_SCALE: f32 = 4.35;
+const ADVANCE_SCALE: f32 = 5.1;
+const GLYPH_WIDTH_SCALE: f32 = SDF_BOX_EM_SPAN * ADVANCE_SCALE;
+const GLYPH_HEIGHT_SCALE: f32 = 7.6;
 
 /// Pure-OOP `MeshTarget` decorator adding a dark daylight-contrast SDF halo to glyph quads (`2` private fields).
 pub struct HaloInkTarget<'a> {
@@ -82,13 +82,16 @@ impl PixelStamp {
 
     /// Emits right-aligned text string anchored by its bottom-right corner in Normalized Device Coordinates.
     pub fn emit_bottom_right(&self, text: &str, right_x: f32, bottom_y: f32, target: &mut dyn MeshTarget) {
-        if text.is_empty() {
+        let Some(last_ch) = text.chars().last() else {
             return;
-        }
+        };
         let atlas = KerningAtlas::expanse();
         let total_w = self.measure_width(text, &atlas);
-        let total_h = self.cell_h * 5.0;
-        self.emit_centered(text, right_x - total_w * 0.5, bottom_y + total_h * 0.5, target);
+        let pad_x = (self.cell_w * GLYPH_WIDTH_SCALE * 0.5
+            - atlas.advance_of(last_ch) * self.cell_w * ADVANCE_SCALE * 0.5)
+            .max(0.0);
+        let half_h = self.cell_h * GLYPH_HEIGHT_SCALE * 0.5;
+        self.emit_centered(text, right_x - pad_x - total_w * 0.5, bottom_y + half_h, target);
     }
 
     /// Emits centered proportional SDF text onto a local 3D `LimbFrame` plane at depth `z`.

@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.164.0] - 2026-12-08
+
+### Added
+- Embedded the open-source geometric Expanse-style typeface `Rajdhani-SemiBold.ttf` (SIL OFL 1.1) in `crates/engine/assets/` and added `TrueTypeSdfAtlas` + `GlyphContour` (`crates/engine/src/glyph_atlas/`) using `ttf-parser` to bake exact closed-contour Bézier Signed-Distance-Fields (`1024×512` `R8Unorm`, full ASCII uppercase/lowercase/digits/punctuation) with native TrueType kerning and `KerningAtlas<A>` tracking decorator.
+
+### Changed
+- Tightened the daylight-contrast SDF halo in `crates/engine/src/wgsl/free_quad.wgsl` (`0.36` contour rim) and calibrated `PixelStamp` (`crates/client/src/menu/glyph.rs`) to Rajdhani's exact `em` proportions and outer-pad bottom-right anchoring.
+
+### Removed
+- Removed the legacy hand-coded polyline `VectorSdfAtlas` and `crates/engine/src/glyph_atlas/strokes.rs` cleanly with zero remaining fallback paths.
+
 ## [0.163.0] - 2026-12-08
 
 ### Added
