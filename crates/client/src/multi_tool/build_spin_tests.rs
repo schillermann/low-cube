@@ -250,3 +250,48 @@ fn test_construct_mode_projects_3d_holoblock_and_materializes_on_hold() {
     assert!(placed, "Holding Multi-Tool in Construct mode must place the block once holo completes");
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 2);
 }
+
+#[test]
+fn test_construct_hologram_reveals_layer_by_layer_without_gaps_or_squashing() {
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = build_ready_avatar(&world, &[(HeldRelic::ExcavatedEarth, 2)]);
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    let (floor, up) = avatar.planned_mount(&world).expect("PlannedMount").floor_plane();
+
+    // Begin construction at 0% height: no geometry is revealed yet
+    assert!(!avatar.use_right_hand(&mut world));
+    let mut start_cloud = VertexCloudTarget::new();
+    avatar.emit_placement_preview(&world, &mut start_cloud);
+    assert!(
+        start_cloud.vertices.is_empty(),
+        "Build must begin at 0% height with zero revealed geometry, got {} vertices",
+        start_cloud.vertices.len()
+    );
+
+    // Advance to 50% progress (4 of 8 layers = 0.25 m): continuous vertical reveal from 0.0 to 0.25 m
+    for _ in 0..24 {
+        avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
+        assert!(!avatar.step_digging(&mut world));
+    }
+    let mut half_band = HeightBandTarget::new(floor, up);
+    avatar.emit_placement_preview(&world, &mut half_band);
+    assert!(half_band.min_height().abs() < 0.02, "Revealed holo must remain anchored at floor");
+    assert!(
+        (half_band.max_height() - 0.25).abs() < 0.02,
+        "At 50% progress (4/8 layers), revealed holo cutoff must be 0.25 m, got {:.4} m",
+        half_band.max_height()
+    );
+
+    // Advance one more layer (5 of 8 layers = 0.3125 m)
+    for _ in 0..6 {
+        avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
+        assert!(!avatar.step_digging(&mut world));
+    }
+    let mut next_band = HeightBandTarget::new(floor, up);
+    avatar.emit_placement_preview(&world, &mut next_band);
+    assert!(
+        (next_band.max_height() - 0.3125).abs() < 0.02,
+        "Next layer must step cutoff up by one 0.0625 m layer to 0.3125 m, got {:.4} m",
+        next_band.max_height()
+    );
+}

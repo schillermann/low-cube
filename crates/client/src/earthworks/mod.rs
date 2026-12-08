@@ -87,9 +87,12 @@ impl PalmEarthworks {
         manifest: world::SatchelManifest,
         attire: EvaAttire,
     ) -> (Self, EvaAttire) {
-        let spin = self.satchel.nozzle_spin();
-        let (next_satchel, next_attire) = BeltSatchel::from_survivor_manifest(manifest, attire);
-        (Self::with_dig(next_satchel.with_nozzle_spin(spin), DigOperation::idle()), next_attire)
+        let (next_satchel, next_attire) = self.satchel.apply_manifest(manifest, attire);
+        (Self::with_dig(next_satchel, DigOperation::idle()), next_attire)
+    }
+
+    pub fn selected_construct_block(&self, attire: EvaAttire) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
+        self.satchel.selected_construct_block(attire)
     }
 
     pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {

@@ -79,20 +79,49 @@ impl DynamicStage for PhysicalFigureStage {
     }
 }
 
-/// Yegor `DynamicStage` decorator layering non-physical diegetic cues without harvesting phantom point lights (`1` field).
+/// Yegor `DynamicStage` decorator routing 3D preview & tool holograms through `HoloAuraTarget` (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct DiegeticCueStage<S> {
+pub(super) struct HoloAuraStage<S> {
     origin: S,
 }
 
-impl<S> DiegeticCueStage<S> {
+impl<S> HoloAuraStage<S> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(origin: S) -> Self {
         Self { origin }
     }
 }
 
-impl<S: DynamicStage> DynamicStage for DiegeticCueStage<S> {
+impl<S: DynamicStage> DynamicStage for HoloAuraStage<S> {
+    fn populate(
+        &self,
+        lens: StageLens,
+        surface: &dyn PlatformSurface,
+        world: &dyn PlanetaryWorld,
+        avatar: &dyn Avatar,
+        actors: &mut SceneActors,
+    ) {
+        self.origin.populate(lens, surface, world, avatar, actors);
+        actors.emit_holo_aura(|holos| {
+            lens.emit_preview(avatar, world, holos);
+        });
+    }
+}
+
+/// Yegor `DynamicStage` decorator layering distant cosmic cues without harvesting local point lights (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct CosmicCueStage<S> {
+    origin: S,
+}
+
+impl<S> CosmicCueStage<S> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(origin: S) -> Self {
+        Self { origin }
+    }
+}
+
+impl<S: DynamicStage> DynamicStage for CosmicCueStage<S> {
     fn populate(
         &self,
         lens: StageLens,
@@ -103,8 +132,7 @@ impl<S: DynamicStage> DynamicStage for DiegeticCueStage<S> {
     ) {
         self.origin.populate(lens, surface, world, avatar, actors);
         let cone = lens.sight_cone(avatar);
-        actors.emit_diegetic_cues(|cues| {
-            lens.emit_preview(avatar, world, cues);
+        actors.emit_cosmic_cues(|cues| {
             world.emit_cosmic_field(cone, cues);
         });
     }
@@ -169,7 +197,7 @@ mod tests {
     }
 
     #[test]
-    fn test_diegetic_cue_stage_keeps_lights_stable_across_full_rotation_with_active_hologram() {
+    fn test_holo_aura_stage_emits_soft_local_light_for_active_hologram() {
         let world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
         let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
         avatar.land_on_world(&world);
@@ -179,30 +207,30 @@ mod tests {
         avatar.rotate_degrees(0.0, 48.0);
 
         let surface = headless_surface();
-        let stage = DiegeticCueStage::new(PhysicalFigureStage::new());
+        let stage = CosmicCueStage::new(HoloAuraStage::new(PhysicalFigureStage::new()));
         let mut actors = empty_actors();
         let mut saw_planned_mount = false;
 
         for _ in 0..16 {
-            if avatar.planned_mount(&world).is_some() {
-                saw_planned_mount = true;
-            }
+            let mounted = avatar.planned_mount(&world).is_some();
             stage.populate(StageLens::Live(1.0), &surface, &world, &avatar, &mut actors);
-            assert_eq!(
-                actors.lights().active_count(),
-                0,
-                "Placement hologram brackets (glow 0.94) must never inject phantom point lights during rotation"
-            );
+            if mounted {
+                saw_planned_mount = true;
+                assert!(
+                    actors.lights().active_count() >= 1 && actors.lights().active_count() <= 2,
+                    "Active hologram must cast a bounded soft local aura, got {} lights",
+                    actors.lights().active_count()
+                );
+                let first = actors.lights().entries()[0];
+                assert!(first.radius() <= 3.5, "Holo aura radius must stay local, got {}", first.radius());
+            }
             avatar.rotate_degrees(22.5, 0.0);
         }
 
         assert!(saw_planned_mount, "Test must exercise at least one active PlannedMount hologram");
         let mut tally = StreamQuadTally::new();
         actors.draw(&mut tally);
-        assert!(
-            tally.total_quads > 0,
-            "DiegeticCueStage must still stream hologram geometry for visual rendering"
-        );
+        assert!(tally.total_quads > 0, "HoloAuraStage must stream hologram geometry for visual rendering");
     }
 
     #[test]
@@ -214,7 +242,7 @@ mod tests {
 
         let surface = headless_surface();
         let mut actors = empty_actors();
-        DiegeticCueStage::new(PhysicalFigureStage::new()).populate(
+        CosmicCueStage::new(HoloAuraStage::new(PhysicalFigureStage::new())).populate(
             StageLens::Capture(SightMode::LookingGlassSight, 1.0),
             &surface,
             &world,
@@ -229,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn test_direct_hologram_emitted_as_diegetic_cue_adds_zero_lights_despite_radiant_brackets() {
+    fn test_cosmic_cues_never_inject_local_point_lights_while_holo_aura_does() {
         let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 8.0);
         let site = MountSite::new(frame, GridCell::at_planar(0.0, 0.0), 8.0);
         let planned = PlannedMount::new(
@@ -240,8 +268,7 @@ mod tests {
         );
         let mut actors = empty_actors();
         actors.reset(Vec3::new(0.0, 9.0, 0.0));
-        actors.emit_diegetic_cues(|cues| {
-            planned.emit_hologram(cues);
+        actors.emit_cosmic_cues(|cues| {
             cues.push_quad(Quad::glowing(
                 Vec3::new(0.0, 8.5, 0.0),
                 Vec3::new(0.5, 8.5, 0.0),
@@ -252,14 +279,10 @@ mod tests {
                 1.9,
             ));
         });
+        assert_eq!(actors.lights().active_count(), 0, "Cosmic cues must never inject local point lights");
 
-        assert_eq!(
-            actors.lights().active_count(),
-            0,
-            "Diegetic cues must never register in PointLightCluster regardless of glow intensity"
-        );
-        let mut tally = StreamQuadTally::new();
-        actors.draw(&mut tally);
-        assert!(tally.total_quads > 10, "Hologram quads must still be streamed to the GPU");
+        actors.emit_holo_aura(|holos| planned.emit_hologram(holos));
+        assert_eq!(actors.lights().active_count(), 1, "3D hologram must emit one deduplicated soft aura light");
+        assert!(actors.lights().entries()[0].radius() <= 3.5);
     }
 }

@@ -204,17 +204,46 @@ impl<'a, T> LuminanceHarvestTarget<'a, T> {
 impl<T: MeshTarget> MeshTarget for LuminanceHarvestTarget<'_, T> {
     fn push_quad(&mut self, quad: Quad) {
         let glow = quad.radiate(|g| g);
-        if (0.78..1.98).contains(&glow) || (-3.0..-1.5).contains(&glow) {
+        if (0.58..1.98).contains(&glow) || (-3.0..-1.5).contains(&glow) {
             quad.transfer(|v0, v1, v2, v3, _, color| {
                 let center = (v0 + v1 + v2 + v3) * 0.25;
                 let (radius, intensity) = if glow < -1.5 {
                     (14.0, (-glow - 1.5).clamp(0.4, 1.8))
                 } else if glow > 1.5 {
                     (11.0, 1.35)
+                } else if glow < 0.78 {
+                    (2.4, (glow * 0.36).clamp(0.18, 0.30))
                 } else {
                     (7.5, glow)
                 };
                 self.cluster.offer(PointLightEntry::emitter(center, radius, color, intensity));
+            });
+        }
+        self.origin.push_quad(quad);
+    }
+}
+
+/// Yegor `MeshTarget` decorator harvesting soft local point lights from 3D holograms (`2` private fields).
+pub struct HoloAuraTarget<'a, T> {
+    origin: &'a mut T,
+    cluster: &'a mut PointLightCluster,
+}
+
+impl<'a, T> HoloAuraTarget<'a, T> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(origin: &'a mut T, cluster: &'a mut PointLightCluster) -> Self {
+        Self { origin, cluster }
+    }
+}
+
+impl<T: MeshTarget> MeshTarget for HoloAuraTarget<'_, T> {
+    fn push_quad(&mut self, quad: Quad) {
+        let glow = quad.radiate(|g| g);
+        if (0.58..1.20).contains(&glow) {
+            quad.transfer(|v0, v1, v2, v3, _, color| {
+                let center = (v0 + v1 + v2 + v3) * 0.25;
+                let intensity = (glow * 0.42).clamp(0.22, 0.42);
+                self.cluster.offer(PointLightEntry::emitter(center, 3.2, color, intensity));
             });
         }
         self.origin.push_quad(quad);

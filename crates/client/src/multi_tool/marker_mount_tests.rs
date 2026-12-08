@@ -6,7 +6,7 @@ use crate::avatar::{Avatar, AvatarMotor, AvatarPresence, PlanetaryAvatar, Satche
 use crate::controls::{ActionBindings, InputTrigger};
 use crate::holo_slate::{HoloSlateAvatar, SightCapture};
 use super::marker_mount::{
-    BlueprintFirstMount, MarkerMount, PlannedBlockMount, SatchelDeductedMount, SilentMount,
+    BlueprintFirstMount, MarkerMount, PlannedBlockMount, SatchelDeductedMount,
 };
 use super::{MultiToolAvatar, ToolMode, ToolStance};
 
@@ -111,7 +111,7 @@ fn test_construct_mode_refuses_placement_when_no_marker_is_visible() {
 }
 
 #[test]
-fn test_marker_mount_decorator_chain_preserves_nozzle_and_honors_silent_null_object() {
+fn test_marker_mount_decorator_chain_preserves_nozzle() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = construct_avatar(
         &world,
@@ -120,7 +120,6 @@ fn test_marker_mount_decorator_chain_preserves_nozzle_and_honors_silent_null_obj
         &[(HeldRelic::QuarriedStone, 2)],
     );
     avatar.mount_nozzle(ToolNozzle::PlasmaCutter);
-    assert!(!SilentMount::new().commit(&mut avatar, &mut world));
 
     let marker = avatar.planned_mount(&world).expect("Ground aim must resolve a PlannedMount");
     let medium = marker.transfer_mold(|m| m.medium());
@@ -148,5 +147,66 @@ fn test_marker_mount_decorator_chain_preserves_nozzle_and_honors_silent_null_obj
     assert!(
         (nu, nv) == (u, v) && nz > z || (nu, nv) != (u, v),
         "Marker elevation must advance past ({u}, {v}, {z}) after mounting"
+    );
+}
+
+#[test]
+fn test_building_multiple_dirt_blocks_keeps_dirt_selected_instead_of_jumping_to_car_wheel() {
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = construct_avatar(
+        &world,
+        HeldRelic::RigWrench,
+        HeldRelic::EmptyPalm,
+        &[(HeldRelic::CarWheel, 4)],
+    );
+    // Switch to Excavate and dig two dirt blocks so ExcavatedEarth becomes the active satchel selection
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    for _ in 0..2 {
+        assert!(!avatar.use_right_hand(&mut world));
+        for _ in 0..144 {
+            let _ = avatar.step_digging(&mut world);
+        }
+        let _ = avatar.release_hand(&mut world);
+    }
+    let earth_start = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
+    assert!(earth_start >= 2, "Expected at least 2 excavated dirt blocks, got {earth_start}");
+
+    // Switch back to Construct and place 2 dirt blocks consecutively
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    for placed_idx in 0..2 {
+        let marker = avatar
+            .planned_mount(&world)
+            .expect("Construct mode must resolve a PlannedMount for consecutive dirt placement");
+        assert_eq!(
+            marker.transfer_mold(|m| m.medium()),
+            BlockMedium::TurfEarth,
+            "Dirt block #{} must stay selected instead of switching to CarWheel",
+            placed_idx + 1
+        );
+        assert_eq!(
+            avatar.selected_satchel_block().map(|(r, _)| r),
+            Some(HeldRelic::ExcavatedEarth),
+            "Multi-Tool top hologram selection must remain ExcavatedEarth"
+        );
+        assert!(!avatar.use_right_hand(&mut world));
+        let mut committed = false;
+        for _ in 0..60 {
+            if avatar.step_digging(&mut world) {
+                committed = true;
+                break;
+            }
+        }
+        let _ = avatar.release_hand(&mut world);
+        assert!(committed, "Consecutive dirt block #{} must materialize", placed_idx + 1);
+    }
+    assert_eq!(
+        avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()),
+        earth_start - 2,
+        "Both consecutive builds must deduct ExcavatedEarth"
+    );
+    assert_eq!(
+        avatar.snapshot_manifest().count_of(HeldRelic::CarWheel.code()),
+        4,
+        "CarWheel stack must remain untouched while building consecutive dirt blocks"
     );
 }

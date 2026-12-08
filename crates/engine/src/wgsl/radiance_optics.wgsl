@@ -13,6 +13,7 @@ struct SceneGlobals {
     lamp_origin_range: vec4<f32>,
     lamp_dir_intensity: vec4<f32>,
     visor_exposure: vec4<f32>,
+    holo_clock: vec4<f32>,
     point_lights: array<PointLight, 16>,
 };
 
@@ -198,4 +199,21 @@ fn agx_tonemap(hdr: vec3<f32>) -> vec3<f32> {
     let mapped = (inset * (2.51 * inset + 0.03)) / (inset * (2.43 * inset + 0.59) + 0.14);
     let lin = clamp(m_out * mapped, vec3<f32>(0.0), vec3<f32>(1.0));
     return pow(lin, vec3<f32>(1.0 / 2.2));
+}
+
+fn holo_flicker(world_pos: vec3<f32>, clip_y: f32) -> vec2<f32> {
+    if (!perspective_camera()) {
+        return vec2<f32>(1.0, 1.0);
+    }
+    let t = u_scene.holo_clock.x;
+    let scan = 0.88 + 0.12 * sin(clip_y * 1.15 - t * 22.0);
+    let up_h = dot(world_pos, u_scene.up_axis_haze.xyz);
+    let sweep = pow(0.5 + 0.5 * sin(up_h * 14.0 - t * 6.5), 6.0) * 0.22;
+    let shimmer = 0.92 + 0.05 * sin(t * 37.0) + 0.03 * sin(t * 73.0 + 1.3);
+    let tick = floor(t * 14.0);
+    let h = fract(sin(tick * 127.1 + 311.7) * 43758.5453);
+    let glitch = select(1.0, 0.62 + 0.18 * fract(h * 19.3), h > 0.91);
+    let color_mul = clamp((scan + sweep) * shimmer * glitch, 0.45, 1.28);
+    let alpha_mul = clamp(scan * shimmer * glitch, 0.55, 1.15);
+    return vec2<f32>(color_mul, alpha_mul);
 }

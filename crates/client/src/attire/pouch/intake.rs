@@ -45,6 +45,23 @@ impl SatchelIntake {
         (self.palms, self.tray, self.temper, next_attire)
     }
 
+    pub(super) fn apply_manifest(
+        self,
+        manifest: world::SatchelManifest,
+        attire: EvaAttire,
+    ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire) {
+        let (selected, _) = self.tray.selected_slot();
+        let spin = self.temper.nozzle_spin();
+        let fresh = Self::new(
+            PalmStack::new(0, 0, world::PalmMolds::cubes()),
+            SatchelTray::new([0; HeldRelic::COUNT], 1.0, 0, super::super::tray::TrayState::Closed),
+            SatchelTemper::empty(),
+        );
+        let (p, t, tm, next_attire) = fresh.from_manifest(manifest, attire);
+        let nozzle = super::super::relic::ToolNozzle::highest_owned(&manifest);
+        (p, t.selecting_relic(selected), tm.with_nozzle(nozzle).with_nozzle_spin(spin), next_attire)
+    }
+
     pub(super) fn to_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {
         let (r, l) = attire.held_pair();
         let mut totals = [0u32; world::RELIC_SLOT_COUNT];

@@ -221,6 +221,10 @@ impl super::super::SatchelPort for EmbodiedAvatar {
     fn turn_nozzle(&mut self, radians: f32) {
         self.gear.turn_nozzle(radians);
     }
+
+    fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
+        self.gear.selected_construct_block()
+    }
 }
 
 impl Avatar for EmbodiedAvatar {

@@ -96,7 +96,11 @@ impl MultiToolAvatar {
         if self.origin.satchel_open() || self.origin.helm_occupied() || self.origin.tool_muzzle().is_none() {
             return;
         }
-        let Some((relic, mold)) = SatchelBlockChoice::new(self.origin.snapshot_manifest()).selected_block() else {
+        let Some((relic, mold)) = self
+            .origin
+            .selected_satchel_block()
+            .or_else(|| SatchelBlockChoice::new(self.origin.snapshot_manifest()).selected_block())
+        else {
             return;
         };
         let hologram = ToolHologram::for_readiness(relic, mold, 0.0, true);

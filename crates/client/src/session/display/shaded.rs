@@ -10,7 +10,9 @@ use crate::menu::SessionModal;
 use crate::surface::PlatformSurface;
 use super::pass::ScenePass;
 use super::radiance::{LocalRadianceRing, SceneRadiance};
-use super::stage_cues::{DiegeticCueStage, DynamicStage, PhysicalFigureStage, StageLens};
+use super::stage_cues::{
+    CosmicCueStage, DynamicStage, HoloAuraStage, PhysicalFigureStage, StageLens,
+};
 use super::vessel_stage::{SceneActors, VesselStage};
 
 /// Primary `wgpu` diurnal scene pass using `8-Byte` `PackedQuad`s, `16×16` sector grids, `VesselStage`, and `32³` radiance (`4` fields).
@@ -65,7 +67,7 @@ impl ShadedScenePass {
         avatar: &dyn Avatar,
         sight_scale: f32,
     ) {
-        DiegeticCueStage::new(PhysicalFigureStage::new()).populate(
+        CosmicCueStage::new(HoloAuraStage::new(PhysicalFigureStage::new())).populate(
             StageLens::Live(sight_scale),
             surface,
             world,
@@ -82,7 +84,7 @@ impl ShadedScenePass {
         sight: SightMode,
         sight_scale: f32,
     ) {
-        DiegeticCueStage::new(PhysicalFigureStage::new()).populate(
+        CosmicCueStage::new(HoloAuraStage::new(PhysicalFigureStage::new())).populate(
             StageLens::Capture(sight, sight_scale),
             surface,
             world,

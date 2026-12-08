@@ -71,7 +71,7 @@ impl<'a> StageDispatch<'a> {
             (sun_dir, shadow_mode),
             viewer_up_haze,
             radiance.uniform_vec(),
-            (beam, exposure),
+            (beam, exposure, self.core.elapsed_secs()),
             lights,
         );
         let queue = self.core.queue();
@@ -109,7 +109,7 @@ impl<'a> StageDispatch<'a> {
             (sun_dir, 0.0),
             (viewer_up.0, viewer_up.1, 0.0),
             [0.0; 4],
-            (SpotlightBeam::extinguished(), VisorExposure::cockpit()),
+            (SpotlightBeam::extinguished(), VisorExposure::cockpit(), self.core.elapsed_secs()),
             lights,
         );
         let queue = self.core.queue();
@@ -187,7 +187,7 @@ impl<'a> StageDispatch<'a> {
                 (sun_dir, 0.0),
                 (Vec3::ZERO, Vec3::Y, 0.0),
                 [0.0; 4],
-                (SpotlightBeam::extinguished(), VisorExposure::cockpit()),
+                (SpotlightBeam::extinguished(), VisorExposure::cockpit(), self.core.elapsed_secs()),
                 lights,
             );
             binds.write_scene(queue, globals.raw_bytes());

@@ -85,19 +85,22 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let sd = textureSampleLevel(t_font_sdf, s_font_sdf, cell_uv, 0.0).r;
         let aa = clamp(fwidth(sd) * 0.72, 0.015, 0.11);
         let fill_a = smoothstep(0.47 - aa, 0.47 + aa, sd);
+        let fl = holo_flicker(in.world_pos, in.clip_pos.y);
+        let text_mul = mix(1.0, fl.x, 0.45);
         let halo = clamp(in.normal.x, 0.0, 1.0);
         if (halo > 0.01) {
             let outline_a = smoothstep(0.36 - aa, 0.36 + aa, sd);
             if (outline_a < 0.01) { discard; }
-            let rgb = mix(vec3<f32>(0.01, 0.02, 0.04), min(in.color, vec3<f32>(1.0)), fill_a);
+            let rgb = mix(vec3<f32>(0.01, 0.02, 0.04), min(in.color * text_mul, vec3<f32>(1.0)), fill_a);
             return vec4<f32>(rgb, outline_a * mix(0.76 * halo, 1.0, fill_a));
         }
         if (fill_a < 0.01) { discard; }
-        return vec4<f32>(min(in.color, vec3<f32>(1.0)), fill_a);
+        return vec4<f32>(min(in.color * text_mul, vec3<f32>(1.0)), fill_a);
     }
     if (v_glow < -7.5) {
+        let fl = holo_flicker(in.world_pos, in.clip_pos.y);
         let base_a = clamp(-v_glow - 8.0, 0.01, 0.58);
-        return vec4<f32>(in.color, base_a);
+        return vec4<f32>(min(in.color * fl.x, vec3<f32>(1.0)), clamp(base_a * fl.y, 0.01, 0.72));
     }
     if (v_glow < -5.5) {
         let p = v_uv * 2.0 - 1.0;
@@ -163,7 +166,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let visor = u_scene.visor_exposure;
     let hdr = linearize_albedo(in.color) * (vec3<f32>(visor.z * sky_vis) + vec3<f32>(visor.y * sun_beam * ndotl * sh * sun_gate) + rad.rgb * visor.w + beam);
     let lit = agx_tonemap(hdr * visor.x);
-    let radiant = min(in.color * 1.15, vec3<f32>(1.0));
     let glow_mix = select(0.0, clamp(v_glow, 0.0, 1.0), v_glow >= 0.05);
+    let holo_gain = select(1.0, holo_flicker(in.world_pos, in.clip_pos.y).x, v_glow >= 0.55);
+    let radiant = min(in.color * (1.15 * holo_gain), vec3<f32>(1.0));
     return vec4<f32>(mix(lit, radiant, glow_mix), 1.0);
 }

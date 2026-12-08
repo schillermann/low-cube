@@ -119,6 +119,9 @@ impl super::SatchelPort for PlanetaryAvatar {
     fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.core().mounted_nozzle() }
     fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) { self.core_mut().mount_nozzle(nozzle); }
     fn turn_nozzle(&mut self, radians: f32) { self.core_mut().turn_nozzle(radians); }
+    fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
+        self.core().selected_satchel_block()
+    }
 }
 
 impl AvatarMotor for PlanetaryAvatar {

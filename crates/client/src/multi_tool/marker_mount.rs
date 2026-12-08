@@ -50,23 +50,6 @@ pub(super) trait MarkerMount {
     fn commit(&self, origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool;
 }
 
-/// Null-Object `MarkerMount` refusing placement when no 3D block marker is visible (`0` fields).
-#[derive(Clone, Copy, Debug)]
-pub(super) struct SilentMount;
-
-impl SilentMount {
-    /// Primary constructor doing nothing except returning the silent mount.
-    pub(super) const fn new() -> Self {
-        Self
-    }
-}
-
-impl MarkerMount for SilentMount {
-    fn commit(&self, _origin: &mut dyn Avatar, _world: &mut dyn PlanetaryWorld) -> bool {
-        false
-    }
-}
-
 /// Leaf `MarkerMount` committing the visible `PlannedMount` marker directly into the world (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PlannedBlockMount {

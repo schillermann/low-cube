@@ -118,6 +118,9 @@ impl AvatarGear {
         self.earthworks = self.earthworks.with_nozzle(nozzle);
     }
     pub fn turn_nozzle(&mut self, radians: f32) { self.earthworks = self.earthworks.with_nozzle_spin(radians); }
+    pub fn selected_construct_block(&self) -> Option<(HeldRelic, world::BlockMold)> {
+        self.earthworks.selected_construct_block(self.attire)
+    }
     pub fn step_timers(&mut self, dt: f32) { self.earthworks = self.earthworks.step_toss(dt); }
 
     pub fn calm_hands(&mut self) {

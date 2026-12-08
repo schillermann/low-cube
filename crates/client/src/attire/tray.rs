@@ -77,6 +77,17 @@ impl SatchelTray {
         (chosen, rank)
     }
 
+    pub fn selecting_relic(self, relic: HeldRelic) -> Self {
+        if !relic.gripped() {
+            return self;
+        }
+        let (slots, len) = self.packed_slots();
+        match slots[..len].iter().position(|&r| r == relic) {
+            Some(idx) => Self::new(self.stowed, self.active_side, idx, self.state),
+            None => self,
+        }
+    }
+
     pub const fn count(&self, relic: HeldRelic) -> u32 {
         self.stowed[relic.code() as usize]
     }

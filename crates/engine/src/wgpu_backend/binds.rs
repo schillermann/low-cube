@@ -4,12 +4,12 @@ use super::layouts::SceneBindLayouts;
 use super::targets::{WgpuTargets, MONITOR_ATLAS_SLOTS};
 use super::uniforms::{AlignedMonitorUniform, FirmamentUniform, SceneUniformBlock};
 
-/// Encapsulated `wgpu` device, queue, surface format, and strict `< 250 MB` `VramLedger` (`4` strictly private fields).
+/// Encapsulated `wgpu` device, queue, surface format/clock, and strict `< 250 MB` `VramLedger` (`4` strictly private fields).
 pub struct WgpuDeviceQueue {
     device: wgpu::Device,
     queue: wgpu::Queue,
     vram: StrictVramGuard<VramLedger>,
-    color_format: wgpu::TextureFormat,
+    format_clock: (wgpu::TextureFormat, std::time::Instant),
 }
 
 impl WgpuDeviceQueue {
@@ -18,14 +18,15 @@ impl WgpuDeviceQueue {
         device: wgpu::Device,
         queue: wgpu::Queue,
         vram: StrictVramGuard<VramLedger>,
-        color_format: wgpu::TextureFormat,
+        format_clock: (wgpu::TextureFormat, std::time::Instant),
     ) -> Self {
-        Self { device, queue, vram, color_format }
+        Self { device, queue, vram, format_clock }
     }
 
     pub const fn device(&self) -> &wgpu::Device { &self.device }
     pub const fn queue(&self) -> &wgpu::Queue { &self.queue }
-    pub const fn color_format(&self) -> wgpu::TextureFormat { self.color_format }
+    pub const fn color_format(&self) -> wgpu::TextureFormat { self.format_clock.0 }
+    pub fn elapsed_secs(&self) -> f32 { self.format_clock.1.elapsed().as_secs_f32() % 3600.0 }
     pub fn vram_mut(&mut self) -> &mut dyn VramAccount { &mut self.vram }
     pub fn split_mut(&mut self) -> (&wgpu::Device, &wgpu::Queue, &mut dyn VramAccount) {
         (&self.device, &self.queue, &mut self.vram)

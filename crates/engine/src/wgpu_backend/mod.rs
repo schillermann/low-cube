@@ -98,7 +98,7 @@ impl WgpuStage {
         targets.shadow_lut().upload_font_sdf(&queue, &sdf_texels);
         let arena = WgpuBufferArena::allocate(&device, &queue, &layouts, &mut vram);
         let binds = WgpuBindGroups::allocate(&device, layouts, &targets, &mut vram);
-        (Self::new(WgpuDeviceQueue::new(device, queue, vram, format), pipelines, targets, (arena, binds)), config)
+        (Self::new(WgpuDeviceQueue::new(device, queue, vram, (format, std::time::Instant::now())), pipelines, targets, (arena, binds)), config)
     }
 
     pub const fn device(&self) -> &wgpu::Device { self.core.device() }

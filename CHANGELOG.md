@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.167.0] - 2026-12-08
+
+### Added
+- GPU-side Star Wars hologram flicker (`holo_flicker` in `crates/engine/src/wgsl/radiance_optics.wgsl` & `free_quad.wgsl`, driven by `holo_clock` in `SceneUniformBlock`): all 3D holograms (build previews, Multi-Tool holo-deck, excavate beams, Glass-Slate tablets & 3D labels) now exhibit scanlines, upward projector refresh sweeps, organic shimmer, and brief transmission glitches with zero CPU/draw-call overhead while keeping 2D orthographic HUD overlays steady.
+- Pure-OOP `HoloAuraTarget` (`crates/engine/src/lighting.rs`) and `HoloAuraStage` / `CosmicCueStage` (`crates/client/src/session/display/stage_cues.rs`, replacing legacy `DiegeticCueStage`): 3D holograms now cast a soft, locally bounded aura light (`radius <= 3.2 m`, `intensity <= 0.42`) onto nearby surfaces in darkness while distant cosmic cues remain strictly unlit.
+- Pure-OOP `ClippedPolygon` & `HorizontalSliceBand` (`crates/client/src/multi_tool/build_projection.rs`): Construct-mode block holograms now reveal continuously layer-by-layer starting from `0%` height up to full block height without vertical squashing or gaps.
+
+### Fixed
+- Preserved the active satchel tray block selection across `apply_manifest` (`SatchelTray::selecting_relic`, `SatchelIntake::apply_manifest`, `SatchelPort::selected_satchel_block`) so digging or selecting `ExcavatedEarth` (or any block) allows building consecutive blocks without jumping to another item such as `CarWheel`, and kept the Multi-Tool top hologram synchronized with the selected block.
+- Removed dead code `SilentMount` (`crates/client/src/multi_tool/marker_mount.rs`) and unused `BeltSatchel::from_survivor_manifest` for a clean, zero-warning workspace build.
+
 ## [0.166.0] - 2026-12-08
 
 ### Added

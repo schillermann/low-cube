@@ -49,12 +49,10 @@ impl BeltSatchel {
         Self::new(self.palms, self.tray.stowed_with(relic, count), self.tripod, self.temper)
     }
 
-    pub fn from_survivor_manifest(manifest: world::SatchelManifest, attire: EvaAttire) -> (Self, EvaAttire) {
-        let empty_kit = Self::empty();
-        let (p, t, tm, next_attire) = SatchelIntake::new(empty_kit.palms, empty_kit.tray, empty_kit.temper)
-            .from_manifest(manifest, attire);
-        let nozzle = ToolNozzle::highest_owned(&manifest);
-        (Self::new(p, t, empty_kit.tripod, tm.with_nozzle(nozzle)), next_attire)
+    pub fn apply_manifest(self, manifest: world::SatchelManifest, attire: EvaAttire) -> (Self, EvaAttire) {
+        let (p, t, tm, next_attire) = SatchelIntake::new(self.palms, self.tray, self.temper)
+            .apply_manifest(manifest, attire);
+        (Self::new(p, t, self.tripod, tm), next_attire)
     }
 
     pub const fn mounted_nozzle(&self) -> ToolNozzle {
@@ -90,6 +88,10 @@ impl BeltSatchel {
         self.temper.palm_condition(side, attire.hand_pair(side).0)
     }
 
+    pub fn selected_construct_block(&self, attire: EvaAttire) -> Option<(HeldRelic, BlockMold)> {
+        SatchelTransfer::new(self.palms, self.tray, self.temper).selected_construct_block(attire)
+    }
+
     pub fn active_preview_mold(&self, attire: EvaAttire, pending_side: f32) -> Option<(f32, BlockMold)> {
         if self.tray.open() {
             return None;
@@ -101,21 +103,11 @@ impl BeltSatchel {
             }
         }
         let (right, left) = attire.held_pair();
-        if right.placeable_block() {
-            Some((1.0, self.palms.mold_on(1.0).in_medium(right.block_medium())))
-        } else if left.placeable_block() {
-            Some((-1.0, self.palms.mold_on(-1.0).in_medium(left.block_medium())))
-        } else if right == HeldRelic::RigWrench || left == HeldRelic::RigWrench {
-            let (chosen, _) = self.tray.selected_slot();
-            if chosen.placeable_block() && !matches!(chosen, HeldRelic::FieldCamera | HeldRelic::VehicleBlueprint) {
-                let tool_side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
-                Some((tool_side, self.palms.mold_on(tool_side).in_medium(chosen.block_medium())))
-            } else {
-                None
-            }
-        } else {
-            None
+        if right.placeable_block() || left.placeable_block() || right == HeldRelic::RigWrench || left == HeldRelic::RigWrench {
+            let side = if right.placeable_block() || right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
+            return self.selected_construct_block(attire).map(|(_, mold)| (side, mold));
         }
+        None
     }
 
     pub const fn camera_mount(&self, attire: EvaAttire) -> CameraMount {

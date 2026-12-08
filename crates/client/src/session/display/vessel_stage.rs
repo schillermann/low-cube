@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use glam::{Mat4, Vec3};
 use engine::{
-    BlendPassMode, FramePass, LuminanceHarvestTarget, Mesh, PointLightCluster, QuadBatch,
-    StreamingMesh,
+    BlendPassMode, FramePass, HoloAuraTarget, LuminanceHarvestTarget, Mesh, PointLightCluster,
+    QuadBatch, StreamingMesh,
 };
 use world::{CraftBlueprint, CraftIdentity, CraftPose, MeshTarget, Quad, VesselSink};
 use crate::surface::PlatformSurface;
@@ -161,7 +161,16 @@ impl SceneActors {
         f(&mut harvested);
     }
 
-    pub(super) fn emit_diegetic_cues<F>(&mut self, f: F)
+    pub(super) fn emit_holo_aura<F>(&mut self, f: F)
+    where
+        F: FnOnce(&mut dyn MeshTarget),
+    {
+        let mut split = PlumeSplitTarget::new(&mut self.figures, &mut self.plumes);
+        let mut aura = HoloAuraTarget::new(&mut split, &mut self.lights);
+        f(&mut aura);
+    }
+
+    pub(super) fn emit_cosmic_cues<F>(&mut self, f: F)
     where
         F: FnOnce(&mut dyn MeshTarget),
     {

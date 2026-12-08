@@ -111,6 +111,9 @@ impl SatchelPort for MultiToolAvatar {
     fn mounted_nozzle(&self) -> ToolNozzle { self.origin.mounted_nozzle() }
     fn mount_nozzle(&mut self, nozzle: ToolNozzle) { self.origin.mount_nozzle(nozzle); }
     fn turn_nozzle(&mut self, radians: f32) { self.origin.turn_nozzle(radians); }
+    fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
+        self.origin.selected_satchel_block()
+    }
     fn print_armed_blueprint(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.origin.print_armed_blueprint(world)
     }

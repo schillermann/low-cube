@@ -55,7 +55,7 @@ fn test_server_satchel_parses_cli_and_custom_inventory_specs() {
 
     let cheated = ParsedSatchel::parse("fusion_torch:99, gold_ore:99", "cheat");
     let server_kit = world::SatchelManifest::parse_server_kit("rig_wrench:1, suit_radio:1", "server");
-    let (synced_satchel, synced_attire) = BeltSatchel::from_survivor_manifest(
+    let (synced_satchel, synced_attire) = BeltSatchel::empty().apply_manifest(
         server_kit,
         cadet.with_next_shell().with_relics(HeldRelic::FusionTorch, HeldRelic::GoldOre),
     );

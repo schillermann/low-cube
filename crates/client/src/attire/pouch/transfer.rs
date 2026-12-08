@@ -19,6 +19,22 @@ impl SatchelTransfer {
         Self { palms, tray, temper }
     }
 
+    pub(super) fn selected_construct_block(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
+        let (right, left) = attire.held_pair();
+        if right.placeable_block() {
+            return Some((right, self.palms.mold_on(1.0).in_medium(right.block_medium())));
+        }
+        if left.placeable_block() {
+            return Some((left, self.palms.mold_on(-1.0).in_medium(left.block_medium())));
+        }
+        let (chosen, _) = self.tray.selected_slot();
+        if chosen.placeable_block() && !matches!(chosen, HeldRelic::FieldCamera | HeldRelic::VehicleBlueprint) {
+            let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
+            return Some((chosen, self.palms.mold_on(side).in_medium(chosen.block_medium())));
+        }
+        None
+    }
+
     pub(super) fn transfer_hand(
         mut self,
         side: f32,

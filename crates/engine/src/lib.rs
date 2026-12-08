@@ -43,8 +43,8 @@ pub use self::instanced_module::{
     MAX_ARCHETYPE_TRIANGLES,
 };
 pub use self::lighting::{
-    LuminanceHarvestTarget, PointLightCluster, PointLightEntry, SpotlightBeam, SunShadowCascade,
-    MAX_POINT_LIGHTS, SUN_SHADOW_MAP_DIM,
+    HoloAuraTarget, LuminanceHarvestTarget, PointLightCluster, PointLightEntry, SpotlightBeam,
+    SunShadowCascade, MAX_POINT_LIGHTS, SUN_SHADOW_MAP_DIM,
 };
 pub use self::packed_quad::{FreeQuad, PackedQuad, Rgb565Swatch};
 pub use self::patch_mesh::{SlotPair, UploadedPatchMesh};
