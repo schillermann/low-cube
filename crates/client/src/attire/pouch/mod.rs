@@ -98,6 +98,10 @@ impl BeltSatchel {
         SatchelTransfer::new(self.palms, self.tray, self.temper).selected_construct_block(attire)
     }
 
+    pub fn selected_holo_relic(&self, attire: EvaAttire) -> Option<(HeldRelic, BlockMold)> {
+        SatchelTransfer::new(self.palms, self.tray, self.temper).selected_holo_relic(attire)
+    }
+
     pub fn active_preview_mold(&self, attire: EvaAttire, pending_side: f32) -> Option<(f32, BlockMold)> {
         if self.tray.open() {
             return None;

@@ -8,6 +8,7 @@ mod nozzle_notice;
 mod ports;
 mod projection;
 mod stance;
+mod trigger;
 #[cfg(test)]
 mod ambidextrous_tests;
 #[cfg(test)]

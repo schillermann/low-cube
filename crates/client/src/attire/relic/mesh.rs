@@ -102,19 +102,39 @@ impl RelicFigure {
         }
     }
 
-    pub fn emit_gun_hologram(self, holo_frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    fn emit_miniature(self, showcase: &LimbFrame, tool_base: &LimbFrame, target: &mut dyn MeshTarget) {
         if self.relic == HeldRelic::CantileverCrane {
-            Self::emit_cantilever(&holo_frame.shifted(0.0, -0.028, 0.0).scaled(0.38), target);
-        } else if self.relic.placeable_block() && !matches!(self.relic, HeldRelic::FieldCamera) {
-            holo_frame.emit_upright_block(
-                Vec3::new(0.0, -0.028, 0.0),
+            Self::emit_cantilever(&showcase.shifted(0.0, -0.032, 0.0).scaled(0.44), target);
+        } else if self.relic == HeldRelic::FieldCamera {
+            Self::emit_camera(&showcase.shifted(0.0, -0.022, 0.0).scaled(0.58), target);
+        } else if self.relic.placeable_block() {
+            showcase.emit_upright_block(
+                Vec3::new(0.0, -0.025, 0.0),
                 self.mold.in_medium(self.relic.block_medium()),
-                0.062,
+                0.082,
                 Vec3::new(0.44, 0.31, 0.19),
                 Vec3::new(0.28, 0.65, 0.25),
                 target,
             );
+        } else if self.relic == HeldRelic::TitaniumBillet {
+            TitaniumIngot::vacuum_cast().emit(&showcase.shifted(0.0, -0.018, 0.0).scaled(0.68), true, target);
+        } else {
+            let (scale, yaw, mid_y, mid_z) = if self.relic == HeldRelic::RigWrench {
+                (0.210, 1.15, 0.022, 0.125)
+            } else {
+                (0.215, 0.55, 0.056, 0.054)
+            };
+            let tool_frame = tool_base.yawed(yaw).scaled(scale).shifted(0.025, -mid_y, -mid_z);
+            self.emit_in_palm(1.0, &tool_frame, target);
         }
+    }
+
+    pub fn emit_gun_hologram(self, holo_frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        if self.relic.free_palm() {
+            return;
+        }
+        let scaled = holo_frame.scaled(0.84);
+        self.emit_miniature(&scaled, &scaled, target);
     }
 
     pub fn emit_showcase(self, slot_frame: &LimbFrame, target: &mut dyn MeshTarget) {
@@ -125,35 +145,8 @@ impl RelicFigure {
         let zenith = (slot_frame.point(0.0, 1.0, -1.0) - slot_frame.point(0.0, 0.0, 0.0)).normalize_or_zero();
         let mut lit = LitSlotTarget { light_dir, zenith, inner: target };
         let showcase = slot_frame.shifted(0.0, 0.0, -0.048).pitched(-0.46).yawed(0.64);
-        if self.relic == HeldRelic::CantileverCrane {
-            Self::emit_cantilever(&showcase.shifted(0.0, -0.032, 0.0).scaled(0.44), &mut lit);
-        } else if self.relic == HeldRelic::FieldCamera {
-            Self::emit_camera(&showcase.shifted(0.0, -0.022, 0.0).scaled(0.58), &mut lit);
-        } else if self.relic.placeable_block() {
-            showcase.emit_upright_block(
-                Vec3::new(0.0, -0.025, 0.0),
-                self.mold.in_medium(self.relic.block_medium()),
-                0.082,
-                Vec3::new(0.44, 0.31, 0.19),
-                Vec3::new(0.28, 0.65, 0.25),
-                &mut lit,
-            );
-        } else if self.relic == HeldRelic::TitaniumBillet {
-            TitaniumIngot::vacuum_cast().emit(&showcase.shifted(0.0, -0.018, 0.0).scaled(0.68), true, &mut lit);
-        } else {
-            let (scale, yaw, mid_y, mid_z) = if self.relic == HeldRelic::RigWrench {
-                (0.210, 1.15, 0.022, 0.125)
-            } else {
-                (0.215, 0.55, 0.056, 0.054)
-            };
-            let tool_frame = slot_frame
-                .shifted(0.0, 0.0, -0.035)
-                .pitched(-0.22)
-                .yawed(yaw)
-                .scaled(scale)
-                .shifted(0.025, -mid_y, -mid_z);
-            self.emit_in_palm(1.0, &tool_frame, &mut lit);
-        }
+        let tool_base = slot_frame.shifted(0.0, 0.0, -0.035).pitched(-0.22);
+        self.emit_miniature(&showcase, &tool_base, &mut lit);
     }
 
     pub fn emit_in_slot(self, selected: bool, rim: Vec3, slot_frame: &LimbFrame, target: &mut dyn MeshTarget) {

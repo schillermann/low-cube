@@ -6,6 +6,95 @@ use super::super::EvaAttire;
 use super::palms::PalmStack;
 use super::temper::SatchelTemper;
 
+/// Focused contract resolving the active satchel item and `BlockMold` for a survivor (`SatchelSelection`).
+trait SatchelSelection {
+    fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)>;
+}
+
+/// Base `SatchelSelection` choosing the highlighted constructable block or the first stowed constructable block (`2` fields).
+struct ConstructBlockSelection {
+    palms: PalmStack,
+    tray: SatchelTray,
+}
+
+impl ConstructBlockSelection {
+    const fn new(palms: PalmStack, tray: SatchelTray) -> Self {
+        Self { palms, tray }
+    }
+}
+
+impl SatchelSelection for ConstructBlockSelection {
+    fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
+        let (right, _) = attire.held_pair();
+        let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
+        let (chosen, _) = self.tray.selected_slot();
+        if chosen.construct_block() {
+            return Some((chosen, self.palms.mold_on(side).in_medium(chosen.block_medium())));
+        }
+        for relic in HeldRelic::TRAY_ORDER {
+            if relic.construct_block() && self.tray.count(relic) > 0 {
+                return Some((relic, self.palms.mold_on(side).in_medium(relic.block_medium())));
+            }
+        }
+        None
+    }
+}
+
+/// `SatchelSelection` decorator preferring any gripped inventory item for Multi-Tool hologram projection (`3` fields).
+struct SelectedRelicSelection<O> {
+    origin: O,
+    palms: PalmStack,
+    tray: SatchelTray,
+}
+
+impl<O> SelectedRelicSelection<O> {
+    const fn new(origin: O, palms: PalmStack, tray: SatchelTray) -> Self {
+        Self { origin, palms, tray }
+    }
+}
+
+impl<O: SatchelSelection> SatchelSelection for SelectedRelicSelection<O> {
+    fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
+        let (right, _) = attire.held_pair();
+        let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
+        let (chosen, _) = self.tray.selected_slot();
+        if chosen.gripped() {
+            let mold = if chosen.construct_block() {
+                self.palms.mold_on(side).in_medium(chosen.block_medium())
+            } else {
+                world::BlockMold::cube()
+            };
+            return Some((chosen, mold));
+        }
+        self.origin.selected(attire)
+    }
+}
+
+/// `SatchelSelection` decorator preferring a placeable block held directly in either palm (`2` fields).
+struct OffhandBlockSelection<O> {
+    origin: O,
+    palms: PalmStack,
+}
+
+impl<O> OffhandBlockSelection<O> {
+    const fn new(origin: O, palms: PalmStack) -> Self {
+        Self { origin, palms }
+    }
+}
+
+impl<O: SatchelSelection> SatchelSelection for OffhandBlockSelection<O> {
+    fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
+        let (right, left) = attire.held_pair();
+        if right.placeable_block() {
+            return Some((right, self.palms.mold_on(1.0).in_medium(right.block_medium())));
+        }
+        if left.placeable_block() {
+            return Some((left, self.palms.mold_on(-1.0).in_medium(left.block_medium())));
+        }
+        self.origin.selected(attire)
+    }
+}
+
 /// Collaborator handling palm/tray slot swaps and scaled multi-cell module consumption (`3` fields).
 pub(super) struct SatchelTransfer {
     palms: PalmStack,
@@ -20,24 +109,20 @@ impl SatchelTransfer {
     }
 
     pub(super) fn selected_construct_block(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
-        let (right, left) = attire.held_pair();
-        if right.placeable_block() {
-            return Some((right, self.palms.mold_on(1.0).in_medium(right.block_medium())));
-        }
-        if left.placeable_block() {
-            return Some((left, self.palms.mold_on(-1.0).in_medium(left.block_medium())));
-        }
-        let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
-        let (chosen, _) = self.tray.selected_slot();
-        if chosen.construct_block() {
-            return Some((chosen, self.palms.mold_on(side).in_medium(chosen.block_medium())));
-        }
-        for relic in HeldRelic::TRAY_ORDER {
-            if relic.construct_block() && self.tray.count(relic) > 0 {
-                return Some((relic, self.palms.mold_on(side).in_medium(relic.block_medium())));
-            }
-        }
-        None
+        OffhandBlockSelection::new(ConstructBlockSelection::new(self.palms, self.tray), self.palms)
+            .selected(attire)
+    }
+
+    pub(super) fn selected_holo_relic(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
+        OffhandBlockSelection::new(
+            SelectedRelicSelection::new(
+                ConstructBlockSelection::new(self.palms, self.tray),
+                self.palms,
+                self.tray,
+            ),
+            self.palms,
+        )
+        .selected(attire)
     }
 
     pub(super) fn transfer_hand(

@@ -108,6 +108,10 @@ impl SlateConsole {
         Self::new(SlateMode::Stowed, self.blueprint, self.bindings, self.spin_phase)
     }
 
+    pub const fn disarmed(self) -> Self {
+        Self::new(self.mode, HoloBlueprint::Unselected, self.bindings, self.spin_phase)
+    }
+
     pub fn advance_spin(self, dt: f32) -> Self {
         let next = (self.spin_phase + dt * 0.85) % std::f32::consts::TAU;
         Self::new(self.mode, self.blueprint, self.bindings, next)

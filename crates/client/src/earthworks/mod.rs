@@ -95,7 +95,7 @@ impl PalmEarthworks {
     }
 
     pub fn selected_construct_block(&self, attire: EvaAttire) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
-        self.satchel.selected_construct_block(attire)
+        self.satchel.selected_holo_relic(attire)
     }
 
     pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
@@ -139,7 +139,8 @@ impl PalmEarthworks {
             return (self.mold_prev_form(attire), attire, true);
         }
         if bindings.matches(ControlAction::Satchel, trigger)
-            || (self.satchel.open() && trigger == InputTrigger::Key(winit::keyboard::KeyCode::Escape))
+            || (self.satchel.open()
+                && matches!(trigger, InputTrigger::Key(winit::keyboard::KeyCode::Escape | winit::keyboard::KeyCode::Enter)))
         {
             let (next_satchel, ok) = self.satchel.reconcile_attire(attire).toggle_open();
             return (Self::with_dig(next_satchel, self.dig.with_grip(DigGrip::idle())), attire, ok);

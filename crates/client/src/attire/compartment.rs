@@ -190,6 +190,6 @@ impl SlotPlaque for LegendCompartment {
             .emit_on_frame(&heading, 0.0, 0.017, 0.014, frame, &mut ink);
         let hint = PixelStamp::new(0.0020, 0.0020, Vec3::new(0.56, 0.92, 1.0));
         hint.emit_on_frame("WASD: NAVIGATION  ESC: CLOSE", 0.0, 0.0, 0.014, frame, &mut ink);
-        hint.emit_on_frame("Q: LEFT HAND  E: RIGHT HAND", 0.0, -0.017, 0.014, frame, &mut ink);
+        hint.emit_on_frame("ENTER: MULTI-TOOL HOLOGRAM", 0.0, -0.017, 0.014, frame, &mut ink);
     }
 }

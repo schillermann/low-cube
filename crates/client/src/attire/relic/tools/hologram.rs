@@ -60,9 +60,9 @@ impl ToolHologram {
         Self::new(self.relic, self.mold, spin, self.tint)
     }
 
-    /// Emits the upward projection filaments and rotating 3D block hologram atop the Multi-Tool emitter deck.
+    /// Emits the upward projection filaments and rotating 3D item hologram atop the Multi-Tool emitter deck.
     pub fn emit_atop_gun(self, side: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        if !self.relic.placeable_block() || matches!(self.relic, HeldRelic::FieldCamera) {
+        if self.relic.free_palm() {
             return;
         }
         let (gx, deck_z) = (-side * 0.025, 0.054 + RotaryChassis::HOLO_DECK_Z_OFFSET);

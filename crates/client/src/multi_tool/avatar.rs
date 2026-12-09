@@ -19,6 +19,9 @@ use super::projection::{
     PyramidBeamProjection, SilentProjection,
 };
 use super::stance::{GripManifest, SatchelBlockChoice, ToolHand, ToolStance};
+use super::trigger::{
+    ModalBypassTrigger, OriginTrigger, SatchelHoloTrigger, ToolStanceTrigger, ToolTrigger,
+};
 
 /// Pure-OOP `Avatar` decorator orchestrating ambidextrous Multi-Tool posture, holo-beam, and particles (`3` fields).
 pub struct MultiToolAvatar {
@@ -71,17 +74,6 @@ impl MultiToolAvatar {
             .active_hand(HeldRelic::RigWrench.code());
         self.deck = self.deck.reset_excavate(observed);
         self.origin.turn_nozzle(self.deck.nozzle_spin());
-    }
-
-    fn toggle_holster_in_origin(&mut self) {
-        let nozzle = self.origin.mounted_nozzle();
-        let grip = GripManifest::new(self.origin.snapshot_manifest());
-        let (updated, next_deck, changed) = self.deck.toggled_holster(grip, HeldRelic::RigWrench.code());
-        self.deck = next_deck;
-        if changed {
-            self.origin.commit_manifest(updated);
-            self.origin.mount_nozzle(nozzle);
-        }
     }
 
     pub(super) fn construct_mount(&self, world: &dyn PlanetaryWorld) -> Option<PlannedMount> {
@@ -142,21 +134,11 @@ impl MultiToolAvatar {
     }
 
     pub(super) fn dispatch_tool_trigger(&mut self, trigger: InputTrigger) -> bool {
-        if self.origin.typing_text() || self.origin.satchel_open() || self.origin.helm_occupied() {
-            return self.origin.dispatch_trigger(trigger);
-        }
-        if self.bindings.matches(ControlAction::SatchelRight, trigger) {
-            self.toggle_holster_in_origin();
-            return true;
-        }
-        if self.bindings.matches(ControlAction::SatchelLeft, trigger) {
-            if self.origin.tool_muzzle().is_none() {
-                return false;
-            }
-            self.deck = self.deck.toggled_mode();
-            return true;
-        }
-        self.origin.dispatch_trigger(trigger)
+        ModalBypassTrigger::new(SatchelHoloTrigger::new(
+            ToolStanceTrigger::new(OriginTrigger::new(), self.bindings),
+            self.bindings,
+        ))
+        .dispatch(trigger, self.origin.as_mut(), &mut self.deck)
     }
 
     pub(super) fn project_construct(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {

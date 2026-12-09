@@ -243,3 +243,53 @@ fn test_selected_block_form_persists_on_multi_tool_hologram_after_building() {
         "Next 3D world placement preview must also retain the chosen block form"
     );
 }
+
+#[test]
+fn test_inventory_enter_projects_selected_item_as_multi_tool_hologram_without_hand_slots() {
+    let world = BiomedCubeWorld::barren(16);
+    let mut avatar = fresh_tool_avatar(&world);
+    let mut manifest = avatar.snapshot_manifest();
+    manifest.credit_code(HeldRelic::IronOre.code(), 2);
+    manifest.credit_code(HeldRelic::FieldCamera.code(), 1);
+    avatar.commit_manifest(manifest);
+
+    // Open inventory: legacy Q/E hand-equip keys must be ignored and never equip into hands
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
+    assert!(avatar.satchel_open());
+    assert!(!avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(!avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    assert_eq!(
+        avatar.snapshot_manifest().held_codes(),
+        (HeldRelic::RigWrench.code(), HeldRelic::EmptyPalm.code()),
+        "Inventory must never equip items into left/right hands via Q/E"
+    );
+
+    // Confirming IronOre with Enter closes inventory, enters Construct mode, and projects its hologram
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert!(!avatar.satchel_open());
+    assert!(avatar.stance().constructing_mode());
+    assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::IronOre));
+
+    let mut ore_holo = HoloQuadCounter::empty();
+    avatar.emit_figure(&mut ore_holo);
+    assert!(
+        ore_holo.glowing_quads > 8,
+        "Selected non-block item (IronOre) must project as a hologram atop the Multi-Tool, got {}",
+        ore_holo.glowing_quads
+    );
+
+    // Navigating to FieldCamera and confirming with Enter also projects its hologram without moving it to a hand
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyD)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::FieldCamera));
+    assert_eq!(avatar.snapshot_manifest().held_codes().1, HeldRelic::EmptyPalm.code());
+
+    let mut cam_holo = HoloQuadCounter::empty();
+    avatar.emit_figure(&mut cam_holo);
+    assert!(
+        cam_holo.glowing_quads > 8,
+        "Selected FieldCamera must project as a hologram atop the Multi-Tool, got {}",
+        cam_holo.glowing_quads
+    );
+}

@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.170.0] - 2026-12-09
+
+### Added
+- Pure-OOP `ToolTrigger` decorator chain (`ModalBypassTrigger`, `SatchelHoloTrigger`, `ToolStanceTrigger`, `OriginTrigger`) in `crates/client/src/multi_tool/trigger.rs` blocking legacy `Q`/`E` hand-equip keys while the inventory is open and switching the drawn Multi-Tool into `Construct` mode on `Enter`.
+- Pure-OOP `SatchelSelection` decorator chain (`OffhandBlockSelection`, `SelectedRelicSelection`, `ConstructBlockSelection`) in `crates/client/src/attire/pouch/transfer.rs` resolving any selected inventory item for Multi-Tool hologram projection while keeping world block placement restricted to constructable blocks.
+- Atomic unit test `test_inventory_enter_projects_selected_item_as_multi_tool_hologram_without_hand_slots` in `crates/client/src/multi_tool/holo_deck_tests.rs`.
+
+### Changed
+- Replaced the obsolete `"Q: LEFT HAND  E: RIGHT HAND"` inventory legend hint in `LegendCompartment` (`crates/client/src/attire/compartment.rs`) with `"ENTER: MULTI-TOOL HOLOGRAM"`.
+- Unified `RelicFigure::emit_gun_hologram` and `RelicFigure::emit_showcase` (`crates/client/src/attire/relic/mesh.rs`) through shared miniature emission and widened `ToolHologram::emit_atop_gun` (`crates/client/src/attire/relic/tools/hologram.rs`) so every selected inventory item (blocks, ores, billets, tools, camera) projects as a 3D hologram atop the Multi-Tool.
+- Confirming an inventory selection with `Enter` now closes the inventory tablet (`Earthworks::handle_trigger`) and disarms any previously armed Glass-Slate blueprint (`SlateConsole::disarmed` in `HoloSlateAvatar::dispatch_trigger`).
+
 ## [0.169.0] - 2026-12-09
 
 ### Added

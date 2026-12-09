@@ -202,6 +202,10 @@ impl ToolDeck {
         Self::with_spin(self.posture.toggled_mode(), self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
+    pub const fn entering_construct(self) -> Self {
+        Self::with_spin(self.posture.constructing(), self.stream.cease(), self.notice, self.nozzle_spin)
+    }
+
     pub fn toggled_holster(self, grip: GripManifest, tool_code: u8) -> (SatchelManifest, Self, bool) {
         let (updated, next_posture, changed) = self.posture.toggle_in(grip, tool_code);
         (updated, Self::with_spin(next_posture, self.stream.cease(), self.notice, self.nozzle_spin), changed)

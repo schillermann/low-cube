@@ -50,6 +50,10 @@ impl ToolPosture {
         Self::new(self.mode.toggled(), self.preferred_hand)
     }
 
+    pub const fn constructing(self) -> Self {
+        Self::new(ToolMode::Construct, self.preferred_hand)
+    }
+
     pub const fn with_observed_hand(self, observed: Option<ToolHand>) -> Self {
         match observed {
             Some(hand) => Self::new(self.mode, hand),

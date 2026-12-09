@@ -231,6 +231,12 @@ impl Avatar for HoloSlateAvatar {
         if self.apply_outcome(outcome) {
             true
         } else {
+            if !was_open
+                && self.origin.satchel_open()
+                && trigger == InputTrigger::Key(winit::keyboard::KeyCode::Enter)
+            {
+                self.console = self.console.disarmed();
+            }
             self.origin.dispatch_trigger(trigger)
         }
     }
