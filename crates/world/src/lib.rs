@@ -96,7 +96,8 @@ pub use grid_body::{
     ZeroGravityField,
 };
 pub use mesh_target::{
-    CountedMeshTarget, CrateredMeshTarget, MeadowCrown, NaturalMeadowTarget, TurfMeshTarget,
+    BladeBandTarget, CountedMeshTarget, CrateredMeshTarget, MeadowCrown, NaturalMeadowTarget,
+    TurfMeshTarget,
 };
 pub use noise::{CoherentNoise, DomainWarp, FractalHarmonics, SeededFrequency, SpatialFrequency};
 pub use null_face::NullFace;

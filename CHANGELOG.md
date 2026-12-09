@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.170.1] - 2026-12-09
+
+### Added
+- Fail-fast `WgslProgram` decorator `FlatGlowWgsl` (`crates/engine/src/wgsl/mod.rs`) verifying via `wgpu::naga` AST inspection that `free_quad.wgsl` passes its per-quad `glow` discriminant with `@interpolate(flat)` and composing it into `StagePipelines::assembled` (`crates/engine/src/wgpu_backend/pipelines.rs`).
+- Fail-fast `MeshTarget` decorator `BladeBandTarget` (`crates/world/src/mesh_target/mod.rs`) enforcing that grass-blade quads stay strictly clear of the `2.0` shader band threshold.
+- Atomic unit tests in `crates/engine/src/wgsl/tests.rs` and `crates/world/src/mesh_target_tests.rs` covering Naga IR flat-glow verification, decoy-comment rejection, extreme meadow seeds, and `BladeBandTarget` boundary enforcement.
+
+### Fixed
+- Eliminated hologram flickering on standing grass-tuft quads by splitting `uv` and `@interpolate(flat) glow: f32` in `crates/engine/src/wgsl/free_quad.wgsl` (preventing 1-ULP perspective interpolation drift from `2.0` down to `1.9999999` into `holo_flicker`), aligning the grass-blade threshold with `1.98`, and offsetting `MeadowCrown` blade seeds (`>= 2.11`) with overflow-safe unsigned hashing in `crates/world/src/mesh_target/crown.rs`.
+
 ## [0.170.0] - 2026-12-09
 
 ### Added

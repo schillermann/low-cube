@@ -1,7 +1,7 @@
 use crate::instanced_module::{ModuleInstance, ModuleVertex};
 use crate::wgsl::{
-    EmbeddedWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL,
-    MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    EmbeddedWgsl, FlatGlowWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL,
+    FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
 };
 use super::layouts::SceneBindLayouts;
 
@@ -79,9 +79,10 @@ impl StagePipelines {
             label: Some("packed_quad_wgsl"),
             source: optics(PACKED_QUAD_WGSL),
         });
+        let flat_free = FlatGlowWgsl::new(RadianceOpticsWgsl::solar(EmbeddedWgsl::new(FREE_QUAD_WGSL))).assemble();
         let sh_free = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("free_quad_wgsl"),
-            source: optics(FREE_QUAD_WGSL),
+            source: wgpu::ShaderSource::Wgsl(flat_free.into()),
         });
         let sh_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("module_instance_wgsl"),

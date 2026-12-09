@@ -4,6 +4,32 @@ use glam::Vec3;
 use crate::{MeshTarget, Quad};
 pub use self::crown::MeadowCrown;
 
+const BLADE_BAND_FLOOR: f32 = 2.0;
+const BLADE_BAND_MARGIN: f32 = 0.05;
+
+/// Fail-fast `MeshTarget` decorator ensuring grass-blade quads stay strictly clear of the `2.0` shader threshold (`1` private field).
+pub struct BladeBandTarget<T> {
+    origin: T,
+}
+
+impl<T> BladeBandTarget<T> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: T) -> Self {
+        Self { origin }
+    }
+}
+
+impl<T: MeshTarget> MeshTarget for BladeBandTarget<T> {
+    fn push_quad(&mut self, quad: Quad) {
+        let glow = quad.radiate(|g| g);
+        assert!(
+            glow.is_finite() && glow >= BLADE_BAND_FLOOR + BLADE_BAND_MARGIN,
+            "grass blade glow {glow} sits too close to the 2.0 shader band threshold"
+        );
+        self.origin.push_quad(quad);
+    }
+}
+
 /// Decorator counting the number of quads pushed to an underlying target.
 pub struct CountedMeshTarget<'a> {
     target: &'a mut dyn MeshTarget,

@@ -12,7 +12,8 @@ struct VsOut {
     @location(1) world_pos: vec3<f32>,
     @location(2) normal: vec3<f32>,
     @location(3) color: vec3<f32>,
-    @location(4) uv_glow: vec3<f32>,
+    @location(4) uv: vec2<f32>,
+    @location(5) @interpolate(flat) glow: f32,
 };
 
 @vertex
@@ -22,7 +23,7 @@ fn vs_shadow(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx
     let corner_lut = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u);
     let c = corner_lut[vid % 6u];
     let glow = free_quads[base + 3u].w;
-    if (glow < 0.0 || glow >= 2.0) {
+    if (glow < 0.0 || glow >= 1.98) {
         return vec4<f32>(0.0, 0.0, -2.0, 1.0);
     }
     let pos = free_quads[base + c].xyz;
@@ -63,14 +64,15 @@ fn vs_main(@builtin(vertex_index) vid: u32, @builtin(instance_index) patch_idx: 
     out.world_pos = world.xyz;
     out.normal = eff_n;
     out.color = col;
-    out.uv_glow = vec3<f32>(uv.x, uv.y, glow);
+    out.uv = uv;
+    out.glow = glow;
     return out;
 }
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    let v_uv = in.uv_glow.xy;
-    let v_glow = in.uv_glow.z;
+    let v_uv = in.uv;
+    let v_glow = in.glow;
     let raw_sun = u_scene.sun_dir_shadow.xyz;
     let sun_dir = normalize(select(vec3<f32>(0.0, 1.0, 0.0), raw_sun, dot(raw_sun, raw_sun) > 1e-6));
 
@@ -136,11 +138,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let alpha = clamp(-v_glow * mix(in.normal.z, 1.0, ramp), 0.0, 1.0);
         return vec4<f32>(in.color, alpha);
     }
-    if (v_glow >= 2.0) {
+    if (v_glow >= 1.98) {
         let cam_dist = distance(in.world_pos, u_scene.cam_pos_lights.xyz);
         let dist_fade = clamp((42.0 - cam_dist) * 0.15, 0.0, 1.0);
         if (dist_fade <= 0.01) { discard; }
-        let seed = v_glow - 2.0;
+        let seed = max(v_glow - 2.0, 0.0);
         let x = v_uv.x * 9.0 + seed;
         let cell = floor(x);
         let lu = x - cell;

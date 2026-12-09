@@ -1,6 +1,7 @@
 use glam::Vec3;
 use crate::{
-    CountedMeshTarget, CrateredMeshTarget, MeshTarget, Quad, TurfMeshTarget, WorldEarthworks,
+    BladeBandTarget, CountedMeshTarget, CrateredMeshTarget, MeadowCrown, MeshTarget, Quad,
+    TurfMeshTarget, WorldEarthworks,
 };
 
 struct QuadLedger {
@@ -155,4 +156,29 @@ fn test_sector_patch_grid_and_toroidal_meadow_ring_update_o1_subpatches() {
         step_meadow > 0 && step_meadow <= 30,
         "Crossing one 8m sector while driving must keep >= 51 of 81 grass patches in VRAM (updated {step_meadow})"
     );
+}
+
+#[test]
+fn test_meadow_crown_grass_blades_stay_strictly_above_hologram_boundary_for_all_seeds() {
+    let corners = [Vec3::ZERO, Vec3::X, Vec3::new(1.0, 0.0, 1.0), Vec3::Z];
+    let grass_col = Vec3::new(0.28, 0.65, 0.25);
+    for seed in [0, 89, 178, -89, i32::MIN, i32::MAX] {
+        let mut ledger = QuadLedger::empty();
+        MeadowCrown::new(Vec3::Y, seed).emit_hybrid(corners, Vec3::Y, grass_col, &mut ledger);
+        assert_eq!(ledger.quads.len(), 18, "seed {seed} must emit 18 grass blade quads");
+        for quad in &ledger.quads {
+            assert!(
+                quad.radiate(|g| g >= 2.05),
+                "seed {seed} emitted a blade quad too close to the 2.0 threshold"
+            );
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "2.0 shader band threshold")]
+fn test_blade_band_target_fails_fast_on_boundary_glow() {
+    let mut ledger = QuadLedger::empty();
+    let mut guard = BladeBandTarget::new(&mut ledger);
+    guard.push_quad(Quad::glowing(Vec3::ZERO, Vec3::X, Vec3::ONE, Vec3::Z, Vec3::Y, Vec3::Y, 2.0));
 }

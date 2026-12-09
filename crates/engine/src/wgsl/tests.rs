@@ -1,6 +1,6 @@
 use super::{
-    EmbeddedWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL,
-    MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    EmbeddedWgsl, FlatGlowWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL,
+    FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
 };
 
 struct WgslInspection<'a> {
@@ -58,4 +58,31 @@ fn test_all_five_wgsl_pipelines_pass_naga_full_validation() {
     ] {
         WgslInspection::new(label, EmbeddedWgsl::new(body).assemble()).verify();
     }
+}
+
+#[test]
+fn test_free_quad_wgsl_passes_glow_discriminant_with_flat_interpolation() {
+    let assembled = FlatGlowWgsl::new(RadianceOpticsWgsl::solar(EmbeddedWgsl::new(FREE_QUAD_WGSL))).assemble();
+    let module = WgslInspection::new("free_quad.wgsl", assembled).verify();
+    let flat_glow = module.types.iter().any(|(_, ty)| match &ty.inner {
+        wgpu::naga::TypeInner::Struct { members, .. } => members.iter().any(|m| {
+            m.name.as_deref() == Some("glow")
+                && matches!(
+                    m.binding,
+                    Some(wgpu::naga::Binding::Location {
+                        interpolation: Some(wgpu::naga::Interpolation::Flat),
+                        ..
+                    })
+                )
+        }),
+        _ => false,
+    });
+    assert!(flat_glow, "VsOut.glow in free_quad.wgsl must be @interpolate(flat) in Naga IR");
+}
+
+#[test]
+#[should_panic(expected = "@interpolate(flat)")]
+fn test_flat_glow_wgsl_decorator_fails_fast_when_glow_is_interpolated() {
+    let decoy = "// @interpolate(flat) glow: f32\nstruct VsOut { @location(4) uv_glow: vec3<f32>, };";
+    let _ = FlatGlowWgsl::new(EmbeddedWgsl::new(decoy)).assemble();
 }

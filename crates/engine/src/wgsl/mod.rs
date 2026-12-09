@@ -58,5 +58,44 @@ impl<P: WgslProgram> WgslProgram for RadianceOpticsWgsl<P> {
     }
 }
 
+/// Fail-fast `WgslProgram` decorator verifying that the shader's `glow` discriminant uses `@interpolate(flat)` (`1` private field).
+#[derive(Clone, Copy, Debug)]
+pub struct FlatGlowWgsl<P> {
+    origin: P,
+}
+
+impl<P> FlatGlowWgsl<P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: P) -> Self {
+        Self { origin }
+    }
+}
+
+impl<P: WgslProgram> WgslProgram for FlatGlowWgsl<P> {
+    fn assemble(&self) -> String {
+        let source = self.origin.assemble();
+        let module = wgpu::naga::front::wgsl::parse_str(&source)
+            .unwrap_or_else(|e| panic!("FlatGlowWgsl parse failed: {}", e.emit_to_string(&source)));
+        let flat_glow = module.types.iter().any(|(_, ty)| match &ty.inner {
+            wgpu::naga::TypeInner::Struct { members, .. } => members.iter().any(|m| {
+                m.name.as_deref() == Some("glow")
+                    && matches!(
+                        m.binding,
+                        Some(wgpu::naga::Binding::Location {
+                            interpolation: Some(wgpu::naga::Interpolation::Flat),
+                            ..
+                        })
+                    )
+            }),
+            _ => false,
+        });
+        assert!(
+            flat_glow,
+            "free-quad shader must pass per-quad glow discriminant with @interpolate(flat) to prevent perspective ULP drift into hologram bands"
+        );
+        source
+    }
+}
+
 #[cfg(test)]
 mod tests;

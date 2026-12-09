@@ -23,7 +23,7 @@ impl MeadowCrown {
     /// Secondary constructor deriving a deterministic meadow seed from a discrete grid cell.
     pub fn for_cell(cell: crate::block::GridCell, up: Vec3) -> Self {
         let (u, v) = cell.feed_coordinates(|u, v| (u, v));
-        let hash = (u.wrapping_mul(73_856_093) ^ v.wrapping_mul(19_349_663)).abs();
+        let hash = (u.wrapping_mul(73_856_093) ^ v.wrapping_mul(19_349_663)) & i32::MAX;
         Self::with_cell(up, cell, hash)
     }
 
@@ -185,6 +185,7 @@ impl MeadowCrown {
         let up_h = base_lift + self.up * (height * 0.866_025_4);
         let splay_uv = height * 0.85;
         let r_top = r_uv * 1.18;
+        let mut blades = super::BladeBandTarget::new(target);
         for (wing, &(sy, cy)) in WING_DIRS[yaw_idx & 7].iter().enumerate() {
             let b0 = self.bilerp(corners, (fu - cy * r_uv).clamp(0.02, 0.98), (fv - sy * r_uv).clamp(0.02, 0.98)) + base_lift;
             let b1 = self.bilerp(corners, (fu + cy * r_uv).clamp(0.02, 0.98), (fv + sy * r_uv).clamp(0.02, 0.98)) + base_lift;
@@ -192,7 +193,7 @@ impl MeadowCrown {
             let t0 = self.bilerp(corners, (tu - cy * r_top).clamp(0.02, 0.98), (tv - sy * r_top).clamp(0.02, 0.98)) + up_h;
             let t1 = self.bilerp(corners, (tu + cy * r_top).clamp(0.02, 0.98), (tv + sy * r_top).clamp(0.02, 0.98)) + up_h;
             let glow_seed = 2.0 + seed_base + (wing as f32) * 1.37;
-            target.push_quad(Quad::glowing(b0, b1, t1, t0, self.up, color, glow_seed));
+            blades.push_quad(Quad::glowing(b0, b1, t1, t0, self.up, color, glow_seed));
         }
     }
 
@@ -228,7 +229,7 @@ impl MeadowCrown {
         if (v1 - v0).length_squared() < 0.048 || (v3 - v0).length_squared() < 0.048 || (v2 - v3).length_squared() < 0.040 || cluster_count == 0 {
             return;
         }
-        let s = self.seed.abs();
+        let s = self.seed.unsigned_abs();
         let anchors: [(f32, f32); 6] = [
             (0.26, 0.27), (0.74, 0.25), (0.50, 0.52),
             (0.25, 0.73), (0.73, 0.72), (0.48, 0.24),
@@ -238,13 +239,13 @@ impl MeadowCrown {
         for step in 0..count {
             let idx = ((step * 5) + (s as usize)) % 6;
             let (bu, bv) = anchors[idx];
-            let h = s.wrapping_add((step as i32) * 1_664_525);
-            let ju = ((h % 29) - 14) as f32 * 0.008;
-            let jv = (((h / 29) % 29) - 14) as f32 * 0.008;
+            let h = s.wrapping_add((step as u32).wrapping_mul(1_664_525));
+            let ju = ((h % 29) as i32 - 14) as f32 * 0.008;
+            let jv = (((h / 29) % 29) as i32 - 14) as f32 * 0.008;
             let (fu, fv) = ((bu + ju).clamp(0.16, 0.84), (bv + jv).clamp(0.16, 0.84));
-            let yaw_idx = (h.abs() as usize) & 7;
-            let size_jitter = 0.82 + ((h.abs() % 37) as f32) * 0.012;
-            let seed_base = ((h.abs() % 89) as f32) * 0.11;
+            let yaw_idx = (h as usize) & 7;
+            let size_jitter = 0.82 + ((h % 37) as f32) * 0.012;
+            let seed_base = ((h % 89) + 1) as f32 * 0.11;
             let (r_uv, h_raw, tone) = match (step + (s as usize)) % 3 {
                 0 => (0.225 * r_boost, 0.142, Vec3::new(1.06, 1.12, 0.86)),
                 1 => (0.195 * r_boost, 0.102, Vec3::new(0.96, 1.03, 0.85)),

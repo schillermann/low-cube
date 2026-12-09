@@ -73,8 +73,9 @@ pub use self::wgpu_backend::{
     FirmamentUniform, PassDraft, WgpuStage, MONITOR_TILE_H, MONITOR_TILE_W,
 };
 pub use self::wgsl::{
-    EmbeddedWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL,
-    MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL, RADIANCE_OPTICS_WGSL,
+    EmbeddedWgsl, FlatGlowWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL,
+    FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    RADIANCE_OPTICS_WGSL,
 };
 
 /// Alpha & depth state selector for `FramePass`.
