@@ -2,6 +2,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget};
 use crate::holo_slate::{
     BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, HeaderBandSlab, SlabContour,
+    SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget,
 };
 use crate::menu::{HaloInkTarget, PixelStamp};
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
@@ -11,8 +12,9 @@ use super::compartment::{
 };
 use super::pose::BodyPose;
 use super::relic::{HeldRelic, ToolCondition};
+use super::tray_lattice::TrayLattice;
 
-const TRAY_SLOTS: usize = 15;
+const TRAY_SLOTS: usize = TrayLattice::landscape().capacity();
 
 /// Visibility state of the waist satchel inspection tray.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,19 +151,7 @@ impl SatchelTray {
         if !self.open() {
             return (self, false);
         }
-        let cur = if self.cursor < TRAY_SLOTS { self.cursor } else { TRAY_SLOTS - 1 };
-        let (col, row) = (cur % 3, cur / 3);
-        let next_cursor = if dy > 0 {
-            ((row + 1) % 5) * 3 + col
-        } else if dy < 0 {
-            ((row + 4) % 5) * 3 + col
-        } else if dx > 0 {
-            (cur + 1) % TRAY_SLOTS
-        } else if dx < 0 {
-            (cur + TRAY_SLOTS - 1) % TRAY_SLOTS
-        } else {
-            cur
-        };
+        let next_cursor = TrayLattice::landscape().stepped(self.cursor, dx, dy);
         (Self::new(self.stowed, self.active_side, next_cursor, self.state), true)
     }
 
@@ -175,15 +165,18 @@ impl SatchelTray {
         if !self.open() {
             return;
         }
-        let ((slots, _), eye, tray, mold, sel) = (
+        let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(
+            SteadyRadianceTarget::new(target),
+        ));
+        let target: &mut dyn MeshTarget = &mut glass;
+        let ((slots, _), eye, tablet, mold, sel) = (
             self.packed_slots(),
             pose.eye_origin(),
-            pose.view_frame().shifted(0.0, 0.034, 0.60),
+            pose.view_frame().shifted(0.0, 0.010, 0.70),
             BlockMold::cube(),
             self.cursor.min(TRAY_SLOTS - 1),
         );
-        let tablet = tray.shifted(0.0, -0.024, 0.0);
-        let contour = SlabContour::expanse(0.215, 0.312);
+        let contour = SlabContour::expanse(0.270, 0.215);
         HeaderBandSlab::new(
             EdgeDiodeSlab::new(
                 BeveledEdgeSlab::new(
@@ -199,11 +192,9 @@ impl SatchelTray {
         .emit(&tablet, target);
         let mut header_ink = HaloInkTarget::daylight(target);
         PixelStamp::new(0.0024, 0.0024, Vec3::new(0.46, 0.96, 1.0))
-            .emit_on_frame("INVENTORY", 0.0, 0.288, 0.014, &tablet, &mut header_ink);
+            .emit_on_frame("INVENTORY", 0.0, 0.191, 0.014, &tablet, &mut header_ink);
+        let lattice = TrayLattice::landscape();
         for (i, &item) in slots.iter().enumerate() {
-            let (col, row) = (i % 3, i / 3);
-            let sx = ((col as f32) - 1.0) * 0.104;
-            let sy = (2.0 - (row as f32)) * 0.098;
             let selected = i == sel;
             let sz = if selected { -0.022 } else { 0.0 };
             let rim_col = if selected {
@@ -232,7 +223,7 @@ impl SatchelTray {
                 rim_col,
                 qty,
             );
-            compartment.emit_slot(&tray.shifted(sx, sy, sz), target);
+            compartment.emit_slot(&lattice.slot_on(&tablet, i, sz), target);
         }
         let chosen = slots[sel];
         let chosen_rank = slots[..sel].iter().filter(|&&r| r == chosen).count();
@@ -245,7 +236,7 @@ impl SatchelTray {
             SlotBurden::new(chosen, chosen_qty),
             condition_at(chosen, chosen_rank),
         )
-        .emit_slot(&tray.shifted(0.0, -0.284, 0.0), target);
+        .emit_slot(&tablet.shifted(0.0, -0.165, 0.0), target);
     }
 }
 

@@ -86,7 +86,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let aa = clamp(fwidth(sd) * 0.72, 0.015, 0.11);
         let fill_a = smoothstep(0.47 - aa, 0.47 + aa, sd);
         let fl = holo_flicker(in.world_pos, in.clip_pos.y);
-        let text_mul = mix(1.0, fl.x, 0.45);
+        let text_mul = select(mix(1.0, fl.x, 0.45), 1.0, in.normal.y > 0.5);
         let halo = clamp(in.normal.x, 0.0, 1.0);
         if (halo > 0.01) {
             let outline_a = smoothstep(0.36 - aa, 0.36 + aa, sd);
@@ -96,6 +96,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         }
         if (fill_a < 0.01) { discard; }
         return vec4<f32>(min(in.color * text_mul, vec3<f32>(1.0)), fill_a);
+    }
+    if (v_glow < -11.5) {
+        let glass_a = clamp(-v_glow - 12.0, 0.01, 0.58);
+        return vec4<f32>(min(in.color, vec3<f32>(1.0)), glass_a);
     }
     if (v_glow < -7.5) {
         let fl = holo_flicker(in.world_pos, in.clip_pos.y);
@@ -167,7 +171,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let hdr = linearize_albedo(in.color) * (vec3<f32>(visor.z * sky_vis) + vec3<f32>(visor.y * sun_beam * ndotl * sh * sun_gate) + rad.rgb * visor.w + beam);
     let lit = agx_tonemap(hdr * visor.x);
     let glow_mix = select(0.0, clamp(v_glow, 0.0, 1.0), v_glow >= 0.05);
-    let holo_gain = select(1.0, holo_flicker(in.world_pos, in.clip_pos.y).x, v_glow >= 0.55);
+    let solid_ink = v_glow >= 1.2 && v_glow < 1.3;
+    let holo_gain = select(1.0, holo_flicker(in.world_pos, in.clip_pos.y).x, v_glow >= 0.55 && !solid_ink);
     let radiant = min(in.color * (1.15 * holo_gain), vec3<f32>(1.0));
     return vec4<f32>(mix(lit, radiant, glow_mix), 1.0);
 }

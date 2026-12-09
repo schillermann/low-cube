@@ -23,6 +23,9 @@ mod relic;
 mod rhythm;
 mod sight;
 mod tray;
+mod tray_lattice;
+#[cfg(test)]
+mod tray_lattice_tests;
 mod visage;
 mod wardrobe;
 #[cfg(test)]

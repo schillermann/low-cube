@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.168.0] - 2026-12-09
+
+### Added
+- Solid-glass `MeshTarget` decorator chain `SteadyInkTarget(SteadyPaneTarget(SteadyRadianceTarget(origin)))` (`crates/client/src/holo_slate/solid_glass.rs`), each decorator re-encoding exactly one glow band (SDF typography, translucent panes, radiant diodes) into steady shader bands, plus engine constants `HOLO_GLASS_FLOOR`, `SOLID_GLASS_SHIFT`, `SOLID_RADIANCE` & `SOLID_INK_MARK` (`crates/engine/src/solid_glass.rs`).
+- `TrayLattice` (`crates/client/src/attire/tray_lattice.rs`) encapsulating the landscape `5 × 3` inventory slot topology, WASD wrap-around stepping (`stepped`), and slot placement (`slot_on`).
+- Blanket `impl MeshTarget for &mut T` (`crates/world/src/lib.rs`) so owned `MeshTarget` decorators can wrap borrowed `&mut dyn MeshTarget` targets.
+- Atomic unit tests in `crates/client/src/holo_slate/solid_glass_tests.rs` and `crates/client/src/attire/tray_lattice_tests.rs`.
+
+### Changed
+- Inventory (`SatchelTray`) and crafting (`SlateProjection`) tablets now render as steady physical solid glass: `free_quad.wgsl` skips `holo_flicker` for the steady glass band (`-15.5 < glow < -11.5`), marked SDF glyphs (`normal.y > 0.5`), and steady radiance (`1.2 ≤ glow < 1.3`), while real holograms keep flickering.
+- Turned the waist inventory glass tablet (`SatchelTray` in `crates/client/src/attire/tray.rs`) into a landscape layout: a `5 × 3` slot grid (was `3 × 5`) on a wide `0.54 m × 0.43 m` Expanse slab placed `0.70 m` in front of the eye, with held EVA tools still fully visible beside the slab.
+
 ## [0.167.0] - 2026-12-08
 
 ### Added

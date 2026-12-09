@@ -15,6 +15,7 @@ mod quad_batch;
 mod radiance_volume;
 mod sector_mesh;
 mod shadow_cast;
+mod solid_glass;
 mod streaming_mesh;
 mod upload_ring;
 mod vram_ledger;
@@ -57,6 +58,9 @@ pub use self::radiance_volume::{
 };
 pub use self::sector_mesh::SectorGridMesh;
 pub use self::shadow_cast::{NocturnalLampCast, ShadowCast, ShadowDispatch, SunShadowCast};
+pub use self::solid_glass::{
+    HOLO_GLASS_FLOOR, SOLID_GLASS_SHIFT, SOLID_INK_MARK, SOLID_RADIANCE,
+};
 pub use self::streaming_mesh::StreamingMesh;
 pub use self::upload_ring::{
     BufferSlot, PriorityUploadRing, StagingTarget, UploadBudgetRing, UploadRing,

@@ -5,6 +5,7 @@ use crate::menu::{HaloInkTarget, PixelStamp};
 use super::catalog::{BlueprintEntry, SlateCategory};
 use super::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour, SmokyWellSlab};
 use super::slab_bands::{FooterBandSlab, HeaderBandSlab};
+use super::solid_glass::{SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget};
 
 const FOCUS_PILL_GLOW: f32 = -8.38;
 
@@ -28,6 +29,10 @@ impl<'a> SlateProjection<'a> {
     }
 
     pub(super) fn emit(&self, view_frame: &LimbFrame, armed_mold: BlockMold, mounted: ToolNozzle, target: &mut dyn MeshTarget) {
+        let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(
+            SteadyRadianceTarget::new(target),
+        ));
+        let target: &mut dyn MeshTarget = &mut glass;
         let slate = view_frame.shifted(0.0, 0.005, 0.44);
         let (rx, ry) = (0.310, 0.195);
         let contour = SlabContour::expanse(rx, ry);

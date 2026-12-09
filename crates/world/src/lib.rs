@@ -146,6 +146,13 @@ pub trait MeshTarget {
     fn push_quad(&mut self, quad: Quad);
 }
 
+/// Borrowed targets forward primitives so owned `MeshTarget` decorators can wrap `&mut dyn MeshTarget`.
+impl<T: MeshTarget + ?Sized> MeshTarget for &mut T {
+    fn push_quad(&mut self, quad: Quad) {
+        (**self).push_quad(quad);
+    }
+}
+
 /// Interface representing a planetary gravitational field.
 pub trait GravityField {
     fn pull_direction_at(&self, position: Vec3) -> Vec3;
