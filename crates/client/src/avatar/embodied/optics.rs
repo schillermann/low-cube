@@ -56,7 +56,7 @@ impl AvatarOptics for EmbodiedAvatar {
     }
 
     fn emit_inspection_stage(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
-        if !self.gear.satchel_open() || self.body.perished() {
+        if !self.gear.inspection_visible() || self.body.perished() {
             return None;
         }
         let pose = self.visual_pose();
@@ -220,6 +220,10 @@ impl super::super::SatchelPort for EmbodiedAvatar {
 
     fn turn_nozzle(&mut self, radians: f32) {
         self.gear.turn_nozzle(radians);
+    }
+
+    fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) {
+        self.gear.present_tablet(tablet);
     }
 
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {

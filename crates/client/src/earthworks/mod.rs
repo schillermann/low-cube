@@ -9,7 +9,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, PlanetaryWorld, PresenceAttire};
 use crate::attire::{
     BeltSatchel, BodyPose, CameraMount, EvaAttire, MoldedWardrobe, SightMode,
-    StrideRhythm, Wardrobe,
+    StrideRhythm, TabletPresentation, Wardrobe,
 };
 use crate::blueprint::BlueprintFolio;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
@@ -58,6 +58,9 @@ impl PalmEarthworks {
         Self::with_dig(BeltSatchel::empty(), DigOperation::idle())
     }
     pub const fn satchel_open(&self) -> bool { self.satchel.open() }
+    pub const fn tablet_visible(&self) -> bool { self.satchel.tablet_visible() }
+    pub const fn arm_presentation(&self) -> TabletPresentation { self.satchel.arm_presentation() }
+    pub fn with_external_tablet(self, tablet: TabletPresentation) -> Self { self.with_satchel(self.satchel.with_external_tablet(tablet)) }
     pub const fn camera_mount(&self, attire: EvaAttire) -> CameraMount {
         self.satchel.camera_mount(attire)
     }
@@ -70,7 +73,7 @@ impl PalmEarthworks {
     pub fn cargo_ballast(&self, attire: EvaAttire) -> f32 {
         self.satchel.carried_burden(attire).ballast_tonnage()
     }
-    pub fn step_toss(self, dt: f32) -> Self { Self { toss: self.toss.advance(dt), ..self } }
+    pub fn step_timers(self, dt: f32) -> Self { Self { satchel: self.satchel.step_tablet(dt), toss: self.toss.advance(dt), ..self } }
     fn with_satchel(self, satchel: BeltSatchel) -> Self { Self { satchel, ..self } }
     pub fn mold_next_form(self, attire: EvaAttire) -> Self { self.with_satchel(self.satchel.map_mold(attire, BlockMold::next_form)) }
     pub fn mold_prev_form(self, attire: EvaAttire) -> Self { self.with_satchel(self.satchel.map_mold(attire, BlockMold::prev_form)) }
@@ -198,15 +201,9 @@ impl PalmEarthworks {
 
     pub fn emit_attire(
         &self, attire: &EvaAttire, pose: &BodyPose, sight: SightMode,
-        inspection_open: bool, target: &mut dyn MeshTarget,
+        tablet: TabletPresentation, target: &mut dyn MeshTarget,
     ) {
-        MoldedWardrobe::with_nozzle_spin(
-            *attire,
-            self.satchel.wardrobe_molds(*attire),
-            inspection_open,
-            self.satchel.nozzle_spin(),
-        )
-        .emit(pose, sight, target);
+        MoldedWardrobe::with_nozzle_spin(*attire, self.satchel.wardrobe_molds(*attire), tablet, self.satchel.nozzle_spin()).emit(pose, sight, target);
     }
 
     pub fn emit_inspection(&self, folio: &BlueprintFolio, attire: EvaAttire, pose: &BodyPose, target: &mut dyn MeshTarget) {

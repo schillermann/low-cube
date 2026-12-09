@@ -2,7 +2,7 @@ use glam::{Mat4, Quat, Vec3};
 use crate::lens::{PerspectiveLens, ProjectionLens};
 use super::super::{
     BeltSatchel, BodyPose, CrewPhysique, EvaAttire, HeldRelic, MartialStyle, SightMode,
-    StrideRhythm,
+    StrideRhythm, TabletPresentation,
 };
 
 #[test]
@@ -25,9 +25,9 @@ fn test_running_empty_hand_bobs_up_and_down_with_vertical_hand_edge_upward() {
         CrewPhysique::OrbitalCadet,
     );
     let (_, _, high_hand, _) =
-        SightMode::FirstPersonSight.arm_joints(&high_pose, 1.0, false, MartialStyle::Unarmed, false);
+        SightMode::FirstPersonSight.arm_joints(&high_pose, 1.0, false, MartialStyle::Unarmed, TabletPresentation::stowed());
     let (_, _, low_hand, _) =
-        SightMode::FirstPersonSight.arm_joints(&low_pose, 1.0, false, MartialStyle::Unarmed, false);
+        SightMode::FirstPersonSight.arm_joints(&low_pose, 1.0, false, MartialStyle::Unarmed, TabletPresentation::stowed());
     assert!(
         high_hand.point(0.0, 0.0, 0.0).y > low_hand.point(0.0, 0.0, 0.0).y + 0.06,
         "Running empty hand must gently bob up and down across stride phases"
@@ -48,7 +48,7 @@ fn test_running_empty_hand_bobs_up_and_down_with_vertical_hand_edge_upward() {
         CrewPhysique::OrbitalCadet,
     );
     let (_, _, walk_hand, _) =
-        SightMode::FirstPersonSight.arm_joints(&walk_pose, -1.0, false, MartialStyle::Unarmed, false);
+        SightMode::FirstPersonSight.arm_joints(&walk_pose, -1.0, false, MartialStyle::Unarmed, TabletPresentation::stowed());
     let (_, _, walk_ext, _) = walk_pose.arm(-1.0, MartialStyle::Unarmed).external(false);
     assert!(
         (walk_hand.point(0.0, 0.0, 0.0) - walk_ext.point(0.0, 0.0, 0.0)).length() < 1e-4,

@@ -1,8 +1,53 @@
 use glam::Vec3;
+use world::{MeshTarget, PlanetaryWorld};
 use crate::attire::ToolNozzle;
-use crate::avatar::{BlackBoxDeck, PhotoPort, SatchelPort};
+use crate::avatar::{AvatarMotor, BlackBoxDeck, PhotoPort, SatchelPort};
 use crate::black_box::IncidentMedium;
+use crate::controls::{InputTrigger, KeyboardControls};
 use super::HoloSlateAvatar;
+
+impl AvatarMotor for HoloSlateAvatar {
+    fn rotate_view(&mut self, dx: f32, dy: f32) {
+        if !self.console.open() {
+            self.origin.rotate_view(dx, dy);
+        }
+    }
+
+    fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
+        !self.console.open() && self.origin.act_hand(side, world)
+    }
+
+    fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+        !self.console.open() && self.origin.release_hand(world)
+    }
+
+    fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+        !self.console.open() && self.origin.step_digging(world)
+    }
+
+    fn adjust_aimed_rig(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
+        !self.console.open() && self.origin.adjust_aimed_rig(trigger, world)
+    }
+
+    fn cast_triggered_relic(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
+        !self.console.open() && self.origin.cast_triggered_relic(trigger, world)
+    }
+
+    fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
+        self.console = self.console.advance_spin(dt);
+        self.lift = self.lift.step(self.console.mode(), dt);
+        self.origin.present_tablet(self.lift.presentation());
+        if !self.console.open() {
+            self.origin.step_motion(dt, controls, world);
+        }
+    }
+
+    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
+        if !self.console.open() {
+            self.origin.emit_reticle_for_aspect(aspect, target);
+        }
+    }
+}
 
 impl PhotoPort for HoloSlateAvatar {
     fn take_photo_shutter(&mut self) -> crate::attire::PhotoShutter { self.origin.take_photo_shutter() }
@@ -29,6 +74,7 @@ impl SatchelPort for HoloSlateAvatar {
     fn mounted_nozzle(&self) -> ToolNozzle { self.origin.mounted_nozzle() }
     fn mount_nozzle(&mut self, nozzle: ToolNozzle) { self.origin.mount_nozzle(nozzle); }
     fn turn_nozzle(&mut self, radians: f32) { self.origin.turn_nozzle(radians); }
+    fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) { self.origin.present_tablet(tablet); }
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
         self.origin.selected_satchel_block()
     }

@@ -1,6 +1,8 @@
 mod arms;
 mod helm;
 mod posture;
+mod tablet;
+mod tablet_arm;
 
 use glam::{Quat, Vec3};
 use world::SurfaceSightRay;
@@ -13,6 +15,8 @@ pub use helm::RocketControls;
 pub use posture::{
     ArmPosture, ExternalArm, FirstPersonToolArm, RunningEmptyArm, SatchelFramedArm,
 };
+pub use tablet::{LiftedTabletFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
+pub use tablet_arm::{ExternalTabletArm, RightHandStowArm, TabletHoldingArm};
 
 #[derive(Clone, Copy, Debug)]
 struct PoseStance {

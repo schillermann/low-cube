@@ -110,6 +110,7 @@ pub trait SatchelPort {
     }
     fn mount_nozzle(&mut self, _nozzle: crate::attire::ToolNozzle) {}
     fn turn_nozzle(&mut self, _radians: f32) {}
+    fn present_tablet(&mut self, _tablet: crate::attire::TabletPresentation) {}
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> { None }
     fn print_armed_blueprint(&mut self, _world: &mut dyn PlanetaryWorld) -> bool { false }
 }

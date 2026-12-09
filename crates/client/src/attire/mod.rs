@@ -26,6 +26,7 @@ mod tray;
 mod tray_lattice;
 #[cfg(test)]
 mod tray_lattice_tests;
+mod tray_state;
 mod visage;
 mod wardrobe;
 #[cfg(test)]
@@ -42,7 +43,10 @@ pub use headgear::LampBeam;
 pub use intercom::IntercomBust;
 pub use limb::{FacetedSolid, LimbFrame, TaperedPrism};
 pub use palette::{ComplexionSwatch, PigmentSwatch};
-pub use pose::{BodyPose, RocketControls};
+pub use pose::{
+    BodyPose, LiftedTabletFrame, ReadingTabletFrame, RocketControls, TabletFrame,
+    TabletPresentation,
+};
 pub use pouch::BeltSatchel;
 pub use proportion::{BodyRegion, CrewPhysique, PartProportion};
 pub use relic::{HeldRelic, MartialStyle, ToolHologram, ToolNozzle};
@@ -229,19 +233,19 @@ impl EvaAttire {
         &self,
         pose: &BodyPose,
         sight: SightMode,
-        tray_open: bool,
+        tablet: TabletPresentation,
         hologram: ToolHologram,
         target: &mut dyn MeshTarget,
     ) {
         let scaled_pose = self.scaled_pose(pose);
-        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tray_open)
+        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tablet)
             .emit_tool_hologram(&scaled_pose, sight, hologram, target);
     }
 
     /// Resolves the exact world-space nozzle tip of a gripped Multi-Tool using this suit's scaled physique.
-    pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode, tray_open: bool, nozzle: ToolNozzle) -> Option<glam::Vec3> {
+    pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode, tablet: TabletPresentation, nozzle: ToolNozzle) -> Option<glam::Vec3> {
         let scaled_pose = self.scaled_pose(pose);
-        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tray_open).tool_muzzle(&scaled_pose, sight, nozzle)
+        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tablet).tool_muzzle(&scaled_pose, sight, nozzle)
     }
 
     pub(super) fn emit_bust_with_headset(&self, pose: &BodyPose, target: &mut dyn MeshTarget) -> BodyPose {
@@ -258,7 +262,7 @@ impl EvaAttire {
         pose: &BodyPose,
         sight: SightMode,
         molds: PalmMolds,
-        tray_open: bool,
+        tablet: TabletPresentation,
         nozzle_spin: f32,
         target: &mut dyn MeshTarget,
     ) {
@@ -272,7 +276,7 @@ impl EvaAttire {
             &scaled_pose,
             sight,
             (complexion, pigment),
-            HeldPalms::with_nozzle_spin(self.held_pair(), molds, tray_open, nozzle_spin),
+            HeldPalms::with_nozzle_spin(self.held_pair(), molds, tablet, nozzle_spin),
             target,
         );
         sight.emit_helm(self.identity.helm(), &scaled_pose, (complexion, pigment), self.lamp, target);

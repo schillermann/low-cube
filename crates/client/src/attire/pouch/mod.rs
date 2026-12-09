@@ -6,7 +6,7 @@ mod transfer;
 use glam::Vec3;
 use world::{BlockMold, MeshTarget, ModuleSpec, PalmMolds, PlanetaryWorld};
 use super::burden::{CarryLoad, JoinedLoad, SatchelBurden};
-use super::pose::BodyPose;
+use super::pose::{BodyPose, TabletPresentation};
 use super::relic::{HeldRelic, ToolNozzle};
 #[cfg(test)]
 use super::relic::ToolCondition;
@@ -36,7 +36,7 @@ impl BeltSatchel {
     pub const fn empty() -> Self {
         Self::new(
             PalmStack::new(0, 0, PalmMolds::cubes()),
-            SatchelTray::new([0; HeldRelic::COUNT], 1.0, 0, TrayState::Closed),
+            SatchelTray::new([0; HeldRelic::COUNT], 1.0, 0, TrayState::stowed()),
             TripodMount::Unmounted,
             SatchelTemper::empty(),
         )
@@ -76,6 +76,12 @@ impl BeltSatchel {
     }
 
     pub const fn open(&self) -> bool { self.tray.open() }
+    pub const fn tablet_visible(&self) -> bool { self.tray.tablet_visible() }
+    pub const fn arm_presentation(&self) -> TabletPresentation { self.tray.arm_presentation() }
+    pub fn step_tablet(self, dt: f32) -> Self { Self::new(self.palms, self.tray.step_tablet(dt), self.tripod, self.temper) }
+    pub const fn with_external_tablet(self, tablet: TabletPresentation) -> Self {
+        Self::new(self.palms, self.tray.with_external_tablet(tablet), self.tripod, self.temper)
+    }
     pub const fn with_open(self, open: bool) -> Self { Self::new(self.palms, self.tray.with_open(open), self.tripod, self.temper) }
     pub const fn mold_on_side(&self, side: f32) -> BlockMold { self.palms.mold_on(side) }
     #[cfg(test)]

@@ -1,6 +1,8 @@
 use glam::{Mat4, Vec3};
 use world::{MeshTarget, PlanetaryWorld, PlannedMount};
-use crate::attire::{BodyPose, EvaAttire, IntercomBust, SightMode, StrideRhythm, ToolHologram};
+use crate::attire::{
+    BodyPose, EvaAttire, IntercomBust, SightMode, StrideRhythm, TabletPresentation, ToolHologram,
+};
 use crate::blueprint::BlueprintFolio;
 use crate::earthworks::{PalmEarthworks, SurfaceReach};
 
@@ -18,8 +20,12 @@ impl<'a> GearStage<'a> {
         Self { attire, earthworks, folio }
     }
 
-    fn satchel_open(&self) -> bool {
-        self.earthworks.satchel_open() || self.folio.open()
+    fn tablet_presentation(&self) -> TabletPresentation {
+        if self.folio.open() {
+            TabletPresentation::raised()
+        } else {
+            self.earthworks.arm_presentation()
+        }
     }
 
     pub fn scale_pose(&self, pose: BodyPose) -> BodyPose {
@@ -35,7 +41,7 @@ impl<'a> GearStage<'a> {
         rhythm: StrideRhythm,
         target: &mut dyn MeshTarget,
     ) {
-        self.earthworks.emit_attire(self.attire, pose, sight, self.satchel_open(), target);
+        self.earthworks.emit_attire(self.attire, pose, sight, self.tablet_presentation(), target);
         self.earthworks.emit_debris(view_dir, up, rhythm, target);
     }
 
@@ -46,11 +52,11 @@ impl<'a> GearStage<'a> {
         hologram: ToolHologram,
         target: &mut dyn MeshTarget,
     ) {
-        self.attire.emit_tool_hologram(pose, sight, self.satchel_open(), hologram, target);
+        self.attire.emit_tool_hologram(pose, sight, self.tablet_presentation(), hologram, target);
     }
 
     pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode) -> Option<Vec3> {
-        self.attire.tool_muzzle(pose, sight, self.satchel_open(), self.earthworks.mounted_nozzle())
+        self.attire.tool_muzzle(pose, sight, self.tablet_presentation(), self.earthworks.mounted_nozzle())
     }
 
     pub fn emit_inspection(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {

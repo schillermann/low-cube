@@ -1,6 +1,7 @@
 mod avatar;
 mod catalog;
 mod glass;
+mod lift;
 mod ports;
 mod sight;
 mod slab;

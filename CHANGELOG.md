@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.169.0] - 2026-12-09
+
+### Added
+- Two-phase tablet presentation state `TabletPresentation` (`crates/client/src/attire/pose/tablet.rs`) with `TabletFrame` / `ReadingTabletFrame` / `LiftedTabletFrame` decorators lifting both the Inventory (`SatchelTray`) and Crafting (`SlateProjection`) glass tablets smoothly from below into eye-level reading position.
+- Pure-OOP `ArmPosture` decorators `RightHandStowArm`, `TabletHoldingArm`, and `ExternalTabletArm` (`crates/client/src/attire/pose/tablet_arm.rs`) composed into `SightMode::arm_joints`: Phase 1 lowers the right hand and stows its held item out of view, and Phase 2 raises the empty right EVA hand to hold the glass tablet rim (reversing smoothly on close).
+- `TrayState` (`crates/client/src/attire/tray_state.rs`), `SlateLift` (`crates/client/src/holo_slate/lift.rs`), and `SatchelPort::present_tablet` synchronizing right-hand stow/hold animation across both Inventory (`Tab`) and Crafting (`KeyC`) tablets without ghost flashes when switching directly between them.
+- Atomic unit tests in `crates/client/src/attire/tests/tablet_lift.rs` verifying right-hand stow, tablet lift arc, stowed tool omission, reverse closing transition, and direct Inventory-to-Crafting handoff.
+
 ## [0.168.1] - 2026-12-09
 
 ### Added

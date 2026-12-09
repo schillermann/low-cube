@@ -50,6 +50,14 @@ impl AvatarGear {
         self.earthworks.satchel_open() || self.folio.open()
     }
 
+    pub fn inspection_visible(&self) -> bool {
+        self.earthworks.tablet_visible() || self.folio.open()
+    }
+
+    pub fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) {
+        self.earthworks = self.earthworks.with_external_tablet(tablet);
+    }
+
     pub const fn typing_text(&self) -> bool {
         self.folio.typing_name()
     }
@@ -121,7 +129,7 @@ impl AvatarGear {
     pub fn selected_construct_block(&self) -> Option<(HeldRelic, world::BlockMold)> {
         self.earthworks.selected_construct_block(self.attire)
     }
-    pub fn step_timers(&mut self, dt: f32) { self.earthworks = self.earthworks.step_toss(dt); }
+    pub fn step_timers(&mut self, dt: f32) { self.earthworks = self.earthworks.step_timers(dt); }
 
     pub fn calm_hands(&mut self) {
         self.earthworks = self.earthworks.halt_dig();

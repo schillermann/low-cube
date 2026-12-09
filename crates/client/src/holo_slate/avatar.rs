@@ -1,25 +1,37 @@
 use glam::{Mat4, Vec3};
 use world::{BlockMold, MeshTarget, PlanetaryWorld, SightCone};
 use crate::attire::{EvaAttire, LimbFrame, SightMode, ToolHologram};
-use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence};
+use crate::avatar::{Avatar, AvatarOptics, AvatarPresence};
 use crate::black_box::PresenceSink;
-use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
+use crate::controls::{ActionBindings, InputTrigger};
 use super::catalog::{ReadyFirstCatalog, SlateCatalog, SpaceAgeCatalog};
 use super::glass::SlateProjection;
+use super::lift::SlateLift;
 use super::sight::SightCapture;
-use super::state::{SlateConsole, SlateMode, SlateOutcome};
+use super::state::{SlateConsole, SlateOutcome};
 
-/// Pure-OOP `Avatar` decorator adding the frameless Expanse glass slate and EVA Multi-Tool holo-printing (`3` fields).
+/// Pure-OOP `Avatar` decorator adding the frameless Expanse glass slate and EVA Multi-Tool holo-printing (`4` fields).
 pub struct HoloSlateAvatar {
     pub(super) origin: Box<dyn Avatar>,
     pub(super) console: SlateConsole,
     catalog: Box<dyn SlateCatalog>,
+    pub(super) lift: SlateLift,
 }
 
 impl HoloSlateAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) fn with_lift(
+        origin: Box<dyn Avatar>,
+        console: SlateConsole,
+        catalog: Box<dyn SlateCatalog>,
+        lift: SlateLift,
+    ) -> Self {
+        Self { origin, console, catalog, lift }
+    }
+
+    /// Secondary constructor initializing a stowed tablet lift.
     pub fn new(origin: Box<dyn Avatar>, console: SlateConsole, catalog: Box<dyn SlateCatalog>) -> Self {
-        Self { origin, console, catalog }
+        Self::with_lift(origin, console, catalog, SlateLift::stowed())
     }
 
     /// Secondary constructor wrapping an avatar with the prioritized Space-Age catalog and given bindings.
@@ -89,7 +101,7 @@ impl HoloSlateAvatar {
     }
 
     fn emit_gun_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
-        if self.console.open() {
+        if self.console.open() || self.lift.presentation().right_hand_stowed() {
             return;
         }
         let hologram = if let Some((entry, mold)) = self.console.blueprint().selected_entry() {
@@ -121,7 +133,7 @@ impl AvatarOptics for HoloSlateAvatar {
         self.origin.emit_intercom_bust(aspect, target)
     }
     fn emit_inspection_stage(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
-        let SlateMode::Open { category, cursor } = self.console.mode() else {
+        let Some((category, cursor)) = self.lift.visible_slot(self.console.mode()) else {
             return self.origin.emit_inspection_stage(aspect, target);
         };
         let (eye, forward, _, right, cam_up) = self.capture().aim_ray();
@@ -131,7 +143,7 @@ impl AvatarOptics for HoloSlateAvatar {
         self.catalog.collect_category(category, &manifest, &mut entries);
         let armed_mold = self.console.blueprint().selected_entry().map_or(BlockMold::cube(), |(_, m)| m);
         SlateProjection::new(category, &entries, (cursor, self.console.spin_phase()), &manifest)
-            .emit(&view_frame, armed_mold, self.origin.mounted_nozzle(), target);
+            .emit(&view_frame, self.lift.presentation(), armed_mold, self.origin.mounted_nozzle(), target);
         let vp = self.origin.view_projection_for_sight(aspect, SightMode::FirstPersonSight);
         let light = (cam_up * 0.55 - forward * 0.80 + right * 0.20).normalize_or_zero();
         Some((vp, light))
@@ -194,50 +206,6 @@ impl AvatarPresence for HoloSlateAvatar {
     fn helm_occupied(&self) -> bool { self.origin.helm_occupied() }
 }
 
-impl AvatarMotor for HoloSlateAvatar {
-    fn rotate_view(&mut self, dx: f32, dy: f32) {
-        if !self.console.open() {
-            self.origin.rotate_view(dx, dy);
-        }
-    }
-
-    fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
-        if self.console.open() {
-            return false;
-        }
-        self.origin.act_hand(side, world)
-    }
-
-    fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        !self.console.open() && self.origin.release_hand(world)
-    }
-
-    fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        !self.console.open() && self.origin.step_digging(world)
-    }
-
-    fn adjust_aimed_rig(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
-        !self.console.open() && self.origin.adjust_aimed_rig(trigger, world)
-    }
-
-    fn cast_triggered_relic(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
-        !self.console.open() && self.origin.cast_triggered_relic(trigger, world)
-    }
-
-    fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
-        self.console = self.console.advance_spin(dt);
-        if !self.console.open() {
-            self.origin.step_motion(dt, controls, world);
-        }
-    }
-
-    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
-        if !self.console.open() {
-            self.origin.emit_reticle_for_aspect(aspect, target);
-        }
-    }
-}
-
 impl Avatar for HoloSlateAvatar {
     fn apply_attire(&mut self, attire: EvaAttire) { self.origin.apply_attire(attire); }
 
@@ -256,6 +224,7 @@ impl Avatar for HoloSlateAvatar {
             trigger, self.capture().multi_tool_held(), manifest, self.catalog.as_ref(),
         );
         self.console = next;
+        self.lift = self.lift.synced(self.console.mode());
         if !was_open && self.console.open() {
             let _ = self.origin.dispatch_trigger(InputTrigger::Key(winit::keyboard::KeyCode::Escape));
         }

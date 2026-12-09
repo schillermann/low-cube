@@ -2,6 +2,7 @@ mod burden;
 mod camera;
 mod encumbrance;
 mod run_hand;
+mod tablet_lift;
 
 use glam::{Quat, Vec3};
 use winit::keyboard::KeyCode;

@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
-use crate::attire::{LimbFrame, ToolNozzle};
+use crate::attire::{LiftedTabletFrame, LimbFrame, ReadingTabletFrame, TabletFrame, TabletPresentation, ToolNozzle};
 use crate::menu::{HaloInkTarget, PixelStamp};
 use super::catalog::{BlueprintEntry, SlateCategory};
 use super::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour, SmokyWellSlab};
@@ -28,12 +28,23 @@ impl<'a> SlateProjection<'a> {
         Self { category, entries, cursor_and_spin, manifest }
     }
 
-    pub(super) fn emit(&self, view_frame: &LimbFrame, armed_mold: BlockMold, mounted: ToolNozzle, target: &mut dyn MeshTarget) {
+    pub(super) fn emit(
+        &self,
+        view_frame: &LimbFrame,
+        presentation: TabletPresentation,
+        armed_mold: BlockMold,
+        mounted: ToolNozzle,
+        target: &mut dyn MeshTarget,
+    ) {
         let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(
             SteadyRadianceTarget::new(target),
         ));
         let target: &mut dyn MeshTarget = &mut glass;
-        let slate = view_frame.shifted(0.0, 0.005, 0.44);
+        let slate = LiftedTabletFrame::new(
+            ReadingTabletFrame::new(*view_frame, Vec3::new(0.0, 0.005, 0.44)),
+            presentation,
+        )
+        .frame();
         let (rx, ry) = (0.310, 0.195);
         let contour = SlabContour::expanse(rx, ry);
         let accent = self.category.accent_tint();

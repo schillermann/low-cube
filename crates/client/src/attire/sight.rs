@@ -7,7 +7,8 @@ use super::headgear::LampBeam;
 use super::limb::LimbFrame;
 use super::palette::{ComplexionSwatch, PigmentSwatch};
 use super::pose::{
-    ArmPosture, BodyPose, ExternalArm, FirstPersonToolArm, RunningEmptyArm, SatchelFramedArm,
+    ArmPosture, BodyPose, ExternalArm, ExternalTabletArm, FirstPersonToolArm, RightHandStowArm,
+    RunningEmptyArm, SatchelFramedArm, TabletHoldingArm, TabletPresentation,
 };
 use super::relic::MartialStyle;
 
@@ -136,16 +137,21 @@ impl SightMode {
         side: f32,
         holding: bool,
         martial: MartialStyle,
-        satchel_open: bool,
+        tablet: TabletPresentation,
     ) -> (Vec3, Vec3, LimbFrame, f32) {
         match self {
             Self::FirstPersonSight => {
                 let leaf = ExternalArm::new(pose, side, false, MartialStyle::Unarmed);
                 let running = RunningEmptyArm::new(leaf, pose, side, holding);
                 let tooled = FirstPersonToolArm::new(running, pose, side, martial);
-                SatchelFramedArm::new(tooled, pose, side, satchel_open && holding).joints()
+                let framed = SatchelFramedArm::new(tooled, pose, side, side < 0.0 && holding && tablet.active());
+                let stowed = RightHandStowArm::new(framed, pose, side, tablet);
+                TabletHoldingArm::new(stowed, pose, side, tablet).joints()
             }
-            _ => ExternalArm::new(pose, side, holding, martial).joints(),
+            _ => {
+                let external = ExternalArm::new(pose, side, holding, martial);
+                ExternalTabletArm::new(external, pose, side, tablet).joints()
+            }
         }
     }
 

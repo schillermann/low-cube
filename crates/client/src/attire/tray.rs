@@ -10,18 +10,12 @@ use super::compartment::{
     CompartmentBackplate, LegendCompartment, ShowcasedCompartment, SlotPlaque, TalliedCompartment,
     WeightedCompartment,
 };
-use super::pose::BodyPose;
+use super::pose::{BodyPose, LiftedTabletFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
 use super::relic::{HeldRelic, ToolCondition};
 use super::tray_lattice::TrayLattice;
+pub use super::tray_state::TrayState;
 
 const TRAY_SLOTS: usize = TrayLattice::landscape().capacity();
-
-/// Visibility state of the waist satchel inspection tray.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TrayState {
-    Closed,
-    Open,
-}
 
 /// Immutable waist satchel tray encapsulating stowed items, WASD inspection cursor, and waist-grid rendering.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -39,7 +33,23 @@ impl SatchelTray {
     }
 
     pub const fn open(&self) -> bool {
-        matches!(self.state, TrayState::Open)
+        self.state.open()
+    }
+
+    pub const fn tablet_visible(&self) -> bool {
+        self.state.tablet_visible()
+    }
+
+    pub const fn arm_presentation(&self) -> TabletPresentation {
+        self.state.arm_presentation()
+    }
+
+    pub fn step_tablet(self, dt: f32) -> Self {
+        Self::new(self.stowed, self.active_side, self.cursor, self.state.step(dt))
+    }
+
+    pub const fn with_external_tablet(self, external: TabletPresentation) -> Self {
+        Self::new(self.stowed, self.active_side, self.cursor, self.state.with_external(external))
     }
 
     pub const fn focused_sides(&self) -> (bool, bool) {
@@ -47,8 +57,7 @@ impl SatchelTray {
     }
 
     pub const fn with_open(self, open: bool) -> Self {
-        let next_state = if open { TrayState::Open } else { TrayState::Closed };
-        Self::new(self.stowed, self.active_side, self.cursor, next_state)
+        Self::new(self.stowed, self.active_side, self.cursor, self.state.with_open(open))
     }
 
     pub const fn closed(self) -> Self {
@@ -56,7 +65,7 @@ impl SatchelTray {
     }
 
     pub const fn cleared_closed(self) -> Self {
-        Self::new([0; HeldRelic::COUNT], self.active_side, 0, TrayState::Closed)
+        Self::new([0; HeldRelic::COUNT], self.active_side, 0, TrayState::stowed())
     }
 
     pub fn focused_on(self, side: f32) -> Self {
@@ -71,7 +80,7 @@ impl SatchelTray {
         }
         let clamped = self.cursor.min(TRAY_SLOTS - 1);
         let next_cursor = if slots[clamped].free_palm() { 0 } else { clamped };
-        let opened = Self::new(self.stowed, self.active_side, next_cursor, TrayState::Open).focused_on(side);
+        let opened = Self::new(self.stowed, self.active_side, next_cursor, self.state.with_open(true)).focused_on(side);
         (opened, true)
     }
 
@@ -148,7 +157,7 @@ impl SatchelTray {
         let (slots, len) = self.packed_slots();
         let clamped = self.cursor.min(TRAY_SLOTS - 1);
         let next_cursor = if slots[clamped].free_palm() && len > 0 { 0 } else { clamped };
-        Self::new(self.stowed, self.active_side, next_cursor, TrayState::Open)
+        Self::new(self.stowed, self.active_side, next_cursor, self.state.with_open(true))
     }
 
     pub const fn navigated(self, dx: i32, dy: i32) -> (Self, bool) {
@@ -166,17 +175,21 @@ impl SatchelTray {
         condition_at: impl Fn(HeldRelic, usize) -> ToolCondition,
         target: &mut dyn MeshTarget,
     ) {
-        if !self.open() {
+        if !self.state.tablet_visible() {
             return;
         }
         let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(
             SteadyRadianceTarget::new(target),
         ));
         let target: &mut dyn MeshTarget = &mut glass;
-        let ((slots, _), eye, tablet, mold, sel) = (
+        let tablet = LiftedTabletFrame::new(
+            ReadingTabletFrame::new(pose.view_frame(), Vec3::new(0.0, 0.010, 0.70)),
+            self.state.satchel_presentation(),
+        )
+        .frame();
+        let ((slots, _), eye, mold, sel) = (
             self.packed_slots(),
             pose.eye_origin(),
-            pose.view_frame().shifted(0.0, 0.010, 0.70),
             BlockMold::cube(),
             self.cursor.min(TRAY_SLOTS - 1),
         );

@@ -2,16 +2,16 @@ use glam::Vec3;
 use world::{MeshTarget, PalmMolds};
 use super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
 use super::palette::{ComplexionSwatch, PigmentSwatch};
-use super::pose::BodyPose;
+use super::pose::{BodyPose, TabletPresentation};
 use super::relic::{HeldRelic, ToolHologram};
 use super::sight::SightMode;
 
-/// Encapsulated dual-hand held relics, active palm molds, open-satchel posture, and Multi-Tool nozzle spin (`4` fields).
+/// Encapsulated dual-hand held relics, active palm molds, tablet presentation state, and Multi-Tool nozzle spin (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HeldPalms {
     relics: (HeldRelic, HeldRelic),
     molds: PalmMolds,
-    tray_open: bool,
+    tablet: TabletPresentation,
     nozzle_spin: f32,
 }
 
@@ -20,15 +20,15 @@ impl HeldPalms {
     pub const fn with_nozzle_spin(
         relics: (HeldRelic, HeldRelic),
         molds: PalmMolds,
-        tray_open: bool,
+        tablet: TabletPresentation,
         nozzle_spin: f32,
     ) -> Self {
-        Self { relics, molds, tray_open, nozzle_spin }
+        Self { relics, molds, tablet, nozzle_spin }
     }
 
     /// Secondary constructor defaulting nozzle spin to `0.0` radians.
-    pub const fn new(relics: (HeldRelic, HeldRelic), molds: PalmMolds, tray_open: bool) -> Self {
-        Self::with_nozzle_spin(relics, molds, tray_open, 0.0)
+    pub const fn new(relics: (HeldRelic, HeldRelic), molds: PalmMolds, tablet: TabletPresentation) -> Self {
+        Self::with_nozzle_spin(relics, molds, tablet, 0.0)
     }
 
     const fn relic_on(self, side: f32) -> HeldRelic {
@@ -36,6 +36,9 @@ impl HeldPalms {
     }
 
     fn emit_in_palm(self, side: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        if side > 0.0 && self.tablet.right_hand_stowed() {
+            return;
+        }
         self.relic_on(side)
             .figure(self.molds.on_side(side))
             .emit_in_palm_with_spin(side, self.nozzle_spin, frame, target);
@@ -44,11 +47,14 @@ impl HeldPalms {
     /// Projects a floating 3D block hologram atop every currently gripped Multi-Tool gun.
     pub fn emit_tool_hologram(self, pose: &BodyPose, sight: SightMode, hologram: ToolHologram, target: &mut dyn MeshTarget) {
         for side in [-1.0_f32, 1.0_f32] {
+            if side > 0.0 && self.tablet.right_hand_stowed() {
+                continue;
+            }
             let hand_relic = self.relic_on(side);
             if hand_relic != HeldRelic::RigWrench {
                 continue;
             }
-            let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tray_open);
+            let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);
             hologram.emit_atop_gun(side, &arm_frame, target);
         }
     }
@@ -56,9 +62,12 @@ impl HeldPalms {
     /// Resolves the exact world-space nozzle tip of a gripped Multi-Tool (`RigWrench`), preferring the right hand.
     pub fn tool_muzzle(self, pose: &BodyPose, sight: SightMode, nozzle: super::relic::ToolNozzle) -> Option<Vec3> {
         for side in [1.0_f32, -1.0_f32] {
+            if side > 0.0 && self.tablet.right_hand_stowed() {
+                continue;
+            }
             let hand_relic = self.relic_on(side);
             if hand_relic == HeldRelic::RigWrench {
-                let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tray_open);
+                let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);
                 return Some(super::relic::ToolSculpture::muzzle_tip(side, nozzle, &arm_frame));
             }
         }
@@ -126,7 +135,7 @@ impl SuitGauntlet {
             let holding = hand_relic.handheld_tool();
             let martial = hand_relic.martial_style();
             let (shoulder_world, elbow_world, arm_frame, forearm_len) =
-                sight.arm_joints(pose, side, holding, martial, palms.tray_open);
+                sight.arm_joints(pose, side, holding, martial, palms.tablet);
             let upper_dir = (elbow_world - shoulder_world).normalize_or_zero();
             let wrist_world = arm_frame.point(0.0, 0.0, 0.0);
             let forearm_dir = (wrist_world - elbow_world).normalize_or_zero();
@@ -189,7 +198,11 @@ impl SuitGauntlet {
             TaperedPrism::new(8, Vec3::new(0.0, -0.004, 0.0), Vec3::new(0.0, 0.032, 0.0), pose.arm_girth(0.014), pose.arm_girth(0.026 * hg), pose.arm_girth(0.012), pose.arm_girth(0.034 * hg), palm_col).emit(&palm_frame, false, target);
             TaperedPrism::new(8, Vec3::new(0.0, 0.032, 0.0), Vec3::new(0.0, 0.068, 0.0), pose.arm_girth(0.012), pose.arm_girth(0.034 * hg), pose.arm_girth(0.010), pose.arm_girth(0.035 * hg), palm_col).emit(&palm_frame, true, target);
 
-            let curl = pose.arm(side, martial).finger_curl(holding);
+            let curl = if side > 0.0 && palms.tablet.right_hand_stowed() {
+                0.62
+            } else {
+                pose.arm(side, martial).finger_curl(holding)
+            };
             let open = (1.0 - curl).clamp(0.0, 1.0);
             let thumb_knuckle = Vec3::new(-side * 0.002, pose.arm_girth(0.027 * hg), 0.024);
             let thumb_mid = thumb_knuckle + Vec3::new(-side * (0.006 * open + 0.024 * curl), 0.018 * open - 0.002 * curl, 0.016);
