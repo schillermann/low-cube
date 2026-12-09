@@ -15,14 +15,16 @@ impl<'a> ShortcutDockHud<'a> {
         Self { bindings }
     }
 
-    /// Emits a crisp shadowed HELP shortcut anchored in the bottom-right screen corner.
+    /// Emits a crisp shadowed `[H]elp` shortcut anchored in the bottom-right screen corner.
     pub fn emit(self, target: &mut dyn MeshTarget) {
         let key = self.bindings.label_for(ControlAction::ControlsLegend);
+        let prefix = format!("[{key}]");
+        let suffix = if key.eq_ignore_ascii_case("H") { "elp" } else { " Help" };
         let shadow = Vec3::new(0.05, 0.07, 0.11);
         let key_ink = Vec3::new(0.62, 0.98, 1.00);
         let label_ink = Vec3::new(0.92, 0.96, 1.00);
-        PixelStamp::caption(shadow).emit_bottom_right_pair(key, shadow, "HELP", 0.983, -0.976, target);
-        PixelStamp::caption(label_ink).emit_bottom_right_pair(key, key_ink, "HELP", 0.980, -0.970, target);
+        PixelStamp::caption(shadow).emit_bottom_right_pair(&prefix, shadow, suffix, 0.983, -0.976, target);
+        PixelStamp::caption(label_ink).emit_bottom_right_pair(&prefix, key_ink, suffix, 0.980, -0.970, target);
     }
 }
 
@@ -58,8 +60,7 @@ mod tests {
             y: (f32::INFINITY, f32::NEG_INFINITY),
         };
         ShortcutDockHud::new(&bindings).emit(&mut probe);
-        let expected_glyphs = (bindings.label_for(ControlAction::ControlsLegend).chars().count() + 4) * 2;
-        assert_eq!(probe.count, expected_glyphs, "ShortcutDockHud must render only the HELP key and label");
+        assert_eq!(probe.count, 12, "ShortcutDockHud must render only the shadowed [H]elp glyphs (6 * 2)");
         assert!(probe.x.0 > 0.75 && (probe.x.1 - 0.983).abs() < 0.01, "HELP shortcut must anchor bottom-right like VersionStamp, got x={:?}", probe.x);
         assert!(probe.y.0 >= -1.0 && probe.y.1 < -0.89 && (probe.y.0 - (-0.976)).abs() < 0.01, "HELP shortcut must match VersionStamp baseline, got y={:?}", probe.y);
     }

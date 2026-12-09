@@ -94,31 +94,30 @@ impl PixelStamp {
         self.emit_centered(text, right_x - pad_x - total_w * 0.5, bottom_y + half_h, target);
     }
 
-    /// Emits a right-aligned key-and-label pair anchored in the bottom-right corner with distinct key ink.
+    /// Emits a right-aligned two-tone prefix+suffix pair anchored in the bottom-right corner.
     pub fn emit_bottom_right_pair(
         &self,
-        key: &str,
-        key_color: Vec3,
-        label: &str,
+        prefix: &str,
+        prefix_color: Vec3,
+        suffix: &str,
         right_x: f32,
         bottom_y: f32,
         target: &mut dyn MeshTarget,
     ) {
-        let Some(last_ch) = label.chars().last() else {
+        let Some(last_ch) = suffix.chars().last() else {
             return;
         };
         let atlas = KerningAtlas::expanse();
-        let label_w = self.measure_width(label, &atlas);
-        let gap_w = self.measure_width(" ", &atlas);
-        let key_w = self.measure_width(key, &atlas);
+        let suffix_w = self.measure_width(suffix, &atlas);
+        let prefix_w = self.measure_width(prefix, &atlas);
         let pad_x = (self.cell_w * GLYPH_WIDTH_SCALE * 0.5
             - atlas.advance_of(last_ch) * self.cell_w * ADVANCE_SCALE * 0.5)
             .max(0.0);
         let cy = bottom_y + self.cell_h * GLYPH_HEIGHT_SCALE * 0.5;
-        let label_cx = right_x - pad_x - label_w * 0.5;
-        let key_cx = right_x - pad_x - label_w - gap_w - key_w * 0.5;
-        Self::new(self.cell_w, self.cell_h, key_color).emit_centered(key, key_cx, cy, target);
-        self.emit_centered(label, label_cx, cy, target);
+        let suffix_cx = right_x - pad_x - suffix_w * 0.5;
+        let prefix_cx = right_x - pad_x - suffix_w - prefix_w * 0.5;
+        Self::new(self.cell_w, self.cell_h, prefix_color).emit_centered(prefix, prefix_cx, cy, target);
+        self.emit_centered(suffix, suffix_cx, cy, target);
     }
 
     /// Emits left-aligned proportional SDF text onto a local 3D `LimbFrame` plane at depth `z`.

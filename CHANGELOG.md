@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.171.1] - 2026-12-09
+
+### Changed
+- Formatted the bottom-right help HUD prompt in `ShortcutDockHud` (`crates/client/src/menu/shortcut_dock.rs`) as `[H]elp` (with flush two-tone `[H]` / `elp` emission via `PixelStamp::emit_bottom_right_pair` in `crates/client/src/menu/glyph.rs`, falling back to `[<KEY>] Help` when rebound).
+
 ## [0.171.0] - 2026-12-09
 
 ### Added
