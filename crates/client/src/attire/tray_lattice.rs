@@ -17,9 +17,9 @@ impl TrayLattice {
         Self { columns, rows, pitch, crown }
     }
 
-    /// Wide `5 × 3` Expanse inventory lattice with `9.6 cm` slot pitch and top row `12 cm` above center.
+    /// Wide `5 × 3` Expanse inventory lattice with `9.6 cm` slot pitch and top row `14.4 cm` above center.
     pub const fn landscape() -> Self {
-        Self::new(5, 3, 0.096, 0.120)
+        Self::new(5, 3, 0.096, 0.144)
     }
 
     pub const fn capacity(&self) -> usize {

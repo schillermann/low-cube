@@ -18,10 +18,9 @@ mod tests;
 pub use self::avatar::HoloSlateAvatar;
 pub(crate) use self::sight::SightCapture;
 pub(crate) use self::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour};
-pub(crate) use self::slab_bands::HeaderBandSlab;
 pub(crate) use self::solid_glass::{SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget};
 #[cfg(test)]
-pub use self::slab_bands::FooterBandSlab;
+pub use self::slab_bands::{FooterBandSlab, HeaderBandSlab};
 #[cfg(test)]
 pub use self::catalog::{ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};
 #[cfg(test)]

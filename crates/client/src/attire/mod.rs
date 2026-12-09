@@ -14,6 +14,7 @@ mod garments;
 mod hands;
 mod headgear;
 mod intercom;
+mod inventory_slab;
 mod limb;
 mod palette;
 mod pose;

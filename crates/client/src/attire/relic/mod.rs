@@ -14,6 +14,7 @@ pub use temper::ToolCondition;
 pub use tools::ToolHologram;
 pub(super) use tools::ToolSculpture;
 use lexicon::RelicLexicon;
+pub use lexicon::RelicDossier;
 use temper::ToolTemper;
 use tokens::RelicTokenLexicon;
 
@@ -171,6 +172,7 @@ impl HeldRelic {
     }
 
     pub const fn title(self) -> &'static str { RelicLexicon::new(self).title() }
+    pub const fn dossier(self) -> RelicDossier { RelicLexicon::new(self).dossier() }
     pub fn parse_token(&self, token: &str) -> Option<Self> { RelicLexicon::new(*self).parse(token) }
     pub const fn gripped(self) -> bool { !matches!(self, Self::EmptyPalm) }
     pub const fn free_palm(self) -> bool { matches!(self, Self::EmptyPalm) }

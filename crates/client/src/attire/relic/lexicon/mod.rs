@@ -1,8 +1,10 @@
 mod bridge;
+mod dossier;
 
 use world::{BlockMedium, SurfaceFind};
 use super::HeldRelic;
 use self::bridge::RelicWorldBridge;
+pub use self::dossier::RelicDossier;
 
 /// Domain lexicon and property catalog for Space-Age `HeldRelic` items (`1` field).
 pub struct RelicLexicon {
@@ -132,6 +134,10 @@ impl RelicLexicon {
             HeldRelic::PropellantTank => "PROPELLANT TANK",
             HeldRelic::ThermalFin => "THERMAL FIN",
         }
+    }
+
+    pub const fn dossier(&self) -> RelicDossier {
+        RelicDossier::for_relic(self.relic)
     }
 
     pub const fn block_medium(&self) -> BlockMedium {

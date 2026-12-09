@@ -2,13 +2,17 @@ use glam::Vec3;
 use world::{MeshTarget, Quad};
 use crate::menu::{HaloInkTarget, PixelStamp};
 use super::burden::SlotBurden;
+use super::inventory_slab::GlassTile;
 use super::limb::LimbFrame;
-use super::relic::{RelicFigure, ToolCondition};
+use super::relic::{RelicDossier, RelicFigure, ToolCondition};
 
 const SLOT_SMOKY_GLOW: f32 = -8.46;
 const SLOT_SELECTED_GLOW: f32 = -8.38;
 const SLOT_RIM_GLOW: f32 = -8.28;
 const LEGEND_SMOKY_GLOW: f32 = -8.54;
+const DOSSIER_WELL_GLOW: f32 = -8.68;
+const DOSSIER_FRAME_GLOW: f32 = -8.26;
+const DOSSIER_HAIRLINE_GLOW: f32 = -8.40;
 
 /// Focused interface for composable satchel compartment and plaque layers.
 pub trait SlotPlaque {
@@ -155,41 +159,79 @@ impl<P: SlotPlaque> SlotPlaque for TalliedCompartment<P> {
     }
 }
 
-/// Expanse smoky-glass inventory telemetry readout displaying item title, wear, weight grade, and controls (`2` fields).
+/// Expanse dark obsidian glass viewport with glowing cyan hairline border and divider (`1` private field).
 #[derive(Clone, Copy)]
-pub struct LegendCompartment {
-    burden: SlotBurden,
-    condition: ToolCondition,
+pub struct ObsidianWellPlaque {
+    accent: Vec3,
 }
 
-impl LegendCompartment {
+impl ObsidianWellPlaque {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_condition(burden: SlotBurden, condition: ToolCondition) -> Self {
-        Self { burden, condition }
+    pub const fn new(accent: Vec3) -> Self {
+        Self { accent }
     }
 }
 
-impl SlotPlaque for LegendCompartment {
+impl SlotPlaque for ObsidianWellPlaque {
     fn emit_slot(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let normal = (frame.point(0.0, 1.0, 0.0) - frame.point(0.0, 0.0, 0.0))
             .cross(frame.point(1.0, 0.0, 0.0) - frame.point(0.0, 0.0, 0.0))
             .normalize_or_zero();
-        let (rx, ry) = (0.184, 0.032);
-        target.push_quad(Quad::glowing(
-            frame.point(-rx, -ry, 0.0155),
-            frame.point(rx, -ry, 0.0155),
-            frame.point(rx, ry, 0.0155),
-            frame.point(-rx, ry, 0.0155),
-            normal,
-            Vec3::new(0.02, 0.04, 0.06),
-            LEGEND_SMOKY_GLOW,
-        ));
-        let heading = format!("{}{}", self.condition.legend_prefix(), self.burden);
-        let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.0021, 0.0023, Vec3::new(1.0, 0.78, 0.28))
-            .emit_on_frame(&heading, 0.0, 0.017, 0.014, frame, &mut ink);
-        let hint = PixelStamp::new(0.0020, 0.0020, Vec3::new(0.56, 0.92, 1.0));
-        hint.emit_on_frame("WASD: NAVIGATION  ESC: CLOSE", 0.0, 0.0, 0.014, frame, &mut ink);
-        hint.emit_on_frame("ENTER: MULTI-TOOL HOLOGRAM", 0.0, -0.017, 0.014, frame, &mut ink);
+        let (vx0, vy0, vx1, vy1, t) = (-0.246, -0.052, 0.226, 0.052, 0.0020);
+        GlassTile::new((vx0, vy0, vx1, vy1), 0.0155, Vec3::new(0.014, 0.022, 0.036), DOSSIER_WELL_GLOW)
+            .emit(frame, normal, target);
+        for edge in [
+            (vx0, vy1 - t, vx1, vy1),
+            (vx0, vy0, vx1, vy0 + t),
+            (vx0, vy0, vx0 + t, vy1),
+            (vx1 - t, vy0, vx1, vy1),
+        ] {
+            GlassTile::new(edge, 0.0150, self.accent, DOSSIER_FRAME_GLOW).emit(frame, normal, target);
+        }
+        GlassTile::new((vx0 + 0.012, 0.001, vx1 - 0.012, 0.003), 0.0150, self.accent * 0.72, DOSSIER_HAIRLINE_GLOW)
+            .emit(frame, normal, target);
+    }
+}
+
+/// Pure-OOP `SlotPlaque` decorator stamping component title and wear/weight telemetry onto a viewport (`3` private fields).
+#[derive(Clone, Copy)]
+pub struct TelemetryPlaque<P> {
+    origin: P,
+    burden: SlotBurden,
+    condition: ToolCondition,
+}
+
+impl<P> TelemetryPlaque<P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: P, burden: SlotBurden, condition: ToolCondition) -> Self {
+        Self { origin, burden, condition }
+    }
+}
+
+impl<P: SlotPlaque> SlotPlaque for TelemetryPlaque<P> {
+    fn emit_slot(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.origin.emit_slot(frame, target);
+        self.burden.emit_headline(self.condition, frame, target);
+    }
+}
+
+/// Pure-OOP `SlotPlaque` decorator stamping a component's Expanse `CLASS // WHAT / ROLE` dossier onto a viewport (`2` private fields).
+#[derive(Clone, Copy)]
+pub struct DossierPlaque<P> {
+    origin: P,
+    dossier: RelicDossier,
+}
+
+impl<P> DossierPlaque<P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: P, dossier: RelicDossier) -> Self {
+        Self { origin, dossier }
+    }
+}
+
+impl<P: SlotPlaque> SlotPlaque for DossierPlaque<P> {
+    fn emit_slot(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.origin.emit_slot(frame, target);
+        self.dossier.emit_inventory_dossier(frame, target);
     }
 }

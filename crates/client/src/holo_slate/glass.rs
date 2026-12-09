@@ -178,18 +178,20 @@ impl<'a> SlateProjection<'a> {
             None => "DIRECT FABRICATION",
         };
         let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.0021, 0.0021, Vec3::new(0.46, 0.94, 1.0))
-            .emit_on_frame(mode_caption, 0.156, -0.070, 0.014, slate, &mut ink);
+        PixelStamp::new(0.00165, 0.00165, Vec3::new(0.46, 0.94, 1.0))
+            .emit_on_frame(mode_caption, 0.156, -0.060, 0.014, slate, &mut ink);
+        entry.product().dossier().emit_slate_brief(0.156, -0.078, slate, target);
         let req = entry.requirement_caption(self.manifest);
         let req_ink = if ready {
             Vec3::new(0.34, 0.96, 0.64)
         } else {
             Vec3::new(1.0, 0.58, 0.22)
         };
-        PixelStamp::new(0.0020, 0.0020, req_ink)
-            .emit_on_frame(&req, 0.156, -0.104, 0.014, slate, &mut ink);
+        let mut req_ink_target = HaloInkTarget::daylight(target);
+        PixelStamp::new(0.00165, 0.00165, req_ink)
+            .emit_on_frame(&req, 0.156, -0.120, 0.014, slate, &mut req_ink_target);
         let yield_text = format!("YIELD: {}X", entry.batch_yield());
-        PixelStamp::new(0.0020, 0.0020, Vec3::new(0.84, 0.94, 1.0))
-            .emit_on_frame(&yield_text, 0.156, -0.134, 0.014, slate, &mut ink);
+        PixelStamp::new(0.00155, 0.00155, Vec3::new(0.84, 0.94, 1.0))
+            .emit_on_frame(&yield_text, 0.156, -0.144, 0.014, slate, &mut req_ink_target);
     }
 }

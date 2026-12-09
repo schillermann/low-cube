@@ -1,5 +1,6 @@
 mod burden;
 mod camera;
+mod dossier;
 mod encumbrance;
 mod run_hand;
 mod tablet_lift;

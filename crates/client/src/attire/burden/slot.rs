@@ -1,8 +1,9 @@
 use std::fmt;
 use glam::Vec3;
 use world::{MeshTarget, Quad};
+use crate::menu::{HaloInkTarget, PixelStamp};
 use super::super::limb::LimbFrame;
-use super::super::relic::HeldRelic;
+use super::super::relic::{HeldRelic, ToolCondition};
 use super::{CarryLoad, SatchelBurden};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,6 +147,27 @@ impl SlotBurden {
             3 => Vec3::new(1.58, 0.28, 0.22),
             _ => Vec3::new(1.26, 0.12, 0.36),
         }
+    }
+
+    /// Stamps this slot's Expanse cyan headline title and right-aligned wear/weight telemetry onto a viewport frame.
+    pub fn emit_headline(&self, condition: ToolCondition, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        let (title, telemetry) = if self.relic.free_palm() || self.count == 0 {
+            ("EMPTY SLOT", "STANDBY // UNOCCUPIED".to_string())
+        } else {
+            let wear = condition.legend_prefix();
+            let (unit, summed) = (self.unit_grade(), self.summed_grade());
+            let tag = if unit == summed {
+                format!("{wear}X{} // {unit}", self.count)
+            } else {
+                format!("{wear}X{} // {unit} -> {summed}", self.count)
+            };
+            (self.relic.title(), tag)
+        };
+        let mut ink = HaloInkTarget::daylight(target);
+        PixelStamp::new(0.00140, 0.00140, Vec3::new(0.62, 0.88, 1.0))
+            .emit_right_on_frame(&telemetry, 0.214, 0.036, 0.014, frame, &mut ink);
+        PixelStamp::new(0.00210, 0.00210, Vec3::new(0.26, 0.96, 1.0))
+            .emit_left_on_frame(title, -0.234, 0.016, 0.014, frame, &mut ink);
     }
 
     pub fn emit_corner_triangle(&self, slot_frame: &LimbFrame, target: &mut dyn MeshTarget) {

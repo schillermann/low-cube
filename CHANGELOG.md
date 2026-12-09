@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.172.0] - 2026-12-09
+
+### Added
+- Single-source-of-truth component specification dossier `RelicDossier` (`crates/client/src/attire/relic/lexicon/dossier.rs`) providing Expanse classification (`CLASS // ...`), nature (`WHAT`), and operational role (`ROLE`) for all 43 `HeldRelic` items, tools, nozzles, hull blocks, machines, and drives.
+- Composable Expanse hand-terminal `GlassSlab` chrome decorators `InventoryHeaderSlab`, `InventoryEmblemSlab`, and `InventoryFooterSlab` backed by `GlassTile` (`crates/client/src/attire/inventory_slab.rs`) with status pips, translucent blue manifest pill, octagonal emblem, and bottom control strip.
+- Composable `SlotPlaque` dossier decorator chain `DossierPlaque(TelemetryPlaque(ObsidianWellPlaque))` (`crates/client/src/attire/compartment.rs`) and Tell-Don't-Ask `SlotBurden::emit_headline` (`crates/client/src/attire/burden/slot.rs`) rendering an Expanse obsidian dossier viewport on the Inventory tablet.
+- Atomic unit tests in `crates/client/src/attire/tests/dossier.rs` verifying ASCII/viewport-budget compliance for all 43 relics, the `DossierPlaque` and `InventoryFooterSlab` decorator chains, and crafting-slate brief emission.
+
+### Changed
+- Upgraded `SatchelTray` (`crates/client/src/attire/tray.rs`) and `TrayLattice::landscape` (`crates/client/src/attire/tray_lattice.rs`) to display the Expanse glass header, obsidian component dossier viewport, and bottom control bar without slot overlap.
+- Updated `SlateProjection::emit_preview` (`crates/client/src/holo_slate/glass.rs`) to display each blueprint's `RelicDossier` nature and role beneath its 3D hologram preview.
+
 ## [0.171.1] - 2026-12-09
 
 ### Changed

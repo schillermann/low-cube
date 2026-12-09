@@ -1,15 +1,15 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget};
 use crate::holo_slate::{
-    BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, HeaderBandSlab, SlabContour,
+    BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour,
     SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget,
 };
-use crate::menu::{HaloInkTarget, PixelStamp};
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
 use super::compartment::{
-    CompartmentBackplate, LegendCompartment, ShowcasedCompartment, SlotPlaque, TalliedCompartment,
-    WeightedCompartment,
+    CompartmentBackplate, DossierPlaque, ObsidianWellPlaque, ShowcasedCompartment, SlotPlaque,
+    TalliedCompartment, TelemetryPlaque, WeightedCompartment,
 };
+use super::inventory_slab::{InventoryEmblemSlab, InventoryFooterSlab, InventoryHeaderSlab};
 use super::pose::{BodyPose, LiftedTabletFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
 use super::relic::{HeldRelic, ToolCondition};
 use super::tray_lattice::TrayLattice;
@@ -183,7 +183,7 @@ impl SatchelTray {
         ));
         let target: &mut dyn MeshTarget = &mut glass;
         let tablet = LiftedTabletFrame::new(
-            ReadingTabletFrame::new(pose.view_frame(), Vec3::new(0.0, 0.010, 0.70)),
+            ReadingTabletFrame::new(pose.view_frame(), Vec3::new(0.0, 0.008, 0.72)),
             self.state.satchel_presentation(),
         )
         .frame();
@@ -193,23 +193,29 @@ impl SatchelTray {
             BlockMold::cube(),
             self.cursor.min(TRAY_SLOTS - 1),
         );
-        let contour = SlabContour::expanse(0.270, 0.215);
-        HeaderBandSlab::new(
-            EdgeDiodeSlab::new(
-                BeveledEdgeSlab::new(
-                    CrystalPlate::expanse(contour),
+        let contour = SlabContour::expanse(0.270, 0.248);
+        let accent = Vec3::new(0.28, 0.88, 1.0);
+        InventoryFooterSlab::new(
+            InventoryEmblemSlab::new(
+                InventoryHeaderSlab::new(
+                    EdgeDiodeSlab::new(
+                        BeveledEdgeSlab::new(
+                            CrystalPlate::expanse(contour),
+                            contour,
+                            Vec3::new(0.82, 0.95, 1.0),
+                        ),
+                        contour,
+                        accent,
+                    ),
                     contour,
-                    Vec3::new(0.82, 0.95, 1.0),
+                    accent,
                 ),
                 contour,
-                Vec3::new(0.28, 0.88, 1.0),
+                accent,
             ),
             contour,
         )
         .emit(&tablet, target);
-        let mut header_ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.0024, 0.0024, Vec3::new(0.46, 0.96, 1.0))
-            .emit_on_frame("INVENTORY", 0.0, 0.191, 0.014, &tablet, &mut header_ink);
         let lattice = TrayLattice::landscape();
         for (i, &item) in slots.iter().enumerate() {
             let selected = i == sel;
@@ -249,11 +255,15 @@ impl SatchelTray {
         } else {
             0
         };
-        LegendCompartment::with_condition(
-            SlotBurden::new(chosen, chosen_qty),
-            condition_at(chosen, chosen_rank),
+        DossierPlaque::new(
+            TelemetryPlaque::new(
+                ObsidianWellPlaque::new(accent),
+                SlotBurden::new(chosen, chosen_qty),
+                condition_at(chosen, chosen_rank),
+            ),
+            chosen.dossier(),
         )
-        .emit_slot(&tablet.shifted(0.0, -0.165, 0.0), target);
+        .emit_slot(&tablet.shifted(0.0, -0.156, 0.0), target);
     }
 }
 
