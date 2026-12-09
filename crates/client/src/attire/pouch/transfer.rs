@@ -27,10 +27,15 @@ impl SatchelTransfer {
         if left.placeable_block() {
             return Some((left, self.palms.mold_on(-1.0).in_medium(left.block_medium())));
         }
+        let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
         let (chosen, _) = self.tray.selected_slot();
-        if chosen.placeable_block() && !matches!(chosen, HeldRelic::FieldCamera | HeldRelic::VehicleBlueprint) {
-            let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
+        if chosen.construct_block() {
             return Some((chosen, self.palms.mold_on(side).in_medium(chosen.block_medium())));
+        }
+        for relic in HeldRelic::TRAY_ORDER {
+            if relic.construct_block() && self.tray.count(relic) > 0 {
+                return Some((relic, self.palms.mold_on(side).in_medium(relic.block_medium())));
+            }
         }
         None
     }

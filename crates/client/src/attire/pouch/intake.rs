@@ -53,8 +53,8 @@ impl SatchelIntake {
         let (selected, _) = self.tray.selected_slot();
         let spin = self.temper.nozzle_spin();
         let fresh = Self::new(
-            PalmStack::new(0, 0, world::PalmMolds::cubes()),
-            SatchelTray::new([0; HeldRelic::COUNT], 1.0, 0, super::super::tray::TrayState::Closed),
+            PalmStack::new(0, 0, self.palms.palm_molds()),
+            self.tray.cleared_closed(),
             SatchelTemper::empty(),
         );
         let (p, t, tm, next_attire) = fresh.from_manifest(manifest, attire);

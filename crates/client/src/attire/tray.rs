@@ -55,6 +55,10 @@ impl SatchelTray {
         self.with_open(false)
     }
 
+    pub const fn cleared_closed(self) -> Self {
+        Self::new([0; HeldRelic::COUNT], self.active_side, 0, TrayState::Closed)
+    }
+
     pub fn focused_on(self, side: f32) -> Self {
         let next_side = if side > 0.0 { 1.0 } else { -1.0 };
         Self::new(self.stowed, next_side, self.cursor, self.state)

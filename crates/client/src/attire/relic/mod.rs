@@ -206,6 +206,9 @@ impl HeldRelic {
     pub const fn stackable_in_tray(self) -> bool { RelicLexicon::new(self).stackable_in_tray() }
     pub const fn rig_tool(self) -> bool { ToolTemper::new(self).rig_tool() }
     pub const fn placeable_block(self) -> bool { RelicLexicon::new(self).placeable_block() }
+    pub const fn construct_block(self) -> bool {
+        self.placeable_block() && !matches!(self, Self::FieldCamera | Self::VehicleBlueprint)
+    }
     pub const fn block_medium(self) -> BlockMedium { RelicLexicon::new(self).block_medium() }
     pub const fn from_medium(medium: BlockMedium) -> Self { RelicLexicon::from_medium(medium) }
     pub const fn martial_style(self) -> MartialStyle { ToolTemper::new(self).martial_style() }

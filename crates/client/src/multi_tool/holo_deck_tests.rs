@@ -1,10 +1,11 @@
 use glam::Vec3;
 use winit::keyboard::KeyCode;
-use world::{BiomedCubeWorld, MeshTarget, PlanetaryWorld, Quad};
-use crate::attire::{EvaAttire, HeldRelic};
+use world::{BiomedCubeWorld, BlockMold, MeshTarget, PlanetaryWorld, Quad};
+use crate::attire::{EvaAttire, HeldRelic, ToolHologram};
 use crate::avatar::{Avatar, AvatarMotor, AvatarPresence, PlanetaryAvatar, SatchelPort};
 use crate::controls::{ActionBindings, InputTrigger, KeyMotion};
 use crate::holo_slate::HoloSlateAvatar;
+use super::deck_hologram::DarkDeckTarget;
 use super::MultiToolAvatar;
 
 struct HoloQuadCounter {
@@ -67,31 +68,42 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
 
     let mut after_dig = HoloQuadCounter::empty();
     avatar.emit_figure(&mut after_dig);
-    assert!(
-        after_dig.glowing_quads > 16,
-        "Excavated dirt block must appear as a glowing 3D holo block atop the Multi-Tool, got {}",
+    assert_eq!(
+        after_dig.glowing_quads, 0,
+        "Excavate mode must keep the Multi-Tool emitter deck dark even with blocks in satchel, got {}",
         after_dig.glowing_quads
     );
 
-    // Switching to Construct mode keeps the dirt holo block projected atop the emitter deck
+    // Switching to Construct mode projects the dirt holo block atop the emitter deck
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
     let mut in_construct = HoloQuadCounter::empty();
     avatar.emit_figure(&mut in_construct);
-    assert_eq!(
-        in_construct.glowing_quads, after_dig.glowing_quads,
-        "Construct mode must preserve the dirt holo block atop the Multi-Tool"
+    assert!(
+        in_construct.glowing_quads > 16,
+        "Construct mode must project the dirt holo block atop the Multi-Tool, got {}",
+        in_construct.glowing_quads
     );
 
-    // Arming a Holo-Slate blueprint must replace (not duplicate) the satchel dirt hologram
+    // Arming a Holo-Slate blueprint in Construct mode must replace (not duplicate) the satchel dirt hologram
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
     let mut armed = HoloQuadCounter::empty();
     avatar.emit_figure(&mut armed);
     assert!(
-        armed.glowing_quads > 16 && armed.glowing_quads <= after_dig.glowing_quads + 24,
+        armed.glowing_quads > 16 && armed.glowing_quads <= in_construct.glowing_quads + 24,
         "Armed blueprint hologram must not duplicate the satchel dirt hologram ({} vs {})",
         armed.glowing_quads,
-        after_dig.glowing_quads
+        in_construct.glowing_quads
+    );
+
+    // Returning to Excavate mode hides even the armed blueprint hologram atop the Multi-Tool
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    let mut back_in_excavate = HoloQuadCounter::empty();
+    avatar.emit_figure(&mut back_in_excavate);
+    assert_eq!(
+        back_in_excavate.glowing_quads, 0,
+        "Excavate mode must suppress even an armed blueprint hologram atop the Multi-Tool, got {}",
+        back_in_excavate.glowing_quads
     );
 }
 
@@ -116,6 +128,7 @@ fn test_tool_hologram_stays_anchored_to_holo_pad_across_custom_physiques() {
     let mut manifest = avatar.snapshot_manifest();
     manifest.credit_code(HeldRelic::ExcavatedEarth.code(), 2);
     avatar.commit_manifest(manifest);
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
 
     struct AlignmentProbe {
         gun_prongs: Vec<Vec3>,
@@ -163,5 +176,70 @@ fn test_tool_hologram_stays_anchored_to_holo_pad_across_custom_physiques() {
         (broad_muzzle - cadet_muzzle).length() > 0.03,
         "Multi-Tool muzzle tip must follow scaled CrewPhysique, got delta={:.4}m",
         (broad_muzzle - cadet_muzzle).length()
+    );
+}
+
+#[test]
+fn test_dark_deck_target_decorator_strips_only_deck_hologram_quads() {
+    struct QuadCounter(usize);
+    impl MeshTarget for QuadCounter {
+        fn push_quad(&mut self, _quad: Quad) { self.0 += 1; }
+    }
+
+    let mut sink = QuadCounter(0);
+    let mut masked = DarkDeckTarget::new(&mut sink);
+    masked.push_quad(Quad::new(Vec3::ZERO, Vec3::X, Vec3::ONE, Vec3::Y, Vec3::Z, Vec3::ONE));
+    masked.push_quad(Quad::glowing(Vec3::ZERO, Vec3::X, Vec3::ONE, Vec3::Y, Vec3::Z, Vec3::ONE, ToolHologram::DECK_GLOW));
+    masked.push_quad(Quad::glowing(Vec3::ZERO, Vec3::X, Vec3::ONE, Vec3::Y, Vec3::Z, Vec3::ONE, 1.85));
+    assert_eq!(sink.0, 2, "DarkDeckTarget must drop only Multi-Tool deck hologram quads while preserving suit and headlamp");
+}
+
+#[test]
+fn test_selected_block_form_persists_on_multi_tool_hologram_after_building() {
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = fresh_tool_avatar(&world);
+    let mut manifest = avatar.snapshot_manifest();
+    manifest.credit_code(HeldRelic::ExcavatedEarth.code(), 3);
+    avatar.commit_manifest(manifest);
+
+    // Switch to Construct mode and pick a non-cube block form
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
+    let (relic_before, mold_before) = avatar
+        .selected_satchel_block()
+        .expect("Construct mode must resolve selected satchel block");
+    assert_eq!(relic_before, HeldRelic::ExcavatedEarth);
+    assert_ne!(
+        mold_before,
+        BlockMold::cube().in_medium(mold_before.medium()),
+        "WheelDown must switch away from the basic cube form before building"
+    );
+
+    // Build one block with the chosen form
+    assert!(!avatar.use_right_hand(&mut world));
+    let mut committed = false;
+    for _ in 0..60 {
+        if avatar.step_digging(&mut world) {
+            committed = true;
+            break;
+        }
+    }
+    let _ = avatar.release_hand(&mut world);
+    assert!(committed, "Construct mode must place the selected molded block");
+
+    // Selected block form on both Multi-Tool hologram and next PlannedMount must stay unchanged
+    let (relic_after, mold_after) = avatar
+        .selected_satchel_block()
+        .expect("Multi-Tool must retain selected block after building");
+    assert_eq!(relic_after, HeldRelic::ExcavatedEarth);
+    assert_eq!(
+        mold_after, mold_before,
+        "Multi-Tool holo block must stay on the chosen form after building instead of resetting to cube"
+    );
+    let next_planned = avatar.planned_mount(&world).expect("Next PlannedMount must remain available");
+    assert_eq!(
+        next_planned.transfer_mold(|m| m),
+        mold_before,
+        "Next 3D world placement preview must also retain the chosen block form"
     );
 }

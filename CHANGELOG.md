@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.168.1] - 2026-12-09
+
+### Added
+- Pure-OOP `MeshTarget` decorator `DarkDeckTarget` and stance collaborator `StanceDeckStage` (`crates/client/src/multi_tool/deck_hologram.rs`) gating Multi-Tool top-deck holograms strictly to `Construct` mode via `ToolStance::dispatch_with`.
+- `ToolHologram::DECK_GLOW` (`crates/client/src/attire/relic/tools/hologram.rs`), `HeldRelic::construct_block` (`crates/client/src/attire/relic/mod.rs`), and `SatchelTray::cleared_closed` (`crates/client/src/attire/tray.rs`).
+- Atomic unit tests in `crates/client/src/multi_tool/holo_deck_tests.rs` covering `DarkDeckTarget`, Excavate-mode hologram suppression, and persistent block mold selection across consecutive builds.
+
+### Fixed
+- Multi-Tool top-deck block hologram now appears strictly in `Construct` (build) mode and stays dark in `Excavate` and `HandsFree` modes, even when a Glass-Slate blueprint is armed or blocks are stowed in the satchel.
+- Building a molded block with the Multi-Tool now preserves the player's selected `BlockMold` form and tray focus across `SatchelIntake::apply_manifest` (`crates/client/src/attire/pouch/intake.rs`) and ambidextrous `BeltSatchel::map_mold` (`crates/client/src/attire/pouch/mod.rs`) instead of resetting to the basic cube form.
+
 ## [0.168.0] - 2026-12-09
 
 ### Added

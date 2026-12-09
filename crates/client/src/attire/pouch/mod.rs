@@ -141,16 +141,20 @@ impl BeltSatchel {
         let (mr, ml) = if r.field_camera() || l.field_camera() {
             (r.field_camera(), l.field_camera())
         } else if r.rotatable_in_palm() || l.rotatable_in_palm() {
-            (r.rotatable_in_palm(), l.rotatable_in_palm())
+            (
+                r.rotatable_in_palm() || r == HeldRelic::RigWrench,
+                l.rotatable_in_palm() || l == HeldRelic::RigWrench,
+            )
         } else if self.tripod.placed_sight().is_some() {
             self.tripod = self.tripod.map_mold(op);
             (false, false)
+        } else if r == HeldRelic::RigWrench || l == HeldRelic::RigWrench {
+            (r == HeldRelic::RigWrench, l == HeldRelic::RigWrench)
         } else if self.palms.empty_hands() && !self.tray.any_stowed_blocks() {
             (true, true)
         } else {
             self.tray.focused_sides()
-        }
-        ;
+        };
         self.palms.map_sides(attire, mr, ml, op);
         self
     }

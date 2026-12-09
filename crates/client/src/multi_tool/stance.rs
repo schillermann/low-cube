@@ -190,10 +190,7 @@ impl SatchelBlockChoice {
     /// Returns the first placeable block available in the satchel and its cube `BlockMold`.
     pub fn selected_block(self) -> Option<(HeldRelic, BlockMold)> {
         for relic in HeldRelic::TRAY_ORDER {
-            if relic.placeable_block()
-                && !matches!(relic, HeldRelic::FieldCamera | HeldRelic::VehicleBlueprint)
-                && self.manifest.count_of(relic.code()) > 0
-            {
+            if relic.construct_block() && self.manifest.count_of(relic.code()) > 0 {
                 return Some((relic, BlockMold::cube().in_medium(relic.block_medium())));
             }
         }

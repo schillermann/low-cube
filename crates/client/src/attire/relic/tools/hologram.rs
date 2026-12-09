@@ -21,7 +21,7 @@ impl<'a> MeshTarget for HoloBeamTarget<'a> {
     fn push_quad(&mut self, quad: Quad) {
         let holo = quad.transfer(|v0, v1, v2, v3, n, col| {
             let luma = (col.x * 0.299 + col.y * 0.587 + col.z * 0.114).clamp(0.32, 1.0);
-            Quad::glowing(v0, v1, v2, v3, n, self.tint * (0.68 + 0.58 * luma), 0.68)
+            Quad::glowing(v0, v1, v2, v3, n, self.tint * (0.68 + 0.58 * luma), ToolHologram::DECK_GLOW)
         });
         self.origin.push_quad(holo);
     }
@@ -37,6 +37,9 @@ pub struct ToolHologram {
 }
 
 impl ToolHologram {
+    /// Emissive glow band reserved exclusively for Multi-Tool top-deck block holograms.
+    pub const DECK_GLOW: f32 = 0.68;
+
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(relic: HeldRelic, mold: BlockMold, spin: f32, tint: Vec3) -> Self {
         Self { relic, mold, spin, tint }

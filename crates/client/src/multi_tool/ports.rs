@@ -9,25 +9,21 @@ use super::MultiToolAvatar;
 
 impl AvatarPresence for MultiToolAvatar {
     fn emit_appearance(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit_appearance(target);
-        self.emit_satchel_hologram(None, target);
+        self.deck_stage().emit_figure_with(None, target, |origin, t| origin.emit_appearance(t));
     }
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
-        self.origin.emit_appearance_for_sight(sight, target);
-        self.emit_satchel_hologram(Some(sight), target);
+        self.deck_stage()
+            .emit_figure_with(Some(sight), target, |origin, t| origin.emit_appearance_for_sight(sight, t));
     }
     fn emit_figure(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit_figure(target);
-        self.emit_satchel_hologram(None, target);
+        self.deck_stage().emit_figure_with(None, target, |origin, t| origin.emit_figure(t));
     }
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
-        self.origin.emit_figure_for_sight(sight, target);
-        self.emit_satchel_hologram(Some(sight), target);
+        self.deck_stage()
+            .emit_figure_with(Some(sight), target, |origin, t| origin.emit_figure_for_sight(sight, t));
     }
     fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
-        if !self.origin.satchel_open() && !self.origin.helm_occupied() && self.origin.tool_muzzle().is_some() {
-            self.origin.emit_tool_hologram(sight, hologram, target);
-        }
+        self.deck_stage().emit_tool_hologram(sight, hologram, target);
     }
     fn tool_muzzle(&self) -> Option<Vec3> { self.origin.tool_muzzle() }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
