@@ -6,7 +6,8 @@ use world::{
 };
 use crate::attire::EvaAttire;
 use crate::avatar::{
-    Avatar as _, AvatarMotor as _, AvatarPresence as _, HandGesture, PlanetaryAvatar,
+    Avatar as _, AvatarMotor as _, AvatarOptics as _, AvatarPresence as _, HandGesture,
+    PlanetaryAvatar,
 };
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyMotion, KeyboardControls};
 use crate::flight::SurfaceFlight;
@@ -174,18 +175,16 @@ fn test_qe_roll_strafe_and_h_controls_slate_toggle() {
     let mut base_hud = CountQuads(0);
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut base_hud);
     assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyH)));
-    let mut shown_hud = CountQuads(0);
-    pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut shown_hud);
+    let mut tablet_stage = CountQuads(0);
     assert!(
-        shown_hud.0 > base_hud.0 + 120,
-        "Pressing H must show the on-screen controls slate ({} -> {})",
-        base_hud.0,
-        shown_hud.0
+        pilot.emit_inspection_stage(16.0 / 9.0, &mut tablet_stage).is_some() && tablet_stage.0 > 120,
+        "Pressing H must present the 3D Controls glass tablet ({})",
+        tablet_stage.0
     );
     assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyH)));
     let mut hidden_hud = CountQuads(0);
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut hidden_hud);
-    assert_eq!(hidden_hud.0, base_hud.0, "Pressing H again must hide the controls slate");
+    assert_eq!(hidden_hud.0, base_hud.0, "Pressing H again must close the controls tablet and restore HUD");
 
     assert!(
         !pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ))

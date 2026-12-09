@@ -41,7 +41,7 @@ impl SlabContour {
     }
 
     /// Feeds encapsulated half-extents to a consumer without exposing raw getters.
-    pub(super) fn measure<T>(&self, consumer: impl FnOnce(f32, f32) -> T) -> T {
+    pub(crate) fn measure<T>(&self, consumer: impl FnOnce(f32, f32) -> T) -> T {
         consumer(self.half_width, self.half_height)
     }
 
@@ -62,7 +62,7 @@ impl SlabContour {
         ]
     }
 
-    pub(super) fn normal_on(&self, frame: &LimbFrame) -> Vec3 {
+    pub(crate) fn normal_on(&self, frame: &LimbFrame) -> Vec3 {
         let _ = self;
         (frame.point(0.0, 1.0, 0.0) - frame.point(0.0, 0.0, 0.0))
             .cross(frame.point(1.0, 0.0, 0.0) - frame.point(0.0, 0.0, 0.0))

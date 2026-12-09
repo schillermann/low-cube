@@ -6,26 +6,37 @@ use crate::attire::{
 use crate::blueprint::BlueprintFolio;
 use crate::earthworks::{PalmEarthworks, SurfaceReach};
 
-/// Focused read-only appearance, hologram, and preview stage for an avatar's equipped EVA gear (`3` fields).
+/// Focused read-only appearance, hologram, and preview stage for an avatar's equipped EVA gear (`4` fields).
 #[derive(Clone, Copy)]
 pub struct GearStage<'a> {
     attire: &'a EvaAttire,
     earthworks: &'a PalmEarthworks,
     folio: &'a BlueprintFolio,
+    console_tablet: TabletPresentation,
 }
 
 impl<'a> GearStage<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_console_tablet(
+        attire: &'a EvaAttire,
+        earthworks: &'a PalmEarthworks,
+        folio: &'a BlueprintFolio,
+        console_tablet: TabletPresentation,
+    ) -> Self {
+        Self { attire, earthworks, folio, console_tablet }
+    }
+
     pub const fn new(attire: &'a EvaAttire, earthworks: &'a PalmEarthworks, folio: &'a BlueprintFolio) -> Self {
-        Self { attire, earthworks, folio }
+        Self::with_console_tablet(attire, earthworks, folio, TabletPresentation::stowed())
     }
 
     fn tablet_presentation(&self) -> TabletPresentation {
-        if self.folio.open() {
+        let base = if self.folio.open() {
             TabletPresentation::raised()
         } else {
             self.earthworks.arm_presentation()
-        }
+        };
+        base.dominant(self.console_tablet)
     }
 
     pub fn scale_pose(&self, pose: BodyPose) -> BodyPose {

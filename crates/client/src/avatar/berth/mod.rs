@@ -2,7 +2,7 @@ mod console;
 
 use glam::{Mat4, Vec3};
 use world::{MeshTarget, PlanetaryWorld, VehicleAssembly};
-use crate::attire::BodyPose;
+use crate::attire::{BodyPose, LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
 use crate::drive::{VehiclePilot, WheelRelease};
 use crate::order::LocomotionOrder;
@@ -106,6 +106,24 @@ impl CockpitBerth {
 
     pub(super) fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
         self.console.rotate_view(&self.pilot, dx, dy, sight_line);
+    }
+
+    pub(super) fn step_console(&mut self, dt: f32) { self.console.step(dt); }
+    pub(super) fn close_controls_tablet(&mut self) { self.console.close_slate(); }
+    pub(super) fn snap_stowed_controls_tablet(&mut self) { self.console.snap_stowed_slate(); }
+    pub(super) const fn controls_tablet_open(&self) -> bool { self.console.slate_open() }
+    pub(super) const fn controls_tablet_visible(&self) -> bool { self.console.slate_visible() }
+    pub(super) const fn controls_tablet_presentation(&self) -> TabletPresentation {
+        self.console.slate_presentation()
+    }
+
+    pub(super) fn emit_controls_tablet(
+        &self,
+        view_frame: &LimbFrame,
+        bindings: &ActionBindings,
+        target: &mut dyn MeshTarget,
+    ) {
+        self.console.emit_controls_tablet(&self.pilot, view_frame, bindings, target);
     }
 
     pub(super) fn emit_hud(

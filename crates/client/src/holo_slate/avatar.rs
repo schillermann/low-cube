@@ -218,6 +218,11 @@ impl Avatar for HoloSlateAvatar {
         if self.origin.typing_text() {
             return self.origin.dispatch_trigger(trigger);
         }
+        if self.console.open() && self.console.matches_controls_legend(trigger) {
+            self.console = self.console.closed();
+            self.lift = SlateLift::stowed();
+            return self.origin.dispatch_trigger(trigger);
+        }
         let was_open = self.console.open();
         let manifest = self.origin.snapshot_manifest();
         let (next, outcome) = self.console.handle_trigger(

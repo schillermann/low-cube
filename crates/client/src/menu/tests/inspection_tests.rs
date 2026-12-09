@@ -31,7 +31,7 @@ fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
     let mut modal = InspectionModal::new(EscapeMenu::closed());
     let mut crosshair_only = QuadCapture::empty();
     modal.emit_ui(&avatar, &mut crosshair_only);
-    assert!(crosshair_only.count() > 20);
+    assert!(crosshair_only.count() >= 14);
 
     // Open satchel right in front of the rocket block: world figure stays unchanged while InspectionModal emits 3D tray
     assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));

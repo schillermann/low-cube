@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.171.0] - 2026-12-09
+
+### Added
+- Handheld 3D Expanse glass Controls tablet (`ControlsTablet`) in `crates/client/src/menu/controls_tablet.rs` composed from a Pure-OOP `GlassSlab` decorator chain (`DeckConsoleSlab(ConsoleViewportSlab(EmblemSlab(StatusHeaderSlab(EdgeDiodeSlab(BeveledEdgeSlab(CrystalPlate))))))`) in `crates/client/src/menu/controls_slab.rs` with amber-orange action labels, cyan keybinding pills, quick-access bar, and telemetry card.
+- Left-aligned, right-aligned, and dual-ink bottom-right SDF text emission (`emit_left_on_frame`, `emit_right_on_frame`, `emit_bottom_right_pair`) on `PixelStamp` in `crates/client/src/menu/glyph.rs`.
+- Atomic unit tests in `crates/client/src/menu/tests/controls_tablet_tests.rs` verifying steady solid-glass rendering, two-phase right-hand stow and tablet lift animation on `H`, reverse stow on close, and flicker-free switching across Help, Crafting Slate, and Inventory tablets.
+
+### Changed
+- Reduced `ShortcutDockHud` (`crates/client/src/menu/shortcut_dock.rs`) to display only the `HELP` shortcut anchored in the bottom-right corner using the same `PixelStamp::caption` baseline and shadow offset as `VersionStamp`.
+- Upgraded `ControlsSlate` (`crates/client/src/menu/controls_slate.rs`) to drive the existing two-phase `TabletPresentation` arm-stow and tablet-lift animation through `CockpitConsole`, `GearStage`, `EmbodiedAvatar`, and `HoloSlateAvatar`.
+
 ## [0.170.1] - 2026-12-09
 
 ### Added

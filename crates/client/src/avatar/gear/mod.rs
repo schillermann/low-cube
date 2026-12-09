@@ -281,4 +281,8 @@ impl AvatarGear {
     pub const fn stage(&self) -> GearStage<'_> {
         GearStage::new(&self.attire, &self.earthworks, &self.folio)
     }
+
+    pub const fn stage_with_tablet(&self, console_tablet: crate::attire::TabletPresentation) -> GearStage<'_> {
+        GearStage::with_console_tablet(&self.attire, &self.earthworks, &self.folio, console_tablet)
+    }
 }

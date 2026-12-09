@@ -1,8 +1,8 @@
 use glam::{Mat4, Vec3};
 use world::{MeshTarget, PlanetaryWorld, SightCone};
-use crate::attire::{CameraMount, EvaAttire, PhotoShutter, SightMode};
+use crate::attire::{CameraMount, EvaAttire, SightMode};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
-use super::super::{Avatar, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort};
+use super::super::{Avatar, AvatarOptics, AvatarPresence};
 use super::EmbodiedAvatar;
 
 impl AvatarOptics for EmbodiedAvatar {
@@ -56,11 +56,13 @@ impl AvatarOptics for EmbodiedAvatar {
     }
 
     fn emit_inspection_stage(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
-        if !self.gear.inspection_visible() || self.body.perished() {
+        if self.body.perished() {
             return None;
         }
         let pose = self.visual_pose();
-        self.gear.stage().emit_inspection(&pose, target);
+        if !self.emit_active_inspection(&pose, target) {
+            return None;
+        }
         let vp = self.project_at_sight(aspect, SightMode::FirstPersonSight, None);
         Some((vp, pose.inspection_light()))
     }
@@ -83,7 +85,7 @@ impl AvatarPresence for EmbodiedAvatar {
         } else {
             self.bearing.sight()
         };
-        self.gear.stage().emit_appearance(
+        self.gear_stage().emit_appearance(
             &self.visual_pose(),
             sight,
             self.sight_line.view_direction(),
@@ -95,7 +97,7 @@ impl AvatarPresence for EmbodiedAvatar {
 
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         if !matches!(sight, SightMode::FirstPersonSight) {
-            self.gear.stage().emit_appearance(
+            self.gear_stage().emit_appearance(
                 &self.visual_pose(),
                 sight,
                 self.sight_line.view_direction(),
@@ -113,7 +115,7 @@ impl AvatarPresence for EmbodiedAvatar {
             None if self.body.hull_camera_lens().is_some() => SightMode::LookingGlassSight,
             None => self.bearing.sight(),
         };
-        self.gear.stage().emit_tool_hologram(&self.visual_pose(), resolved, hologram, target);
+        self.gear_stage().emit_tool_hologram(&self.visual_pose(), resolved, hologram, target);
     }
 
     fn tool_muzzle(&self) -> Option<Vec3> {
@@ -122,7 +124,7 @@ impl AvatarPresence for EmbodiedAvatar {
         } else {
             self.bearing.sight()
         };
-        self.gear.stage().tool_muzzle(&self.visual_pose(), sight)
+        self.gear_stage().tool_muzzle(&self.visual_pose(), sight)
     }
 
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) {
@@ -176,80 +178,31 @@ impl AvatarPresence for EmbodiedAvatar {
     }
 }
 
-impl PhotoPort for EmbodiedAvatar {
-    fn take_photo_shutter(&mut self) -> PhotoShutter {
-        self.bearing.take_shutter()
-    }
-
-    fn apply_polaroid_mosaic(&mut self, mosaic: Vec<Vec3>) {
-        self.bearing.apply_polaroid_mosaic(mosaic);
-    }
-
-    fn trigger_log_sheet(&mut self, ticks: u16, anomalies: u8) {
-        self.bearing.trigger_log_sheet(ticks, anomalies);
-    }
-
-    #[cfg(test)]
-    fn polaroid_tilt(&self) -> f32 {
-        self.bearing.polaroid_tilt()
-    }
-}
-
-impl BlackBoxDeck for EmbodiedAvatar {}
-
-impl super::super::SatchelPort for EmbodiedAvatar {
-    fn satchel_open(&self) -> bool {
-        self.gear.satchel_open()
-    }
-
-    fn snapshot_manifest(&self) -> world::SatchelManifest {
-        self.gear.survivor_manifest()
-    }
-
-    fn commit_manifest(&mut self, manifest: world::SatchelManifest) {
-        self.gear.apply_survivor_manifest(manifest);
-    }
-
-    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
-        self.gear.mounted_nozzle()
-    }
-
-    fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) {
-        self.gear.mount_nozzle(nozzle);
-    }
-
-    fn turn_nozzle(&mut self, radians: f32) {
-        self.gear.turn_nozzle(radians);
-    }
-
-    fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) {
-        self.gear.present_tablet(tablet);
-    }
-
-    fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
-        self.gear.selected_construct_block()
-    }
-}
-
 impl Avatar for EmbodiedAvatar {
     fn apply_attire(&mut self, attire: EvaAttire) { self.gear.apply_attire(attire); }
     fn apply_bindings(&mut self, bindings: ActionBindings) { self.gear.apply_bindings(bindings); }
     fn dispatch_trigger(&mut self, trigger: InputTrigger) -> bool {
-        if !self.gear.satchel_open() && !self.body.perished() {
-            if self.body.hull_camera_lens().is_some()
-                && trigger == InputTrigger::WheelClick
-                && self.bearing.press_shutter(CameraMount::Handheld(SightMode::FirstPersonSight))
-            {
-                return true;
+        if !self.body.perished() {
+            if self.gear.satchel_open() && self.gear.bindings().matches(ControlAction::ControlsLegend, trigger) {
+                let _ = self.gear.dispatch_trigger(InputTrigger::Key(winit::keyboard::KeyCode::Escape), &mut self.bearing, false);
+                return self.body.handle_cockpit_trigger(trigger, self.gear.bindings());
             }
-            if self.body.handle_cockpit_trigger(trigger, self.gear.bindings()) {
-                return true;
-            }
-            if self.body.driving()
-                && (self.gear.bindings().matches(ControlAction::RollLeft, trigger)
-                    || self.gear.bindings().matches(ControlAction::RollRight, trigger))
-            {
-                return false;
+            if !self.gear.satchel_open() {
+                if self.body.hull_camera_lens().is_some()
+                    && trigger == InputTrigger::WheelClick
+                    && self.bearing.press_shutter(CameraMount::Handheld(SightMode::FirstPersonSight))
+                {
+                    return true;
+                }
+                if self.body.handle_cockpit_trigger(trigger, self.gear.bindings()) {
+                    return true;
+                }
+                if self.body.driving()
+                    && (self.gear.bindings().matches(ControlAction::RollLeft, trigger)
+                        || self.gear.bindings().matches(ControlAction::RollRight, trigger))
+                {
+                    return false;
+                }
             }
         }
         self.gear.dispatch_trigger(trigger, &mut self.bearing, self.body.perished())

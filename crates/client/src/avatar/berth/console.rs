@@ -1,13 +1,15 @@
 use glam::{Mat4, Vec3};
+use winit::keyboard::KeyCode;
 use world::MeshTarget;
+use crate::attire::{LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 use crate::drive::VehiclePilot;
-use crate::menu::{ControlsSlate, ControlsSlateHud, GuidanceReadout, ShortcutDockHud, SlateContext};
+use crate::menu::{ControlsSlate, ControlsTablet, GuidanceReadout, ShortcutDockHud, SlateContext};
 use crate::posture::AvatarPosture;
 use super::super::helm_optics::HelmOptics;
 use super::super::sight::AvatarSight;
 
-/// Encapsulated cockpit optics channels and toggleable controls legend slate (`2` private fields).
+/// Encapsulated cockpit optics channels and toggleable handheld controls glass tablet (`2` private fields).
 pub(super) struct CockpitConsole {
     optics: HelmOptics,
     slate: ControlsSlate,
@@ -20,11 +22,35 @@ impl CockpitConsole {
     }
 
     pub(super) fn cockpit() -> Self {
-        Self::new(HelmOptics::cockpit(), ControlsSlate::Hidden)
+        Self::new(HelmOptics::cockpit(), ControlsSlate::stowed())
     }
 
     pub(super) fn reset(&mut self) {
         self.optics.reset();
+    }
+
+    pub(super) fn step(&mut self, dt: f32) {
+        self.slate = self.slate.step(dt);
+    }
+
+    pub(super) fn close_slate(&mut self) {
+        self.slate = self.slate.closed();
+    }
+
+    pub(super) fn snap_stowed_slate(&mut self) {
+        self.slate = self.slate.snapped_stowed();
+    }
+
+    pub(super) const fn slate_open(&self) -> bool {
+        self.slate.open()
+    }
+
+    pub(super) const fn slate_visible(&self) -> bool {
+        self.slate.visible()
+    }
+
+    pub(super) const fn slate_presentation(&self) -> TabletPresentation {
+        self.slate.presentation()
     }
 
     pub(super) fn select_channel(&mut self, channel: u8) {
@@ -76,6 +102,22 @@ impl CockpitConsole {
         }
     }
 
+    pub(super) fn emit_controls_tablet(
+        &self,
+        pilot: &VehiclePilot,
+        view_frame: &LimbFrame,
+        bindings: &ActionBindings,
+        target: &mut dyn MeshTarget,
+    ) {
+        if self.slate.visible() {
+            let context = SlateContext::for_berth(
+                pilot.driving(),
+                pilot.guidance_readout() != GuidanceReadout::Absent,
+            );
+            ControlsTablet::new(bindings, context, self.slate.presentation()).emit(view_frame, target);
+        }
+    }
+
     pub(super) fn emit_hud(
         &self,
         pilot: &VehiclePilot,
@@ -87,17 +129,7 @@ impl CockpitConsole {
         target: &mut dyn MeshTarget,
     ) {
         self.optics.emit_hud(pilot, posture, sight, vp, aspect, target);
-        let context = if !pilot.driving() {
-            SlateContext::Pedestrian
-        } else if pilot.guidance_readout() != GuidanceReadout::Absent {
-            SlateContext::Spacecraft
-        } else {
-            SlateContext::Wheeled
-        };
-        ShortcutDockHud::new(bindings, context).emit(target);
-        if self.slate.visible() {
-            ControlsSlateHud::new(bindings, context, aspect).emit(target);
-        }
+        ShortcutDockHud::new(bindings).emit(target);
     }
 
     pub(super) fn handle_trigger(
@@ -108,6 +140,17 @@ impl CockpitConsole {
     ) -> bool {
         if bindings.matches(ControlAction::ControlsLegend, trigger) {
             self.slate = self.slate.toggled();
+            return true;
+        }
+        if self.slate.open() {
+            if trigger == InputTrigger::Key(KeyCode::Escape) {
+                self.slate = self.slate.closed();
+                return true;
+            }
+            if bindings.matches(ControlAction::Satchel, trigger) {
+                self.slate = self.slate.closed();
+                return false;
+            }
             return true;
         }
         if !pilot.driving() {

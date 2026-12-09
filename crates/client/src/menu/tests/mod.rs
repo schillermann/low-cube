@@ -1,5 +1,6 @@
 mod beacon_tests;
 mod chat_tests;
+mod controls_tablet_tests;
 mod inspection_tests;
 mod portal_tests;
 mod settings_tests;
@@ -64,7 +65,7 @@ fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
     assert!(!menu.open() && surface.cursor_captured());
     let (mut crosshair_ui, mut satchel_ui) = (QuadCapture::empty(), QuadCapture::empty());
     menu.emit_ui(&avatar, &mut crosshair_ui);
-    assert!(crosshair_ui.count() > 20, "Gameplay HUD must render crosshair and bottom shortcut dock");
+    assert!(crosshair_ui.count() >= 14, "Gameplay HUD must render crosshair and HELP shortcut");
     assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab) && { menu.emit_ui(&avatar, &mut satchel_ui); satchel_ui.count() == 0 } && avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab));
     menu.toggle_escape(&surface);
     assert!(menu.open() && !surface.cursor_captured());
@@ -233,17 +234,16 @@ fn test_open_menu_displays_crate_version_in_bottom_right_corner() {
     let avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let mut menu = EscapeMenu::closed();
 
-    let mut gameplay_ui = QuadCapture::empty();
-    menu.emit_ui(&avatar, &mut gameplay_ui);
-    let gameplay_corner = gameplay_ui
-        .positions()
-        .into_iter()
-        .any(|v| v.x > 0.80 && v.y < -0.90);
-    assert!(!gameplay_corner, "Closed gameplay HUD must not display menu version stamp");
-
     let mut stamp_only = QuadCapture::empty();
     VersionStamp::current().emit(&mut stamp_only);
     assert!(stamp_only.count() >= 6, "VersionStamp must emit SDF glyph quads for crate version");
+
+    let mut gameplay_ui = QuadCapture::empty();
+    menu.emit_ui(&avatar, &mut gameplay_ui);
+    let gameplay_positions = gameplay_ui.positions();
+    let shows_version_in_gameplay = stamp_only.positions().iter().all(|v| gameplay_positions.contains(v));
+    assert!(!shows_version_in_gameplay, "Closed gameplay HUD must display HELP rather than menu version stamp");
+
     let all_verts: Vec<Vec3> = stamp_only
         .quads
         .iter()

@@ -1,30 +1,61 @@
-use glam::Vec3;
-use world::MeshTarget;
+use crate::attire::TabletPresentation;
 use crate::controls::{ActionBindings, ControlAction};
-use super::glyph::PixelStamp;
-use super::widget::ScreenBounds;
 
-/// Polymorphic visibility state of the toggleable HUD controls slate.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Polymorphic visibility and two-phase lift state of the handheld Controls glass tablet.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ControlsSlate {
-    Hidden,
-    Shown,
+    Stowed(TabletPresentation),
+    Raised(TabletPresentation),
 }
 
 impl ControlsSlate {
-    pub const fn toggled(self) -> Self {
+    pub const fn stowed() -> Self {
+        Self::Stowed(TabletPresentation::stowed())
+    }
+
+    pub const fn open(self) -> bool {
+        matches!(self, Self::Raised(_))
+    }
+
+    pub const fn presentation(self) -> TabletPresentation {
         match self {
-            Self::Hidden => Self::Shown,
-            Self::Shown => Self::Hidden,
+            Self::Stowed(p) | Self::Raised(p) => p,
         }
     }
 
     pub const fn visible(self) -> bool {
-        matches!(self, Self::Shown)
+        self.presentation().tablet_visible(self.open())
+    }
+
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::Stowed(p) => Self::Raised(p),
+            Self::Raised(p) => Self::Stowed(p),
+        }
+    }
+
+    pub const fn closed(self) -> Self {
+        match self {
+            Self::Stowed(p) | Self::Raised(p) => Self::Stowed(p),
+        }
+    }
+
+    pub const fn snapped_stowed(self) -> Self {
+        match self {
+            Self::Stowed(_) => Self::Stowed(TabletPresentation::stowed()),
+            Self::Raised(p) => Self::Raised(p),
+        }
+    }
+
+    pub fn step(self, dt: f32) -> Self {
+        match self {
+            Self::Stowed(p) => Self::Stowed(p.step_toward(false, dt)),
+            Self::Raised(p) => Self::Raised(p.step_toward(true, dt)),
+        }
     }
 }
 
-/// Polymorphic gameplay context selecting which control rows appear on `ControlsSlateHud`.
+/// Polymorphic gameplay context selecting which shortcut rows appear on the Controls glass tablet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SlateContext {
     Pedestrian,
@@ -32,33 +63,63 @@ pub enum SlateContext {
     Spacecraft,
 }
 
-/// Toggleable on-screen HUD card listing live bound controls for the active locomotion mode.
-#[derive(Clone, Copy, Debug)]
-pub struct ControlsSlateHud<'a> {
-    bindings: &'a ActionBindings,
-    context: SlateContext,
-    inv_aspect: f32,
-}
-
-impl<'a> ControlsSlateHud<'a> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn from_parts(bindings: &'a ActionBindings, context: SlateContext, inv_aspect: f32) -> Self {
-        Self { bindings, context, inv_aspect }
+impl SlateContext {
+    pub const fn for_berth(driving: bool, spacecraft_guidance: bool) -> Self {
+        if !driving {
+            Self::Pedestrian
+        } else if spacecraft_guidance {
+            Self::Spacecraft
+        } else {
+            Self::Wheeled
+        }
     }
 
-    pub fn new(bindings: &'a ActionBindings, context: SlateContext, aspect: f32) -> Self {
-        Self::from_parts(bindings, context, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5))
+    pub const fn banner_title(self) -> &'static str {
+        match self {
+            Self::Spacecraft => "ORBITAL FLIGHT CONTROLS",
+            Self::Wheeled => "SURFACE VEHICLE CONTROLS",
+            Self::Pedestrian => "EVA FIELD CONTROLS",
+        }
     }
 
-    pub fn emit(self, target: &mut dyn MeshTarget) {
-        let b = self.bindings;
-        let title = match self.context {
-            SlateContext::Spacecraft => "ROCKET CONTROLS",
-            SlateContext::Wheeled => "VEHICLE CONTROLS",
-            SlateContext::Pedestrian => "CONTROLS",
-        };
-        let rows: Vec<(&str, String)> = match self.context {
-            SlateContext::Spacecraft => vec![
+    pub const fn telemetry_tag(self) -> &'static str {
+        match self {
+            Self::Spacecraft => "SHIP",
+            Self::Wheeled => "ROVER",
+            Self::Pedestrian => "EVA",
+        }
+    }
+
+    pub fn quick_summary(self, bindings: &ActionBindings) -> String {
+        let b = bindings;
+        match self {
+            Self::Pedestrian => format!(
+                "{}:MODS  {}:BAG  {}:MAP  {}:LAMP",
+                b.label_for(ControlAction::GlassSlate),
+                b.label_for(ControlAction::Satchel),
+                b.label_for(ControlAction::SystemMap),
+                b.label_for(ControlAction::HelmetLamp),
+            ),
+            Self::Wheeled => format!(
+                "{}:DRIVE  {}:BRAKE  {}:CAM",
+                b.label_for(ControlAction::MoveForward),
+                b.label_for(ControlAction::Jump),
+                b.label_for(ControlAction::MoldRight),
+            ),
+            Self::Spacecraft => format!(
+                "{}:THRUST  {}:GUIDE  {}:FLIP  {}:MAP",
+                b.label_for(ControlAction::Jump),
+                b.label_for(ControlAction::FlightGuidance),
+                b.label_for(ControlAction::RetroFlip),
+                b.label_for(ControlAction::SystemMap),
+            ),
+        }
+    }
+
+    pub fn shortcut_rows(self, bindings: &ActionBindings) -> Vec<(&'static str, String)> {
+        let b = bindings;
+        match self {
+            Self::Spacecraft => vec![
                 ("THRUST / BRAKE", format!("{} / {}", b.label_for(ControlAction::Jump), b.label_for(ControlAction::Sneak))),
                 ("PITCH", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
                 ("YAW", format!("{} / {}", b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
@@ -67,16 +128,16 @@ impl<'a> ControlsSlateHud<'a> {
                 ("FLIGHT COMP.", b.label_for(ControlAction::FlightGuidance).to_string()),
                 ("FLIP + BURN", b.label_for(ControlAction::RetroFlip).to_string()),
                 ("SYSTEM MAP", b.label_for(ControlAction::SystemMap).to_string()),
-                ("MARK TARGET", "L-CLICK (NOSE)".to_string()),
+                ("MARK TARGET", "L-CLICK".to_string()),
                 ("CAMERA", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),
             ],
-            SlateContext::Wheeled => vec![
+            Self::Wheeled => vec![
                 ("DRIVE / REV", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
                 ("STEER", format!("{} / {}", b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
                 ("BRAKE", b.label_for(ControlAction::Jump).to_string()),
                 ("CAMERA", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),
             ],
-            SlateContext::Pedestrian => vec![
+            Self::Pedestrian => vec![
                 ("MOVE", format!("{}{}{}{}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveBackward), b.label_for(ControlAction::MoveRight))),
                 ("JUMP / SNEAK", format!("{} / {}", b.label_for(ControlAction::Jump), b.label_for(ControlAction::Sneak))),
                 ("SPRINT", format!("{} + {}", b.label_for(ControlAction::Sprint), b.label_for(ControlAction::MoveForward))),
@@ -88,31 +149,6 @@ impl<'a> ControlsSlateHud<'a> {
                 ("CYCLE SHAPE", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),
                 ("SYSTEM MAP", b.label_for(ControlAction::SystemMap).to_string()),
             ],
-        };
-
-        let ux = self.inv_aspect;
-        let row_step = 0.064;
-        let card_h = 0.145 + (rows.len() as f32) * row_step;
-        let (x0, y1) = (-0.955, 0.78);
-        let (x1, y0) = (x0 + 0.92 * ux, y1 - card_h);
-        let cx = (x0 + x1) * 0.5;
-
-        ScreenBounds::new(x0, y0, x1, y1).emit_fill(Vec3::new(0.05, 0.09, 0.14), target);
-        ScreenBounds::new(x0, y0, x1, y1).emit_outline(Vec3::new(0.32, 0.74, 0.92), 0.0040 * ux, 0.0040, target);
-        PixelStamp::new(0.0056 * ux, 0.0080, Vec3::new(0.98, 0.84, 0.30)).emit_centered(title, cx, y1 - 0.042, target);
-
-        for (idx, (label, keys)) in rows.iter().enumerate() {
-            let ry = y1 - 0.100 - (idx as f32) * row_step;
-            ScreenBounds::new(x0 + 0.45 * ux, ry - 0.023, x1 - 0.025 * ux, ry + 0.023)
-                .emit_framed(Vec3::new(0.11, 0.18, 0.27), Vec3::new(0.24, 0.38, 0.52), 0.0018, target);
-            PixelStamp::new(0.0044 * ux, 0.0066, Vec3::new(0.76, 0.86, 0.95))
-                .emit_centered(label, x0 + 0.225 * ux, ry, target);
-            PixelStamp::new(0.0044 * ux, 0.0066, Vec3::new(0.52, 0.96, 1.00))
-                .emit_centered(keys, x0 + 0.672 * ux, ry, target);
         }
-
-        let hide_hint = format!("[{}] HIDE", b.label_for(ControlAction::ControlsLegend));
-        PixelStamp::new(0.0042 * ux, 0.0062, Vec3::new(0.54, 0.68, 0.80))
-            .emit_centered(&hide_hint, cx, y0 + 0.028, target);
     }
 }

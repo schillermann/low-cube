@@ -1,6 +1,6 @@
 use glam::{Mat4, Vec3};
 use world::{MeshTarget, PlanetaryWorld};
-use crate::attire::BodyPose;
+use crate::attire::{BodyPose, LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
 use crate::envelope::{BodyEnvelope, PhysicalEnvelope};
 use crate::flight::GravitationalFlight;
@@ -80,6 +80,17 @@ impl AvatarBody {
             .unwrap_or_else(|| handoff.next_pos());
         self.span = BodySpan::anchored(next_body);
         true
+    }
+    pub fn step_console(&mut self, dt: f32) { self.berth.step_console(dt); }
+    pub fn close_controls_tablet(&mut self) { self.berth.close_controls_tablet(); }
+    pub fn snap_stowed_controls_tablet(&mut self) { self.berth.snap_stowed_controls_tablet(); }
+    pub const fn controls_tablet_open(&self) -> bool { self.berth.controls_tablet_open() }
+    pub const fn controls_tablet_visible(&self) -> bool { self.berth.controls_tablet_visible() }
+    pub const fn controls_tablet_presentation(&self) -> TabletPresentation {
+        self.berth.controls_tablet_presentation()
+    }
+    pub fn emit_controls_tablet(&self, view_frame: &LimbFrame, bindings: &ActionBindings, target: &mut dyn MeshTarget) {
+        self.berth.emit_controls_tablet(view_frame, bindings, target);
     }
     pub fn emit_hud(
         &self,

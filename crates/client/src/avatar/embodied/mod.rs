@@ -1,4 +1,5 @@
 mod optics;
+mod ports;
 mod pose_chain;
 
 use glam::{Mat4, Quat, Vec3};
@@ -104,6 +105,7 @@ impl EmbodiedAvatar {
     fn tick_ambient(&mut self, dt: f32) {
         self.bearing.step_polaroid(dt);
         self.gear.step_timers(dt);
+        self.body.step_console(dt);
     }
 
     fn advance_blackout(&mut self, dt: f32, world: &dyn PlanetaryWorld) {
@@ -112,9 +114,26 @@ impl EmbodiedAvatar {
             self.reset_to_world(world);
             return;
         }
+        self.body.close_controls_tablet();
         self.gear.relinquish_perished();
         self.bearing.step_perish_pulse(dt, beat);
         self.sight_line.transition_perish_lens(self.body.posture(), dt);
+    }
+
+    fn gear_stage(&self) -> super::gear::GearStage<'_> {
+        self.gear.stage_with_tablet(self.body.controls_tablet_presentation())
+    }
+
+    fn emit_active_inspection(&self, pose: &BodyPose, target: &mut dyn MeshTarget) -> bool {
+        if self.body.controls_tablet_visible() {
+            self.body.emit_controls_tablet(&pose.view_frame(), self.gear.bindings(), target);
+            return true;
+        }
+        if self.gear.inspection_visible() {
+            self.gear_stage().emit_inspection(pose, target);
+            return true;
+        }
+        false
     }
 
     fn project_at_sight(
@@ -143,7 +162,7 @@ impl EmbodiedAvatar {
 impl AvatarCondition for EmbodiedAvatar {
     fn perished(&self) -> bool { self.body.perished() }
     fn lethal_contact(&self, world: &dyn PlanetaryWorld) -> bool { world.lethal_at(self.body.position()) }
-    fn satchel_open(&self) -> bool { self.gear.satchel_open() }
+    fn satchel_open(&self) -> bool { self.gear.satchel_open() || self.body.controls_tablet_open() }
     fn sheltered_berth(&self) -> bool { !self.body.standing() }
     fn ear_locus(&self) -> Vec3 { self.body.position() }
 

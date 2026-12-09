@@ -94,6 +94,51 @@ impl PixelStamp {
         self.emit_centered(text, right_x - pad_x - total_w * 0.5, bottom_y + half_h, target);
     }
 
+    /// Emits a right-aligned key-and-label pair anchored in the bottom-right corner with distinct key ink.
+    pub fn emit_bottom_right_pair(
+        &self,
+        key: &str,
+        key_color: Vec3,
+        label: &str,
+        right_x: f32,
+        bottom_y: f32,
+        target: &mut dyn MeshTarget,
+    ) {
+        let Some(last_ch) = label.chars().last() else {
+            return;
+        };
+        let atlas = KerningAtlas::expanse();
+        let label_w = self.measure_width(label, &atlas);
+        let gap_w = self.measure_width(" ", &atlas);
+        let key_w = self.measure_width(key, &atlas);
+        let pad_x = (self.cell_w * GLYPH_WIDTH_SCALE * 0.5
+            - atlas.advance_of(last_ch) * self.cell_w * ADVANCE_SCALE * 0.5)
+            .max(0.0);
+        let cy = bottom_y + self.cell_h * GLYPH_HEIGHT_SCALE * 0.5;
+        let label_cx = right_x - pad_x - label_w * 0.5;
+        let key_cx = right_x - pad_x - label_w - gap_w - key_w * 0.5;
+        Self::new(self.cell_w, self.cell_h, key_color).emit_centered(key, key_cx, cy, target);
+        self.emit_centered(label, label_cx, cy, target);
+    }
+
+    /// Emits left-aligned proportional SDF text onto a local 3D `LimbFrame` plane at depth `z`.
+    pub fn emit_left_on_frame(&self, text: &str, left_x: f32, center_y: f32, z: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        if text.is_empty() {
+            return;
+        }
+        let total_w = self.measure_width(text, &KerningAtlas::expanse());
+        self.emit_on_frame(text, left_x + total_w * 0.5, center_y, z, frame, target);
+    }
+
+    /// Emits right-aligned proportional SDF text onto a local 3D `LimbFrame` plane at depth `z`.
+    pub fn emit_right_on_frame(&self, text: &str, right_x: f32, center_y: f32, z: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        if text.is_empty() {
+            return;
+        }
+        let total_w = self.measure_width(text, &KerningAtlas::expanse());
+        self.emit_on_frame(text, right_x - total_w * 0.5, center_y, z, frame, target);
+    }
+
     /// Emits centered proportional SDF text onto a local 3D `LimbFrame` plane at depth `z`.
     pub fn emit_on_frame(&self, text: &str, center_x: f32, center_y: f32, z: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         if text.is_empty() {

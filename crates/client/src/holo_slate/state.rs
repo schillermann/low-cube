@@ -104,6 +104,10 @@ impl SlateConsole {
         Self::new(self.mode, self.blueprint, bindings, self.spin_phase)
     }
 
+    pub fn matches_controls_legend(&self, trigger: InputTrigger) -> bool {
+        self.bindings.matches(ControlAction::ControlsLegend, trigger)
+    }
+
     pub const fn closed(self) -> Self {
         Self::new(SlateMode::Stowed, self.blueprint, self.bindings, self.spin_phase)
     }

@@ -75,10 +75,10 @@ fn test_headless_session_menu_creates_log_report_and_displays_tilted_log_sheet_a
     let modal = Box::new(EscapeMenu::with_custom_black_box(panel));
     let mut session = HeadlessSession::solitary(64, modal);
 
-    // Baseline HUD has framed crosshair + bottom shortcut dock
+    // Baseline HUD has framed crosshair + single HELP bottom shortcut
     session.advance_ticks(1);
     let baseline_ui = session.ui_quad_count();
-    assert!(baseline_ui > 80);
+    assert!(baseline_ui >= 14);
 
     // Sprint and jump in headless session, then open Escape Menu -> LOG
     session.input_key(KeyCode::KeyW, true);
@@ -132,7 +132,7 @@ fn test_headless_session_menu_creates_log_report_and_displays_tilted_log_sheet_a
     session.advance_ticks(1);
     let sheet_quads = session.ui_quad_count();
     assert!(
-        sheet_quads > 150,
+        sheet_quads > baseline_ui + 100,
         "Tilted Log-Report clipboard sheet must render ruled lines, status badge, and stamps, got {sheet_quads}"
     );
 
@@ -195,5 +195,5 @@ fn test_headless_multiplayer_seam_sprint_jump_records_zero_anomalies() {
         guest_session.advance_ticks(6);
         let _ = host_planet.step_surface(0.05);
     }
-    assert!(!guest_session.modal_open() && guest_session.ui_quad_count() > 80);
+    assert!(!guest_session.modal_open() && guest_session.ui_quad_count() >= 14);
 }
