@@ -46,9 +46,10 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = fresh_tool_avatar(&world);
 
+    // Excavate mode projects the 2D amber pickaxe placard even with an empty satchel
     let mut before = HoloQuadCounter::empty();
     avatar.emit_figure(&mut before);
-    assert_eq!(before.glowing_quads, 0, "Empty satchel must not project a holo block atop the Multi-Tool");
+    assert_eq!(before.glowing_quads, 44, "Excavate mode must project the 2D pickaxe warning sign atop the Multi-Tool");
 
     // Excavate a dirt block from the planet surface
     assert!(!avatar.use_right_hand(&mut world));
@@ -69,8 +70,8 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     let mut after_dig = HoloQuadCounter::empty();
     avatar.emit_figure(&mut after_dig);
     assert_eq!(
-        after_dig.glowing_quads, 0,
-        "Excavate mode must keep the Multi-Tool emitter deck dark even with blocks in satchel, got {}",
+        after_dig.glowing_quads, 44,
+        "Excavate mode must keep showing only the 2D pickaxe sign even with blocks in satchel, got {}",
         after_dig.glowing_quads
     );
 
@@ -96,13 +97,13 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
         in_construct.glowing_quads
     );
 
-    // Returning to Excavate mode hides even the armed blueprint hologram atop the Multi-Tool
+    // Returning to Excavate mode replaces even the armed blueprint hologram with the 2D pickaxe sign
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
     let mut back_in_excavate = HoloQuadCounter::empty();
     avatar.emit_figure(&mut back_in_excavate);
     assert_eq!(
-        back_in_excavate.glowing_quads, 0,
-        "Excavate mode must suppress even an armed blueprint hologram atop the Multi-Tool, got {}",
+        back_in_excavate.glowing_quads, 44,
+        "Excavate mode must replace an armed blueprint hologram with the 2D pickaxe sign, got {}",
         back_in_excavate.glowing_quads
     );
 }

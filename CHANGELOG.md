@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.173.0] - 2026-12-10
+
+### Added
+- 2D swaying stylized pickaxe warning sign projected atop the EVA Multi-Tool emitter deck in Excavate mode via the Pure-OOP `DeckGlyph` decorator chain `DeckProngBeam(DoubleSidedGlyph(SwayingPlacard(CautionDiamond(PickaxeEmblem))))` (`crates/client/src/attire/relic/tools/placard.rs` & `hologram.rs`) in industrial caution amber (`ToolHologram::EXCAVATE_AMBER`), clearly distinct from spinning 3D Construct item holograms.
+- Atomic unit tests in `crates/client/src/multi_tool/placard_tests.rs` verifying amber placard emission, holster suppression, gentle pendulum sway, and flat 2D geometry.
+
+### Changed
+- Updated `StanceDeckStage` (`crates/client/src/multi_tool/deck_hologram.rs`) and `HoloSlateAvatar::emit_tool_hologram` (`crates/client/src/holo_slate/avatar.rs`) to project `ToolHologram::excavate_placard` in Excavate mode while keeping `HandsFree` dark and preventing Construct blueprints from duplicating or overriding the excavation sign.
+
 ## [0.172.0] - 2026-12-09
 
 ### Added

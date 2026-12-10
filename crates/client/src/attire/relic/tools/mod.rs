@@ -1,5 +1,6 @@
 mod hologram;
 mod nozzle_module;
+mod placard;
 mod rotary_chassis;
 
 use glam::Vec3;

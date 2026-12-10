@@ -168,7 +168,7 @@ impl AvatarPresence for HoloSlateAvatar {
         self.emit_gun_hologram(Some(sight), target);
     }
     fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
-        if self.console.open() || self.gun_hologram_active() {
+        if self.console.open() || (self.gun_hologram_active() && hologram.yields_to_blueprint()) {
             return;
         }
         self.origin.emit_tool_hologram(sight, hologram.at_spin(self.console.spin_phase()), target);

@@ -22,6 +22,8 @@ mod marker_mount_tests;
 #[cfg(test)]
 mod ore_notice_tests;
 #[cfg(test)]
+mod placard_tests;
+#[cfg(test)]
 mod tests;
 
 pub use self::avatar::MultiToolAvatar;

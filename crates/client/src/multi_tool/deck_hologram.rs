@@ -50,6 +50,7 @@ impl<'a> StanceDeckStage<'a> {
             |(stage, t, emit)| {
                 let mut dark = DarkDeckTarget::new(t);
                 emit(stage.origin, &mut dark);
+                stage.emit_excavate_placard(sight, t);
             },
             |(stage, t, emit)| {
                 emit(stage.origin, t);
@@ -67,13 +68,25 @@ impl<'a> StanceDeckStage<'a> {
         self.stance.dispatch_with(
             (self, target),
             |_| {},
-            |_| {},
             |(stage, t)| {
-                if stage.deck_ready() {
+                if stage.deck_ready() && !hologram.yields_to_blueprint() {
+                    stage.origin.emit_tool_hologram(sight, hologram, t);
+                }
+            },
+            |(stage, t)| {
+                if stage.deck_ready() && hologram.yields_to_blueprint() {
                     stage.origin.emit_tool_hologram(sight, hologram, t);
                 }
             },
         );
+    }
+
+    fn emit_excavate_placard(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
+        if !self.deck_ready() {
+            return;
+        }
+        self.origin
+            .emit_tool_hologram(sight, ToolHologram::excavate_placard(0.0), target);
     }
 
     fn emit_satchel_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
