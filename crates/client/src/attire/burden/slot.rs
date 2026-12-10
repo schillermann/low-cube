@@ -1,7 +1,7 @@
 use std::fmt;
 use glam::Vec3;
 use world::{MeshTarget, Quad};
-use crate::holo_slate::SlabInk;
+use crate::holo_slate::{SlabInk, TabletInk};
 use super::super::limb::LimbFrame;
 use super::super::relic::{HeldRelic, ToolCondition};
 use super::{CarryLoad, SatchelBurden};
@@ -163,8 +163,8 @@ impl SlotBurden {
             };
             (self.relic.title(), tag)
         };
-        SlabInk::meta(Vec3::new(0.62, 0.88, 1.0)).right(&telemetry, 0.250, 0.034, frame, target);
-        SlabInk::heading(Vec3::new(0.26, 0.96, 1.0)).left(title, -0.274, 0.014, frame, target);
+        SlabInk::body(Vec3::new(0.68, 0.90, 1.0)).right(&telemetry, 0.256, 0.038, frame, target);
+        SlabInk::heading(Vec3::new(0.26, 0.96, 1.0)).left(title, -0.278, 0.019, frame, target);
     }
 
     pub fn emit_corner_triangle(&self, slot_frame: &LimbFrame, target: &mut dyn MeshTarget) {

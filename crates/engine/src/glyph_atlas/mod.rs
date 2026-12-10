@@ -7,12 +7,13 @@ use self::contour::GlyphContour;
 
 pub const ATLAS_COLS: u32 = 16;
 pub const ATLAS_ROWS: u32 = 8;
-pub const CELL_DIM: u32 = 64;
+pub const CELL_DIM: u32 = 128;
 pub const ATLAS_WIDTH: u32 = ATLAS_COLS * CELL_DIM;
 pub const ATLAS_HEIGHT: u32 = ATLAS_ROWS * CELL_DIM;
 pub const ATLAS_BYTES: usize = (ATLAS_WIDTH * ATLAS_HEIGHT) as usize;
 pub const SDF_GLOW_BASE: f32 = -16.0;
 pub const SDF_BOX_EM_SPAN: f32 = 1.05;
+pub const SDF_SPREAD: f32 = 0.06;
 
 const FIRST_ASCII: u8 = 32;
 const LAST_ASCII: u8 = 126;
@@ -41,7 +42,7 @@ impl TrueTypeSdfAtlas {
 
     /// Geometric Expanse-style Rajdhani SemiBold (SIL OFL) TrueType SDF profile.
     pub const fn expanse() -> Self {
-        Self::new(RAJDHANI_SEMIBOLD_TTF, 0.12)
+        Self::new(RAJDHANI_SEMIBOLD_TTF, SDF_SPREAD)
     }
 
     fn parsed_face(&self) -> Face<'static> {
@@ -62,7 +63,7 @@ impl TrueTypeSdfAtlas {
 
 impl GlyphAtlas for TrueTypeSdfAtlas {
     fn bake_sdf(&self, out: &mut [u8]) {
-        assert_eq!(out.len(), ATLAS_BYTES, "SDF atlas buffer must match 1024x512 R8Unorm footprint");
+        assert_eq!(out.len(), ATLAS_BYTES, "SDF atlas buffer must match 2048x1024 R8Unorm footprint");
         out.fill(0);
         let face = self.parsed_face();
         let units_per_em = face.units_per_em() as f32;

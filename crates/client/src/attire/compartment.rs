@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{MeshTarget, Quad};
-use crate::holo_slate::SlabInk;
+use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
 use super::burden::SlotBurden;
 use super::inventory_slab::GlassTile;
 use super::limb::LimbFrame;
@@ -10,7 +10,7 @@ const SLOT_SMOKY_GLOW: f32 = -8.46;
 const SLOT_SELECTED_GLOW: f32 = -8.38;
 const SLOT_RIM_GLOW: f32 = -8.28;
 const LEGEND_SMOKY_GLOW: f32 = -8.54;
-const DOSSIER_WELL_GLOW: f32 = -8.68;
+const DOSSIER_WELL_GLOW: f32 = -8.82;
 const DOSSIER_FRAME_GLOW: f32 = -8.26;
 const DOSSIER_HAIRLINE_GLOW: f32 = -8.40;
 
@@ -152,7 +152,7 @@ impl<P: SlotPlaque> SlotPlaque for TalliedCompartment<P> {
                 Vec3::new(0.02, 0.04, 0.06) + self.rim * 0.04,
                 LEGEND_SMOKY_GLOW,
             ));
-            SlabInk::row(Vec3::new(0.90, 0.96, 1.0)).center(&format!("{}", self.count), 0.0, 0.0, &badge, target);
+            DaylightInk::new(SlabInk::row(Vec3::new(0.90, 0.96, 1.0))).center(&format!("{}", self.count), 0.0, 0.0, &badge, target);
         }
     }
 }
@@ -168,6 +168,12 @@ impl ObsidianWellPlaque {
     pub const fn new(accent: Vec3) -> Self {
         Self { accent }
     }
+
+    /// Feeds this obsidian viewport's encapsulated `(x0, y0, x1, y1)` bounds to a consumer without exposing raw getters.
+    pub(crate) fn enclose<T>(&self, consumer: impl FnOnce(f32, f32, f32, f32) -> T) -> T {
+        let _ = self;
+        consumer(-0.290, -0.052, 0.268, 0.052)
+    }
 }
 
 impl SlotPlaque for ObsidianWellPlaque {
@@ -175,7 +181,8 @@ impl SlotPlaque for ObsidianWellPlaque {
         let normal = (frame.point(0.0, 1.0, 0.0) - frame.point(0.0, 0.0, 0.0))
             .cross(frame.point(1.0, 0.0, 0.0) - frame.point(0.0, 0.0, 0.0))
             .normalize_or_zero();
-        let (vx0, vy0, vx1, vy1, t) = (-0.286, -0.049, 0.262, 0.049, 0.0020);
+        let (vx0, vy0, vx1, vy1) = self.enclose(|x0, y0, x1, y1| (x0, y0, x1, y1));
+        let t = 0.0020;
         GlassTile::new((vx0, vy0, vx1, vy1), 0.0155, Vec3::new(0.014, 0.022, 0.036), DOSSIER_WELL_GLOW)
             .emit(frame, normal, target);
         for edge in [
@@ -186,7 +193,7 @@ impl SlotPlaque for ObsidianWellPlaque {
         ] {
             GlassTile::new(edge, 0.0150, self.accent, DOSSIER_FRAME_GLOW).emit(frame, normal, target);
         }
-        GlassTile::new((vx0 + 0.012, -0.001, vx1 - 0.012, 0.001), 0.0150, self.accent * 0.72, DOSSIER_HAIRLINE_GLOW)
+        GlassTile::new((vx0 + 0.012, 0.004, vx1 - 0.012, 0.006), 0.0150, self.accent * 0.72, DOSSIER_HAIRLINE_GLOW)
             .emit(frame, normal, target);
     }
 }

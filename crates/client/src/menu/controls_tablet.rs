@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, ControlAction};
-use crate::holo_slate::{GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabInk};
+use crate::holo_slate::{DaylightInk, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabInk, TabletInk};
 use super::controls_slab::{
     ConsoleViewportSlab, DeckConsoleSlab, EmblemSlab, SlabPane, StatusHeaderSlab,
 };
@@ -64,8 +64,8 @@ impl<'a> ControlsTablet<'a> {
         split_columns: bool,
         target: &mut dyn MeshTarget,
     ) {
-        let label_ink = SlabInk::row(Vec3::new(1.0, 0.62, 0.22));
-        let key_ink = SlabInk::row(Vec3::new(0.32, 0.96, 1.0));
+        let label_ink = DaylightInk::new(SlabInk::row(Vec3::new(1.0, 0.62, 0.22)));
+        let key_ink = DaylightInk::new(SlabInk::row(Vec3::new(0.32, 0.96, 1.0)));
         let pill_color = Vec3::new(0.08, 0.24, 0.40);
 
         for (idx, (label, keys)) in rows.iter().enumerate() {
@@ -92,17 +92,17 @@ impl<'a> ControlsTablet<'a> {
 
     fn emit_chrome_ink(self, slate: &LimbFrame, row_count: usize, target: &mut dyn MeshTarget) {
         let pill_title = format!("{row_count} ACTIVE SHORTCUTS");
-        SlabInk::heading(Vec3::new(0.92, 0.98, 1.0)).center(&pill_title, -0.014, 0.168, slate, target);
-        SlabInk::meta(Vec3::new(0.54, 0.78, 0.92)).left("EVA HAND TERMINAL // LIVE KEYBINDINGS", -0.278, 0.125, slate, target);
-        SlabInk::heading(Vec3::new(0.24, 0.94, 1.0)).center(self.context.banner_title(), -0.031, -0.072, slate, target);
-        SlabInk::meta(Vec3::new(0.95, 0.99, 1.0)).center("QUICK", -0.258, -0.120, slate, target);
+        DaylightInk::new(SlabInk::heading(Vec3::new(0.92, 0.98, 1.0))).center(&pill_title, -0.014, 0.168, slate, target);
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.54, 0.78, 0.92))).left("EVA HAND TERMINAL // LIVE KEYBINDINGS", -0.278, 0.125, slate, target);
+        DaylightInk::new(SlabInk::heading(Vec3::new(0.24, 0.94, 1.0))).center(self.context.banner_title(), -0.031, -0.072, slate, target);
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.95, 0.99, 1.0))).center("QUICK", -0.258, -0.120, slate, target);
         let summary = self.context.quick_summary(self.bindings);
-        SlabInk::body(Vec3::new(0.88, 0.96, 1.0)).center(&summary, -0.060, -0.120, slate, target);
+        DaylightInk::new(SlabInk::body(Vec3::new(0.88, 0.96, 1.0))).center(&summary, -0.060, -0.120, slate, target);
         let help_key = self.bindings.label_for(ControlAction::ControlsLegend);
         let stow_hint = format!("[{help_key}] / [ESC]  STOW TABLET");
-        SlabInk::body(Vec3::new(0.56, 0.90, 1.0)).left(&stow_hint, -0.278, -0.163, slate, target);
-        SlabInk::row(Vec3::new(0.95, 0.99, 1.0)).center(help_key, 0.0735, -0.163, slate, target);
-        SlabInk::row(Vec3::new(0.76, 0.96, 1.0)).center(self.context.telemetry_tag(), 0.192, -0.120, slate, target);
+        DaylightInk::new(SlabInk::body(Vec3::new(0.56, 0.90, 1.0))).left(&stow_hint, -0.278, -0.163, slate, target);
+        DaylightInk::new(SlabInk::row(Vec3::new(0.95, 0.99, 1.0))).center(help_key, 0.0735, -0.163, slate, target);
+        DaylightInk::new(SlabInk::row(Vec3::new(0.76, 0.96, 1.0))).center(self.context.telemetry_tag(), 0.192, -0.120, slate, target);
     }
 }
 

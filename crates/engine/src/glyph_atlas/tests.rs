@@ -32,7 +32,7 @@ fn test_truetype_sdf_atlas_bakes_rajdhani_contours_with_open_g_cavity() {
             }
         }
     }
-    assert!(solid_texels > 300 && solid_texels < 2000, "G must have crisp TrueType stroke area, got {solid_texels}");
+    assert!(solid_texels > 1200 && solid_texels < 8000, "G must have crisp TrueType stroke area, got {solid_texels}");
     assert!(inner_cavity < 110, "G interior cavity must remain cleanly open, got {inner_cavity}");
     assert_eq!(corner_outside, 0, "Cell margin outside SDF spread must be zero");
 }

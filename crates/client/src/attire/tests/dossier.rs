@@ -115,3 +115,61 @@ fn test_slate_brief_emits_two_line_description_for_crafting_tablet() {
         audit.sdf_glyphs
     );
 }
+
+struct GlyphBoundsAudit {
+    min_x: f32,
+    max_x: f32,
+    min_y: f32,
+    max_y: f32,
+}
+
+impl GlyphBoundsAudit {
+    const fn empty() -> Self {
+        Self { min_x: f32::INFINITY, max_x: f32::NEG_INFINITY, min_y: f32::INFINITY, max_y: f32::NEG_INFINITY }
+    }
+
+    fn verify_enclosed_in(&self, relic: HeldRelic, well: &ObsidianWellPlaque) {
+        well.enclose(|x0, y0, x1, y1| {
+            assert!(
+                self.min_x >= x0 && self.max_x <= x1,
+                "{relic:?} dossier glyphs overflow horizontal well bounds [{x0:.4}, {x1:.4}]: [{:.4}, {:.4}]",
+                self.min_x,
+                self.max_x
+            );
+            assert!(
+                self.min_y >= y0 && self.max_y <= y1,
+                "{relic:?} dossier glyphs overflow vertical well bounds [{y0:.4}, {y1:.4}]: [{:.4}, {:.4}]",
+                self.min_y,
+                self.max_y
+            );
+        });
+    }
+}
+
+impl MeshTarget for GlyphBoundsAudit {
+    fn push_quad(&mut self, quad: Quad) {
+        if quad.radiate(|g| g > SDF_GLOW_BASE + 0.5) {
+            return;
+        }
+        quad.transfer(|v0, v1, v2, v3, _, _| {
+            for v in [v0, v1, v2, v3] {
+                self.min_x = self.min_x.min(v.x);
+                self.max_x = self.max_x.max(v.x);
+                self.min_y = self.min_y.min(v.y);
+                self.max_y = self.max_y.max(v.y);
+            }
+        });
+    }
+}
+
+#[test]
+fn test_inventory_dossier_glyphs_fit_inside_obsidian_well_for_every_relic() {
+    let frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
+    let well = ObsidianWellPlaque::new(Vec3::new(0.28, 0.88, 1.0));
+    for code in 0..(HeldRelic::COUNT as u8) {
+        let relic = HeldRelic::from_code(code);
+        let mut bounds = GlyphBoundsAudit::empty();
+        relic.dossier().emit_inventory_dossier(&frame, &mut bounds);
+        bounds.verify_enclosed_in(relic, &well);
+    }
+}

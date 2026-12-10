@@ -80,18 +80,37 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let gid = u32(floor(-v_glow - 16.0 + 0.5));
         let col_i = gid % 16u;
         let row_i = gid / 16u;
-        let cell_uv = vec2<f32>(
-            (f32(col_i) + clamp(v_uv.x, 0.02, 0.98)) / 16.0,
-            (f32(row_i) + clamp(1.0 - v_uv.y, 0.02, 0.98)) / 8.0,
+        let raw_uv = vec2<f32>(
+            (f32(col_i) + v_uv.x) / 16.0,
+            (f32(row_i) + (1.0 - v_uv.y)) / 8.0,
         );
-        let sd = textureSampleLevel(t_font_sdf, s_font_sdf, cell_uv, 0.0).r;
-        let aa = clamp(fwidth(sd) * 0.72, 0.015, 0.11);
-        let fill_a = smoothstep(0.47 - aa, 0.47 + aa, sd);
+        let dx_uv = dpdx(raw_uv);
+        let dy_uv = dpdy(raw_uv);
+        let c_min = vec2<f32>((f32(col_i) + 0.01) / 16.0, (f32(row_i) + 0.01) / 8.0);
+        let c_max = vec2<f32>((f32(col_i) + 0.99) / 16.0, (f32(row_i) + 0.99) / 8.0);
+        let duv = max(length(dx_uv * vec2<f32>(16.0, 8.0)), length(dy_uv * vec2<f32>(16.0, 8.0)));
+        const SDF_SPREAD: f32 = 0.06;
+        let aa = clamp(duv * (0.32 / SDF_SPREAD), 0.003, 0.14);
+        let s0 = textureSampleLevel(t_font_sdf, s_font_sdf, clamp(raw_uv - 0.125 * dx_uv - 0.375 * dy_uv, c_min, c_max), 0.0).r;
+        let s1 = textureSampleLevel(t_font_sdf, s_font_sdf, clamp(raw_uv + 0.375 * dx_uv - 0.125 * dy_uv, c_min, c_max), 0.0).r;
+        let s2 = textureSampleLevel(t_font_sdf, s_font_sdf, clamp(raw_uv - 0.375 * dx_uv + 0.125 * dy_uv, c_min, c_max), 0.0).r;
+        let s3 = textureSampleLevel(t_font_sdf, s_font_sdf, clamp(raw_uv + 0.125 * dx_uv + 0.375 * dy_uv, c_min, c_max), 0.0).r;
+        let fill_a = 0.25 * (
+            smoothstep(0.50 - aa, 0.50 + aa, s0)
+            + smoothstep(0.50 - aa, 0.50 + aa, s1)
+            + smoothstep(0.50 - aa, 0.50 + aa, s2)
+            + smoothstep(0.50 - aa, 0.50 + aa, s3)
+        );
         let fl = holo_flicker(in.world_pos, in.clip_pos.y);
         let text_mul = select(mix(1.0, fl.x, 0.45), 1.0, in.normal.y > 0.5);
         let halo = clamp(in.normal.x, 0.0, 1.0);
         if (halo > 0.01) {
-            let outline_a = smoothstep(0.36 - aa, 0.36 + aa, sd);
+            let outline_a = 0.25 * (
+                smoothstep(0.38 - aa, 0.38 + aa, s0)
+                + smoothstep(0.38 - aa, 0.38 + aa, s1)
+                + smoothstep(0.38 - aa, 0.38 + aa, s2)
+                + smoothstep(0.38 - aa, 0.38 + aa, s3)
+            );
             if (outline_a < 0.01) { discard; }
             let rgb = mix(vec3<f32>(0.01, 0.02, 0.04), min(in.color * text_mul, vec3<f32>(1.0)), fill_a);
             return vec4<f32>(rgb, outline_a * mix(0.76 * halo, 1.0, fill_a));
@@ -100,7 +119,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         return vec4<f32>(min(in.color * text_mul, vec3<f32>(1.0)), fill_a);
     }
     if (v_glow < -11.5) {
-        let glass_a = clamp(-v_glow - 12.0, 0.01, 0.58);
+        let glass_a = clamp(-v_glow - 12.0, 0.01, 0.85);
         return vec4<f32>(min(in.color, vec3<f32>(1.0)), glass_a);
     }
     if (v_glow < -7.5) {

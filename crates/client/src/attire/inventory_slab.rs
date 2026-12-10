@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{MeshTarget, Quad};
-use crate::holo_slate::{GlassSlab, SlabContour, SlabInk};
+use crate::holo_slate::{DaylightInk, GlassSlab, SlabContour, SlabInk, TabletInk};
 use super::limb::LimbFrame;
 
 const PILL_GLOW: f32 = -8.38;
@@ -66,7 +66,7 @@ impl<S: GlassSlab> GlassSlab for InventoryHeaderSlab<S> {
         ] {
             tile.emit(frame, normal, target);
         }
-        SlabInk::heading(Vec3::new(0.92, 0.98, 1.0)).center(
+        DaylightInk::new(SlabInk::heading(Vec3::new(0.92, 0.98, 1.0))).center(
             "INVENTORY // CARGO MANIFEST",
             0.004,
             top_mid,
@@ -147,8 +147,8 @@ impl<S: GlassSlab> GlassSlab for InventoryFooterSlab<S> {
         GlassTile::new((-rx + 0.024, foot_y0, -rx + 0.080, foot_y1), 0.0151, Vec3::new(0.20, 0.64, 0.96), ACCENT_PILL_GLOW)
             .emit(frame, normal, target);
         let foot_mid = (foot_y0 + foot_y1) * 0.5;
-        SlabInk::meta(Vec3::new(0.95, 0.99, 1.0)).center("CTRL", -rx + 0.052, foot_mid, frame, target);
-        SlabInk::body(Vec3::new(0.56, 0.92, 1.0)).left(
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.95, 0.99, 1.0))).center("CTRL", -rx + 0.052, foot_mid, frame, target);
+        DaylightInk::new(SlabInk::body(Vec3::new(0.56, 0.92, 1.0))).left(
             "WASD: SELECT   ENTER: MULTI-TOOL HOLOGRAM   ESC: CLOSE",
             -rx + 0.090,
             foot_mid,

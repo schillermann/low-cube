@@ -17,7 +17,7 @@ mod state;
 mod tests;
 
 pub use self::avatar::HoloSlateAvatar;
-pub(crate) use self::handheld::{HandheldGlassSlab, PresentedSlab, SlabInk};
+pub(crate) use self::handheld::{DaylightInk, HandheldGlassSlab, PresentedSlab, SlabInk, TabletInk};
 pub(crate) use self::sight::SightCapture;
 pub(crate) use self::slab::{GlassSlab, SlabContour};
 #[cfg(test)]

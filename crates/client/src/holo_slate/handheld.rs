@@ -7,7 +7,14 @@ use super::solid_glass::{SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget
 
 const SLAB_INK_Z: f32 = 0.014;
 
-/// Decorator over `PixelStamp` enforcing unified Expanse handheld-tablet typography and daylight halo contrast (`1` private field).
+/// Focused contract for aligned Expanse handheld-tablet SDF typography.
+pub(crate) trait TabletInk {
+    fn center(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget);
+    fn left(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget);
+    fn right(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget);
+}
+
+/// Halo-free razor-sharp Expanse handheld-tablet SDF ink for dark obsidian wells (`1` private field).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SlabInk {
     stamp: PixelStamp,
@@ -17,6 +24,11 @@ impl SlabInk {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(crate) const fn new(stamp: PixelStamp) -> Self {
         Self { stamp }
+    }
+
+    /// High-legibility inventory dossier description scale (`0.00220 m` at `0.44 m` reading distance).
+    pub(crate) const fn dossier(color: Vec3) -> Self {
+        Self::new(PixelStamp::new(0.00220, 0.00220, color))
     }
 
     /// Unified handheld-tablet heading scale (`0.00210 m` at `0.44 m` reading distance).
@@ -43,20 +55,49 @@ impl SlabInk {
     pub(crate) const fn brief(color: Vec3) -> Self {
         Self::new(PixelStamp::new(0.00125, 0.00125, color))
     }
+}
 
-    pub(crate) fn center(self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let mut ink = HaloInkTarget::daylight(target);
-        self.stamp.emit_on_frame(text, x, y, SLAB_INK_Z, frame, &mut ink);
+impl TabletInk for SlabInk {
+    fn center(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.stamp.emit_on_frame(text, x, y, SLAB_INK_Z, frame, target);
     }
 
-    pub(crate) fn left(self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let mut ink = HaloInkTarget::daylight(target);
-        self.stamp.emit_left_on_frame(text, x, y, SLAB_INK_Z, frame, &mut ink);
+    fn left(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.stamp.emit_left_on_frame(text, x, y, SLAB_INK_Z, frame, target);
     }
 
-    pub(crate) fn right(self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    fn right(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.stamp.emit_right_on_frame(text, x, y, SLAB_INK_Z, frame, target);
+    }
+}
+
+/// Pure-OOP `TabletInk` decorator layering `HaloInkTarget::daylight` contrast for clear glass panes (`1` private field).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DaylightInk<I> {
+    origin: I,
+}
+
+impl<I> DaylightInk<I> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) const fn new(origin: I) -> Self {
+        Self { origin }
+    }
+}
+
+impl<I: TabletInk> TabletInk for DaylightInk<I> {
+    fn center(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let mut ink = HaloInkTarget::daylight(target);
-        self.stamp.emit_right_on_frame(text, x, y, SLAB_INK_Z, frame, &mut ink);
+        self.origin.center(text, x, y, frame, &mut ink);
+    }
+
+    fn left(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        let mut ink = HaloInkTarget::daylight(target);
+        self.origin.left(text, x, y, frame, &mut ink);
+    }
+
+    fn right(&self, text: &str, x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        let mut ink = HaloInkTarget::daylight(target);
+        self.origin.right(text, x, y, frame, &mut ink);
     }
 }
 

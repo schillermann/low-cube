@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.173.3] - 2026-12-10
+
+### Fixed
+- Doubled the Rajdhani TrueType SDF glyph atlas resolution to `128×128` per glyph (`2048×1024`, `SDF_SPREAD = 0.06`) in `crates/engine/src/glyph_atlas/mod.rs` and replaced noisy single-sample `fwidth(sd)` anti-aliasing in `crates/engine/src/wgsl/free_quad.wgsl` with 4-tap Rotated-Grid Supersampling (RGSS) and exact analytical UV-derivative AA (`dpdx(raw_uv)` / `dpdy(raw_uv)`) at the true `0.50` contour threshold, eliminating blurred strokes and rounded glyph corners.
+- Introduced the Pure-OOP `TabletInk` interface, halo-free `SlabInk` leaf, and `DaylightInk<I: TabletInk>` decorator (`crates/client/src/holo_slate/handheld.rs`) so dark obsidian panels render crisp halo-free ink while clear-glass chrome keeps daylight halo contrast without method duplication.
+- Enlarged inventory tablet dossier descriptions by +33% via `SlabInk::dossier` (`0.00220 m`), deepened and expanded `ObsidianWellPlaque` (`enclose` Tell-Don't-Ask bounds, `0.82` obsidian opacity, solid-glass cap `0.85`), increased `WHAT`/`ROLE` line spacing, and added `test_inventory_dossier_glyphs_fit_inside_obsidian_well_for_every_relic`.
+
 ## [0.173.2] - 2026-12-10
 
 ### Added

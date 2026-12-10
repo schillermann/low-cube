@@ -128,7 +128,7 @@ impl ShadowLutPair {
         let rad_view = rad_tex.create_view(&wgpu::TextureViewDescriptor::default());
 
         let font_tex = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("glyph_sdf_atlas_1024x512"),
+            label: Some("glyph_sdf_atlas_2048x1024"),
             size: wgpu::Extent3d { width: ATLAS_WIDTH, height: ATLAS_HEIGHT, depth_or_array_layers: 1 },
             mip_level_count: 1,
             sample_count: 1,

@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
-use crate::holo_slate::SlabInk;
+use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
 use super::super::HeldRelic;
 
 /// Expanse technical dossier describing what a component is and what role it serves (`3` private fields).
@@ -246,11 +246,11 @@ impl RelicDossier {
     /// Emits the Expanse obsidian dossier classification, nature, and role onto the inventory viewport frame.
     pub fn emit_inventory_dossier(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let class_line = format!("CLASS // {}", self.classification);
-        SlabInk::meta(Vec3::new(1.0, 0.66, 0.24)).left(&class_line, -0.274, 0.034, frame, target);
-        SlabInk::body(Vec3::new(1.0, 0.64, 0.22)).left("WHAT", -0.274, -0.015, frame, target);
-        SlabInk::body(Vec3::new(0.92, 0.97, 1.0)).left(self.nature, -0.218, -0.015, frame, target);
-        SlabInk::body(Vec3::new(0.32, 0.94, 1.0)).left("ROLE", -0.274, -0.035, frame, target);
-        SlabInk::body(Vec3::new(0.68, 0.94, 1.0)).left(self.purpose, -0.218, -0.035, frame, target);
+        SlabInk::body(Vec3::new(1.0, 0.68, 0.26)).left(&class_line, -0.278, 0.038, frame, target);
+        SlabInk::dossier(Vec3::new(1.0, 0.66, 0.24)).left("WHAT", -0.278, -0.011, frame, target);
+        SlabInk::dossier(Vec3::new(0.96, 0.99, 1.0)).left(self.nature, -0.220, -0.011, frame, target);
+        SlabInk::dossier(Vec3::new(0.34, 0.96, 1.0)).left("ROLE", -0.278, -0.037, frame, target);
+        SlabInk::dossier(Vec3::new(0.78, 0.96, 1.0)).left(self.purpose, -0.220, -0.037, frame, target);
     }
 
     /// Emits the compact two-line specification brief inside the Crafting Glass Slate's preview well.
@@ -261,8 +261,8 @@ impl RelicDossier {
         slate: &LimbFrame,
         target: &mut dyn MeshTarget,
     ) {
-        SlabInk::brief(Vec3::new(0.92, 0.97, 1.0)).center(self.nature, center_x, top_y, slate, target);
-        SlabInk::brief(Vec3::new(0.66, 0.92, 1.0)).center(self.purpose, center_x, top_y - 0.017, slate, target);
+        DaylightInk::new(SlabInk::brief(Vec3::new(0.92, 0.97, 1.0))).center(self.nature, center_x, top_y, slate, target);
+        DaylightInk::new(SlabInk::brief(Vec3::new(0.66, 0.92, 1.0))).center(self.purpose, center_x, top_y - 0.017, slate, target);
     }
 
     #[cfg(test)]

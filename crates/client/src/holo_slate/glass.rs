@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
 use crate::attire::{LimbFrame, TabletPresentation, ToolNozzle};
 use super::catalog::{BlueprintEntry, SlateCategory};
-use super::handheld::{HandheldGlassSlab, PresentedSlab, SlabInk};
+use super::handheld::{DaylightInk, HandheldGlassSlab, PresentedSlab, SlabInk, TabletInk};
 use super::slab::{GlassSlab, SlabContour, SmokyWellSlab};
 use super::slab_bands::{FooterBandSlab, HeaderBandSlab};
 
@@ -64,7 +64,7 @@ impl<'a> SlateProjection<'a> {
         self.emit_tabs(slate, contour, rx, ry, target);
         self.emit_rows(slate, contour, rx, ry, mounted, target);
         self.emit_preview(slate, armed_mold, mounted, target);
-        SlabInk::body(Vec3::new(0.42, 0.90, 1.0)).center(
+        DaylightInk::new(SlabInk::body(Vec3::new(0.42, 0.90, 1.0))).center(
             "A/D: CATEGORY   W/S: SELECT   ENTER: CONFIRM   C/ESC: STOW",
             -0.012,
             -ry + 0.018,
@@ -87,7 +87,7 @@ impl<'a> SlateProjection<'a> {
             } else {
                 Vec3::new(0.48, 0.72, 0.86)
             };
-            SlabInk::heading(ink_color).center(tab.tab_label(), cx, tab_y, slate, target);
+            DaylightInk::new(SlabInk::heading(ink_color)).center(tab.tab_label(), cx, tab_y, slate, target);
             if active {
                 target.push_quad(Quad::glowing(
                     slate.point(cx - step * 0.42, ry - 0.039, 0.0144),
@@ -141,7 +141,7 @@ impl<'a> SlateProjection<'a> {
                 _ => entry.product().title(),
             };
             let line = format!("{badge} {title}");
-            SlabInk::row(ink_color).center(&line, -0.140, row_y, slate, target);
+            DaylightInk::new(SlabInk::row(ink_color)).center(&line, -0.140, row_y, slate, target);
         }
     }
 
@@ -163,7 +163,7 @@ impl<'a> SlateProjection<'a> {
             None if entry.world_printable() => "MULTI-TOOL HOLO PRINT",
             None => "DIRECT FABRICATION",
         };
-        SlabInk::body(Vec3::new(0.46, 0.94, 1.0)).center(mode_caption, 0.156, -0.060, slate, target);
+        DaylightInk::new(SlabInk::body(Vec3::new(0.46, 0.94, 1.0))).center(mode_caption, 0.156, -0.060, slate, target);
         entry.product().dossier().emit_slate_brief(0.156, -0.078, slate, target);
         let req = entry.requirement_caption(self.manifest);
         let req_ink = if ready {
@@ -171,9 +171,9 @@ impl<'a> SlateProjection<'a> {
         } else {
             Vec3::new(1.0, 0.58, 0.22)
         };
-        SlabInk::body(req_ink).center(&req, 0.156, -0.120, slate, target);
+        DaylightInk::new(SlabInk::body(req_ink)).center(&req, 0.156, -0.120, slate, target);
         let yield_text = format!("YIELD: {}X", entry.batch_yield());
-        SlabInk::meta(Vec3::new(0.84, 0.94, 1.0)).center(&yield_text, 0.156, -0.144, slate, target);
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.84, 0.94, 1.0))).center(&yield_text, 0.156, -0.144, slate, target);
     }
 }
 
