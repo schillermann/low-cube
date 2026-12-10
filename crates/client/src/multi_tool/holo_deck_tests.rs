@@ -49,7 +49,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     // Excavate mode projects the 2D amber pickaxe placard even with an empty satchel
     let mut before = HoloQuadCounter::empty();
     avatar.emit_figure(&mut before);
-    assert_eq!(before.glowing_quads, 44, "Excavate mode must project the 2D pickaxe warning sign atop the Multi-Tool");
+    assert_eq!(before.glowing_quads, 36, "Excavate mode must project the 2D pickaxe warning sign atop the Multi-Tool");
 
     // Excavate a dirt block from the planet surface
     assert!(!avatar.use_right_hand(&mut world));
@@ -70,7 +70,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     let mut after_dig = HoloQuadCounter::empty();
     avatar.emit_figure(&mut after_dig);
     assert_eq!(
-        after_dig.glowing_quads, 44,
+        after_dig.glowing_quads, 36,
         "Excavate mode must keep showing only the 2D pickaxe sign even with blocks in satchel, got {}",
         after_dig.glowing_quads
     );
@@ -102,7 +102,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     let mut back_in_excavate = HoloQuadCounter::empty();
     avatar.emit_figure(&mut back_in_excavate);
     assert_eq!(
-        back_in_excavate.glowing_quads, 44,
+        back_in_excavate.glowing_quads, 36,
         "Excavate mode must replace an armed blueprint hologram with the 2D pickaxe sign, got {}",
         back_in_excavate.glowing_quads
     );

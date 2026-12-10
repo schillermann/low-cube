@@ -54,7 +54,7 @@ fn test_excavate_placard_projects_amber_warning_sign_and_hides_when_holstered() 
 
     let mut excavate = DeckQuadCapture::empty();
     avatar.emit_figure(&mut excavate);
-    assert_eq!(excavate.quad_count(), 44, "Excavate mode must emit 4 filaments + double-sided diamond + pickaxe");
+    assert_eq!(excavate.quad_count(), 36, "Excavate mode must emit 4 filaments + double-sided pickaxe");
     assert!(
         excavate.colors.iter().all(|c| c.x > c.z * 3.0),
         "Excavate placard must glow in industrial warning amber rather than Construct cyan"
@@ -99,14 +99,38 @@ fn test_excavate_placard_geometry_stays_flat_2d_and_distinct_from_construct_bloc
     let mut placard = DeckQuadCapture::empty();
     ToolHologram::excavate_placard(0.0).emit_atop_gun(1.0, &frame, &mut placard);
 
-    // Placard emblem + caution diamond quads follow the 24 prong-filament quads (96 vertices)
+    // Placard pickaxe emblem quads follow the 24 prong-filament quads (96 vertices)
     let sign_vertices = &placard.vertices[96..];
-    assert_eq!(sign_vertices.len(), 80, "Double-sided 6-stroke pickaxe + 4-edge diamond must emit 20 quads");
+    assert_eq!(sign_vertices.len(), 48, "Double-sided 6-stroke pickaxe must emit 12 quads");
     let min_z = sign_vertices.iter().map(|v| v.z).fold(f32::INFINITY, f32::min);
     let max_z = sign_vertices.iter().map(|v| v.z).fold(f32::NEG_INFINITY, f32::max);
     assert!(
-        (max_z - min_z) < 0.007,
-        "2D pickaxe sign must remain razor-thin compared to 3D blocks, got depth={:.4} m",
+        (max_z - min_z) < 0.001,
+        "2D pickaxe sign must remain flat at rest, got depth={:.4} m",
         max_z - min_z
     );
+}
+
+#[test]
+fn test_excavate_placard_turns_horizontally_back_and_forth_without_tilting_upward() {
+    let frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
+    let mut rest = DeckQuadCapture::empty();
+    let mut turned = DeckQuadCapture::empty();
+    ToolHologram::excavate_placard(0.0).emit_atop_gun(1.0, &frame, &mut rest);
+    ToolHologram::excavate_placard(std::f32::consts::FRAC_PI_4).emit_atop_gun(1.0, &frame, &mut turned);
+
+    let rest_sign = &rest.vertices[96..];
+    let turned_sign = &turned.vertices[96..];
+    let max_dy = rest_sign
+        .iter()
+        .zip(turned_sign.iter())
+        .map(|(a, b)| (a.y - b.y).abs())
+        .fold(0.0_f32, f32::max);
+    let max_dz = rest_sign
+        .iter()
+        .zip(turned_sign.iter())
+        .map(|(a, b)| (a.z - b.z).abs())
+        .fold(0.0_f32, f32::max);
+    assert!(max_dy < 1e-5, "Placard must not tilt or rotate upward (max_dy={max_dy:.6})");
+    assert!(max_dz > 0.002, "Placard must turn gently back and forth around vertical axis (max_dz={max_dz:.6})");
 }

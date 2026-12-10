@@ -120,49 +120,7 @@ impl DeckGlyph for PickaxeEmblem {
     }
 }
 
-/// Pure-OOP `DeckGlyph` decorator framing any 2D emblem inside a mitered industrial caution diamond (`3` fields).
-#[derive(Clone, Copy)]
-pub(super) struct CautionDiamond<G> {
-    origin: G,
-    outer_radius: f32,
-    inner_radius: f32,
-}
-
-impl<G> CautionDiamond<G> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: G, outer_radius: f32, inner_radius: f32) -> Self {
-        Self { origin, outer_radius, inner_radius }
-    }
-}
-
-impl<G: DeckGlyph> DeckGlyph for CautionDiamond<G> {
-    fn emit_glyph(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit_glyph(frame, target);
-        let (o, i) = (self.outer_radius, self.inner_radius);
-        let shade = Vec3::splat(1.0);
-        let outer = [
-            frame.point(0.0, o, 0.0),
-            frame.point(o, 0.0, 0.0),
-            frame.point(0.0, -o, 0.0),
-            frame.point(-o, 0.0, 0.0),
-        ];
-        let inner = [
-            frame.point(0.0, i, 0.0),
-            frame.point(i, 0.0, 0.0),
-            frame.point(0.0, -i, 0.0),
-            frame.point(-i, 0.0, 0.0),
-        ];
-        for edge in 0..4 {
-            let next = (edge + 1) % 4;
-            let normal = (outer[next] - outer[edge])
-                .cross(inner[edge] - outer[edge])
-                .normalize_or_zero();
-            target.push_quad(Quad::new(outer[edge], outer[next], inner[next], inner[edge], normal, shade));
-        }
-    }
-}
-
-/// Pure-OOP `DeckGlyph` decorator imparting gentle pendulum sway instead of 360-degree item spin (`2` fields).
+/// Pure-OOP `DeckGlyph` decorator turning a 2D placard gently back and forth around its vertical axis (`2` fields).
 #[derive(Clone, Copy)]
 pub(super) struct SwayingPlacard<G> {
     origin: G,
@@ -178,11 +136,8 @@ impl<G> SwayingPlacard<G> {
 
 impl<G: DeckGlyph> DeckGlyph for SwayingPlacard<G> {
     fn emit_glyph(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let sway = self.phase * 2.0;
-        let roll = sway.sin() * 0.16;
-        let yaw = sway.cos() * 0.10;
-        let bob = (sway * 2.0).sin() * 0.0025;
-        let swayed = frame.shifted(0.0, bob, 0.0).rolled(roll).yawed(yaw);
+        let yaw = (self.phase * 2.0).sin() * 0.22;
+        let swayed = frame.yawed(yaw);
         self.origin.emit_glyph(&swayed, target);
     }
 }

@@ -3,7 +3,7 @@ use world::{BlockMold, MeshTarget, Quad};
 use super::super::super::limb::{AxialLimb, FacetedSolid, LimbFrame};
 use super::super::HeldRelic;
 use super::placard::{
-    CautionDiamond, DeckGlyph, DoubleSidedGlyph, PickaxeEmblem, SpinningGlyph, SwayingPlacard,
+    DeckGlyph, DoubleSidedGlyph, PickaxeEmblem, SpinningGlyph, SwayingPlacard,
 };
 use super::rotary_chassis::RotaryChassis;
 
@@ -160,11 +160,8 @@ impl ToolHologram {
             }
             DeckSubject::ExcavatePlacard => {
                 DeckProngBeam::new(
-                    DoubleSidedGlyph::new(SwayingPlacard::new(
-                        CautionDiamond::new(PickaxeEmblem::new(0.021), 0.031, 0.0268),
-                        self.phase,
-                    )),
-                    0.172,
+                    DoubleSidedGlyph::new(SwayingPlacard::new(PickaxeEmblem::new(0.021), self.phase)),
+                    0.156,
                     self.tint,
                 )
                 .emit_glyph(&deck_frame, target);

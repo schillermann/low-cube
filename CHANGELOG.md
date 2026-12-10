@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.173.1] - 2026-12-10
+
+### Changed
+- Removed the outer frame around the Excavate-mode pickaxe hologram on the EVA Multi-Tool (`crates/client/src/attire/relic/tools/placard.rs` & `hologram.rs`) and lowered the emblem elevation from `0.172` to `0.156` closer to the emitter prongs.
+- Changed `SwayingPlacard::emit_glyph` (`crates/client/src/attire/relic/tools/placard.rs`) to turn gently back and forth around its vertical axis (`yawed`) without upward rolling or vertical bobbing.
+- Updated `crates/client/src/multi_tool/placard_tests.rs` and `crates/client/src/multi_tool/holo_deck_tests.rs` to verify frameless pickaxe quad counts and purely horizontal back-and-forth rotation.
+
 ## [0.173.0] - 2026-12-10
 
 ### Added
