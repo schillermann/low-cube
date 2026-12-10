@@ -48,6 +48,11 @@ impl RelicWorldBridge {
             HeldRelic::PropulsionBell => BlockMedium::PropulsionBell,
             HeldRelic::PropellantTank => BlockMedium::PropellantTank,
             HeldRelic::ThermalFin => BlockMedium::ThermalFin,
+            HeldRelic::MartianArmor => BlockMedium::MartianArmor,
+            HeldRelic::ArmoredViewport => BlockMedium::ArmoredViewport,
+            HeldRelic::LandingLeg => BlockMedium::LandingLeg,
+            HeldRelic::CockpitHatch => BlockMedium::CockpitHatch,
+            HeldRelic::BoardingLadder => BlockMedium::BoardingLadder,
             _ => BlockMedium::TurfEarth,
         }
     }
@@ -91,6 +96,11 @@ impl RelicWorldBridge {
             BlockMedium::PropulsionBell => HeldRelic::PropulsionBell,
             BlockMedium::PropellantTank => HeldRelic::PropellantTank,
             BlockMedium::ThermalFin => HeldRelic::ThermalFin,
+            BlockMedium::MartianArmor => HeldRelic::MartianArmor,
+            BlockMedium::ArmoredViewport => HeldRelic::ArmoredViewport,
+            BlockMedium::LandingLeg => HeldRelic::LandingLeg,
+            BlockMedium::CockpitHatch => HeldRelic::CockpitHatch,
+            BlockMedium::BoardingLadder => HeldRelic::BoardingLadder,
             BlockMedium::OriginStone => HeldRelic::EmptyPalm,
         }
     }

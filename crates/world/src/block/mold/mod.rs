@@ -11,6 +11,9 @@ use super::diagonal_slope::DiagonalSlope;
 use super::gentle_ridge::GentleRidge;
 use super::gentle_valley::GentleValley;
 use super::gentle_wedge::GentleWedge;
+use super::hull_plate::HullPlate;
+use super::inverted_ridge::InvertedRidge;
+use super::inverted_wedge::InvertedWedge;
 use super::pyramid::PyramidPeak;
 use super::ridge::RidgeCorner;
 use super::shape::VoxelShape;
@@ -18,6 +21,7 @@ use super::stair::StairFlight;
 use super::stair_corner::StairCorner;
 use super::timber_grain::{BlockMedium, MediumShape};
 use super::valley::ValleyCorner;
+use super::vertical_chamfer::VerticalChamfer;
 use super::wedge::{RampWedge, WedgeHeading};
 
 pub use self::archetype::{CardinalTurn, MoldArchetype};
@@ -50,7 +54,7 @@ impl BlockMold {
             MoldArchetype::FullCube
         } else if matches!(medium, BlockMedium::FieldCamera) {
             MoldArchetype::from_code(self.archetype.code() % 8)
-        } else if matches!(medium, BlockMedium::RocketNozzle) {
+        } else if matches!(medium, BlockMedium::RocketNozzle | BlockMedium::BoardingLadder | BlockMedium::CockpitHatch) {
             MoldArchetype::from_code(self.archetype.code() % 2)
         } else if matches!(medium, BlockMedium::RocketCamera) {
             MoldArchetype::from_code(self.archetype.code() % 3)
@@ -65,7 +69,7 @@ impl BlockMold {
             self.archetype.next_flat_square_top()
         } else if matches!(self.medium, BlockMedium::FieldCamera) {
             self.archetype.next_camera_turn()
-        } else if matches!(self.medium, BlockMedium::RocketNozzle) {
+        } else if matches!(self.medium, BlockMedium::RocketNozzle | BlockMedium::BoardingLadder | BlockMedium::CockpitHatch) {
             self.archetype.next_nozzle_axis()
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
             self.archetype.next_pod_axis()
@@ -80,7 +84,7 @@ impl BlockMold {
             self.archetype.next_flat_square_top()
         } else if matches!(self.medium, BlockMedium::FieldCamera) {
             self.archetype.prev_camera_turn()
-        } else if matches!(self.medium, BlockMedium::RocketNozzle) {
+        } else if matches!(self.medium, BlockMedium::RocketNozzle | BlockMedium::BoardingLadder | BlockMedium::CockpitHatch) {
             self.archetype.prev_nozzle_axis()
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
             self.archetype.prev_pod_axis()
@@ -221,6 +225,7 @@ impl BlockMold {
             impl VoxelShape for RefShape<'_> {
                 fn elevation_at(&self, u: f32, v: f32) -> f32 { self.0.elevation_at(u, v) }
                 fn shape_color(&self) -> Vec3 { self.0.shape_color() }
+                fn flat_base_envelope(&self) -> bool { self.0.flat_base_envelope() }
                 fn emit_shape(&self, c: GridCell, b: f32, f: &SurfaceFrame, col: Vec3, t: &mut dyn MeshTarget) {
                     self.0.emit_shape(c, b, f, col, t);
                 }
@@ -245,6 +250,10 @@ impl BlockMold {
             MoldArchetype::GentleUpperValley => emit(&GentleValley::upper(corner)),
             MoldArchetype::ConvexStairCorner => emit(&StairCorner::convex(corner)),
             MoldArchetype::ConcaveStairCorner => emit(&StairCorner::concave(corner)),
+            MoldArchetype::InvertedWedge => emit(&InvertedWedge::new(wedge)),
+            MoldArchetype::InvertedRidge => emit(&InvertedRidge::new(corner)),
+            MoldArchetype::VerticalChamfer => emit(&VerticalChamfer::new(corner)),
+            MoldArchetype::HullPlate => emit(&HullPlate::new(wedge)),
         }
     }
 }

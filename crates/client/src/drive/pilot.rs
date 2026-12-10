@@ -31,46 +31,50 @@ impl VehiclePilot {
     pub const fn driving(&self) -> bool { matches!(self, Self::Driving(_)) }
     pub const fn riding(&self) -> bool { matches!(self, Self::Driving(_) | Self::Passenger(_)) }
 
-    pub fn free_look(&self) -> bool {
+    fn driving_map<T>(&self, fallback: T, query: impl FnOnce(&HelmedCraft) -> T) -> T {
         match self {
-            Self::Driving(craft) => craft.free_look(),
-            _ => false,
+            Self::Driving(craft) => query(craft),
+            _ => fallback,
         }
     }
 
+    pub fn free_look(&self) -> bool {
+        self.driving_map(false, HelmedCraft::free_look)
+    }
+
     pub fn helm_optic_channel(&self) -> u8 {
+        self.driving_map(0, HelmedCraft::helm_optic_channel)
+    }
+
+    fn driving_toggle(&mut self, action: impl FnOnce(&mut HelmedCraft) -> bool) -> bool {
         match self {
-            Self::Driving(craft) => craft.helm_optic_channel(),
-            _ => 0,
+            Self::Driving(craft) => action(craft),
+            _ => false,
         }
     }
 
     pub fn toggle_retro_flip(&mut self) -> bool {
-        match self {
-            Self::Driving(craft) => craft.toggle_retro_flip(),
-            _ => false,
-        }
+        self.driving_toggle(HelmedCraft::toggle_retro_flip)
     }
 
     pub fn toggle_flight_guidance(&mut self) -> bool {
-        match self {
-            Self::Driving(craft) => craft.toggle_flight_guidance(),
-            _ => false,
-        }
+        self.driving_toggle(HelmedCraft::toggle_flight_guidance)
+    }
+
+    pub fn toggle_landing_gear(&mut self) -> bool {
+        self.driving_toggle(HelmedCraft::toggle_landing_gear)
+    }
+
+    pub fn toggle_boarding_ladder(&mut self) -> bool {
+        self.driving_toggle(HelmedCraft::toggle_boarding_ladder)
     }
 
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout {
-        match self {
-            Self::Driving(craft) => craft.guidance_readout(),
-            _ => crate::menu::GuidanceReadout::Absent,
-        }
+        self.driving_map(crate::menu::GuidanceReadout::Absent, HelmedCraft::guidance_readout)
     }
 
     pub fn proper_g_load(&self) -> f32 {
-        match self {
-            Self::Driving(craft) => craft.proper_g_load(),
-            _ => 0.0,
-        }
+        self.driving_map(0.0, HelmedCraft::proper_g_load)
     }
 
     pub fn sync_cargo_ballast(&mut self, cargo_mass: f32) {
@@ -87,17 +91,11 @@ impl VehiclePilot {
     }
 
     pub fn flip_burn_readout(&self) -> super::FlipBurnReadout {
-        match self {
-            Self::Driving(craft) => craft.flip_burn_readout(),
-            _ => super::FlipBurnReadout::Inactive,
-        }
+        self.driving_map(super::FlipBurnReadout::Inactive, HelmedCraft::flip_burn_readout)
     }
 
     pub fn solar_chart_snapshot(&self) -> Option<(super::OrrerySnapshot, f32, bool)> {
-        match self {
-            Self::Driving(craft) => craft.solar_chart_snapshot(),
-            _ => None,
-        }
+        self.driving_map(None, HelmedCraft::solar_chart_snapshot)
     }
 
     pub fn install_course(&mut self, course: super::NavigationCourse) {

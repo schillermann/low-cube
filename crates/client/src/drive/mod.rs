@@ -87,6 +87,8 @@ pub trait CraftDrive: Send + Sync {
     fn helm_optic_channel(&self, _assembly: &VehicleAssembly) -> u8 { 0 }
     fn toggle_retro_flip(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_flight_guidance(&mut self, _assembly: &VehicleAssembly) -> bool { false }
+    fn toggle_landing_gear(&mut self, _assembly: &VehicleAssembly) -> bool { false }
+    fn toggle_boarding_ladder(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn guidance_readout(&self) -> crate::menu::GuidanceReadout { crate::menu::GuidanceReadout::Absent }
     fn flip_burn_readout(&self, _assembly: &VehicleAssembly) -> FlipBurnReadout { FlipBurnReadout::Inactive }
     fn solar_chart_snapshot(&self, _assembly: &VehicleAssembly) -> Option<(OrrerySnapshot, f32, bool)> { None }

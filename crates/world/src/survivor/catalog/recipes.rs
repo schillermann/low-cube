@@ -45,6 +45,11 @@ impl RecipeLedger {
             29 => Some((40, 1, [(16, 2), (25, 1)])),
             30 => Some((41, 1, [(4, 4), (0, 0)])),
             31 => Some((42, 1, [(17, 2), (16, 2)])),
+            32 => Some((43, 4, [(25, 2), (17, 1)])),
+            33 => Some((44, 1, [(43, 2), (18, 1)])),
+            34 => Some((45, 2, [(24, 2), (17, 1)])),
+            35 => Some((46, 1, [(43, 2), (16, 1)])),
+            36 => Some((47, 1, [(24, 1), (17, 1)])),
             103 => Some((29, 2, [(7, 1), (17, 1)])),
             _ => None,
         }
@@ -100,6 +105,11 @@ impl RecipeLedger {
             "thermalfin" | "scalableradiator" | "kuehlfinne" => Some(40),
             "carbidebore" | "carbide" | "stonecutter" | "steinaufsatz" => Some(41),
             "plasmacutter" | "plasma" | "plasmabrenner" | "plasmaaufsatz" => Some(42),
+            "martianarmor" | "mcrnarmor" | "stealtharmor" | "marsarmor" | "marspanzer" => Some(43),
+            "armoredviewport" | "viewport" | "sichtluke" | "visor" => Some(44),
+            "landingleg" | "landingstrut" | "landebein" | "stuetze" => Some(45),
+            "cockpithatch" | "hatch" | "einstiegsluke" | "luke" => Some(46),
+            "boardingladder" | "ladder" | "leiter" | "einstiegsleiter" => Some(47),
             _ => None,
         }
     }

@@ -64,10 +64,15 @@ pub enum HeldRelic {
     ThermalFin,
     CarbideBore,
     PlasmaCutter,
+    MartianArmor,
+    ArmoredViewport,
+    LandingLeg,
+    CockpitHatch,
+    BoardingLadder,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 43;
+    pub const COUNT: usize = 48;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -119,7 +124,12 @@ impl HeldRelic {
             39 => Self::PropellantTank,
             40 => Self::ThermalFin,
             41 => Self::CarbideBore,
-            _ => Self::PlasmaCutter,
+            42 => Self::PlasmaCutter,
+            43 => Self::MartianArmor,
+            44 => Self::ArmoredViewport,
+            45 => Self::LandingLeg,
+            46 => Self::CockpitHatch,
+            _ => Self::BoardingLadder,
         }
     }
 
@@ -168,6 +178,11 @@ impl HeldRelic {
             Self::ThermalFin => 40,
             Self::CarbideBore => 41,
             Self::PlasmaCutter => 42,
+            Self::MartianArmor => 43,
+            Self::ArmoredViewport => 44,
+            Self::LandingLeg => 45,
+            Self::CockpitHatch => 46,
+            Self::BoardingLadder => 47,
         }
     }
 
@@ -184,7 +199,10 @@ impl HeldRelic {
         matches!(self, Self::PropulsionBell | Self::PropellantTank | Self::ThermalFin)
     }
     pub const fn independent_palm_mold(self) -> bool {
-        matches!(self, Self::FieldCamera | Self::RocketNozzle | Self::RocketCamera) || self.scalable_module()
+        matches!(
+            self,
+            Self::FieldCamera | Self::RocketNozzle | Self::RocketCamera | Self::CockpitHatch | Self::BoardingLadder
+        ) || self.scalable_module()
     }
     pub const fn wearable(self) -> bool { ToolTemper::new(self).wearable() }
     pub const fn endurance_span(self) -> u16 { ToolTemper::new(self).endurance_span() }

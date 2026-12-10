@@ -1,6 +1,7 @@
 mod contour;
 mod hull_facet;
 mod hull_solid;
+mod mcrn_dart;
 mod mount;
 mod optics;
 mod wire_primitives;
@@ -18,6 +19,7 @@ use super::super::vehicle_assembly::{
 use super::identity::CraftIdentity;
 use super::pose::CraftPose;
 pub(in crate::relief) use self::hull_solid::HullSolid;
+pub use self::mcrn_dart::McrnDartBlueprint;
 pub use self::mount::{HullOptic, OpticMount};
 use self::optics::BlueprintOptics;
 pub(in crate::relief::craft_entity) use self::optics::ShiftedMeshTarget;

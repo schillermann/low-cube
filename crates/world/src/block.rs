@@ -1,5 +1,6 @@
 mod aerospace_hull;
 mod blueprint_block;
+mod boarding_parts;
 mod cabin_seat;
 mod cell;
 mod corner;
@@ -11,6 +12,10 @@ mod forensic_blocks;
 mod gentle_ridge;
 mod gentle_valley;
 mod gentle_wedge;
+mod hull_plate;
+mod inverted_ridge;
+mod inverted_wedge;
+mod martian_parts;
 mod mineral_seam;
 mod mold;
 mod pedal_cluster;
@@ -25,6 +30,7 @@ mod stair_corner;
 mod timber_grain;
 mod valley;
 mod vehicle_parts;
+mod vertical_chamfer;
 mod wedge;
 
 #[cfg(test)]
@@ -44,6 +50,9 @@ pub use forensic_blocks::{BlackBoxPodMesh, LaserBeaconMesh, VitrifiedBasaltMesh}
 pub use gentle_ridge::GentleRidge;
 pub use gentle_valley::GentleValley;
 pub use gentle_wedge::GentleWedge;
+pub use hull_plate::HullPlate;
+pub use inverted_ridge::InvertedRidge;
+pub use inverted_wedge::InvertedWedge;
 pub use mineral_seam::MineralSeam;
 pub use mold::{BlockMold, CardinalTurn, MoldArchetype, PalmMolds};
 pub use pedal_cluster::{FootwellPlinth, PedalClusterMesh, WalnutFloorPan};
@@ -61,4 +70,5 @@ pub use stair_corner::StairCorner;
 pub use timber_grain::{BlockMedium, MediumShape, MiningEdge};
 pub use valley::ValleyCorner;
 pub use vehicle_parts::WheelProfile;
+pub use vertical_chamfer::VerticalChamfer;
 pub use wedge::{RampWedge, WedgeHeading};

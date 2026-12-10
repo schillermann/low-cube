@@ -180,6 +180,9 @@ impl PalmEarthworks {
     pub fn try_adjust_rig(
         &self, trigger: InputTrigger, bindings: &ActionBindings, attire: EvaAttire, eye: Vec3, view_dir: Vec3, world: &mut dyn PlanetaryWorld,
     ) -> bool {
+        if !self.satchel.open() && bindings.matches(ControlAction::BoardingLadder, trigger) {
+            return world.adjust_rig(eye, view_dir, 1, false);
+        }
         let (r, l) = attire.held_pair();
         if self.satchel.open()
             || r.rotatable_in_palm()

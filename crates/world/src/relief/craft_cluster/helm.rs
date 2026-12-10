@@ -67,7 +67,8 @@ impl<'a> ClusterHelm<'a> {
         let Some(target_med) = self.helm_medium() else {
             return false;
         };
-        if super::super::molded_structure::MoldedStructure::medium_at(self.grid, u, v, layer_elev) == Some(target_med) {
+        let direct = super::super::molded_structure::MoldedStructure::medium_at(self.grid, u, v, layer_elev);
+        if direct == Some(target_med) || direct == Some(BlockMedium::CockpitHatch) {
             return true;
         }
         let datum = self.grid.datum();
@@ -85,7 +86,9 @@ impl<'a> ClusterHelm<'a> {
                 };
                 let floor = coord.floor_elev(datum);
                 let ceil = coord.ceiling_elev(datum);
-                med == Some(target_med) && ray_elev >= floor - 0.15 && ray_elev <= ceil + 1.15
+                (med == Some(target_med) || med == Some(BlockMedium::CockpitHatch))
+                    && ray_elev >= floor - 0.15
+                    && ray_elev <= ceil + 1.15
             })
         })
     }

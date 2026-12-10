@@ -69,6 +69,7 @@ impl SlotBurden {
             | HeldRelic::VehicleBlueprint
             | HeldRelic::TitaniumHull
             | HeldRelic::CarbonSilicate
+            | HeldRelic::MartianArmor
             | HeldRelic::CarbideBore
             | HeldRelic::PlasmaCutter => WeightGrade::Light,
             HeldRelic::RigWrench
@@ -78,7 +79,11 @@ impl SlotBurden {
             | HeldRelic::RocketCamera
             | HeldRelic::BlackBoxPod
             | HeldRelic::LaserBeacon
-            | HeldRelic::TitaniumBillet => WeightGrade::Moderate,
+            | HeldRelic::TitaniumBillet
+            | HeldRelic::ArmoredViewport
+            | HeldRelic::LandingLeg
+            | HeldRelic::CockpitHatch
+            | HeldRelic::BoardingLadder => WeightGrade::Moderate,
             HeldRelic::QuarriedStone
             | HeldRelic::VitrifiedBasalt
             | HeldRelic::CarWheel

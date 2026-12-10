@@ -65,6 +65,8 @@ impl HelmedCraft {
     pub fn blend_subtick(&mut self, alpha: f32) { self.origin_span.1 = alpha.clamp(0.0, 1.0); }
     pub fn toggle_retro_flip(&mut self) -> bool { self.drive.toggle_retro_flip(&self.assembly) }
     pub fn toggle_flight_guidance(&mut self) -> bool { self.drive.toggle_flight_guidance(&self.assembly) }
+    pub fn toggle_landing_gear(&mut self) -> bool { self.drive.toggle_landing_gear(&self.assembly) }
+    pub fn toggle_boarding_ladder(&mut self) -> bool { self.drive.toggle_boarding_ladder(&self.assembly) }
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout { self.drive.guidance_readout() }
     pub fn flip_burn_readout(&self) -> super::FlipBurnReadout { self.drive.flip_burn_readout(&self.assembly) }
     pub fn solar_chart_snapshot(&self) -> Option<(super::OrrerySnapshot, f32, bool)> {

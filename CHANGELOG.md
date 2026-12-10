@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.174.0] - 2026-12-10
+
+### Added
+- Four new aerospace `MoldArchetype` hull shapes (`InvertedWedge`, `InvertedRidge`, `VerticalChamfer`, `HullPlate` in `crates/world/src/block/`) coated by `AerospacePlating` with `flat_base_envelope()` polymorphism so faceted stealth undersides and thin cockpit walls emit watertight geometry without floating floor caps.
+- Five new Expanse-inspired MCRN rocket `BlockMedium` / `HeldRelic` components (`MartianArmor`, `ArmoredViewport`, `LandingLeg`, `CockpitHatch`, `BoardingLadder`) with crafting recipes (`32..=36`), inventory dossiers, and Pure-OOP decorator chains (`DeployedStrut` / `StowedStrut` over `StrutHousing`, `SealedHatchLeaf` / `SwungHatchLeaf` over `HatchFrame`, `ExtendedRungs` over `LadderCassette`).
+- Retractable landing gear (`ControlAction::LandingGear` on `G`, bit 21 in `CraftPose`) and button-deployable `2.0 m` telescoping `BoardingLadder` + human-sized `0.88 m × 1.50 m` swinging `CockpitHatch` (`ControlAction::BoardingLadder` on `B`, `LadderClimb` pedestrian climbing via `W`/`Space`, and direct cockpit boarding via `CockpitHatch`).
+- Built-in `McrnDartBlueprint` (`MCRN DART`, Version B one-man orbital ascent rocket with flush nose-cone camera, dual bells, 4-way RCS, 4 retractable landing legs, 1.5 m swinging hatch, and telescoping ladder) shipped via the `BundledBlueprints` `BlueprintArchive` decorator (`crates/client/src/blueprint/bundled.rs`), `blueprints/mcrn_dart.toml`, and mounted on a crane near spawn in `worlds/world_2/chronicle.wal`.
+- Concept art sheet `expanse_one_man_rocket_variants.jpg` illustrating four *The Expanse*-inspired one-man orbital ascent rocket variants.
+
 ## [0.173.3] - 2026-12-10
 
 ### Fixed

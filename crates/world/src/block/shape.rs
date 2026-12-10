@@ -22,11 +22,17 @@ pub trait VoxelShape: Send + Sync {
         0.25
     }
     fn wheel_tread_drop(&self) -> Option<f32> {
-        (self.block_medium() == BlockMedium::CarWheel)
-            .then(|| (self.wheel_radius() * 1.07 - 0.11).max(0.05))
+        match self.block_medium() {
+            BlockMedium::CarWheel => Some((self.wheel_radius() * 1.07 - 0.11).max(0.05)),
+            BlockMedium::LandingLeg => Some(super::martian_parts::LANDING_LEG_DROP),
+            _ => None,
+        }
     }
     fn full_cube_envelope(&self) -> bool {
         false
+    }
+    fn flat_base_envelope(&self) -> bool {
+        true
     }
     fn fertile_soil(&self) -> bool {
         matches!(self.block_medium(), BlockMedium::TurfEarth)
@@ -91,6 +97,8 @@ pub trait VoxelShape: Send + Sync {
         let corners = cell.corner_points(frame, base_elevation);
         let mut turf = TurfMeshTarget::new(target, frame.normal(), corners, cap, wall_color, false);
         self.emit_shape(cell, base_elevation, frame, wall_color, &mut turf);
-        turf.seal_underside();
+        if self.flat_base_envelope() {
+            turf.seal_underside();
+        }
     }
 }

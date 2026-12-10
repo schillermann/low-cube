@@ -98,6 +98,9 @@ impl VehiclePart {
                 | BlockMedium::FlightConsole
                 | BlockMedium::RocketNozzle
                 | BlockMedium::FusionTorch
+                | BlockMedium::LandingLeg
+                | BlockMedium::CockpitHatch
+                | BlockMedium::BoardingLadder
         )
     }
 

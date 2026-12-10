@@ -191,11 +191,13 @@ impl RawAtom {
     }
 
     pub fn step_camera_turn(&mut self, delta: i32) -> bool {
-        if self.medium != BlockMedium::FieldCamera {
-            return false;
-        }
+        let modulo = match self.medium {
+            BlockMedium::FieldCamera => 8,
+            BlockMedium::BoardingLadder | BlockMedium::CockpitHatch => 2,
+            _ => return false,
+        };
         if let AtomKind::Molded { archetype, heading, corner } = self.kind {
-            let next_arch = MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(8) as u8);
+            let next_arch = MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(modulo) as u8);
             self.kind = AtomKind::Molded { archetype: next_arch, heading, corner };
             true
         } else {
@@ -210,7 +212,10 @@ impl RawAtom {
             BlockMedium::IronOre | BlockMedium::TitaniumHull => 260.0,
             BlockMedium::CopperOre | BlockMedium::VitrifiedBasalt => 220.0,
             BlockMedium::CrustRock | BlockMedium::QuarriedStone | BlockMedium::OriginStone | BlockMedium::SpawnStone => 190.0,
-            BlockMedium::CarbonSilicate => 135.0,
+            BlockMedium::CarbonSilicate | BlockMedium::MartianArmor => 135.0,
+            BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch => 160.0,
+            BlockMedium::LandingLeg => 115.0,
+            BlockMedium::BoardingLadder => 75.0,
             BlockMedium::TurfEarth | BlockMedium::Sand => 145.0,
             BlockMedium::FusionTorch => 310.0,
             BlockMedium::RocketNozzle | BlockMedium::AircraftEngine => 170.0,

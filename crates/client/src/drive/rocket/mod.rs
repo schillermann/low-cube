@@ -102,6 +102,14 @@ impl CraftDrive for RocketDrive {
         self.trim.toggle_guidance(assembly.spacefaring())
     }
 
+    fn toggle_landing_gear(&mut self, assembly: &VehicleAssembly) -> bool {
+        self.trim.toggle_landing_gear(assembly.spacefaring())
+    }
+
+    fn toggle_boarding_ladder(&mut self, assembly: &VehicleAssembly) -> bool {
+        self.trim.toggle_boarding_ladder(assembly.spacefaring())
+    }
+
     fn guidance_readout(&self) -> GuidanceReadout {
         self.trim.readout()
     }

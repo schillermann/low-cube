@@ -69,10 +69,10 @@ impl LocomotionTarget for ConsolePedals {
     }
 }
 
-/// Encapsulated flight guidance + retro-flip flags, `HullBurnPulse`, `(PilotOrder, cargo_mass)`, and `FlightResidue`.
+/// Encapsulated flight guidance + retro-flip + gear/ladder flags, `HullBurnPulse`, `(PilotOrder, cargo_mass)`, and `FlightResidue`.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HelmTrim {
-    flags: (AttitudeGuidance, bool),
+    flags: (AttitudeGuidance, bool, bool, bool),
     pulse: HullBurnPulse,
     order_ballast: (PilotOrder, f32),
     residue: FlightResidue,
@@ -81,7 +81,7 @@ pub(super) struct HelmTrim {
 impl HelmTrim {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
-        flags: (AttitudeGuidance, bool),
+        flags: (AttitudeGuidance, bool, bool, bool),
         pulse: HullBurnPulse,
         order_ballast: (PilotOrder, f32),
         residue: FlightResidue,
@@ -91,7 +91,7 @@ impl HelmTrim {
 
     pub(super) const fn pad_engaged() -> Self {
         Self::new(
-            (AttitudeGuidance::Engaged, false),
+            (AttitudeGuidance::Engaged, false, false, false),
             HullBurnPulse::silent(),
             (PilotOrder::idle(), 0.0),
             FlightResidue::clean(),
@@ -99,7 +99,10 @@ impl HelmTrim {
     }
 
     pub(super) fn pose_channels(self) -> (f32, f32) {
-        self.order_ballast.0.pose_motion()
+        let (spin, turn) = self.order_ballast.0.pose_motion();
+        let code = (turn - 4.0).round().max(0.0) as u32;
+        let packed = code | (u32::from(self.flags.2) << 21) | (u32::from(self.flags.3) << 22);
+        (spin, 4.0 + (packed as f32))
     }
 
     pub(super) const fn active_order(self) -> PilotOrder {
@@ -146,6 +149,22 @@ impl HelmTrim {
         if !self.flags.0.engaged() {
             self.flags.1 = false;
         }
+        true
+    }
+
+    pub(super) fn toggle_landing_gear(&mut self, spacefaring: bool) -> bool {
+        if !spacefaring {
+            return false;
+        }
+        self.flags.2 = !self.flags.2;
+        true
+    }
+
+    pub(super) fn toggle_boarding_ladder(&mut self, spacefaring: bool) -> bool {
+        if !spacefaring {
+            return false;
+        }
+        self.flags.3 = !self.flags.3;
         true
     }
 

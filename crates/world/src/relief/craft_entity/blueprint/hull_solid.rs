@@ -1,8 +1,9 @@
 use glam::Vec3;
 use crate::block::{
     BlockMedium, BlockMold, CuboidShape, DiagonalSlope, GentleRidge, GentleValley, GentleWedge,
-    GridCell, MoldArchetype, PyramidPeak, RampWedge, RidgeCorner, SensorPodAxis, StairCorner,
-    StairFlight, ValleyCorner, VoxelShape, WedgeHeading,
+    GridCell, HullPlate, InvertedRidge, InvertedWedge, MoldArchetype, PyramidPeak, RampWedge,
+    RidgeCorner, SensorPodAxis, StairCorner, StairFlight, ValleyCorner, VerticalChamfer,
+    VoxelShape, WedgeHeading,
 };
 use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
@@ -29,7 +30,11 @@ impl HullSolid {
         let wedge = WedgeHeading::from_code(stamp[1]);
         let medium = BlockMedium::from_code(stamp[2]);
         match medium {
-            BlockMedium::RocketNozzle | BlockMedium::FusionTorch | BlockMedium::CarWheel => None,
+            BlockMedium::RocketNozzle
+            | BlockMedium::FusionTorch
+            | BlockMedium::CarWheel
+            | BlockMedium::LandingLeg
+            | BlockMedium::BoardingLadder => None,
             BlockMedium::RocketCamera => {
                 let unit_frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
                 let (uc, vc) = cell.center();
@@ -57,7 +62,9 @@ impl HullSolid {
             | BlockMedium::PedalCluster
             | BlockMedium::FieldCamera
             | BlockMedium::VehicleBlueprint
-            | BlockMedium::CantileverRig => {
+            | BlockMedium::CantileverRig
+            | BlockMedium::ArmoredViewport
+            | BlockMedium::CockpitHatch => {
                 Some(Self::Molded { cell, floor, arch: MoldArchetype::FullCube, wedge })
             }
             _ => Some(Self::Molded { cell, floor, arch, wedge }),
@@ -87,6 +94,10 @@ impl HullSolid {
             MoldArchetype::GentleUpperValley => f(&GentleValley::upper(corner)),
             MoldArchetype::ConvexStairCorner => f(&StairCorner::convex(corner)),
             MoldArchetype::ConcaveStairCorner => f(&StairCorner::concave(corner)),
+            MoldArchetype::InvertedWedge => f(&InvertedWedge::new(wedge)),
+            MoldArchetype::InvertedRidge => f(&InvertedRidge::new(corner)),
+            MoldArchetype::VerticalChamfer => f(&VerticalChamfer::new(corner)),
+            MoldArchetype::HullPlate => f(&HullPlate::new(wedge)),
         }
     }
 

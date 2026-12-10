@@ -60,7 +60,7 @@ impl CardinalTurn {
     }
 }
 
-/// Complete catalog of all 16 sculptable voxel form archetypes available for palm molding.
+/// Complete catalog of all 20 sculptable voxel form archetypes available for palm molding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MoldArchetype {
     FullCube,
@@ -79,11 +79,15 @@ pub enum MoldArchetype {
     GentleUpperValley,
     ConvexStairCorner,
     ConcaveStairCorner,
+    InvertedWedge,
+    InvertedRidge,
+    VerticalChamfer,
+    HullPlate,
 }
 
 impl MoldArchetype {
     pub const fn from_code(code: u8) -> Self {
-        match code % 16 {
+        match code % 20 {
             0 => Self::FullCube,
             1 => Self::HalfSlab,
             2 => Self::RampWedge,
@@ -99,7 +103,11 @@ impl MoldArchetype {
             12 => Self::GentleLowerValley,
             13 => Self::GentleUpperValley,
             14 => Self::ConvexStairCorner,
-            _ => Self::ConcaveStairCorner,
+            15 => Self::ConcaveStairCorner,
+            16 => Self::InvertedWedge,
+            17 => Self::InvertedRidge,
+            18 => Self::VerticalChamfer,
+            _ => Self::HullPlate,
         }
     }
 
@@ -121,11 +129,15 @@ impl MoldArchetype {
             Self::GentleUpperValley => 13,
             Self::ConvexStairCorner => 14,
             Self::ConcaveStairCorner => 15,
+            Self::InvertedWedge => 16,
+            Self::InvertedRidge => 17,
+            Self::VerticalChamfer => 18,
+            Self::HullPlate => 19,
         }
     }
 
     pub const fn next(self) -> Self { Self::from_code(self.code() + 1) }
-    pub const fn prev(self) -> Self { Self::from_code(self.code() + 15) }
+    pub const fn prev(self) -> Self { Self::from_code(self.code() + 19) }
     pub const fn full_height_flat(self) -> bool { matches!(self, Self::FullCube) }
     pub const fn flat_square_top(self) -> bool { matches!(self, Self::FullCube | Self::HalfSlab) }
 

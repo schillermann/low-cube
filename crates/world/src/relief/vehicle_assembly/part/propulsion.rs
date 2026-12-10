@@ -62,7 +62,11 @@ impl<'a> PartPropulsion<'a> {
             | BlockMedium::VitrifiedBasalt => DENSE_HULL_MASS,
             BlockMedium::TurfEarth | BlockMedium::Sand | BlockMedium::RawTimber => TIMBER_EARTH_MASS,
             BlockMedium::TitaniumHull => TITANIUM_KEEL_MASS,
-            BlockMedium::CarbonSilicate => CARBON_LACE_MASS,
+            BlockMedium::CarbonSilicate | BlockMedium::MartianArmor => CARBON_LACE_MASS,
+            BlockMedium::ArmoredViewport
+            | BlockMedium::LandingLeg
+            | BlockMedium::CockpitHatch
+            | BlockMedium::BoardingLadder => TITANIUM_KEEL_MASS,
             BlockMedium::PropulsionBell => SCALABLE_BELL_CELL_MASS,
             _ => LIGHT_FRAME_MASS,
         }

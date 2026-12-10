@@ -6,6 +6,7 @@ mod deck;
 mod embodied;
 mod gear;
 mod helm_optics;
+mod ladder;
 #[cfg(test)]
 mod gesture;
 mod mortal_motor;

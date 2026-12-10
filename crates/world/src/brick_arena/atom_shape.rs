@@ -2,8 +2,8 @@ use glam::Vec3;
 use crate::{CrateredMeshTarget, MeshTarget};
 use crate::block::{
     BlockMedium, CuboidShape, DiagonalSlope, GentleRidge, GentleValley, GentleWedge, GridCell,
-    MediumShape, MoldArchetype, PyramidPeak, RampWedge, RidgeCorner, StairCorner, StairFlight,
-    ValleyCorner, VoxelShape, LOAM_CROWN,
+    HullPlate, InvertedRidge, InvertedWedge, MediumShape, MoldArchetype, PyramidPeak, RampWedge,
+    RidgeCorner, StairCorner, StairFlight, ValleyCorner, VerticalChamfer, VoxelShape, LOAM_CROWN,
 };
 use crate::frame::SurfaceFrame;
 use crate::relief::NaturalCrown;
@@ -36,6 +36,7 @@ impl AtomSurface {
             fn elevation_at(&self, u: f32, v: f32) -> f32 { self.0.elevation_at(u, v) }
             fn shape_color(&self) -> Vec3 { self.0.shape_color() }
             fn full_cube_envelope(&self) -> bool { self.0.full_cube_envelope() }
+            fn flat_base_envelope(&self) -> bool { self.0.flat_base_envelope() }
             fn emit_shape(&self, c: GridCell, b: f32, fr: &SurfaceFrame, col: Vec3, t: &mut dyn MeshTarget) {
                 self.0.emit_shape(c, b, fr, col, t);
             }
@@ -67,6 +68,10 @@ impl AtomSurface {
                     MoldArchetype::GentleUpperValley => invoke(&GentleValley::upper(corner)),
                     MoldArchetype::ConvexStairCorner => invoke(&StairCorner::convex(corner)),
                     MoldArchetype::ConcaveStairCorner => invoke(&StairCorner::concave(corner)),
+                    MoldArchetype::InvertedWedge => invoke(&InvertedWedge::new(heading)),
+                    MoldArchetype::InvertedRidge => invoke(&InvertedRidge::new(corner)),
+                    MoldArchetype::VerticalChamfer => invoke(&VerticalChamfer::new(corner)),
+                    MoldArchetype::HullPlate => invoke(&HullPlate::new(heading)),
                 }
             }
             AtomKind::Crown(crown) => match crown {

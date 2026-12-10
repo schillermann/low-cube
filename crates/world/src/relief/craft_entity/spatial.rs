@@ -151,7 +151,8 @@ impl<'a> PosedHull<'a> {
         } else {
             return false;
         };
-        if self.medium_at_world(hit_world) == Some(target_med) {
+        let direct = self.medium_at_world(hit_world);
+        if direct == Some(target_med) || direct == Some(BlockMedium::CockpitHatch) {
             return true;
         }
         let lift = self.blueprint.wheel_ground_lift();
@@ -159,7 +160,7 @@ impl<'a> PosedHull<'a> {
             let local = self.pose.local_point_of(ray.sample_point((step as f32) * 0.06));
             let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
             self.blueprint.parts().iter().any(|p| {
-                p.block_medium() == target_med
+                (p.block_medium() == target_med || p.block_medium() == BlockMedium::CockpitHatch)
                     && p.cell_top_at(cu, cv, lift)
                         .is_some_and(|(fl, ce)| local.y >= fl - 0.15 && local.y <= ce + 1.15)
             })
@@ -167,7 +168,7 @@ impl<'a> PosedHull<'a> {
     }
 
     pub(crate) fn perch_at(self, hit_world: Vec3, eye_world: Vec3) -> Option<VehicleAssembly> {
-        if self.medium_at_world(hit_world) != Some(BlockMedium::CabinSeat) {
+        if !matches!(self.medium_at_world(hit_world), Some(BlockMedium::CabinSeat | BlockMedium::CockpitHatch)) {
             return None;
         }
         let (_, seat_world, _) = self.nearest_seat_to(eye_world)?;

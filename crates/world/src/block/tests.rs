@@ -125,18 +125,18 @@ fn test_diagonal_slope_elevations() {
 }
 
 #[test]
-fn test_block_mold_cycles_all_sixteen_forms_and_rotates_all_four_directions() {
+fn test_block_mold_cycles_all_twenty_forms_and_rotates_all_four_directions() {
     use super::{BlockMold, CardinalTurn, MoldArchetype};
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 8.0);
     let mut mold = BlockMold::cube();
     assert!(mold.full_height_flat());
-    for expected in 1..16u8 {
+    for expected in 1..20u8 {
         mold = mold.next_form();
         assert_eq!(mold, BlockMold::new(MoldArchetype::from_code(expected), CardinalTurn::Forward));
         assert!(!mold.full_height_flat());
     }
     assert_eq!(mold.next_form(), BlockMold::cube());
-    assert_eq!(BlockMold::cube().prev_form(), BlockMold::new(MoldArchetype::ConcaveStairCorner, CardinalTurn::Forward));
+    assert_eq!(BlockMold::cube().prev_form(), BlockMold::new(MoldArchetype::HullPlate, CardinalTurn::Forward));
 
     // Verify 4-way rotation of a RampWedge along -Z (South) -> +X (East) -> +Z (North) -> -X (West)
     let wedge_fwd = BlockMold::new(MoldArchetype::RampWedge, CardinalTurn::Forward);
@@ -151,5 +151,22 @@ fn test_block_mold_cycles_all_sixteen_forms_and_rotates_all_four_directions() {
 
     let s_left = wedge_fwd.turn_counter_clockwise().atom_for(Vec3::NEG_Z, &frame).at_floor(0.0);
     assert!((s_left.elevation_at(0.0, 0.5) - 0.5).abs() < 1e-4 && s_left.elevation_at(1.0, 0.5).abs() < 1e-4);
+}
+
+#[test]
+fn test_cockpit_hatch_and_boarding_ladder_toggle_state_and_passability() {
+    use super::{BlockMedium, BlockMold, CardinalTurn, MoldArchetype};
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 8.0);
+    let mut hatch = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CockpitHatch)
+        .atom_for(Vec3::NEG_Z, &frame);
+    assert!((hatch.at_floor(0.0).elevation_at(0.5, 0.5) - 0.5).abs() < 1e-4);
+    assert!(hatch.step_camera_turn(1));
+    assert!(hatch.at_floor(0.0).elevation_at(0.5, 0.5).abs() < 1e-4);
+
+    let mut ladder = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::BoardingLadder)
+        .atom_for(Vec3::NEG_Z, &frame);
+    assert_eq!(ladder.stamp()[0], 0);
+    assert!(ladder.step_camera_turn(1));
+    assert_eq!(ladder.stamp()[0], 1);
 }
 

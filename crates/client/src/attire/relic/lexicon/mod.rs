@@ -42,6 +42,11 @@ impl RelicLexicon {
         HeldRelic::RocketCamera,
         HeldRelic::TitaniumHull,
         HeldRelic::CarbonSilicate,
+        HeldRelic::MartianArmor,
+        HeldRelic::ArmoredViewport,
+        HeldRelic::LandingLeg,
+        HeldRelic::CockpitHatch,
+        HeldRelic::BoardingLadder,
         HeldRelic::LaserBeacon,
         HeldRelic::BlackBoxPod,
         HeldRelic::AircraftEngine,
@@ -133,6 +138,11 @@ impl RelicLexicon {
             HeldRelic::PropulsionBell => "PROPULSION BELL",
             HeldRelic::PropellantTank => "PROPELLANT TANK",
             HeldRelic::ThermalFin => "THERMAL FIN",
+            HeldRelic::MartianArmor => "MCRN ARMOR",
+            HeldRelic::ArmoredViewport => "ARMORED VIEWPORT",
+            HeldRelic::LandingLeg => "LANDING LEG",
+            HeldRelic::CockpitHatch => "COCKPIT HATCH",
+            HeldRelic::BoardingLadder => "BOARDING LADDER",
         }
     }
 

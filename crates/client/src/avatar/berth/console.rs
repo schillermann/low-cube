@@ -170,6 +170,12 @@ impl CockpitConsole {
         if bindings.matches(ControlAction::FlightGuidance, trigger) {
             return pilot.toggle_flight_guidance();
         }
+        if bindings.matches(ControlAction::LandingGear, trigger) {
+            return pilot.toggle_landing_gear();
+        }
+        if bindings.matches(ControlAction::BoardingLadder, trigger) {
+            return pilot.toggle_boarding_ladder();
+        }
         if self.optics.active() && bindings.matches(ControlAction::MoldForm, trigger) {
             self.optics.cycle_zoom();
             return true;

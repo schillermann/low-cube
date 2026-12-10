@@ -278,6 +278,10 @@ impl AvatarBody {
         let _ = self.prepare_stride(order, standing_env, terrain_up, dt, world);
         let active_env = standing_env.with_crouch_and_facing(self.posture.crouch_drop(), facing);
         let active_crust = active_env.crust(world);
+        if let Some(climbed) = super::ladder::LadderClimb::new(self.span.current(), terrain_up).step(order, facing, dt, world) {
+            self.span = BodySpan::anchored(climbed);
+            return (climbed, false, false);
+        }
         let raw_next = self.apply_flight(active_env, order, dt, terrain_up, 6.0, world);
         if world.lethal_at(raw_next) {
             self.span = BodySpan::anchored(raw_next);

@@ -1,4 +1,5 @@
 mod archive;
+mod bundled;
 mod plaque;
 mod saved;
 mod sheet;
@@ -11,6 +12,7 @@ use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 pub use self::archive::{BlueprintArchive, DirectoryBlueprints};
 #[cfg(test)]
 pub use self::archive::MemoryBlueprints;
+use self::bundled::BundledBlueprints;
 use self::plaque::FolioPlaque;
 pub use self::saved::SavedBlueprint;
 
@@ -47,7 +49,7 @@ impl BlueprintFolio {
     }
 
     pub fn profile() -> Self {
-        Self::with_archive(Box::new(DirectoryBlueprints::profile()))
+        Self::with_archive(Box::new(BundledBlueprints::new(DirectoryBlueprints::profile())))
     }
 
     pub const fn open(&self) -> bool {

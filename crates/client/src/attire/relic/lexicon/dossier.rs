@@ -240,6 +240,31 @@ impl RelicDossier {
                 "Scalable radiative hull heat-rejection fin.",
                 "Dissipates waste heat from fusion & reactors.",
             ),
+            HeldRelic::MartianArmor => Self::new(
+                "STEALTH HULL",
+                "Matte charcoal MCRN composite stealth plating.",
+                "Forms faceted thermal-shielded ascent hulls.",
+            ),
+            HeldRelic::ArmoredViewport => Self::new(
+                "FLIGHT DECK",
+                "Recessed MCRN tactical armored visor bulkhead.",
+                "Seals cockpit noses with shielded forward optics.",
+            ),
+            HeldRelic::LandingLeg => Self::new(
+                "LANDING GEAR",
+                "Retractable hydraulic rocket landing strut.",
+                "Press G in flight to fold or deploy gear.",
+            ),
+            HeldRelic::CockpitHatch => Self::new(
+                "FLIGHT DECK",
+                "Human-sized 1.5m swinging MCRN pressure hatch.",
+                "Press B to swing open or right-click to board.",
+            ),
+            HeldRelic::BoardingLadder => Self::new(
+                "ACCESS",
+                "Telescoping exterior rocket boarding ladder.",
+                "Press B to extend downward & climb to hatch.",
+            ),
         }
     }
 

@@ -174,11 +174,12 @@ const EVA_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(16, HeldRelic::LaserBeacon, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 1)]),
 ];
 
-const HULL_ENTRIES: [BlueprintEntry; 5] = [
+const HULL_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(0, HeldRelic::PlankBlock, 4, [(HeldRelic::TimberBlock, 1), (HeldRelic::EmptyPalm, 0)]),
     BlueprintEntry::new(103, HeldRelic::TitaniumBillet, 2, [(HeldRelic::CrustBlock, 1), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(13, HeldRelic::TitaniumHull, 4, [(HeldRelic::TitaniumBillet, 2), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(14, HeldRelic::CarbonSilicate, 4, [(HeldRelic::GoldOre, 1), (HeldRelic::QuarriedStone, 2)]),
+    BlueprintEntry::new(32, HeldRelic::MartianArmor, 4, [(HeldRelic::CarbonSilicate, 2), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(1, HeldRelic::CantileverCrane, 1, [(HeldRelic::PlankBlock, 2), (HeldRelic::QuarriedStone, 1)]),
 ];
 
@@ -191,14 +192,18 @@ const MACHINE_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(26, HeldRelic::CrewBerth, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::PlankBlock, 2)]),
 ];
 
-const COCKPIT_ENTRIES: [BlueprintEntry; 8] = [
+const COCKPIT_ENTRIES: [BlueprintEntry; 12] = [
     BlueprintEntry::new(3, HeldRelic::CabinSeat, 1, [(HeldRelic::PlankBlock, 1), (HeldRelic::EmptyPalm, 0)]),
     BlueprintEntry::new(23, HeldRelic::PilotSeat, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(6, HeldRelic::SteeringWheel, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::PlankBlock, 1)]),
     BlueprintEntry::new(4, HeldRelic::PedalCluster, 1, [(HeldRelic::IronOre, 1), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(5, HeldRelic::CarWheel, 4, [(HeldRelic::IronOre, 1), (HeldRelic::PlankBlock, 1)]),
+    BlueprintEntry::new(34, HeldRelic::LandingLeg, 2, [(HeldRelic::TitaniumHull, 2), (HeldRelic::IronOre, 1)]),
+    BlueprintEntry::new(35, HeldRelic::CockpitHatch, 1, [(HeldRelic::MartianArmor, 2), (HeldRelic::CopperOre, 1)]),
+    BlueprintEntry::new(36, HeldRelic::BoardingLadder, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(9, HeldRelic::FlightConsole, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 2)]),
     BlueprintEntry::new(24, HeldRelic::PhosphorConsole, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 2)]),
+    BlueprintEntry::new(33, HeldRelic::ArmoredViewport, 1, [(HeldRelic::MartianArmor, 2), (HeldRelic::GoldOre, 1)]),
     BlueprintEntry::new(12, HeldRelic::RocketCamera, 2, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
 ];
 

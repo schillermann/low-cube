@@ -3,11 +3,13 @@ use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, TurfMeshTarget};
 use super::super::aerospace_hull::AerospacePlating;
 use super::super::blueprint_block::BlueprintBlockMesh;
+use super::super::boarding_parts::{BoardingLadderMesh, CockpitHatchMesh};
 use super::super::cabin_seat::CabinSeatMesh;
 use super::super::cell::GridCell;
 use super::super::earth_clods::EarthClods;
 use super::super::field_camera::FieldCameraTripod;
 use super::super::forensic_blocks::{BlackBoxPodMesh, LaserBeaconMesh, VitrifiedBasaltMesh};
+use super::super::martian_parts::{ArmoredViewportMesh, LandingLegMesh};
 use super::super::mineral_seam::MineralSeam;
 use super::super::mold::MoldArchetype;
 use super::super::pedal_cluster::{FootwellPlinth, PedalClusterMesh};
@@ -53,12 +55,17 @@ impl<S: VoxelShape> MediumShape<S> {
     fn emit_sculpted_turf(&self, cell: GridCell, floor_elevation: f32, frame: &SurfaceFrame, cap: Vec3, wall: Vec3, target: &mut dyn MeshTarget) {
         let mut turf = TurfMeshTarget::new(target, frame.normal(), cell.corner_points(frame, floor_elevation), cap, wall, false);
         self.inner.emit_shape(cell, floor_elevation, frame, wall, &mut turf);
-        turf.seal_underside();
+        if self.inner.flat_base_envelope() {
+            turf.seal_underside();
+        }
     }
 }
 
 impl<S: VoxelShape> VoxelShape for MediumShape<S> {
     fn elevation_at(&self, local_u: f32, local_v: f32) -> f32 {
+        if self.medium == BlockMedium::CockpitHatch && self.archetype.code() % 2 == 1 {
+            return 0.0;
+        }
         if self.medium.mechanical_part()
             || matches!(
                 self.medium,
@@ -89,12 +96,13 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             && !matches!(self.medium, BlockMedium::FieldCamera | BlockMedium::VehicleBlueprint)
     }
     fn step_camera_turn(&mut self, delta: i32) -> bool {
-        if self.medium == BlockMedium::FieldCamera {
-            self.archetype = MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(8) as u8);
-            true
-        } else {
-            false
-        }
+        let modulo = match self.medium {
+            BlockMedium::FieldCamera => 8,
+            BlockMedium::BoardingLadder | BlockMedium::CockpitHatch => 2,
+            _ => return false,
+        };
+        self.archetype = MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(modulo) as u8);
+        true
     }
     fn camera_tripod_hub(&self, cell: GridCell, floor_elevation: f32, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
         (self.medium == BlockMedium::FieldCamera)
@@ -126,6 +134,19 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             SpaceBlockMesh::with_motion(self.medium, self.heading, self.archetype, (spin_angle, steer_angle)).emit(cell, floor_elevation, frame, target);
         } else if matches!(self.medium, BlockMedium::SteeringWheel | BlockMedium::AircraftEngine | BlockMedium::CarWheel) {
             VehicleBlockMesh::with_motion(self.medium, self.heading, self.archetype, (spin_angle, steer_angle)).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::ArmoredViewport {
+            ArmoredViewportMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::LandingLeg {
+            let retracted = steer_angle >= 3.5 && ((((steer_angle - 4.0).round().max(0.0) as u32) >> 21) & 1) != 0;
+            LandingLegMesh::with_retracted(self.heading, retracted).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::CockpitHatch {
+            let sealed_in_flight = steer_angle >= 3.5;
+            let opened = !sealed_in_flight && (self.archetype.code() % 2 == 1);
+            CockpitHatchMesh::new(self.heading, opened).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::BoardingLadder {
+            let stowed_in_flight = steer_angle >= 3.5 && ((((steer_angle - 4.0).round().max(0.0) as u32) >> 22) & 1) != 0;
+            let deployed = !stowed_in_flight && (self.archetype.code() % 2 == 1);
+            BoardingLadderMesh::new(self.heading, deployed).emit(cell, floor_elevation, frame, target);
         } else {
             self.emit_terraced_shape(cell, floor_elevation, frame, top_color, wall_color, true, target);
         }
@@ -167,6 +188,20 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             }
             (BlockMedium::SteeringWheel | BlockMedium::AircraftEngine | BlockMedium::CarWheel, _) => {
                 VehicleBlockMesh::with_archetype(self.medium, self.heading, self.archetype).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::ArmoredViewport, _) => {
+                ArmoredViewportMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::LandingLeg, _) => {
+                LandingLegMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::CockpitHatch, _) => {
+                CockpitHatchMesh::new(self.heading, self.archetype.code() % 2 == 1)
+                    .emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::BoardingLadder, _) => {
+                BoardingLadderMesh::new(self.heading, self.archetype.code() % 2 == 1)
+                    .emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::TurfEarth, false) => {
                 EarthClods::new(cell, floor_elevation).emit_shaped(&self.inner, top_color, bare_top, frame, target);
