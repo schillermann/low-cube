@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.174.1] - 2026-12-10
+
+### Fixed
+- Prioritized toggleable block state stepping (`CockpitHatch`, `BoardingLadder`, `FieldCamera`) ahead of crane arm hoisting in `OverhangMolds::adjust_rig` (`crates/world/src/relief/overhang_molds/mod.rs`) so pressing `B` while aiming at a spacecraft's `CockpitHatch` swings the hatch open instead of raising the crane boom.
+- Guarded `ControlAction::BoardingLadder` (`B`) in `Earthworks::try_adjust_rig` (`crates/client/src/earthworks/mod.rs`) with `BlockMedium::boarding_access` so pressing `B` never moves a cantilever crane inadvertently.
+
 ## [0.174.0] - 2026-12-10
 
 ### Added

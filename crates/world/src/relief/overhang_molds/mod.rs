@@ -187,17 +187,20 @@ impl OverhangMolds {
     }
 
     pub fn adjust_rig(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32, delta_steps: i32, rotate_quarter: bool) -> (bool, (i32, i32)) {
+        if !rotate_quarter && delta_steps != 0 {
+            if let Some(cell) = self
+                .rigs
+                .step_camera_turn(u, v, delta_steps)
+                .or_else(|| self.fleet.step_camera_turn(u, v, delta_steps))
+                .or_else(|| self.crust_body.step_camera_turn(u, v, delta_steps))
+            {
+                return (true, cell);
+            }
+        }
         if self.rigs.adjust_at(strata, shafts, u, v, delta_steps, rotate_quarter) {
             return (true, (u, v));
         }
-        if rotate_quarter || delta_steps == 0 {
-            return (false, (u, v));
-        }
-        self.rigs
-            .step_camera_turn(u, v, delta_steps)
-            .or_else(|| self.fleet.step_camera_turn(u, v, delta_steps))
-            .or_else(|| self.crust_body.step_camera_turn(u, v, delta_steps))
-            .map_or((false, (u, v)), |cell| (true, cell))
+        (false, (u, v))
     }
 
     pub fn lower_rig(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32) -> bool {

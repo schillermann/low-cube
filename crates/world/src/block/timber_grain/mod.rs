@@ -180,6 +180,11 @@ impl BlockMedium {
         matches!(self, Self::CarbonSilicate | Self::MartianArmor | Self::ArmoredViewport | Self::CockpitHatch)
     }
 
+    /// Indicates whether this medium is a toggleable spacecraft boarding access component (hatch or ladder).
+    pub const fn boarding_access(self) -> bool {
+        matches!(self, Self::CockpitHatch | Self::BoardingLadder)
+    }
+
     /// Indicates whether this medium is a stratified subterranean mineral ore deposit.
     pub const fn mineral_ore(self) -> bool {
         matches!(self, Self::CopperOre | Self::IronOre | Self::GoldOre)
