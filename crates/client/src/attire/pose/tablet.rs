@@ -87,6 +87,11 @@ impl ReadingTabletFrame {
     pub const fn new(view_frame: LimbFrame, offset: Vec3) -> Self {
         Self { view_frame, offset }
     }
+
+    /// Unified handheld eye-level reading anchor shared by Inventory, Crafting, and Controls tablets.
+    pub const fn handheld(view_frame: LimbFrame) -> Self {
+        Self::new(view_frame, Vec3::new(0.0, 0.005, 0.44))
+    }
 }
 
 impl TabletFrame for ReadingTabletFrame {

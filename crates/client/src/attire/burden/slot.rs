@@ -1,7 +1,7 @@
 use std::fmt;
 use glam::Vec3;
 use world::{MeshTarget, Quad};
-use crate::menu::{HaloInkTarget, PixelStamp};
+use crate::holo_slate::SlabInk;
 use super::super::limb::LimbFrame;
 use super::super::relic::{HeldRelic, ToolCondition};
 use super::{CarryLoad, SatchelBurden};
@@ -163,11 +163,8 @@ impl SlotBurden {
             };
             (self.relic.title(), tag)
         };
-        let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.00140, 0.00140, Vec3::new(0.62, 0.88, 1.0))
-            .emit_right_on_frame(&telemetry, 0.214, 0.036, 0.014, frame, &mut ink);
-        PixelStamp::new(0.00210, 0.00210, Vec3::new(0.26, 0.96, 1.0))
-            .emit_left_on_frame(title, -0.234, 0.016, 0.014, frame, &mut ink);
+        SlabInk::meta(Vec3::new(0.62, 0.88, 1.0)).right(&telemetry, 0.250, 0.034, frame, target);
+        SlabInk::heading(Vec3::new(0.26, 0.96, 1.0)).left(title, -0.274, 0.014, frame, target);
     }
 
     pub fn emit_corner_triangle(&self, slot_frame: &LimbFrame, target: &mut dyn MeshTarget) {

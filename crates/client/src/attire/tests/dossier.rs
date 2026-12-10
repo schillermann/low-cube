@@ -87,7 +87,7 @@ fn test_dossier_plaque_decorator_chain_composes_obsidian_well_telemetry_and_doss
 #[test]
 fn test_inventory_slab_decorator_chain_composes_header_emblem_and_footer() {
     let frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
-    let contour = SlabContour::expanse(0.270, 0.248);
+    let contour = SlabContour::handheld();
     let accent = Vec3::new(0.28, 0.88, 1.0);
 
     let mut audit = DossierAudit::empty();

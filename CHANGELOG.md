@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.173.2] - 2026-12-10
+
+### Added
+- Unified Pure-OOP handheld tablet decorators `SlabInk`, `HandheldGlassSlab`, and `PresentedSlab` (`crates/client/src/holo_slate/handheld.rs`) enforcing identical eye-level reading distance (`ReadingTabletFrame::handheld` at `0.44 m`), identical Expanse glass slab contour (`SlabContour::handheld` at `0.620 m × 0.390 m`), steady solid-glass rendering, and consistent daylight-halo SDF typography (`heading`, `row`, `body`, `meta`, `brief`) across all handheld tablets.
+
+### Changed
+- Unified Inventory (`SatchelTray` + `SatchelManifestSlab`), Crafting (`SlateProjection` + `SlateContentSlab`), and Controls (`ControlsTablet` + `ControlsChromeSlab`) tablets onto `PresentedSlab` and `HandheldGlassSlab`, eliminating duplicated solid-glass target, lift-frame, and beveled-slab boilerplate.
+- Encapsulated pitch-proportional slot scaling inside `TrayLattice::slot_on` (`crates/client/src/attire/tray_lattice.rs`) and resized `ObsidianWellPlaque`, `SlotBurden::emit_headline`, `RelicDossier::emit_inventory_dossier`, and `InventoryFooterSlab` to match the unified `0.620 m × 0.390 m` handheld slab at `0.44 m` reading distance.
+
 ## [0.173.1] - 2026-12-10
 
 ### Changed

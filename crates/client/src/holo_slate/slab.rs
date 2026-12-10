@@ -40,6 +40,11 @@ impl SlabContour {
         Self::new(half_width, half_height, 0.028, (-0.042, 0.024))
     }
 
+    /// Unified handheld glass slab silhouette shared by Inventory, Crafting, and Controls tablets.
+    pub const fn handheld() -> Self {
+        Self::expanse(0.310, 0.195)
+    }
+
     /// Feeds encapsulated half-extents to a consumer without exposing raw getters.
     pub(crate) fn measure<T>(&self, consumer: impl FnOnce(f32, f32) -> T) -> T {
         consumer(self.half_width, self.half_height)

@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{MeshTarget, Quad};
-use crate::menu::{HaloInkTarget, PixelStamp};
+use crate::holo_slate::SlabInk;
 use super::burden::SlotBurden;
 use super::inventory_slab::GlassTile;
 use super::limb::LimbFrame;
@@ -152,9 +152,7 @@ impl<P: SlotPlaque> SlotPlaque for TalliedCompartment<P> {
                 Vec3::new(0.02, 0.04, 0.06) + self.rim * 0.04,
                 LEGEND_SMOKY_GLOW,
             ));
-            let mut ink = HaloInkTarget::daylight(target);
-            PixelStamp::new(0.0021, 0.0021, Vec3::new(0.90, 0.96, 1.0))
-                .emit_on_frame(&format!("{}", self.count), 0.0, 0.0, 0.014, &badge, &mut ink);
+            SlabInk::row(Vec3::new(0.90, 0.96, 1.0)).center(&format!("{}", self.count), 0.0, 0.0, &badge, target);
         }
     }
 }
@@ -177,7 +175,7 @@ impl SlotPlaque for ObsidianWellPlaque {
         let normal = (frame.point(0.0, 1.0, 0.0) - frame.point(0.0, 0.0, 0.0))
             .cross(frame.point(1.0, 0.0, 0.0) - frame.point(0.0, 0.0, 0.0))
             .normalize_or_zero();
-        let (vx0, vy0, vx1, vy1, t) = (-0.246, -0.052, 0.226, 0.052, 0.0020);
+        let (vx0, vy0, vx1, vy1, t) = (-0.286, -0.049, 0.262, 0.049, 0.0020);
         GlassTile::new((vx0, vy0, vx1, vy1), 0.0155, Vec3::new(0.014, 0.022, 0.036), DOSSIER_WELL_GLOW)
             .emit(frame, normal, target);
         for edge in [
@@ -188,7 +186,7 @@ impl SlotPlaque for ObsidianWellPlaque {
         ] {
             GlassTile::new(edge, 0.0150, self.accent, DOSSIER_FRAME_GLOW).emit(frame, normal, target);
         }
-        GlassTile::new((vx0 + 0.012, 0.001, vx1 - 0.012, 0.003), 0.0150, self.accent * 0.72, DOSSIER_HAIRLINE_GLOW)
+        GlassTile::new((vx0 + 0.012, -0.001, vx1 - 0.012, 0.001), 0.0150, self.accent * 0.72, DOSSIER_HAIRLINE_GLOW)
             .emit(frame, normal, target);
     }
 }

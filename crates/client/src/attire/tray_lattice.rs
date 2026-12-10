@@ -17,9 +17,9 @@ impl TrayLattice {
         Self { columns, rows, pitch, crown }
     }
 
-    /// Wide `5 × 3` Expanse inventory lattice with `9.6 cm` slot pitch and top row `14.4 cm` above center.
+    /// Wide `5 × 3` Expanse inventory lattice sized for the unified handheld glass slab.
     pub const fn landscape() -> Self {
-        Self::new(5, 3, 0.096, 0.144)
+        Self::new(5, 3, 0.066, 0.115)
     }
 
     pub const fn capacity(&self) -> usize {
@@ -44,12 +44,12 @@ impl TrayLattice {
         }
     }
 
-    /// Frame of slot `index` on the tablet, lifted toward the eye by `lift` (negative `z`).
+    /// Frame of slot `index` on the tablet, lifted toward the eye by `lift` (negative `z`) and scaled to `pitch`.
     pub fn slot_on(&self, tablet: &LimbFrame, index: usize, lift: f32) -> LimbFrame {
         let (col, row) = (index % self.columns, index / self.columns);
         let centre = (self.columns as f32 - 1.0) * 0.5;
         let sx = (col as f32 - centre) * self.pitch;
         let sy = self.crown - (row as f32) * self.pitch;
-        tablet.shifted(sx, sy, lift)
+        tablet.shifted(sx, sy, lift).scaled(self.pitch / 0.096)
     }
 }

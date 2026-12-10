@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
-use crate::menu::{HaloInkTarget, PixelStamp};
+use crate::holo_slate::SlabInk;
 use super::super::HeldRelic;
 
 /// Expanse technical dossier describing what a component is and what role it serves (`3` private fields).
@@ -245,20 +245,12 @@ impl RelicDossier {
 
     /// Emits the Expanse obsidian dossier classification, nature, and role onto the inventory viewport frame.
     pub fn emit_inventory_dossier(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let mut ink = HaloInkTarget::daylight(target);
         let class_line = format!("CLASS // {}", self.classification);
-        PixelStamp::new(0.00140, 0.00140, Vec3::new(1.0, 0.66, 0.24))
-            .emit_left_on_frame(&class_line, -0.234, 0.036, 0.014, frame, &mut ink);
-
-        PixelStamp::new(0.00145, 0.00145, Vec3::new(1.0, 0.64, 0.22))
-            .emit_left_on_frame("WHAT", -0.234, -0.014, 0.014, frame, &mut ink);
-        PixelStamp::new(0.00145, 0.00145, Vec3::new(0.92, 0.97, 1.0))
-            .emit_left_on_frame(self.nature, -0.186, -0.014, 0.014, frame, &mut ink);
-
-        PixelStamp::new(0.00145, 0.00145, Vec3::new(0.32, 0.94, 1.0))
-            .emit_left_on_frame("ROLE", -0.234, -0.034, 0.014, frame, &mut ink);
-        PixelStamp::new(0.00145, 0.00145, Vec3::new(0.68, 0.94, 1.0))
-            .emit_left_on_frame(self.purpose, -0.186, -0.034, 0.014, frame, &mut ink);
+        SlabInk::meta(Vec3::new(1.0, 0.66, 0.24)).left(&class_line, -0.274, 0.034, frame, target);
+        SlabInk::body(Vec3::new(1.0, 0.64, 0.22)).left("WHAT", -0.274, -0.015, frame, target);
+        SlabInk::body(Vec3::new(0.92, 0.97, 1.0)).left(self.nature, -0.218, -0.015, frame, target);
+        SlabInk::body(Vec3::new(0.32, 0.94, 1.0)).left("ROLE", -0.274, -0.035, frame, target);
+        SlabInk::body(Vec3::new(0.68, 0.94, 1.0)).left(self.purpose, -0.218, -0.035, frame, target);
     }
 
     /// Emits the compact two-line specification brief inside the Crafting Glass Slate's preview well.
@@ -269,11 +261,8 @@ impl RelicDossier {
         slate: &LimbFrame,
         target: &mut dyn MeshTarget,
     ) {
-        let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.00120, 0.00120, Vec3::new(0.92, 0.97, 1.0))
-            .emit_on_frame(self.nature, center_x, top_y, 0.014, slate, &mut ink);
-        PixelStamp::new(0.00120, 0.00120, Vec3::new(0.66, 0.92, 1.0))
-            .emit_on_frame(self.purpose, center_x, top_y - 0.017, 0.014, slate, &mut ink);
+        SlabInk::brief(Vec3::new(0.92, 0.97, 1.0)).center(self.nature, center_x, top_y, slate, target);
+        SlabInk::brief(Vec3::new(0.66, 0.92, 1.0)).center(self.purpose, center_x, top_y - 0.017, slate, target);
     }
 
     #[cfg(test)]

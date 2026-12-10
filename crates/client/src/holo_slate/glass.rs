@@ -1,11 +1,10 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
-use crate::attire::{LiftedTabletFrame, LimbFrame, ReadingTabletFrame, TabletFrame, TabletPresentation, ToolNozzle};
-use crate::menu::{HaloInkTarget, PixelStamp};
+use crate::attire::{LimbFrame, TabletPresentation, ToolNozzle};
 use super::catalog::{BlueprintEntry, SlateCategory};
-use super::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour, SmokyWellSlab};
+use super::handheld::{HandheldGlassSlab, PresentedSlab, SlabInk};
+use super::slab::{GlassSlab, SlabContour, SmokyWellSlab};
 use super::slab_bands::{FooterBandSlab, HeaderBandSlab};
-use super::solid_glass::{SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget};
 
 const FOCUS_PILL_GLOW: f32 = -8.38;
 
@@ -36,50 +35,41 @@ impl<'a> SlateProjection<'a> {
         mounted: ToolNozzle,
         target: &mut dyn MeshTarget,
     ) {
-        let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(
-            SteadyRadianceTarget::new(target),
-        ));
-        let target: &mut dyn MeshTarget = &mut glass;
-        let slate = LiftedTabletFrame::new(
-            ReadingTabletFrame::new(*view_frame, Vec3::new(0.0, 0.005, 0.44)),
-            presentation,
-        )
-        .frame();
-        let (rx, ry) = (0.310, 0.195);
-        let contour = SlabContour::expanse(rx, ry);
+        let contour = SlabContour::handheld();
         let accent = self.category.accent_tint();
-        FooterBandSlab::new(
-            HeaderBandSlab::new(
-                SmokyWellSlab::new(
-                    EdgeDiodeSlab::new(
-                        BeveledEdgeSlab::new(
-                            CrystalPlate::expanse(contour),
-                            contour,
-                            Vec3::new(0.82, 0.95, 1.0),
-                        ),
-                        contour,
-                        accent,
-                    ),
+        let slab = SlateContentSlab::new(
+            FooterBandSlab::new(
+                HeaderBandSlab::new(
+                    SmokyWellSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
                     contour,
-                    accent,
                 ),
                 contour,
             ),
+            self,
             contour,
-        )
-        .emit(&slate, target);
+            (armed_mold, mounted),
+        );
+        PresentedSlab::new(slab, presentation).present(view_frame, target);
+    }
 
-        self.emit_tabs(&slate, &contour, rx, ry, target);
-        self.emit_rows(&slate, &contour, rx, ry, mounted, target);
-        self.emit_preview(&slate, armed_mold, mounted, target);
-        let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.0021, 0.0021, Vec3::new(0.42, 0.90, 1.0)).emit_on_frame(
+    fn emit_content(
+        &self,
+        slate: &LimbFrame,
+        contour: &SlabContour,
+        armed_mold: BlockMold,
+        mounted: ToolNozzle,
+        target: &mut dyn MeshTarget,
+    ) {
+        let (rx, ry) = contour.measure(|rx, ry| (rx, ry));
+        self.emit_tabs(slate, contour, rx, ry, target);
+        self.emit_rows(slate, contour, rx, ry, mounted, target);
+        self.emit_preview(slate, armed_mold, mounted, target);
+        SlabInk::body(Vec3::new(0.42, 0.90, 1.0)).center(
             "A/D: CATEGORY   W/S: SELECT   ENTER: CONFIRM   C/ESC: STOW",
             -0.012,
             -ry + 0.018,
-            0.014,
-            &slate,
-            &mut ink,
+            slate,
+            target,
         );
     }
 
@@ -97,9 +87,7 @@ impl<'a> SlateProjection<'a> {
             } else {
                 Vec3::new(0.48, 0.72, 0.86)
             };
-            let mut ink = HaloInkTarget::daylight(target);
-            PixelStamp::new(0.0024, 0.0024, ink_color)
-                .emit_on_frame(tab.tab_label(), cx, tab_y, 0.014, slate, &mut ink);
+            SlabInk::heading(ink_color).center(tab.tab_label(), cx, tab_y, slate, target);
             if active {
                 target.push_quad(Quad::glowing(
                     slate.point(cx - step * 0.42, ry - 0.039, 0.0144),
@@ -153,9 +141,7 @@ impl<'a> SlateProjection<'a> {
                 _ => entry.product().title(),
             };
             let line = format!("{badge} {title}");
-            let mut ink = HaloInkTarget::daylight(target);
-            PixelStamp::new(0.0022, 0.0022, ink_color)
-                .emit_on_frame(&line, -0.140, row_y, 0.014, slate, &mut ink);
+            SlabInk::row(ink_color).center(&line, -0.140, row_y, slate, target);
         }
     }
 
@@ -177,9 +163,7 @@ impl<'a> SlateProjection<'a> {
             None if entry.world_printable() => "MULTI-TOOL HOLO PRINT",
             None => "DIRECT FABRICATION",
         };
-        let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.00165, 0.00165, Vec3::new(0.46, 0.94, 1.0))
-            .emit_on_frame(mode_caption, 0.156, -0.060, 0.014, slate, &mut ink);
+        SlabInk::body(Vec3::new(0.46, 0.94, 1.0)).center(mode_caption, 0.156, -0.060, slate, target);
         entry.product().dossier().emit_slate_brief(0.156, -0.078, slate, target);
         let req = entry.requirement_caption(self.manifest);
         let req_ink = if ready {
@@ -187,11 +171,34 @@ impl<'a> SlateProjection<'a> {
         } else {
             Vec3::new(1.0, 0.58, 0.22)
         };
-        let mut req_ink_target = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.00165, 0.00165, req_ink)
-            .emit_on_frame(&req, 0.156, -0.120, 0.014, slate, &mut req_ink_target);
+        SlabInk::body(req_ink).center(&req, 0.156, -0.120, slate, target);
         let yield_text = format!("YIELD: {}X", entry.batch_yield());
-        PixelStamp::new(0.00155, 0.00155, Vec3::new(0.84, 0.94, 1.0))
-            .emit_on_frame(&yield_text, 0.156, -0.144, 0.014, slate, &mut req_ink_target);
+        SlabInk::meta(Vec3::new(0.84, 0.94, 1.0)).center(&yield_text, 0.156, -0.144, slate, target);
+    }
+}
+
+/// `GlassSlab` decorator layering category tabs, recipe rows, and rotating 3D preview onto the Crafting glass slab (`4` private fields).
+struct SlateContentSlab<'a, S> {
+    origin: S,
+    projection: &'a SlateProjection<'a>,
+    contour: SlabContour,
+    tools: (BlockMold, ToolNozzle),
+}
+
+impl<'a, S> SlateContentSlab<'a, S> {
+    const fn new(
+        origin: S,
+        projection: &'a SlateProjection<'a>,
+        contour: SlabContour,
+        tools: (BlockMold, ToolNozzle),
+    ) -> Self {
+        Self { origin, projection, contour, tools }
+    }
+}
+
+impl<S: GlassSlab> GlassSlab for SlateContentSlab<'_, S> {
+    fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.origin.emit(frame, target);
+        self.projection.emit_content(frame, &self.contour, self.tools.0, self.tools.1, target);
     }
 }

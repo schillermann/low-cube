@@ -1,7 +1,6 @@
 use glam::Vec3;
 use world::{MeshTarget, Quad};
-use crate::holo_slate::{GlassSlab, SlabContour};
-use crate::menu::{HaloInkTarget, PixelStamp};
+use crate::holo_slate::{GlassSlab, SlabContour, SlabInk};
 use super::limb::LimbFrame;
 
 const PILL_GLOW: f32 = -8.38;
@@ -67,14 +66,12 @@ impl<S: GlassSlab> GlassSlab for InventoryHeaderSlab<S> {
         ] {
             tile.emit(frame, normal, target);
         }
-        let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.0020, 0.0020, Vec3::new(0.92, 0.98, 1.0)).emit_on_frame(
+        SlabInk::heading(Vec3::new(0.92, 0.98, 1.0)).center(
             "INVENTORY // CARGO MANIFEST",
             0.004,
             top_mid,
-            0.014,
             frame,
-            &mut ink,
+            target,
         );
     }
 }
@@ -145,21 +142,18 @@ impl<S: GlassSlab> GlassSlab for InventoryFooterSlab<S> {
         let (rx, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let normal = self.contour.normal_on(frame);
         let (foot_y0, foot_y1) = (-ry + 0.010, -ry + 0.034);
-        GlassTile::new((-rx + 0.024, foot_y0, rx - 0.044, foot_y1), 0.0154, Vec3::new(0.02, 0.05, 0.09), FOOTER_WELL_GLOW)
+        GlassTile::new((-rx + 0.024, foot_y0, rx - 0.048, foot_y1), 0.0154, Vec3::new(0.02, 0.05, 0.09), FOOTER_WELL_GLOW)
             .emit(frame, normal, target);
-        GlassTile::new((-rx + 0.024, foot_y0, -rx + 0.078, foot_y1), 0.0151, Vec3::new(0.20, 0.64, 0.96), ACCENT_PILL_GLOW)
+        GlassTile::new((-rx + 0.024, foot_y0, -rx + 0.080, foot_y1), 0.0151, Vec3::new(0.20, 0.64, 0.96), ACCENT_PILL_GLOW)
             .emit(frame, normal, target);
         let foot_mid = (foot_y0 + foot_y1) * 0.5;
-        let mut ink = HaloInkTarget::daylight(target);
-        PixelStamp::new(0.00145, 0.00145, Vec3::new(0.95, 0.99, 1.0))
-            .emit_on_frame("CTRL", -rx + 0.051, foot_mid, 0.014, frame, &mut ink);
-        PixelStamp::new(0.00150, 0.00150, Vec3::new(0.56, 0.92, 1.0)).emit_left_on_frame(
+        SlabInk::meta(Vec3::new(0.95, 0.99, 1.0)).center("CTRL", -rx + 0.052, foot_mid, frame, target);
+        SlabInk::body(Vec3::new(0.56, 0.92, 1.0)).left(
             "WASD: SELECT   ENTER: MULTI-TOOL HOLOGRAM   ESC: CLOSE",
-            -rx + 0.088,
+            -rx + 0.090,
             foot_mid,
-            0.014,
             frame,
-            &mut ink,
+            target,
         );
     }
 }

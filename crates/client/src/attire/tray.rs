@@ -1,16 +1,14 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget};
-use crate::holo_slate::{
-    BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour,
-    SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget,
-};
+use crate::holo_slate::{GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour};
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
 use super::compartment::{
     CompartmentBackplate, DossierPlaque, ObsidianWellPlaque, ShowcasedCompartment, SlotPlaque,
     TalliedCompartment, TelemetryPlaque, WeightedCompartment,
 };
 use super::inventory_slab::{InventoryEmblemSlab, InventoryFooterSlab, InventoryHeaderSlab};
-use super::pose::{BodyPose, LiftedTabletFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
+use super::limb::LimbFrame;
+use super::pose::{BodyPose, TabletPresentation};
 use super::relic::{HeldRelic, ToolCondition};
 use super::tray_lattice::TrayLattice;
 pub use super::tray_state::TrayState;
@@ -178,32 +176,13 @@ impl SatchelTray {
         if !self.state.tablet_visible() {
             return;
         }
-        let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(
-            SteadyRadianceTarget::new(target),
-        ));
-        let target: &mut dyn MeshTarget = &mut glass;
-        let tablet = LiftedTabletFrame::new(
-            ReadingTabletFrame::new(pose.view_frame(), Vec3::new(0.0, 0.008, 0.72)),
-            self.state.satchel_presentation(),
-        )
-        .frame();
-        let ((slots, _), eye, mold, sel) = (
-            self.packed_slots(),
-            pose.eye_origin(),
-            BlockMold::cube(),
-            self.cursor.min(TRAY_SLOTS - 1),
-        );
-        let contour = SlabContour::expanse(0.270, 0.248);
+        let contour = SlabContour::handheld();
         let accent = Vec3::new(0.28, 0.88, 1.0);
-        InventoryFooterSlab::new(
-            InventoryEmblemSlab::new(
-                InventoryHeaderSlab::new(
-                    EdgeDiodeSlab::new(
-                        BeveledEdgeSlab::new(
-                            CrystalPlate::expanse(contour),
-                            contour,
-                            Vec3::new(0.82, 0.95, 1.0),
-                        ),
+        let slab = SatchelManifestSlab::new(
+            InventoryFooterSlab::new(
+                InventoryEmblemSlab::new(
+                    InventoryHeaderSlab::new(
+                        HandheldGlassSlab::expanse(accent),
                         contour,
                         accent,
                     ),
@@ -211,15 +190,32 @@ impl SatchelTray {
                     accent,
                 ),
                 contour,
-                accent,
             ),
-            contour,
-        )
-        .emit(&tablet, target);
+            self,
+            (pose.eye_origin(), accent),
+            condition_at,
+        );
+        PresentedSlab::new(slab, self.state.satchel_presentation())
+            .present(&pose.view_frame(), target);
+    }
+
+    fn emit_manifest(
+        &self,
+        tablet: &LimbFrame,
+        eye: Vec3,
+        accent: Vec3,
+        condition_at: &impl Fn(HeldRelic, usize) -> ToolCondition,
+        target: &mut dyn MeshTarget,
+    ) {
+        let ((slots, _), mold, sel) = (
+            self.packed_slots(),
+            BlockMold::cube(),
+            self.cursor.min(TRAY_SLOTS - 1),
+        );
         let lattice = TrayLattice::landscape();
         for (i, &item) in slots.iter().enumerate() {
             let selected = i == sel;
-            let sz = if selected { -0.022 } else { 0.0 };
+            let sz = if selected { -0.015 } else { 0.0 };
             let rim_col = if selected {
                 Vec3::new(0.95, 0.78, 0.24)
             } else if item.gripped() {
@@ -246,7 +242,7 @@ impl SatchelTray {
                 rim_col,
                 qty,
             );
-            compartment.emit_slot(&lattice.slot_on(&tablet, i, sz), target);
+            compartment.emit_slot(&lattice.slot_on(tablet, i, sz), target);
         }
         let chosen = slots[sel];
         let chosen_rank = slots[..sel].iter().filter(|&&r| r == chosen).count();
@@ -263,7 +259,28 @@ impl SatchelTray {
             ),
             chosen.dossier(),
         )
-        .emit_slot(&tablet.shifted(0.0, -0.156, 0.0), target);
+        .emit_slot(&tablet.shifted(0.0, -0.105, 0.0), target);
+    }
+}
+
+/// `GlassSlab` decorator layering the 5×3 satchel slot lattice and obsidian dossier plaque onto the handheld glass slab (`4` private fields).
+struct SatchelManifestSlab<'a, S, F> {
+    origin: S,
+    tray: &'a SatchelTray,
+    eye_and_accent: (Vec3, Vec3),
+    condition_at: F,
+}
+
+impl<'a, S, F> SatchelManifestSlab<'a, S, F> {
+    const fn new(origin: S, tray: &'a SatchelTray, eye_and_accent: (Vec3, Vec3), condition_at: F) -> Self {
+        Self { origin, tray, eye_and_accent, condition_at }
+    }
+}
+
+impl<S: GlassSlab, F: Fn(HeldRelic, usize) -> ToolCondition> GlassSlab for SatchelManifestSlab<'_, S, F> {
+    fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.origin.emit(frame, target);
+        self.tray.emit_manifest(frame, self.eye_and_accent.0, self.eye_and_accent.1, &self.condition_at, target);
     }
 }
 

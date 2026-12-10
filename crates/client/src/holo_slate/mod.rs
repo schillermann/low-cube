@@ -1,6 +1,7 @@
 mod avatar;
 mod catalog;
 mod glass;
+mod handheld;
 mod lift;
 mod ports;
 mod sight;
@@ -16,8 +17,12 @@ mod state;
 mod tests;
 
 pub use self::avatar::HoloSlateAvatar;
+pub(crate) use self::handheld::{HandheldGlassSlab, PresentedSlab, SlabInk};
 pub(crate) use self::sight::SightCapture;
-pub(crate) use self::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour};
+pub(crate) use self::slab::{GlassSlab, SlabContour};
+#[cfg(test)]
+pub(crate) use self::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab};
+#[cfg(test)]
 pub(crate) use self::solid_glass::{SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget};
 #[cfg(test)]
 pub use self::slab_bands::{FooterBandSlab, HeaderBandSlab};
