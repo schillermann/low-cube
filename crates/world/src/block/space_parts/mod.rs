@@ -16,7 +16,7 @@ use super::timber_grain::BlockMedium;
 use super::wedge::WedgeHeading;
 
 pub use self::attitude_nozzle::{
-    AttitudeNozzleMesh, FlushCornerPod, NozzleCluster, RcsSculpture, SideFlangePod,
+    AttitudeNozzleMesh, BellFinish, FlushCornerPod, NozzleCluster, RcsSculpture, SideFlangePod,
 };
 pub use self::console::FlightConsoleMesh;
 pub use self::fusion_torch::FusionTorchMesh;

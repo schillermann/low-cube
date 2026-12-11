@@ -64,7 +64,7 @@ pub use celestial::{
     OFFWORLD_IDLE_TTL_SECS,
 };
 pub use block::{
-    AttitudeNozzleMesh, BlackBoxPodMesh, BlockMedium, BlockMold,
+    AttitudeNozzleMesh, BellFinish, BlackBoxPodMesh, BlockMedium, BlockMold,
     BlueprintBlockMesh, CabinSeatMesh, CardinalTurn, CoatedMeshTarget, ConsoleOrrery, CornerHeading, CuboidShape,
     DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FlushCornerPod, FootwellPlinth,
     FusionTorchMesh, GentleRidge, GentleValley, GentleWedge, GridCell, LaserBeaconMesh, MediumShape,

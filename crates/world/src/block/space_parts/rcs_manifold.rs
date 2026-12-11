@@ -35,15 +35,15 @@ impl RcsMount {
     fn horn_recess(self) -> (f32, f32) {
         match self {
             Self::Side(_) => (0.015, -0.042),
-            Self::Corner(_) => (-0.040, -0.068),
+            Self::Corner(_) => (-0.024, -0.022),
         }
     }
 
-    /// Bell `(outward_envelope, lateral_envelope)` dimensions matching protruding pods vs. flush 45° corners.
+    /// Bell `(outward_envelope, lateral_envelope)` dimensions matching protruding pods vs. flush 45° Expanse ports.
     fn horn_envelopes(self) -> ((f32, f32), (f32, f32)) {
         match self {
             Self::Side(_) => ((0.145, 0.064), (0.132, 0.052)),
-            Self::Corner(_) => ((0.115, 0.056), (0.112, 0.046)),
+            Self::Corner(_) => ((0.034, 0.046), (0.036, 0.036)),
         }
     }
 }

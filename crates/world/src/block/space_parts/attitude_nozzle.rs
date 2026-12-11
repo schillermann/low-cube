@@ -53,33 +53,73 @@ impl OrientedPrism {
     }
 }
 
-/// Origin `RcsSculpture` emitting the 5 hollow vernier bells and translucent exhaust plumes (`2` fields).
+/// Immutable surface and cold-gas/vernier plume palette for a 5-horn `NozzleCluster` (`3` fields).
+#[derive(Clone, Copy)]
+pub struct BellFinish {
+    shell: (Vec3, Vec3, Vec3),
+    plume: (Vec3, Vec3, Vec3),
+    jet_length: f32,
+}
+
+impl BellFinish {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(shell: (Vec3, Vec3, Vec3), plume: (Vec3, Vec3, Vec3), jet_length: f32) -> Self {
+        Self { shell, plume, jet_length }
+    }
+
+    /// Classic protruding brass/titanium vernier bell finish for side-mounted pods.
+    pub const fn vernier_brass() -> Self {
+        Self::new(
+            (Vec3::new(0.90, 0.72, 0.24), Vec3::new(0.16, 0.18, 0.24), Vec3::new(0.60, 0.66, 0.74)),
+            (Vec3::new(0.98, 0.94, 0.80), Vec3::new(0.98, 0.62, 0.22), Vec3::new(0.42, 0.80, 1.00)),
+            0.38,
+        )
+    }
+
+    /// Flush dark gunmetal Expanse cold-gas thruster port finish with white-cyan steam jets.
+    pub const fn expanse_steam() -> Self {
+        Self::new(
+            (Vec3::new(0.24, 0.27, 0.32), Vec3::new(0.05, 0.06, 0.08), Vec3::new(0.32, 0.36, 0.42)),
+            (Vec3::new(0.95, 0.98, 1.00), Vec3::new(0.62, 0.88, 1.00), Vec3::new(0.28, 0.66, 0.96)),
+            0.42,
+        )
+    }
+
+    fn coat(self, bell: &super::hollow_bell::HollowBell, throttle: f32, target: &mut dyn MeshTarget) {
+        let (outer, inner, rim) = self.shell;
+        bell.emit_hollow_shell(outer, inner, rim, throttle, target);
+        bell.emit_translucent_jet(throttle, self.plume, self.jet_length, target);
+    }
+}
+
+/// Origin `RcsSculpture` emitting 5 hollow RCS thruster bells/ports and translucent jets (`3` fields).
 pub struct NozzleCluster {
     manifold: RcsManifold,
     throttles: [f32; 5],
+    finish: BellFinish,
 }
 
 impl NozzleCluster {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_finish(manifold: RcsManifold, throttles: [f32; 5], finish: BellFinish) -> Self {
+        Self { manifold, throttles, finish }
+    }
+
+    /// Secondary constructor for classic protruding brass/titanium vernier pods.
     pub const fn new(manifold: RcsManifold, throttles: [f32; 5]) -> Self {
-        Self { manifold, throttles }
+        Self::with_finish(manifold, throttles, BellFinish::vernier_brass())
+    }
+
+    /// Secondary constructor for flush dark Expanse cold-gas thruster ports.
+    pub const fn recessed_ports(manifold: RcsManifold, throttles: [f32; 5]) -> Self {
+        Self::with_finish(manifold, throttles, BellFinish::expanse_steam())
     }
 }
 
 impl RcsSculpture for NozzleCluster {
     fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let titanium = Vec3::new(0.60, 0.66, 0.74);
-        let brass = Vec3::new(0.90, 0.72, 0.24);
-        let graphite = Vec3::new(0.16, 0.18, 0.24);
-        let jet_palette = (
-            Vec3::new(0.98, 0.94, 0.80),
-            Vec3::new(0.98, 0.62, 0.22),
-            Vec3::new(0.42, 0.80, 1.00),
-        );
         for (horn, &throttle) in self.manifold.horns(cell, floor_elev, frame).iter().zip(self.throttles.iter()) {
-            let bell = horn.hollow_bell();
-            bell.emit_hollow_shell(brass, graphite, titanium, throttle, target);
-            bell.emit_translucent_jet(throttle, jet_palette, 0.38, target);
+            self.finish.coat(&horn.hollow_bell(), throttle, target);
         }
     }
 }
@@ -128,21 +168,21 @@ impl<S> FlushCornerPod<S> {
 impl<S: RcsSculpture> RcsSculpture for FlushCornerPod<S> {
     fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let corner = BlockMold::corner_for(self.heading);
-        let hull_titanium = Vec3::new(0.32, 0.36, 0.42);
-        VerticalChamfer::new(corner).emit_shape(cell, floor_elev, frame, hull_titanium, target);
+        let stealth_armor = Vec3::new(0.18, 0.20, 0.24);
+        VerticalChamfer::new(corner).emit_shape(cell, floor_elev, frame, stealth_armor, target);
 
         let basis = RcsMount::Corner(self.heading).local_basis(cell, floor_elev, frame);
-        let graphite = Vec3::new(0.16, 0.18, 0.24);
-        let titanium = Vec3::new(0.54, 0.60, 0.68);
-        let brass = Vec3::new(0.90, 0.72, 0.24);
+        let bezel_frame = Vec3::new(0.26, 0.29, 0.34);
+        let recessed_plate = Vec3::new(0.11, 0.13, 0.16);
+        let seam_trim = Vec3::new(0.22, 0.24, 0.29);
 
-        OrientedPrism::new(basis, (0.175, 0.165), (-0.020, 0.008), (graphite, titanium)).emit(target);
-        OrientedPrism::new(basis, (0.118, 0.112), (0.008, 0.020), (graphite, brass)).emit(target);
+        OrientedPrism::new(basis, (0.185, 0.175), (-0.014, 0.004), (seam_trim, bezel_frame)).emit(target);
+        OrientedPrism::new(basis, (0.155, 0.145), (0.002, 0.007), (recessed_plate, recessed_plate)).emit(target);
         self.origin.emit(cell, floor_elev, frame, target);
     }
 }
 
-/// Composed 5-nozzle spacecraft RCS manifold sculpture dispatching side-flange vs. 45° flush-corner pods (`2` fields).
+/// Composed 5-nozzle spacecraft RCS manifold sculpture dispatching side-flange vs. flush 45° Expanse corner pods (`2` fields).
 pub struct AttitudeNozzleMesh {
     mount: RcsMount,
     throttles: [f32; 5],
@@ -171,10 +211,16 @@ impl AttitudeNozzleMesh {
 
 impl RcsSculpture for AttitudeNozzleMesh {
     fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let cluster = NozzleCluster::new(RcsManifold::new(self.mount), self.throttles);
+        let manifold = RcsManifold::new(self.mount);
         match self.mount {
-            RcsMount::Side(heading) => SideFlangePod::new(cluster, heading).emit(cell, floor_elev, frame, target),
-            RcsMount::Corner(heading) => FlushCornerPod::new(cluster, heading).emit(cell, floor_elev, frame, target),
+            RcsMount::Side(heading) => {
+                SideFlangePod::new(NozzleCluster::new(manifold, self.throttles), heading)
+                    .emit(cell, floor_elev, frame, target);
+            }
+            RcsMount::Corner(heading) => {
+                FlushCornerPod::new(NozzleCluster::recessed_ports(manifold, self.throttles), heading)
+                    .emit(cell, floor_elev, frame, target);
+            }
         }
     }
 }

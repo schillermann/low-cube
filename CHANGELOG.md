@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.181.1] - 2026-12-11
+
+### Changed
+- Resculpted 45° `FlushCornerPod` attitude thrusters (`crates/world/src/block/space_parts/attitude_nozzle.rs` & `rcs_manifold.rs`) into Expanse-style flush dark gunmetal recessed thruster ports embedded in stealth charcoal `VerticalChamfer` armor with crisp white-cyan cold-gas steam jets, eliminating protruding brass bells on corner mounts.
+- Introduced the immutable `BellFinish` value object (`vernier_brass` vs. `expanse_steam`) composed into `NozzleCluster` (`NozzleCluster::recessed_ports`) so side pods and flush corner ports share one zero-duplication `RcsSculpture` origin.
+
 ## [0.181.0] - 2026-12-11
 
 ### Added
