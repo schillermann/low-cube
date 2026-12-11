@@ -101,3 +101,102 @@ fn carbon_silicate_heatshield_emits_hexagonal_tps_tiles_on_cubes_and_shaped_face
     assert_eq!(seam_quads, 6, "Hex heatshield cube must emit 6 recessed pale-silica seam faces");
     assert!(tile_quads >= 60, "Hex heatshield cube must emit interlocking hexagonal charcoal tiles on all 6 faces");
 }
+
+#[test]
+fn steep_wedges_and_centered_fin_forms_emit_geometry_and_monotone_elevations() {
+    use crate::block::{CornerHeading, FinPlate, FinWedge, SteepCornerWedge, SteepWedge, VoxelShape};
+    use crate::{GridCell, SurfaceFrame};
+
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 8.0);
+    let cell = GridCell::new(0, 0);
+    let shapes: [&dyn VoxelShape; 6] = [
+        &SteepWedge::lower(WedgeHeading::East),
+        &SteepWedge::upper(WedgeHeading::East),
+        &SteepCornerWedge::new(CornerHeading::NorthEast),
+        &FinPlate::new(WedgeHeading::East),
+        &FinWedge::leading(WedgeHeading::East),
+        &FinWedge::trailing(WedgeHeading::East),
+    ];
+    for shape in shapes {
+        let mut probe = ColorProbe::empty();
+        shape.emit_shape(cell, 0.0, &frame, Vec3::ONE, &mut probe);
+        assert!(probe.colors.len() >= 5, "Aerospace block form must emit a closed faceted prism");
+    }
+    assert!(SteepWedge::lower(WedgeHeading::East).elevation_at(0.75, 0.5) >= 0.49);
+    assert!(SteepWedge::upper(WedgeHeading::East).elevation_at(0.25, 0.5) <= 1e-4);
+    assert!(FinPlate::new(WedgeHeading::East).elevation_at(0.5, 0.5) >= 0.49);
+    assert!(FinPlate::new(WedgeHeading::East).elevation_at(0.5, 0.9) <= 1e-4);
+
+    // Verify all 6 ClimateZones share the universal T × N == B handedness invariant
+    for zone in crate::ClimateZone::all() {
+        let zframe = zone.surface_frame(8.0);
+        let hand = zframe.tangent().cross(zframe.normal()).dot(zframe.bitangent());
+        assert!((hand - 1.0).abs() < 1e-5, "{:?} must satisfy tangent × normal == bitangent", zone);
+    }
+
+    // Global Fail-Fast matrix: all 26 MoldArchetypes emit identical local (T, B, N) normals across all 6 ClimateZones
+    struct LocalNormalLog {
+        frame: SurfaceFrame,
+        locals: Vec<Vec3>,
+    }
+    impl MeshTarget for LocalNormalLog {
+        fn push_quad(&mut self, quad: Quad) {
+            let f = self.frame;
+            let local_n = quad.transfer(|_, _, _, _, n, _| {
+                Vec3::new(n.dot(f.tangent()), n.dot(f.bitangent()), n.dot(f.normal()))
+            });
+            self.locals.push(local_n);
+        }
+    }
+    for code in 0..26u8 {
+        let atom = BlockMold::atom_from_stamp([code, WedgeHeading::East.code(), BlockMedium::QuarriedStone.code()]);
+        let ref_frame = crate::ClimateZone::Temperate.surface_frame(8.0);
+        let mut baseline = LocalNormalLog { frame: ref_frame, locals: Vec::new() };
+        atom.at_floor(0.0).with_shape(|s| s.emit_shape(cell, 0.0, &ref_frame, Vec3::ONE, &mut baseline));
+        assert!(!baseline.locals.is_empty());
+        for zone in crate::ClimateZone::all() {
+            let zframe = zone.surface_frame(8.0);
+            let mut probe = LocalNormalLog { frame: zframe, locals: Vec::new() };
+            atom.at_floor(0.0).with_shape(|s| s.emit_shape(cell, 0.0, &zframe, Vec3::ONE, &mut probe));
+            assert_eq!(probe.locals.len(), baseline.locals.len());
+            for (idx, (a, b)) in baseline.locals.iter().zip(probe.locals.iter()).enumerate() {
+                assert!(
+                    (*a - *b).length() < 1e-4,
+                    "MoldArchetype {:?} quad #{idx} flipped normal on {:?}: expected {:?}, got {:?}",
+                    MoldArchetype::from_code(code),
+                    zone,
+                    a,
+                    b
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn wide_fusion_torch_emits_hull_width_epstein_bell_and_mcrn_dart_fits_blueprint_budget() {
+    use crate::block::FusionTorchMesh;
+    use crate::{GridCell, SurfaceFrame};
+
+    struct SpanProbe(f32);
+    impl MeshTarget for SpanProbe {
+        fn push_quad(&mut self, quad: Quad) {
+            let max_r = quad.transfer(|v0, v1, v2, v3, _, _| {
+                [v0, v1, v2, v3].into_iter().map(|v| (v.x - 0.25).hypot(v.z - 0.25)).fold(0.0f32, f32::max)
+            });
+            self.0 = self.0.max(max_r);
+        }
+    }
+
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let (mut compact, mut wide) = (SpanProbe(0.0), SpanProbe(0.0));
+    FusionTorchMesh::for_archetype(MoldArchetype::FullCube, 0.0).emit(GridCell::new(0, 0), 0.0, &frame, &mut compact);
+    FusionTorchMesh::for_archetype(MoldArchetype::HalfSlab, 0.0).emit(GridCell::new(0, 0), 0.0, &frame, &mut wide);
+    assert!(wide.0 > 1.0, "Wide Epstein bell must span > 2.0 m diameter, got radius {:.2}", wide.0);
+    assert!(wide.0 > compact.0 * 3.5, "Wide bell must dwarf compact 1-cell FusionTorch");
+
+    let dart = McrnDartBlueprint::new().craft();
+    assert!(dart.part_count() <= 512, "MCRN Dart must stay within MAX_BLUEPRINT_PARTS (512), got {}", dart.part_count());
+    let main_bells = dart.parts().iter().filter(|p| p.block_medium() == BlockMedium::FusionTorch).count();
+    assert_eq!(main_bells, 1, "MCRN Dart must mount a single hull-width Epstein main drive bell");
+}

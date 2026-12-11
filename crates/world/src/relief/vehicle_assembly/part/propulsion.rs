@@ -174,7 +174,8 @@ impl<'a> PartPropulsion<'a> {
         }
         if self.shape.block_medium() == BlockMedium::FusionTorch {
             let glow = order.vertical_burn().max(0.0).clamp(0.0, 1.2);
-            FusionTorchMesh::new(glow).emit(self.cell, self.floor_elev, frame, out);
+            let arch = MoldArchetype::from_code(self.shape.shape_stamp()[0]);
+            FusionTorchMesh::for_archetype(arch, glow).emit(self.cell, self.floor_elev, frame, out);
             return true;
         }
         if let Some(throttles) = self.attitude_throttles(frame, center_of_mass, linear_demand, torque_demand) {

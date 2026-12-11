@@ -1,10 +1,10 @@
 use glam::Vec3;
 use crate::{CrateredMeshTarget, MeshTarget};
 use crate::block::{
-    BlockMedium, CoatedMeshTarget, CuboidShape, DiagonalSlope, GentleRidge, GentleValley,
-    GentleWedge, GridCell, HullPlate, InvertedRidge, InvertedWedge, MediumShape, MoldArchetype,
-    PyramidPeak, RampWedge, RidgeCorner, StairCorner, StairFlight, ValleyCorner, VerticalChamfer,
-    VoxelShape, LOAM_CROWN,
+    BlockMedium, CoatedMeshTarget, CuboidShape, DiagonalSlope, FinPlate, FinWedge, GentleRidge,
+    GentleValley, GentleWedge, GridCell, HullPlate, InvertedRidge, InvertedWedge, MediumShape,
+    MoldArchetype, PyramidPeak, RampWedge, RidgeCorner, StairCorner, StairFlight, SteepCornerWedge,
+    SteepWedge, ValleyCorner, VerticalChamfer, VoxelShape, LOAM_CROWN,
 };
 use crate::frame::SurfaceFrame;
 use crate::relief::NaturalCrown;
@@ -73,6 +73,12 @@ impl AtomSurface {
                     MoldArchetype::InvertedRidge => invoke(&InvertedRidge::new(corner)),
                     MoldArchetype::VerticalChamfer => invoke(&VerticalChamfer::new(corner)),
                     MoldArchetype::HullPlate => invoke(&HullPlate::new(heading)),
+                    MoldArchetype::SteepLowerWedge => invoke(&SteepWedge::lower(heading)),
+                    MoldArchetype::SteepUpperWedge => invoke(&SteepWedge::upper(heading)),
+                    MoldArchetype::FinPlate => invoke(&FinPlate::new(heading)),
+                    MoldArchetype::FinWedge => invoke(&FinWedge::leading(heading)),
+                    MoldArchetype::InvertedFinWedge => invoke(&FinWedge::trailing(heading)),
+                    MoldArchetype::SteepCornerWedge => invoke(&SteepCornerWedge::new(corner)),
                 }
             }
             AtomKind::Crown(crown) => match crown {

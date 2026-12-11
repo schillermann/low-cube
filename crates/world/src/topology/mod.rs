@@ -55,23 +55,23 @@ impl PlanetaryTopology {
             (ClimateZone::Volcanic, PerimeterEdge::PositiveV, ClimateZone::Steppe, PerimeterEdge::NegativeV),
             (ClimateZone::Volcanic, PerimeterEdge::NegativeV, ClimateZone::Jungle, PerimeterEdge::NegativeV),
             // Desert (+X)
-            (ClimateZone::Desert, PerimeterEdge::PositiveU, ClimateZone::Steppe, PerimeterEdge::NegativeU),
-            (ClimateZone::Desert, PerimeterEdge::NegativeU, ClimateZone::Jungle, PerimeterEdge::PositiveU),
+            (ClimateZone::Desert, PerimeterEdge::PositiveU, ClimateZone::Jungle, PerimeterEdge::NegativeU),
+            (ClimateZone::Desert, PerimeterEdge::NegativeU, ClimateZone::Steppe, PerimeterEdge::PositiveU),
             (ClimateZone::Desert, PerimeterEdge::PositiveV, ClimateZone::Temperate, PerimeterEdge::PositiveU),
             (ClimateZone::Desert, PerimeterEdge::NegativeV, ClimateZone::Volcanic, PerimeterEdge::PositiveU),
             // Arctic (-X)
-            (ClimateZone::Arctic, PerimeterEdge::PositiveU, ClimateZone::Jungle, PerimeterEdge::NegativeU),
-            (ClimateZone::Arctic, PerimeterEdge::NegativeU, ClimateZone::Steppe, PerimeterEdge::PositiveU),
+            (ClimateZone::Arctic, PerimeterEdge::PositiveU, ClimateZone::Steppe, PerimeterEdge::NegativeU),
+            (ClimateZone::Arctic, PerimeterEdge::NegativeU, ClimateZone::Jungle, PerimeterEdge::PositiveU),
             (ClimateZone::Arctic, PerimeterEdge::PositiveV, ClimateZone::Temperate, PerimeterEdge::NegativeU),
             (ClimateZone::Arctic, PerimeterEdge::NegativeV, ClimateZone::Volcanic, PerimeterEdge::NegativeU),
             // Jungle (+Z)
-            (ClimateZone::Jungle, PerimeterEdge::PositiveU, ClimateZone::Desert, PerimeterEdge::NegativeU),
-            (ClimateZone::Jungle, PerimeterEdge::NegativeU, ClimateZone::Arctic, PerimeterEdge::PositiveU),
+            (ClimateZone::Jungle, PerimeterEdge::PositiveU, ClimateZone::Arctic, PerimeterEdge::NegativeU),
+            (ClimateZone::Jungle, PerimeterEdge::NegativeU, ClimateZone::Desert, PerimeterEdge::PositiveU),
             (ClimateZone::Jungle, PerimeterEdge::PositiveV, ClimateZone::Temperate, PerimeterEdge::PositiveV),
             (ClimateZone::Jungle, PerimeterEdge::NegativeV, ClimateZone::Volcanic, PerimeterEdge::NegativeV),
             // Steppe (-Z)
-            (ClimateZone::Steppe, PerimeterEdge::PositiveU, ClimateZone::Arctic, PerimeterEdge::NegativeU),
-            (ClimateZone::Steppe, PerimeterEdge::NegativeU, ClimateZone::Desert, PerimeterEdge::PositiveU),
+            (ClimateZone::Steppe, PerimeterEdge::PositiveU, ClimateZone::Desert, PerimeterEdge::NegativeU),
+            (ClimateZone::Steppe, PerimeterEdge::NegativeU, ClimateZone::Arctic, PerimeterEdge::PositiveU),
             (ClimateZone::Steppe, PerimeterEdge::PositiveV, ClimateZone::Temperate, PerimeterEdge::NegativeV),
             (ClimateZone::Steppe, PerimeterEdge::NegativeV, ClimateZone::Volcanic, PerimeterEdge::PositiveV),
         ];

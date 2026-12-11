@@ -103,7 +103,7 @@ impl SpaceBlockMesh {
             }
             BlockMedium::FusionTorch => {
                 let glow = if self.motion.0 > 0.04 { self.motion.0.clamp(0.0, 1.2) } else { 0.0 };
-                FusionTorchMesh::new(glow).emit(cell, floor_elev, frame, target);
+                FusionTorchMesh::for_archetype(self.archetype, glow).emit(cell, floor_elev, frame, target);
             }
             _ => match NozzleAxis::from_mold(self.archetype, self.heading) {
                 axis @ NozzleAxis::Downward => {

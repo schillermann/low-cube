@@ -1,9 +1,9 @@
 use glam::Vec3;
 use crate::block::{
-    BlockMedium, BlockMold, CuboidShape, DiagonalSlope, GentleRidge, GentleValley, GentleWedge,
-    GridCell, HullPlate, InvertedRidge, InvertedWedge, MoldArchetype, PyramidPeak, RampWedge,
-    RidgeCorner, SensorPodAxis, StairCorner, StairFlight, ValleyCorner, VerticalChamfer,
-    VoxelShape, WedgeHeading,
+    BlockMedium, BlockMold, CuboidShape, DiagonalSlope, FinPlate, FinWedge, GentleRidge,
+    GentleValley, GentleWedge, GridCell, HullPlate, InvertedRidge, InvertedWedge, MoldArchetype,
+    PyramidPeak, RampWedge, RidgeCorner, SensorPodAxis, StairCorner, StairFlight, SteepCornerWedge,
+    SteepWedge, ValleyCorner, VerticalChamfer, VoxelShape, WedgeHeading,
 };
 use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
@@ -98,6 +98,12 @@ impl HullSolid {
             MoldArchetype::InvertedRidge => f(&InvertedRidge::new(corner)),
             MoldArchetype::VerticalChamfer => f(&VerticalChamfer::new(corner)),
             MoldArchetype::HullPlate => f(&HullPlate::new(wedge)),
+            MoldArchetype::SteepLowerWedge => f(&SteepWedge::lower(wedge)),
+            MoldArchetype::SteepUpperWedge => f(&SteepWedge::upper(wedge)),
+            MoldArchetype::FinPlate => f(&FinPlate::new(wedge)),
+            MoldArchetype::FinWedge => f(&FinWedge::leading(wedge)),
+            MoldArchetype::InvertedFinWedge => f(&FinWedge::trailing(wedge)),
+            MoldArchetype::SteepCornerWedge => f(&SteepCornerWedge::new(corner)),
         }
     }
 

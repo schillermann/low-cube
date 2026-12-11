@@ -3,7 +3,7 @@ use crate::block::{BlockMedium, BlockMold, MoldArchetype, SurfaceCoat, WedgeHead
 use super::super::super::vehicle_assembly::VehiclePart;
 use super::CraftBlueprint;
 
-/// Built-in walkable MCRN Martian Tactical Ascent Dart (Version B) orbital rocket blueprint (`0` fields).
+/// Built-in walkable full-scale MCRN Martian Tactical Ascent Dart (Version B) orbital rocket blueprint (`0` fields).
 pub struct McrnDartBlueprint;
 
 impl McrnDartBlueprint {
@@ -14,10 +14,10 @@ impl McrnDartBlueprint {
         Self
     }
 
-    /// Constructs the painted, upright-walkable Version B MCRN Martian Tactical Ascent Dart blueprint.
+    /// Constructs the painted, upright-walkable 23-layer (`12.38 m`) MCRN Martian Tactical Ascent Dart blueprint.
     pub fn craft(&self) -> CraftBlueprint {
-        let mut parts = Vec::with_capacity(240);
-        self.push_propulsion_base(&mut parts);
+        let mut parts = Vec::with_capacity(380);
+        self.push_propulsion_and_gear(&mut parts);
         self.push_lower_booster(&mut parts);
         self.push_waist_and_deck(&mut parts);
         self.push_walkable_cockpit(&mut parts);
@@ -62,205 +62,217 @@ impl McrnDartBlueprint {
         parts.push(self.painted(-r, r, layer, MoldArchetype::VerticalChamfer, WedgeHeading::East, coat));
     }
 
-    fn push_propulsion_base(&self, parts: &mut Vec<VehiclePart>) {
-        let ch = SurfaceCoat::Charcoal;
-        let sl = SurfaceCoat::AlloySlate;
-        // Layer 0: twin ascent bells, central keel spine, and 4 splayed MCRN landing struts
-        parts.push(self.painted(0, 0, 0, MoldArchetype::FullCube, WedgeHeading::North, sl));
-        parts.push(self.part(-1, 0, 0, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketNozzle));
-        parts.push(self.part(1, 0, 0, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketNozzle));
-        parts.push(self.painted(0, -1, 0, MoldArchetype::InvertedWedge, WedgeHeading::North, ch));
-        parts.push(self.painted(0, 1, 0, MoldArchetype::InvertedWedge, WedgeHeading::South, ch));
+    fn push_steep_corners(&self, parts: &mut Vec<VehiclePart>, layer: i32, r: i32, coat: SurfaceCoat) {
+        parts.push(self.painted(-r, -r, layer, MoldArchetype::SteepCornerWedge, WedgeHeading::North, coat));
+        parts.push(self.painted(r, -r, layer, MoldArchetype::SteepCornerWedge, WedgeHeading::West, coat));
+        parts.push(self.painted(r, r, layer, MoldArchetype::SteepCornerWedge, WedgeHeading::South, coat));
+        parts.push(self.painted(-r, r, layer, MoldArchetype::SteepCornerWedge, WedgeHeading::East, coat));
+    }
+
+    fn push_propulsion_and_gear(&self, parts: &mut Vec<VehiclePart>) {
+        // Layer 0: single hull-width (~2.16 m) Expanse Epstein main drive bell + 4 tall splayed landing struts
+        parts.push(self.part(0, 0, 0, MoldArchetype::HalfSlab, WedgeHeading::North, BlockMedium::FusionTorch));
         parts.push(self.part(-2, -1, 0, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::LandingLeg));
         parts.push(self.part(2, -1, 0, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::LandingLeg));
         parts.push(self.part(-2, 1, 0, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::LandingLeg));
         parts.push(self.part(2, 1, 0, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::LandingLeg));
-    }
-
-    fn push_lower_booster(&self, parts: &mut Vec<VehiclePart>) {
-        let ch = SurfaceCoat::Charcoal;
-        let sl = SurfaceCoat::AlloySlate;
-        let or = SurfaceCoat::SafetyOrange;
-        // Layer 1: MCRN orange lower skirt collar & swept lower delta fin roots
-        for ox in -1..=1 {
-            for oy in -1..=1 {
-                parts.push(self.painted(ox, oy, 1, MoldArchetype::FullCube, WedgeHeading::North, ch));
-            }
-        }
-        for (ox, oy, coat) in [
-            (-2, -1, ch), (-2, 0, or), (-2, 1, ch),
-            (2, -1, ch), (2, 0, or), (2, 1, ch),
-            (-1, 2, ch), (0, 2, or), (1, 2, ch),
-            (-1, -2, ch), (1, -2, ch),
-        ] {
-            parts.push(self.painted(ox, oy, 1, MoldArchetype::FullCube, WedgeHeading::North, coat));
-        }
-        self.push_chamfer_ring(parts, 1, 2, ch);
-        parts.push(self.painted(-3, 0, 1, MoldArchetype::InvertedWedge, WedgeHeading::East, ch));
-        parts.push(self.painted(3, 0, 1, MoldArchetype::InvertedWedge, WedgeHeading::West, ch));
-        parts.push(self.painted(-4, 0, 1, MoldArchetype::InvertedWedge, WedgeHeading::East, or));
-        parts.push(self.painted(4, 0, 1, MoldArchetype::InvertedWedge, WedgeHeading::West, or));
-
-        // Layer 2: carbon-silicate thermal booster core & swept delta fin mid-chord with orange tips
-        for ox in -1..=1 {
-            for oy in -1..=1 {
-                parts.push(self.part(ox, oy, 2, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CarbonSilicate));
-            }
-        }
-        for (ox, oy, coat) in [
-            (-2, -1, ch), (-2, 0, ch), (-2, 1, ch),
-            (2, -1, ch), (2, 0, ch), (2, 1, ch),
-            (-1, 2, ch), (0, 2, sl), (1, 2, ch),
-            (-1, -2, ch), (0, -2, sl), (1, -2, ch),
-        ] {
-            parts.push(self.painted(ox, oy, 2, MoldArchetype::FullCube, WedgeHeading::North, coat));
-        }
-        self.push_chamfer_ring(parts, 2, 2, ch);
-        parts.push(self.painted(-3, 0, 2, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        parts.push(self.painted(3, 0, 2, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        parts.push(self.painted(-4, 0, 2, MoldArchetype::RampWedge, WedgeHeading::East, or));
-        parts.push(self.painted(4, 0, 2, MoldArchetype::RampWedge, WedgeHeading::West, or));
-
-        // Layer 3: upper delta fin sweep & exterior boarding ladder beneath aft hatch
-        for ox in -1..=1 {
-            for oy in -1..=1 {
-                parts.push(self.part(ox, oy, 3, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CarbonSilicate));
-            }
-        }
-        for (ox, oy, coat) in [
-            (-2, -1, ch), (-2, 0, ch), (-2, 1, ch),
-            (2, -1, ch), (2, 0, ch), (2, 1, ch),
-            (-1, 2, ch), (0, 2, or), (1, 2, ch),
-            (-1, -2, ch), (0, -2, sl), (1, -2, ch),
-        ] {
-            parts.push(self.painted(ox, oy, 3, MoldArchetype::FullCube, WedgeHeading::North, coat));
-        }
-        self.push_chamfer_ring(parts, 3, 2, ch);
-        parts.push(self.painted(-3, 0, 3, MoldArchetype::RampWedge, WedgeHeading::East, ch));
-        parts.push(self.painted(3, 0, 3, MoldArchetype::RampWedge, WedgeHeading::West, ch));
-        // Static 1-block exterior boarding ladder segments stacked from Layer 1 up to hatch sill (Layer 5)
-        for layer in 1..=5 {
+        // Exterior boarding ladder climbs cleanly from Layer 0 up to the airlock sill (Layer 9)
+        for layer in 0..=9 {
             parts.push(self.part(0, -3, layer, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::BoardingLadder));
         }
     }
 
+    fn push_lower_booster(&self, parts: &mut Vec<VehiclePart>) {
+        let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
+        // Layers 1..=5: 2.50 m octagonal armored lower booster with carbon-silicate thermal bulkheads
+        for layer in 1..=5 {
+            if layer == 1 || layer == 5 {
+                for ox in -1..=1 {
+                    for oy in -1..=1 {
+                        parts.push(self.part(ox, oy, layer, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CarbonSilicate));
+                    }
+                }
+            }
+            let trim = if layer == 1 || layer == 5 { or } else { ch };
+            let spine = if layer == 1 { or } else { sl };
+            for (ox, oy, coat) in [
+                (-2, -1, ch), (-2, 0, trim), (-2, 1, ch),
+                (2, -1, ch), (2, 0, trim), (2, 1, ch),
+                (-1, 2, ch), (0, 2, spine), (1, 2, ch),
+                (-1, -2, ch), (0, -2, sl), (1, -2, ch),
+            ] {
+                parts.push(self.painted(ox, oy, layer, MoldArchetype::FullCube, WedgeHeading::North, coat));
+            }
+            self.push_chamfer_ring(parts, layer, 2, ch);
+        }
+        // Front dorsal vertical keel fin spine with MCRN orange accent (Layers 1..=5)
+        parts.push(self.painted(0, 3, 1, MoldArchetype::InvertedFinWedge, WedgeHeading::South, ch));
+        parts.push(self.painted(0, 3, 2, MoldArchetype::FinPlate, WedgeHeading::South, ch));
+        parts.push(self.painted(0, 3, 3, MoldArchetype::FinPlate, WedgeHeading::South, or));
+        parts.push(self.painted(0, 3, 4, MoldArchetype::FinPlate, WedgeHeading::South, ch));
+        parts.push(self.painted(0, 3, 5, MoldArchetype::FinWedge, WedgeHeading::South, ch));
+
+        // Thin (0.11 m) swept lower delta fins with MCRN orange wingtips (Layers 1..=4, span ox = ±3..±5)
+        for &(sign, dir) in &[(-1, WedgeHeading::East), (1, WedgeHeading::West)] {
+            parts.push(self.painted(sign * 3, 0, 1, MoldArchetype::FinPlate, dir, ch));
+            parts.push(self.painted(sign * 4, 0, 1, MoldArchetype::FinPlate, dir, ch));
+            parts.push(self.painted(sign * 5, 0, 1, MoldArchetype::InvertedFinWedge, dir, or));
+            parts.push(self.painted(sign * 3, 0, 2, MoldArchetype::FinPlate, dir, ch));
+            parts.push(self.painted(sign * 4, 0, 2, MoldArchetype::FinPlate, dir, ch));
+            parts.push(self.painted(sign * 5, 0, 2, MoldArchetype::FinWedge, dir, or));
+            parts.push(self.painted(sign * 3, 0, 3, MoldArchetype::FinPlate, dir, ch));
+            parts.push(self.painted(sign * 4, 0, 3, MoldArchetype::FinWedge, dir, ch));
+            parts.push(self.painted(sign * 3, 0, 4, MoldArchetype::FinWedge, dir, ch));
+        }
+    }
+
     fn push_waist_and_deck(&self, parts: &mut Vec<VehiclePart>) {
-        let ch = SurfaceCoat::Charcoal;
-        let sl = SurfaceCoat::AlloySlate;
-        let or = SurfaceCoat::SafetyOrange;
-        // Layer 4: orange tactical shoulder stripe & lateral/forward attitude RCS pods
+        let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
+        // Layer 6: beveled booster shoulders + 4 recessed mid-ship shoulder RCS attitude pods
         for ox in -1..=1 {
             for oy in -1..=1 {
-                parts.push(self.painted(ox, oy, 4, MoldArchetype::FullCube, WedgeHeading::North, ch));
+                parts.push(self.painted(ox, oy, 6, MoldArchetype::FullCube, WedgeHeading::North, ch));
             }
         }
-        for (ox, oy, coat) in [
-            (-2, -1, ch), (-2, 0, or), (-2, 1, ch),
-            (2, -1, ch), (2, 0, or), (2, 1, ch),
-            (-1, 2, or), (0, 2, sl), (1, 2, or),
-            (-1, -2, or), (0, -2, sl), (1, -2, or),
-        ] {
-            parts.push(self.painted(ox, oy, 4, MoldArchetype::FullCube, WedgeHeading::North, coat));
-        }
-        self.push_chamfer_ring(parts, 4, 2, ch);
-        parts.push(self.part(-3, 0, 4, MoldArchetype::HalfSlab, WedgeHeading::East, BlockMedium::RocketNozzle));
-        parts.push(self.part(3, 0, 4, MoldArchetype::HalfSlab, WedgeHeading::West, BlockMedium::RocketNozzle));
-        parts.push(self.part(0, 3, 4, MoldArchetype::HalfSlab, WedgeHeading::South, BlockMedium::RocketNozzle));
+        parts.push(self.painted(-2, 0, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::East, ch));
+        parts.push(self.painted(2, 0, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::West, ch));
+        parts.push(self.painted(0, 2, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::South, sl));
+        parts.push(self.painted(0, -2, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::North, sl));
+        parts.push(self.part(-2, 1, 6, MoldArchetype::HalfSlab, WedgeHeading::East, BlockMedium::RocketNozzle));
+        parts.push(self.part(2, 1, 6, MoldArchetype::HalfSlab, WedgeHeading::West, BlockMedium::RocketNozzle));
+        parts.push(self.part(-2, -1, 6, MoldArchetype::HalfSlab, WedgeHeading::East, BlockMedium::RocketNozzle));
+        parts.push(self.part(2, -1, 6, MoldArchetype::HalfSlab, WedgeHeading::West, BlockMedium::RocketNozzle));
 
-        // Layer 5: solid 3x3 walkable cabin floor deck (AlloySlate) + dark armored outer rim
+        // Layers 7..=8: narrowed hourglass waist with armored central spine
+        for layer in 7..=8 {
+            parts.push(self.painted(-1, 0, layer, MoldArchetype::FullCube, WedgeHeading::North, ch));
+            parts.push(self.painted(1, 0, layer, MoldArchetype::FullCube, WedgeHeading::North, ch));
+            parts.push(self.painted(0, 1, layer, MoldArchetype::FullCube, WedgeHeading::North, sl));
+            parts.push(self.painted(0, -1, layer, MoldArchetype::FullCube, WedgeHeading::North, sl));
+            self.push_chamfer_ring(parts, layer, 1, ch);
+            parts.push(self.painted(0, 2, layer, MoldArchetype::HullPlate, WedgeHeading::South, if layer == 7 { or } else { sl }));
+            parts.push(self.painted(0, -2, layer, MoldArchetype::HullPlate, WedgeHeading::North, sl));
+        }
+
+        // Layer 9: flared underside transition + solid 3x3 walkable AlloySlate cabin floor deck
         for ox in -1..=1 {
             for oy in -1..=1 {
-                parts.push(self.painted(ox, oy, 5, MoldArchetype::FullCube, WedgeHeading::North, sl));
-            }
-        }
-        for (ox, oy) in [
-            (-2, -1), (-2, 0), (-2, 1), (2, -1), (2, 0), (2, 1),
-            (-1, 2), (0, 2), (1, 2), (-1, -2), (0, -2), (1, -2),
-        ] {
-            parts.push(self.painted(ox, oy, 5, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        }
-        self.push_chamfer_ring(parts, 5, 2, ch);
-    }
-
-    fn push_walkable_cockpit(&self, parts: &mut Vec<VehiclePart>) {
-        let ch = SurfaceCoat::Charcoal;
-        let sl = SurfaceCoat::AlloySlate;
-        let or = SurfaceCoat::SafetyOrange;
-        // Layers 6..=10 (2.50 m standing headroom): central pilot seat & forward console with full walkway around seat
-        parts.push(self.part(0, 0, 6, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CabinSeat));
-        parts.push(self.part(0, 1, 6, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::FlightConsole));
-        // Upright 1.50 m × 2.45 m Expanse plug-pocket airlock with integrated inner & outer jamb panels
-        parts.push(self.part(0, -2, 6, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::CockpitHatch));
-
-        for layer in 6..=10 {
-            let corner_coat = if layer == 10 { or } else { ch };
-            self.push_chamfer_ring(parts, layer, 2, corner_coat);
-            for oy in -1..=1 {
-                parts.push(self.painted(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, ch));
-                parts.push(self.painted(2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::East, ch));
-            }
-            // Rear bay (-1..=1, -2) stays completely open across layers 6..=10 so the 1.50 m × 2.45 m hatch never merges with side blocks
-            let front_coat = if layer == 10 { or } else { ch };
-            parts.push(self.painted(-1, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, front_coat));
-            parts.push(self.painted(1, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, front_coat));
-            if layer == 7 || layer == 8 || layer == 9 {
-                parts.push(self.part(0, 2, layer, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::ArmoredViewport));
-            } else {
-                let center_coat = if layer == 10 { or } else { sl };
-                parts.push(self.painted(0, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, center_coat));
-            }
-        }
-        // Swept upper canard winglets with MCRN orange wingtips (Layers 7–8)
-        parts.push(self.painted(-3, 0, 7, MoldArchetype::InvertedWedge, WedgeHeading::East, or));
-        parts.push(self.painted(3, 0, 7, MoldArchetype::InvertedWedge, WedgeHeading::West, or));
-        parts.push(self.painted(-3, 0, 8, MoldArchetype::RampWedge, WedgeHeading::East, ch));
-        parts.push(self.painted(3, 0, 8, MoldArchetype::RampWedge, WedgeHeading::West, ch));
-    }
-
-    fn push_stealth_nose(&self, parts: &mut Vec<VehiclePart>) {
-        let ch = SurfaceCoat::Charcoal;
-        let sl = SurfaceCoat::AlloySlate;
-        // Layer 11: solid 3x3 cabin roof + beveled stealth shoulder + aft RCS pod above hatch lintel
-        for ox in -1..=1 {
-            for oy in -1..=1 {
-                parts.push(self.painted(ox, oy, 11, MoldArchetype::FullCube, WedgeHeading::North, ch));
+                parts.push(self.painted(ox, oy, 9, MoldArchetype::FullCube, WedgeHeading::North, sl));
             }
         }
         for oy in -1..=1 {
-            parts.push(self.painted(-2, oy, 11, MoldArchetype::RampWedge, WedgeHeading::East, ch));
-            parts.push(self.painted(2, oy, 11, MoldArchetype::RampWedge, WedgeHeading::West, ch));
+            parts.push(self.painted(-2, oy, 9, MoldArchetype::InvertedWedge, WedgeHeading::East, ch));
+            parts.push(self.painted(2, oy, 9, MoldArchetype::InvertedWedge, WedgeHeading::West, ch));
         }
         for ox in -1..=1 {
-            parts.push(self.painted(ox, 2, 11, MoldArchetype::RampWedge, WedgeHeading::South, ch));
+            parts.push(self.painted(ox, 2, 9, MoldArchetype::InvertedWedge, WedgeHeading::South, ch));
+            parts.push(self.painted(ox, -2, 9, MoldArchetype::InvertedWedge, WedgeHeading::North, ch));
         }
-        parts.push(self.painted(-1, -2, 11, MoldArchetype::RampWedge, WedgeHeading::North, ch));
-        parts.push(self.painted(1, -2, 11, MoldArchetype::RampWedge, WedgeHeading::North, ch));
-        parts.push(self.part(0, -2, 11, MoldArchetype::HalfSlab, WedgeHeading::North, BlockMedium::RocketNozzle));
-        parts.push(self.painted(-2, -2, 11, MoldArchetype::ConvexRidge, WedgeHeading::North, ch));
-        parts.push(self.painted(2, -2, 11, MoldArchetype::ConvexRidge, WedgeHeading::West, ch));
-        parts.push(self.painted(2, 2, 11, MoldArchetype::ConvexRidge, WedgeHeading::South, ch));
-        parts.push(self.painted(-2, 2, 11, MoldArchetype::ConvexRidge, WedgeHeading::East, ch));
+        self.push_chamfer_ring(parts, 9, 2, ch);
+    }
 
-        // Layer 12: mid nose fairing with recessed forward optical sensor eye
-        parts.push(self.painted(0, 0, 12, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        parts.push(self.part(0, 1, 12, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketCamera));
-        parts.push(self.painted(0, -1, 12, MoldArchetype::FullCube, WedgeHeading::North, sl));
-        parts.push(self.painted(-1, 0, 12, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        parts.push(self.painted(1, 0, 12, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        self.push_chamfer_ring(parts, 12, 1, ch);
+    fn push_walkable_cockpit(&self, parts: &mut Vec<VehiclePart>) {
+        let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
+        // Layers 10..=14 (2.50 m upright standing headroom): pilot seat, console, and Expanse plug-pocket airlock
+        parts.push(self.part(0, 0, 10, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CabinSeat));
+        parts.push(self.part(0, 1, 10, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::FlightConsole));
+        parts.push(self.part(0, -2, 10, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::CockpitHatch));
 
-        // Layer 13: tapered upper stealth nose cone
-        parts.push(self.painted(0, 0, 13, MoldArchetype::FullCube, WedgeHeading::North, sl));
-        parts.push(self.painted(0, 1, 13, MoldArchetype::GentleUpperWedge, WedgeHeading::South, ch));
-        parts.push(self.painted(0, -1, 13, MoldArchetype::GentleUpperWedge, WedgeHeading::North, ch));
-        parts.push(self.painted(-1, 0, 13, MoldArchetype::GentleUpperWedge, WedgeHeading::East, ch));
-        parts.push(self.painted(1, 0, 13, MoldArchetype::GentleUpperWedge, WedgeHeading::West, ch));
-        parts.push(self.painted(-1, -1, 13, MoldArchetype::ConvexRidge, WedgeHeading::North, ch));
-        parts.push(self.painted(1, -1, 13, MoldArchetype::ConvexRidge, WedgeHeading::West, ch));
-        parts.push(self.painted(1, 1, 13, MoldArchetype::ConvexRidge, WedgeHeading::South, ch));
-        parts.push(self.painted(-1, 1, 13, MoldArchetype::ConvexRidge, WedgeHeading::East, ch));
+        for layer in 10..=14 {
+            let corner_coat = if layer == 14 { or } else { ch };
+            self.push_chamfer_ring(parts, layer, 2, corner_coat);
+            for oy in -1..=1 {
+                let flank = if layer == 14 && oy == 0 { or } else { ch };
+                parts.push(self.painted(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, flank));
+                parts.push(self.painted(2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::East, flank));
+            }
+            // Rear bay (-1..=1, -2) stays completely open across layers 10..=14 for the 1.50 m × 2.45 m airlock
+            let front_coat = if layer == 14 { or } else { ch };
+            parts.push(self.painted(-1, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, front_coat));
+            parts.push(self.painted(1, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, front_coat));
+            if layer == 11 || layer == 12 || layer == 13 {
+                parts.push(self.part(0, 2, layer, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::ArmoredViewport));
+            } else {
+                parts.push(self.painted(0, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, if layer == 14 { or } else { sl }));
+            }
+        }
+        // Thin (0.11 m) swept upper canard winglets with MCRN orange wingtips (Layers 11..=13)
+        for &(sign, dir) in &[(-1, WedgeHeading::East), (1, WedgeHeading::West)] {
+            parts.push(self.painted(sign * 3, 0, 11, MoldArchetype::FinPlate, dir, ch));
+            parts.push(self.painted(sign * 4, 0, 11, MoldArchetype::InvertedFinWedge, dir, or));
+            parts.push(self.painted(sign * 3, 0, 12, MoldArchetype::FinPlate, dir, ch));
+            parts.push(self.painted(sign * 4, 0, 12, MoldArchetype::FinWedge, dir, or));
+            parts.push(self.painted(sign * 3, 0, 13, MoldArchetype::FinWedge, dir, ch));
+        }
+    }
 
-        // Layer 14: blunt stealth tactical dart apex cap
-        parts.push(self.painted(0, 0, 14, MoldArchetype::HalfSlab, WedgeHeading::North, sl));
+    fn push_stealth_nose(&self, parts: &mut Vec<VehiclePart>) {
+        let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
+        // Layer 15: solid 3x3 cabin roof + steep 2:1 lower shoulder taper + aft upper RCS pod
+        for ox in -1..=1 {
+            for oy in -1..=1 {
+                parts.push(self.painted(ox, oy, 15, MoldArchetype::FullCube, WedgeHeading::North, ch));
+            }
+        }
+        for oy in -1..=1 {
+            let band = if oy == 1 { or } else { ch };
+            parts.push(self.painted(-2, oy, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::East, band));
+            parts.push(self.painted(2, oy, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::West, band));
+        }
+        for ox in -1..=1 {
+            parts.push(self.painted(ox, 2, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::South, or));
+        }
+        parts.push(self.painted(-1, -2, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::North, ch));
+        parts.push(self.painted(1, -2, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::North, ch));
+        parts.push(self.part(0, -2, 15, MoldArchetype::HalfSlab, WedgeHeading::North, BlockMedium::RocketNozzle));
+        self.push_steep_corners(parts, 15, 2, ch);
+
+        // Layer 16: steep 2:1 upper shoulder taper continuing cleanly into the 3x3 nose core
+        for (ox, oy, coat) in [(-1, 0, ch), (1, 0, ch), (0, 1, sl), (0, -1, sl)] {
+            parts.push(self.painted(ox, oy, 16, MoldArchetype::FullCube, WedgeHeading::North, coat));
+        }
+        self.push_chamfer_ring(parts, 16, 1, ch);
+        for oy in -1..=1 {
+            parts.push(self.painted(-2, oy, 16, MoldArchetype::SteepUpperWedge, WedgeHeading::East, ch));
+            parts.push(self.painted(2, oy, 16, MoldArchetype::SteepUpperWedge, WedgeHeading::West, ch));
+        }
+        for ox in -1..=1 {
+            parts.push(self.painted(ox, 2, 16, MoldArchetype::SteepUpperWedge, WedgeHeading::South, ch));
+            parts.push(self.painted(ox, -2, 16, MoldArchetype::SteepUpperWedge, WedgeHeading::North, ch));
+        }
+
+        // Layer 17: recessed forward optical sensor eye flanked by MCRN nose cowling
+        parts.push(self.painted(0, 0, 17, MoldArchetype::FullCube, WedgeHeading::North, ch));
+        parts.push(self.part(0, 1, 17, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketCamera));
+        parts.push(self.painted(0, -1, 17, MoldArchetype::FullCube, WedgeHeading::North, sl));
+        parts.push(self.painted(-1, 0, 17, MoldArchetype::FullCube, WedgeHeading::North, ch));
+        parts.push(self.painted(1, 0, 17, MoldArchetype::FullCube, WedgeHeading::North, ch));
+        self.push_chamfer_ring(parts, 17, 1, ch);
+
+        // Layer 18: upper armored nose fairing above optical sensor eye
+        parts.push(self.painted(0, 0, 18, MoldArchetype::FullCube, WedgeHeading::North, sl));
+        parts.push(self.painted(0, 1, 18, MoldArchetype::FullCube, WedgeHeading::North, sl));
+        parts.push(self.painted(0, -1, 18, MoldArchetype::FullCube, WedgeHeading::North, ch));
+        parts.push(self.painted(-1, 0, 18, MoldArchetype::FullCube, WedgeHeading::North, ch));
+        parts.push(self.painted(1, 0, 18, MoldArchetype::FullCube, WedgeHeading::North, ch));
+        self.push_chamfer_ring(parts, 18, 1, ch);
+
+        // Layers 19..=20: smooth monotonic steep 2:1 faceted dart nose taper
+        for (layer, arch) in [
+            (19, MoldArchetype::SteepLowerWedge),
+            (20, MoldArchetype::SteepUpperWedge),
+        ] {
+            parts.push(self.painted(0, 0, layer, MoldArchetype::FullCube, WedgeHeading::North, sl));
+            parts.push(self.painted(0, 1, layer, arch, WedgeHeading::South, sl));
+            parts.push(self.painted(0, -1, layer, arch, WedgeHeading::North, ch));
+            parts.push(self.painted(-1, 0, layer, arch, WedgeHeading::East, ch));
+            parts.push(self.painted(1, 0, layer, arch, WedgeHeading::West, ch));
+            if layer == 19 {
+                self.push_steep_corners(parts, layer, 1, ch);
+            }
+        }
+        // Layers 21..=22: sleek blunt tactical dart nose apex (11.50 m hull + 0.88 m gear = 12.38 m)
+        parts.push(self.painted(0, 0, 21, MoldArchetype::FullCube, WedgeHeading::North, sl));
+        parts.push(self.painted(0, 0, 22, MoldArchetype::HalfSlab, WedgeHeading::North, sl));
     }
 }

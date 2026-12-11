@@ -11,7 +11,9 @@ use super::diagonal_slope::DiagonalSlope;
 use super::gentle_ridge::GentleRidge;
 use super::gentle_valley::GentleValley;
 use super::gentle_wedge::GentleWedge;
+use super::fin_plate::{FinPlate, FinWedge};
 use super::hull_plate::HullPlate;
+use super::steep_wedge::{SteepCornerWedge, SteepWedge};
 use super::inverted_ridge::InvertedRidge;
 use super::inverted_wedge::InvertedWedge;
 use super::pyramid::PyramidPeak;
@@ -260,6 +262,12 @@ impl BlockMold {
             MoldArchetype::InvertedRidge => emit(&InvertedRidge::new(corner)),
             MoldArchetype::VerticalChamfer => emit(&VerticalChamfer::new(corner)),
             MoldArchetype::HullPlate => emit(&HullPlate::new(wedge)),
+            MoldArchetype::SteepLowerWedge => emit(&SteepWedge::lower(wedge)),
+            MoldArchetype::SteepUpperWedge => emit(&SteepWedge::upper(wedge)),
+            MoldArchetype::FinPlate => emit(&FinPlate::new(wedge)),
+            MoldArchetype::FinWedge => emit(&FinWedge::leading(wedge)),
+            MoldArchetype::InvertedFinWedge => emit(&FinWedge::trailing(wedge)),
+            MoldArchetype::SteepCornerWedge => emit(&SteepCornerWedge::new(corner)),
         }
     }
 }

@@ -25,15 +25,15 @@ impl ClimateZone {
         }
     }
 
-    /// Primary surface tangent vector (+U axis).
+    /// Primary surface tangent vector (+U axis), preserving universal `tangent × normal == bitangent` across all 6 faces.
     pub fn tangent(&self) -> Vec3 {
         match self {
             Self::Temperate => Vec3::X,
             Self::Volcanic => Vec3::X,
-            Self::Desert => Vec3::NEG_Z,
-            Self::Arctic => Vec3::Z,
-            Self::Jungle => Vec3::X,
-            Self::Steppe => Vec3::NEG_X,
+            Self::Desert => Vec3::Z,
+            Self::Arctic => Vec3::NEG_Z,
+            Self::Jungle => Vec3::NEG_X,
+            Self::Steppe => Vec3::X,
         }
     }
 

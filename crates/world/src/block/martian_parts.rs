@@ -63,8 +63,8 @@ impl ArmoredViewportMesh {
     }
 }
 
-/// Downward ground clearance of a deployed MCRN hydraulic landing strut in meters.
-pub const LANDING_LEG_DROP: f32 = 0.24;
+/// Downward ground clearance of a deployed MCRN telescopic hydraulic landing strut in meters.
+pub const LANDING_LEG_DROP: f32 = 0.88;
 
 /// Polymorphic landing-gear strut geometry contract composed via decorators.
 pub trait StrutAssembly {
@@ -92,14 +92,19 @@ impl StrutAssembly for StrutHousing {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let ((uc, vc), top) = (cell.center(), floor_elev + GridCell::SPAN);
         let (du, dv) = self.axis_offset();
-        let (hub_u, hub_v) = (uc - du * 0.14, vc - dv * 0.14);
+        let (hub_u, hub_v) = (uc - du * 0.06, vc - dv * 0.06);
+        // Tall armored MCRN gear fairing pod bolted onto the lower booster flank
         BlockMedium::emit_box(
-            hub_u - 0.11, hub_u + 0.11, hub_v - 0.11, hub_v + 0.11,
-            top - 0.18, top, frame, CHARCOAL, GUNMETAL, true, target,
+            hub_u - 0.16, hub_u + 0.16, hub_v - 0.16, hub_v + 0.16,
+            floor_elev + 0.14, top + 0.58, frame, CHARCOAL, GUNMETAL, true, target,
         );
         BlockMedium::emit_box(
-            hub_u - 0.08, hub_u + 0.08, hub_v - 0.08, hub_v + 0.08,
-            top - 0.25, top - 0.17, frame, MCRN_ORANGE, MCRN_ORANGE, true, target,
+            hub_u - 0.13, hub_u + 0.13, hub_v - 0.13, hub_v + 0.13,
+            top + 0.58, top + 0.80, frame, GUNMETAL, CHARCOAL, true, target,
+        );
+        BlockMedium::emit_box(
+            hub_u - 0.17, hub_u + 0.17, hub_v - 0.17, hub_v + 0.17,
+            floor_elev + 0.22, floor_elev + 0.30, frame, MCRN_ORANGE, MCRN_ORANGE, false, target,
         );
     }
 }
@@ -145,14 +150,39 @@ impl<S: StrutAssembly> StrutAssembly for DeployedStrut<S> {
         self.inner.emit_gear(cell, floor_elev, frame, target);
         let ((uc, vc), top) = (cell.center(), floor_elev + GridCell::SPAN);
         let (du, dv) = StrutHousing::new(self.heading).axis_offset();
-        let (hub_u, hub_v) = (uc - du * 0.14, vc - dv * 0.14);
-        let (foot_u, foot_v) = (uc + du * 0.16, vc + dv * 0.16);
+        let (lu, lv) = (-dv, du);
+        let (hub_u, hub_v) = (uc - du * 0.04, vc - dv * 0.04);
+        let (foot_u, foot_v) = (uc + du * 0.78, vc + dv * 0.78);
         let pad_y = floor_elev - LANDING_LEG_DROP;
-        let (mid_u, mid_v, mid_y) = ((hub_u + foot_u) * 0.5, (hub_v + foot_v) * 0.5, (top - 0.22 + pad_y + 0.06) * 0.5);
-        StrutRod::new(frame.point_at(hub_u, hub_v, top - 0.16), frame.point_at(mid_u, mid_v, mid_y), 0.055, GUNMETAL).emit(frame, target);
-        StrutRod::new(frame.point_at(mid_u, mid_v, mid_y + 0.03), frame.point_at(foot_u, foot_v, pad_y + 0.05), 0.036, STEEL_ROD).emit(frame, target);
-        StrutRod::new(frame.point_at(hub_u, hub_v, floor_elev + 0.10), frame.point_at(mid_u, mid_v, mid_y - 0.04), 0.028, CHARCOAL).emit(frame, target);
-        BlockMedium::emit_box(foot_u - 0.12, foot_u + 0.12, foot_v - 0.12, foot_v + 0.12, pad_y, pad_y + 0.06, frame, CHARCOAL, GUNMETAL, true, target);
+        let (mid_u, mid_v, mid_y) = (
+            hub_u * 0.45 + foot_u * 0.55,
+            hub_v * 0.45 + foot_v * 0.55,
+            (top + 0.16) * 0.48 + (pad_y + 0.10) * 0.52,
+        );
+        // Heavy upper telescopic cylinder + lower chrome piston
+        StrutRod::new(frame.point_at(hub_u, hub_v, top + 0.18), frame.point_at(mid_u, mid_v, mid_y), 0.082, GUNMETAL).emit(frame, target);
+        StrutRod::new(frame.point_at(mid_u, mid_v, mid_y + 0.05), frame.point_at(foot_u, foot_v, pad_y + 0.08), 0.052, STEEL_ROD).emit(frame, target);
+        // Twin A-frame diagonal stabilizer struts from inner engine skirt to ankle & mid-joint
+        let (skirt_u, skirt_v, skirt_y) = (uc - du * 0.24, vc - dv * 0.24, floor_elev + 0.08);
+        StrutRod::new(
+            frame.point_at(skirt_u + lu * 0.11, skirt_v + lv * 0.11, skirt_y),
+            frame.point_at(foot_u + lu * 0.06, foot_v + lv * 0.06, pad_y + 0.12),
+            0.032, STEEL_ROD,
+        ).emit(frame, target);
+        StrutRod::new(
+            frame.point_at(skirt_u - lu * 0.11, skirt_v - lv * 0.11, skirt_y),
+            frame.point_at(foot_u - lu * 0.06, foot_v - lv * 0.06, pad_y + 0.12),
+            0.032, STEEL_ROD,
+        ).emit(frame, target);
+        // Wide articulated MCRN landing footpad
+        BlockMedium::emit_box(
+            foot_u - 0.19, foot_u + 0.19, foot_v - 0.19, foot_v + 0.19,
+            pad_y, pad_y + 0.075, frame, CHARCOAL, GUNMETAL, true, target,
+        );
+        BlockMedium::emit_box(
+            foot_u - 0.09, foot_u + 0.09, foot_v - 0.09, foot_v + 0.09,
+            pad_y + 0.075, pad_y + 0.15, frame, GUNMETAL, MCRN_ORANGE, false, target,
+        );
     }
 }
 
@@ -170,10 +200,13 @@ impl<S: StrutAssembly> StrutAssembly for StowedStrut<S> {
         self.inner.emit_gear(cell, floor_elev, frame, target);
         let ((uc, vc), top) = (cell.center(), floor_elev + GridCell::SPAN);
         let (du, dv) = StrutHousing::new(self.heading).axis_offset();
-        let (hub_u, hub_v) = (uc - du * 0.14, vc - dv * 0.14);
-        let (stow_u, stow_v) = (uc - du * 0.06, vc - dv * 0.06);
-        StrutRod::new(frame.point_at(hub_u, hub_v, top - 0.18), frame.point_at(stow_u, stow_v, floor_elev + 0.10), 0.048, GUNMETAL).emit(frame, target);
-        BlockMedium::emit_box(stow_u - 0.10, stow_u + 0.10, stow_v - 0.10, stow_v + 0.10, floor_elev + 0.04, floor_elev + 0.10, frame, CHARCOAL, GUNMETAL, true, target);
+        let (hub_u, hub_v) = (uc - du * 0.04, vc - dv * 0.04);
+        let (stow_u, stow_v) = (uc + du * 0.08, vc + dv * 0.08);
+        StrutRod::new(frame.point_at(hub_u, hub_v, top + 0.16), frame.point_at(stow_u, stow_v, floor_elev + 0.06), 0.064, GUNMETAL).emit(frame, target);
+        BlockMedium::emit_box(
+            stow_u - 0.14, stow_u + 0.14, stow_v - 0.14, stow_v + 0.14,
+            floor_elev, floor_elev + 0.07, frame, CHARCOAL, GUNMETAL, true, target,
+        );
     }
 }
 

@@ -131,7 +131,7 @@ fn test_overshoot_step_folding_onto_adjacent_face() {
 
     assert!((height_dst - (HALF_SIZE + initial_elevation)).abs() < 1e-4);
     assert!((v_dst - (HALF_SIZE - overshoot)).abs() < 1e-4);
-    assert!((u_dst - (-lateral_v)).abs() < 1e-4);
+    assert!((u_dst - lateral_v).abs() < 1e-4);
 
     folded.transfer(|zone, pt| {
         assert_eq!(zone, ClimateZone::Desert);

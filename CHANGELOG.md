@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.180.0] - 2026-12-11
+
+### Added
+- Added six aerospace stealth and fin `MoldArchetype` forms (`SteepLowerWedge`, `SteepUpperWedge`, `SteepCornerWedge`, `FinPlate`, `FinWedge`, `InvertedFinWedge`) via Pure-OOP `SteepWedge` / `SteepTier`, `SteepCornerWedge`, and `FinPlate` / `FinWedge` / `FinSweep` (`crates/world/src/block/steep_wedge.rs` & `fin_plate.rs`).
+- Added polymorphic `TorchAssembly` (`CompactTorch`, `HullWidthTorch`) composed with the `PlumeVeil<T>` decorator and `MagneticCoil` (`crates/world/src/block/space_parts/fusion_torch.rs`), rendering a 16-segment `2.16 m` hull-width Expanse Epstein single main drive bell for `HalfSlab` `FusionTorch` mounts.
+- Added a global `26 MoldArchetypes × 6 ClimateZones` Fail-Fast local-normal invariance test in `crates/world/src/block/coat_tests.rs`.
+
+### Changed
+- Scaled `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart.rs`) to full Expanse scale (`23` layers, `12.38 m` total height, `355` parts) featuring a single hull-width Epstein main drive bell, thin `0.11 m` swept delta fins and upper canards with triangular wingtips, an hourglass waist with shoulder RCS pods, a walkable `2.50 m` cockpit with recessed airlock, and an elongated `2:1` stealth nose cone.
+- Upgraded `LandingLegMesh` (`crates/world/src/block/martian_parts.rs`) to tall armored fairing pods with `0.88 m` ground clearance (`LANDING_LEG_DROP`), wide splayed telescopic hydraulic legs, and twin A-frame stabilizer struts.
+- Unified all six `ClimateZone` surface frames (`crates/world/src/topology/climate_zone.rs` & `mod.rs`) to the single canonical handedness invariant `tangent × normal == bitangent` across all 6 faces, eliminating cross-product normal inversions on equatorial faces.
+
 ## [0.179.1] - 2026-12-11
 
 ### Changed

@@ -60,7 +60,7 @@ impl CardinalTurn {
     }
 }
 
-/// Complete catalog of all 20 sculptable voxel form archetypes available for palm molding.
+/// Complete catalog of all 26 sculptable voxel form archetypes available for palm molding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MoldArchetype {
     FullCube,
@@ -83,11 +83,17 @@ pub enum MoldArchetype {
     InvertedRidge,
     VerticalChamfer,
     HullPlate,
+    SteepLowerWedge,
+    SteepUpperWedge,
+    FinPlate,
+    FinWedge,
+    InvertedFinWedge,
+    SteepCornerWedge,
 }
 
 impl MoldArchetype {
     pub const fn from_code(code: u8) -> Self {
-        match code % 20 {
+        match code % 26 {
             0 => Self::FullCube,
             1 => Self::HalfSlab,
             2 => Self::RampWedge,
@@ -107,7 +113,13 @@ impl MoldArchetype {
             16 => Self::InvertedWedge,
             17 => Self::InvertedRidge,
             18 => Self::VerticalChamfer,
-            _ => Self::HullPlate,
+            19 => Self::HullPlate,
+            20 => Self::SteepLowerWedge,
+            21 => Self::SteepUpperWedge,
+            22 => Self::FinPlate,
+            23 => Self::FinWedge,
+            24 => Self::InvertedFinWedge,
+            _ => Self::SteepCornerWedge,
         }
     }
 
@@ -133,11 +145,17 @@ impl MoldArchetype {
             Self::InvertedRidge => 17,
             Self::VerticalChamfer => 18,
             Self::HullPlate => 19,
+            Self::SteepLowerWedge => 20,
+            Self::SteepUpperWedge => 21,
+            Self::FinPlate => 22,
+            Self::FinWedge => 23,
+            Self::InvertedFinWedge => 24,
+            Self::SteepCornerWedge => 25,
         }
     }
 
     pub const fn next(self) -> Self { Self::from_code(self.code() + 1) }
-    pub const fn prev(self) -> Self { Self::from_code(self.code() + 19) }
+    pub const fn prev(self) -> Self { Self::from_code(self.code() + 25) }
     pub const fn full_height_flat(self) -> bool { matches!(self, Self::FullCube) }
     pub const fn flat_square_top(self) -> bool { matches!(self, Self::FullCube | Self::HalfSlab) }
 

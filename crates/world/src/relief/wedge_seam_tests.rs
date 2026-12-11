@@ -103,17 +103,17 @@ fn test_three_way_corner_caps_converge_at_exact_point() {
     let mut sink_y = QuadSink::new();
     facet.emit_facet(GridCell::new(31, 31), &frame_y, &relief, half_blocks, &pal_y, &mut sink_y);
 
-    // Corner cell (-32, 31) on Face +X (+Y and +Z edges meet: u0=-16 touches +Z, v1=16 touches +Y)
+    // Corner cell (31, 31) on Face +X (+Y and +Z edges meet: u1=16 touches +Z, v1=16 touches +Y)
     let frame_x = ClimateZone::Desert.surface_frame(half_size);
     let pal_x = ReliefPalette::for_zone(ClimateZone::Desert);
     let mut sink_x = QuadSink::new();
-    facet.emit_facet(GridCell::new(-32, 31), &frame_x, &relief, half_blocks, &pal_x, &mut sink_x);
+    facet.emit_facet(GridCell::new(31, 31), &frame_x, &relief, half_blocks, &pal_x, &mut sink_x);
 
-    // Corner cell (31, 31) on Face +Z (+X and +Y edges meet)
+    // Corner cell (-32, 31) on Face +Z (+X and +Y edges meet: u0=-16 touches +X, v1=16 touches +Y)
     let frame_z = ClimateZone::Jungle.surface_frame(half_size);
     let pal_z = ReliefPalette::for_zone(ClimateZone::Jungle);
     let mut sink_z = QuadSink::new();
-    facet.emit_facet(GridCell::new(31, 31), &frame_z, &relief, half_blocks, &pal_z, &mut sink_z);
+    facet.emit_facet(GridCell::new(-32, 31), &frame_z, &relief, half_blocks, &pal_z, &mut sink_z);
 
     let target_corner = Vec3::new(15.75, 15.75, 15.75);
 
