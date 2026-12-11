@@ -256,15 +256,18 @@ impl<'a> PosedHull<'a> {
         let rel = position - shift;
         let (u, v) = car_frame.decompose(rel);
         let elev = car_frame.elevation_of(rel);
-        let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|gu, gv| (gu, gv));
+        let cell = GridCell::at_planar(u, v);
+        let (cu, cv) = cell.feed_coordinates(|gu, gv| (gu, gv));
+        let local = cell.local_fraction(u, v);
         let lift = self.blueprint.wheel_ground_lift();
         let foot_elev = elev - player_height;
         let mut top_support: Option<f32> = None;
         for part in self.blueprint.parts() {
-            let Some((floor_h, ceil_h)) = part.cell_top_at(cu, cv, lift) else { continue };
-            let passes_under = player_height > 1e-4 && foot_elev + 0.08 <= floor_h && floor_h >= 1.77;
-            if !passes_under {
-                top_support = Some(top_support.map_or(ceil_h, |cur| cur.max(ceil_h)));
+            let cur = top_support.unwrap_or(f32::NEG_INFINITY);
+            if let Some(next) = part.constrain_support_at((cu, cv), local, lift, cur, (foot_elev, player_height)) {
+                if next.is_finite() {
+                    top_support = Some(next);
+                }
             }
         }
         top_support.map(|h| shift + car_frame.point_at(u, v, h + player_height))

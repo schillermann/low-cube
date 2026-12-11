@@ -126,7 +126,7 @@ fn pressing_button_linked_to_rocket_hatch_runs_two_phase_expanse_plug_slide() {
 
     let mut steps_applied = 0;
     for _ in 0..10 {
-        relay.advance(0.09);
+        relay.advance(0.23);
         if relay.step_world_signals(&mut world) {
             steps_applied += 1;
         }
@@ -176,7 +176,7 @@ fn unlinked_button_beside_mcrn_dart_hatch_on_crane_auto_links_and_opens_door() {
 
     let mut stages = 0;
     for _ in 0..10 {
-        relay.advance(0.09);
+        relay.advance(0.23);
         if relay.step_world_signals(&mut world) {
             stages += 1;
         }

@@ -7,6 +7,7 @@ use crate::flight::GravitationalFlight;
 use crate::order::LocomotionOrder;
 use crate::posture::AvatarPosture;
 use super::berth::{CockpitBerth, SeatTransition};
+use super::ladder::{FlightMotion, MotionStep, PedestrianMotion, RungMotion};
 use super::sight::AvatarSight;
 use super::span::BodySpan;
 
@@ -234,13 +235,6 @@ impl AvatarBody {
         active_env
     }
 
-    pub fn apply_flight(
-        &mut self, active_env: BodyEnvelope, order: &LocomotionOrder, dt: f32, terrain_up: Vec3, pace: f32, world: &dyn PlanetaryWorld,
-    ) -> Vec3 {
-        self.flight.apply_envelope(active_env);
-        order.advance_flight(&mut *self.flight, dt, self.span.current(), terrain_up, pace, world)
-    }
-
     pub fn advance_leap(&mut self, next_pos: Vec3, terrain_up: Vec3, dt: f32) {
         let leaped = self.posture.advance_leap(self.span.current(), next_pos, terrain_up, dt);
         self.posture = leaped.step_vital_recovery(dt);
@@ -278,11 +272,14 @@ impl AvatarBody {
         let _ = self.prepare_stride(order, standing_env, terrain_up, dt, world);
         let active_env = standing_env.with_crouch_and_facing(self.posture.crouch_drop(), facing);
         let active_crust = active_env.crust(world);
-        if let Some(climbed) = super::ladder::LadderClimb::new(self.span.current(), terrain_up).step(order, facing, dt, world) {
-            self.span = BodySpan::anchored(climbed);
-            return (climbed, false, false);
-        }
-        let raw_next = self.apply_flight(active_env, order, dt, terrain_up, 6.0, world);
+        let mut motion = RungMotion::new(FlightMotion::new(&mut *self.flight, active_env, 6.0));
+        let raw_next = match motion.advance(self.span.current(), order, facing, terrain_up, dt, world) {
+            MotionStep::OnRung(climbed) => {
+                self.span = BodySpan::anchored(climbed);
+                return (climbed, false, false);
+            }
+            MotionStep::OnTerrain(next) => next,
+        };
         if world.lethal_at(raw_next) {
             self.span = BodySpan::anchored(raw_next);
             return (raw_next, false, true);

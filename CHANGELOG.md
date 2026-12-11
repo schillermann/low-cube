@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.177.3] - 2026-12-11
+
+### Changed
+- Redesigned `CockpitHatchMesh` (`crates/world/src/block/boarding_parts.rs`) around an immutable `HatchAperture` value object with `SealedHatchLeaf` / `PlugPocketLeaf` decorators framing a 2-block (`1.00 m`) clear doorway and wider `0.25 m` left/right armored jambs inside the `1.50 m × 2.45 m` bulkhead bay.
+- Slowed Expanse plug-pocket `HatchMotion` (`crates/world/src/signal/hatch_motion.rs`) to `0.22 s` per stage (`1.76 s` total open/close cycle).
+- Refactored ladder climbing into a Pure-OOP `PedestrianMotion` interface with `RungMotion<FlightMotion>` decorator (`crates/client/src/avatar/ladder.rs` & `body.rs`), eliminating the procedural `Option` bypass, grounding vertical flight velocity on rungs, and adding top-rung ledge mantling to prevent doorway jitter.
+- Unified settled and in-flight spacecraft deck collision via the `PosedDeck` decorator (`crates/world/src/grid_body/fleet_surface.rs`) and `VehiclePart::constrain_support_at` (`crates/world/src/relief/vehicle_assembly/part/mod.rs` & `spatial.rs`), delegating directly to `AtomSurface::constrain_support` so open hatches and headroom behave identically across crane-mounted and landed craft.
+
 ## [0.177.2] - 2026-12-11
 
 ### Changed

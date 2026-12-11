@@ -113,7 +113,23 @@ impl VehiclePart {
         self.atom.at_floor(self.floor_offset + lift).camera_tripod_hub(cell, frame)
     }
 
+    pub(in crate::relief) fn constrain_support_at(
+        &self, cell: (i32, i32), local: (f32, f32), lift: f32, support_h: f32, span: (f32, f32),
+    ) -> Option<f32> {
+        if self.offset == cell {
+            return Some(self.atom.at_floor(self.floor_offset + lift).constrain_support(local.0, local.1, support_h, span.0, span.1));
+        }
+        let (floor_h, ceil_h) = self.cell_top_at(cell.0, cell.1, lift)?;
+        let passes = span.1 > 1e-4 && floor_h >= support_h + span.1 - 0.03 && span.0 + 0.08 <= floor_h;
+        Some(if passes { support_h } else { support_h.max(ceil_h) })
+    }
+
     pub(in crate::relief) fn cell_top_at(&self, cu: i32, cv: i32, lift: f32) -> Option<(f32, f32)> {
+        if self.atom.medium() == BlockMedium::CockpitHatch
+            && (self.atom.stamp()[0] == 1 || self.atom.stamp()[0] >= 6)
+        {
+            return None;
+        }
         if let Some(spec) = crate::ModuleSpec::from_medium_turn(
             self.atom.medium(),
             crate::CardinalTurn::from_code(self.atom.heading().code()),

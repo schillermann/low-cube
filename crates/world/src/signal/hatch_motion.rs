@@ -3,7 +3,7 @@ use crate::{MeshTarget, WorldEarthworks};
 use super::visuals::{RadioWave, SignalProjection};
 use super::{RadioChannel, RadioPulse, SignalCommand};
 
-const HATCH_STEP_SECS: f32 = 0.085;
+const HATCH_STEP_SECS: f32 = 0.22;
 const HATCH_OPEN_STAGE: u8 = 8;
 
 /// Animated 2-phase Expanse plug-pocket `CockpitHatch` motion (`0` = sealed, `1..=3` = inward retract, `4..=8` = lateral slide, `4` fields).

@@ -155,3 +155,86 @@ fn test_doorframe_blocks_one_block_narrow_gap_and_low_lintel_but_allows_two_bloc
     assert!(wide_pos.z < -0.50 && (wide_pos.y - base_y).abs() < 0.05, "2-block-wide doorway with 4-block vertical clearance must allow passage, got {wide_pos:?}");
     let _ = eye;
 }
+
+#[test]
+fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
+    use winit::keyboard::KeyCode;
+    use world::{
+        BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, McrnDartBlueprint, MoldArchetype,
+        SignalCommand, WorldEarthworks,
+    };
+    use crate::attire::{CrewPhysique, EvaAttire};
+    use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
+    use crate::black_box::PresenceSink;
+    use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
+    use crate::flight::SurfaceFlight;
+
+    struct PosSink(Vec3);
+    impl PresenceSink for PosSink {
+        fn receive_presence(&mut self, presence: world::CompanionPresence) {
+            self.0 = presence.transfer(|_, k, _, _| k.transfer(|pos, _, _, _, _| pos));
+        }
+    }
+
+    let mut world = BiomedCubeWorld::barren(32);
+    let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
+    let eye = spot + Vec3::Y * 1.6;
+    let avatar = spot + Vec3::new(0.0, 0.0, 3.0);
+    let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
+    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
+    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &McrnDartBlueprint::new().craft()));
+
+    let mut hatch_center = None;
+    for y_step in 4..20 {
+        for x_off in -6..=6 {
+            let probe = spot + Vec3::new((x_off as f32) * 0.5, (y_step as f32) * 0.5, -2.5);
+            if let Some(face) = world.aimed_surface_face(probe, Vec3::Z) {
+                if face.medium() == BlockMedium::CockpitHatch {
+                    hatch_center = Some(face.transfer(|c, n, _, _| c - n * 0.25));
+                    break;
+                }
+            }
+        }
+        if hatch_center.is_some() { break; }
+    }
+    let hatch_center = hatch_center.expect("MCRN Dart must have CockpitHatch");
+    let sill_y = hatch_center.y - 0.25;
+
+    let mut forward = KeyMotion::idle();
+    forward.register_trigger(InputTrigger::Key(KeyCode::KeyW), true);
+
+    // Closed hatch must block walking into the cockpit
+    let mut blocked = PlanetaryAvatar::at(Vec3::new(hatch_center.x, sill_y - 2.0, hatch_center.z - 1.15));
+    blocked.rotate_view(std::f32::consts::PI / 0.001, 0.0);
+    for _ in 0..120 {
+        blocked.step_motion(1.0 / 60.0, &forward, &world);
+    }
+    let mut sink = PosSink(Vec3::ZERO);
+    blocked.report_presence(&mut sink);
+    assert!(sink.0.z < hatch_center.z - 0.20, "Closed CockpitHatch must block entry, got {:?}", sink.0);
+
+    // Open hatch to stage 8 -> all crew builds climb the ladder (even over raised terrain where in_deep_shaft is false)
+    // and walk cleanly through into the cabin without top-of-ladder jitter
+    assert!(world.apply_signal_at(hatch_center, SignalCommand::HatchStage(8)).is_some());
+    let plinth_eye = Vec3::new(hatch_center.x, sill_y - 1.0, hatch_center.z - 0.90);
+    let _ = world.place_molded_surface_block(plinth_eye, Vec3::NEG_Y, avatar, BlockMold::cube());
+    for start_dz in [-1.15, -0.95, -0.85] {
+        for phys in [CrewPhysique::OrbitalCadet, CrewPhysique::DeckVanguard, CrewPhysique::from_region_bytes([41, 51, 51, 50])] {
+            let mut player = PlanetaryAvatar::with_attire(
+                Vec3::new(hatch_center.x, sill_y - 1.5, hatch_center.z + start_dz),
+                Box::new(SurfaceFlight::terrestrial(1.0)),
+                EvaAttire::astronaut().with_physique(phys),
+            );
+            player.rotate_view(std::f32::consts::PI / 0.001, 0.0);
+            for _ in 0..150 {
+                player.step_motion(1.0 / 60.0, &forward, &world);
+            }
+            player.report_presence(&mut sink);
+            assert!(
+                sink.0.z > hatch_center.z + 0.30 && (sink.0.y - (sill_y + 1.0)).abs() < 0.30,
+                "Open MCRN Dart hatch (start_dz={start_dz}) must let player walk into cabin, got {:?} (hatch {hatch_center:?})",
+                sink.0
+            );
+        }
+    }
+}

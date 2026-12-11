@@ -2,11 +2,43 @@ use glam::Vec3;
 use crate::MeshTarget;
 use crate::block::{BlockMedium, GridCell};
 use crate::frame::SurfaceFrame;
-use crate::relief::{MoldedStructure, TurfScars, VehicleAssembly};
+use crate::relief::{CraftPose, MoldedStructure, TurfScars, VehicleAssembly};
 use super::motion::BodyMooring;
 use super::GridBody;
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
+
+/// Decorator projecting planetary `SurfaceFrame` support queries into a settled `GridBody`'s `CraftPose` space (`4` fields).
+struct PosedDeck<'a, S: MoldedStructure> {
+    inner: &'a S,
+    pose: CraftPose,
+    frame: SurfaceFrame,
+    lift: f32,
+}
+
+impl<'a, S: MoldedStructure> PosedDeck<'a, S> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(inner: &'a S, pose: CraftPose, frame: SurfaceFrame, lift: f32) -> Self {
+        Self { inner, pose, frame, lift }
+    }
+
+    fn constrain_world_support(&self, planar: (f32, f32), h: f32, span: (f32, f32)) -> f32 {
+        let (foot_elev, body_span) = span;
+        let world_base = self.frame.elevation_of(self.pose.origin()) + self.lift;
+        let probe = self.frame.point_at(planar.0, planar.1, foot_elev.max(h));
+        let local = self.pose.local_point_of(probe);
+        let (lu, lv) = (local.x + 0.25, local.z + 0.25);
+        let local_cell = GridCell::at_planar(lu, lv);
+        let (cu, cv) = local_cell.feed_coordinates(|gu, gv| (gu, gv));
+        if !self.inner.present_at(cu, cv) {
+            return h;
+        }
+        let local_h = h - world_base;
+        let local_foot = foot_elev - world_base;
+        let supported = self.inner.constrain_support(local_cell, (lu, lv), local_h, (local_foot, body_span));
+        h.max(world_base + supported)
+    }
+}
 
 /// `MoldedStructure` view over surface-settled `GridBody`s inside a `GridFleet` (`1` field).
 #[derive(Clone, Copy)]
@@ -81,15 +113,8 @@ impl MoldedStructure for SurfaceFleetView<'_> {
     fn constrain_support(&self, _cell: GridCell, planar: (f32, f32), h: f32, span: (f32, f32)) -> f32 {
         self.bodies.iter().fold(h, |acc, b| {
             let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return acc };
-            let probe = ff.point_at(planar.0, planar.1, acc + span.0);
-            let (cu, cv) = Self::local_cell_at(b, probe);
-            if !b.structure().present_at(cu, cv) {
-                return acc;
-            }
-            match b.blueprint().constrain_at(b.pose(), probe, span.0) {
-                Some(sup) => acc.max(ff.elevation_of(sup) - span.0),
-                None => acc,
-            }
+            PosedDeck::new(b.structure(), b.pose(), ff, b.blueprint().wheel_ground_lift())
+                .constrain_world_support(planar, acc, span)
         })
     }
 
