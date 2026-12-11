@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.179.0] - 2026-12-11
+
+### Added
+- Split the `CockpitHatch` jamb panel into dedicated polymorphic interior (`InteriorAirlockPanel` `AL-01 // INT-SYS`) and exterior (`ExteriorAirlockPanel` `EXT-04 // EVA-RATED` / `ARES-EXT`) 3D fixtures (`crates/world/src/block/airlock_panel/mod.rs`, `interior.rs` & `exterior.rs`).
+- Interior panel features a copper-trimmed brushed titanium bezel, recessed CRT monitor with reactive dual cabin/chamber pressure bars and status LEDs, emerald/amber hatch indicator pills, three backlit tactile push buttons, a guarded red override switch with hazard stripes, and a copper-collared rotary toggle.
+- Exterior panel features an armored titanium casing with twin EVA grab rails in copper clamp brackets, a 6-segment LED bar, a recessed vacuum/pressure LCD, twin chunky cyan and amber EVA push buttons, and a projecting copper manual-override T-handle flanked by hazard stripes.
+- Removed the `interior: bool` flag from `JambFixture` via explicit exterior/interior fixture dispatch in `HatchAperture::mount_jamb_fixtures` (`crates/world/src/block/boarding_parts.rs`).
+
 ## [0.178.0] - 2026-12-11
 
 ### Added

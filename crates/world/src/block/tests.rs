@@ -212,3 +212,43 @@ fn test_cockpit_hatch_mesh_has_expanse_inner_and_outer_jamb_panels() {
     }
 }
 
+#[test]
+fn test_airlock_interior_and_exterior_panels_have_distinct_profiles() {
+    use super::boarding_parts::CockpitHatchMesh;
+    use super::cell::GridCell;
+    use crate::{MeshTarget, Quad};
+
+    struct PanelProfile {
+        ext_glows: usize,
+        int_glows: usize,
+        min_z: f32,
+        max_z: f32,
+    }
+    impl MeshTarget for PanelProfile {
+        fn push_quad(&mut self, quad: Quad) {
+            let glow = quad.radiate(|g| g);
+            quad.transfer(|v0, v1, v2, v3, normal, _| {
+                let cx = (v0.x + v1.x + v2.x + v3.x) * 0.25;
+                if cx > 0.75 && cx < 1.00 {
+                    for v in [v0, v1, v2, v3] {
+                        self.min_z = self.min_z.min(v.z);
+                        self.max_z = self.max_z.max(v.z);
+                    }
+                    if glow > 0.5 {
+                        if normal.z < -0.5 { self.ext_glows += 1; }
+                        if normal.z > 0.5 { self.int_glows += 1; }
+                    }
+                }
+            });
+        }
+    }
+
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let mut profile = PanelProfile { ext_glows: 0, int_glows: 0, min_z: f32::MAX, max_z: f32::MIN };
+    CockpitHatchMesh::with_progress(WedgeHeading::South, 0.0).emit(GridCell::new(0, 0), 0.0, &frame, &mut profile);
+    assert!(profile.ext_glows >= 11, "Exterior EVA panel must emit 6-LED bar, LCD & twin chunky buttons");
+    assert!(profile.int_glows >= 12, "Interior panel must emit CRT bars, LEDs, hatch pills & 3 tactile buttons");
+    assert!(profile.min_z < -0.040, "Exterior T-handle must project outward from the South exterior face");
+    assert!(profile.max_z > 0.155, "Interior guarded override switch must project inward from the cabin face");
+}
+

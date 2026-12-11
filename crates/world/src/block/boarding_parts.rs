@@ -46,20 +46,23 @@ impl HatchAperture {
     }
 
     /// Tell-Don't-Ask fixture mounting onto both exterior and interior faces of the widened latch & pocket jambs.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn mount_jamb_fixtures(
         &self,
-        latch_fixture: &dyn JambFixture,
-        pocket_fixture: &dyn JambFixture,
+        exterior_latch: &dyn JambFixture,
+        interior_latch: &dyn JambFixture,
+        exterior_pocket: &dyn JambFixture,
+        interior_pocket: &dyn JambFixture,
         frame: &SurfaceFrame,
         target: &mut dyn MeshTarget,
     ) {
         let floor = self.y_span.0;
         let (latch_ext, latch_int) = self.jamb_mounts(true);
-        latch_fixture.emit_fixture(latch_ext, floor, false, frame, target);
-        latch_fixture.emit_fixture(latch_int, floor, true, frame, target);
+        exterior_latch.emit_fixture(latch_ext, floor, frame, target);
+        interior_latch.emit_fixture(latch_int, floor, frame, target);
         let (pocket_ext, pocket_int) = self.jamb_mounts(false);
-        pocket_fixture.emit_fixture(pocket_ext, floor, false, frame, target);
-        pocket_fixture.emit_fixture(pocket_int, floor, true, frame, target);
+        exterior_pocket.emit_fixture(pocket_ext, floor, frame, target);
+        interior_pocket.emit_fixture(pocket_int, floor, frame, target);
     }
 
     fn jamb_mounts(&self, latch: bool) -> (JambMount, JambMount) {
