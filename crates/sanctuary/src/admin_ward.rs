@@ -206,6 +206,10 @@ impl<W: WorldEarthworks> WorldEarthworks for AdminBlockWard<W> {
         self.origin.coat_surface(eye, direction, coat)
     }
 
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: world::SignalCommand) -> Option<bool> {
+        self.origin.apply_signal_at(world_pos, command)
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter)
     }

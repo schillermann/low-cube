@@ -14,6 +14,7 @@ mod planetary;
 mod rain_ear;
 mod satchel_guard;
 mod sight;
+mod signal_avatar;
 mod span;
 
 use glam::{Mat4, Vec3};
@@ -28,6 +29,7 @@ use crate::menu::ScreenPoint;
 #[cfg(test)]
 pub use self::gesture::HandGesture;
 pub use self::planetary::PlanetaryAvatar;
+pub use self::signal_avatar::SignalAvatar;
 pub use self::span::BodySpan;
 
 /// Focused camera optics and sight-cone projection contract.
@@ -71,6 +73,7 @@ pub trait AvatarPresence {
             planned.emit_hologram(target);
         }
     }
+    fn emit_signal_xray(&self, _world: &dyn PlanetaryWorld, _target: &mut dyn MeshTarget) {}
     fn sector_stamp(&self) -> (u8, i32, i32, i32) { (0, 0, 0, 0) }
     fn visible_slices(&self, world: &dyn PlanetaryWorld) -> u32 { world.visible_slice_mask(Vec3::ZERO) }
     fn drain_meadow(&self, _world: &dyn PlanetaryWorld, _ring: &mut world::MeadowRing, _target: &mut dyn MeshTarget) -> Option<usize> {

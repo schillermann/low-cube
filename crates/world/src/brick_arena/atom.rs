@@ -242,18 +242,31 @@ impl RawAtom {
     }
 
     pub fn step_camera_turn(&mut self, delta: i32) -> bool {
+        if self.medium == BlockMedium::SignalButton {
+            return delta.rem_euclid(2) == 0
+                || super::atom_signal::AtomSignal::new(self)
+                    .apply(crate::SignalCommand::Toggle)
+                    .is_some();
+        }
         let modulo = match self.medium {
             BlockMedium::FieldCamera => 8,
-            BlockMedium::BoardingLadder | BlockMedium::CockpitHatch => 2,
+            BlockMedium::CockpitHatch | BlockMedium::LaserBeacon => 2,
             _ => return false,
         };
-        if let AtomKind::Molded { archetype, heading, corner } = self.kind {
-            let next_arch = MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(modulo) as u8);
-            self.kind = AtomKind::Molded { archetype: next_arch, heading, corner };
-            true
-        } else {
-            false
-        }
+        let AtomKind::Molded { archetype, heading, corner } = self.kind else { return false };
+        let next_arch = MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(modulo) as u8);
+        self.kind = AtomKind::Molded { archetype: next_arch, heading, corner };
+        true
+    }
+
+    pub(super) fn map_molded_archetype(
+        &mut self,
+        f: impl FnOnce(BlockMedium, MoldArchetype) -> Option<MoldArchetype>,
+    ) -> bool {
+        let AtomKind::Molded { archetype, heading, corner } = self.kind else { return false };
+        let Some(next) = f(self.medium, archetype) else { return false };
+        self.kind = AtomKind::Molded { archetype: next, heading, corner };
+        true
     }
 
     /// Physical mass in kilograms of this `0.5 m × 0.5 m × 0.5 m` (`0.125 m³`) atom.

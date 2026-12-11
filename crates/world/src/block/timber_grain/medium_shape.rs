@@ -14,6 +14,7 @@ use super::super::mineral_seam::MineralSeam;
 use super::super::mold::MoldArchetype;
 use super::super::pedal_cluster::{FootwellPlinth, PedalClusterMesh};
 use super::super::shape::VoxelShape;
+use super::super::signal_button::SignalButtonMesh;
 use super::super::space_parts::SpaceBlockMesh;
 use super::super::spawn_plinth::{OriginPlinthMesh, SpawnPlinthMesh};
 use super::super::vehicle_parts::{VehicleBlockMesh, WheelProfile};
@@ -63,7 +64,9 @@ impl<S: VoxelShape> MediumShape<S> {
 
 impl<S: VoxelShape> VoxelShape for MediumShape<S> {
     fn elevation_at(&self, local_u: f32, local_v: f32) -> f32 {
-        if self.medium == BlockMedium::CockpitHatch && self.archetype.code() % 2 == 1 {
+        if self.medium == BlockMedium::CockpitHatch
+            && (self.archetype.code() == 1 || self.archetype.code() >= 6)
+        {
             return 0.0;
         }
         if self.medium.mechanical_part()
@@ -96,9 +99,15 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             && !matches!(self.medium, BlockMedium::FieldCamera | BlockMedium::VehicleBlueprint)
     }
     fn step_camera_turn(&mut self, delta: i32) -> bool {
+        if self.medium == BlockMedium::SignalButton {
+            let base = ((self.archetype.code() / 2) % 3) * 2;
+            let toggled = ((self.archetype.code() as i32 + delta).rem_euclid(2)) as u8;
+            self.archetype = MoldArchetype::from_code(base + toggled);
+            return true;
+        }
         let modulo = match self.medium {
             BlockMedium::FieldCamera => 8,
-            BlockMedium::BoardingLadder | BlockMedium::CockpitHatch => 2,
+            BlockMedium::CockpitHatch | BlockMedium::LaserBeacon => 2,
             _ => return false,
         };
         self.archetype = MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(modulo) as u8);
@@ -141,12 +150,16 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             LandingLegMesh::with_retracted(self.heading, retracted).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::CockpitHatch {
             let sealed_in_flight = steer_angle >= 3.5;
-            let opened = !sealed_in_flight && (self.archetype.code() % 2 == 1);
-            CockpitHatchMesh::new(self.heading, opened).emit(cell, floor_elevation, frame, target);
+            let progress = if sealed_in_flight {
+                0.0
+            } else {
+                CockpitHatchMesh::progress_from_code(self.archetype.code())
+            };
+            CockpitHatchMesh::with_progress(self.heading, progress).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::BoardingLadder {
-            let stowed_in_flight = steer_angle >= 3.5 && ((((steer_angle - 4.0).round().max(0.0) as u32) >> 22) & 1) != 0;
-            let deployed = !stowed_in_flight && (self.archetype.code() % 2 == 1);
-            BoardingLadderMesh::new(self.heading, deployed).emit(cell, floor_elevation, frame, target);
+            BoardingLadderMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::SignalButton {
+            SignalButtonMesh::from_archetype(self.heading, self.archetype).emit(cell, floor_elevation, frame, target);
         } else {
             self.emit_terraced_shape(cell, floor_elevation, frame, top_color, wall_color, true, target);
         }
@@ -175,7 +188,12 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             (BlockMedium::SpawnStone, _) => SpawnPlinthMesh::new(cell, floor_elevation).emit(frame, target),
             (BlockMedium::OriginStone, _) => OriginPlinthMesh::new(cell, floor_elevation).emit(frame, target),
             (BlockMedium::BlackBoxPod, _) => BlackBoxPodMesh::new(cell, floor_elevation).emit(frame, target),
-            (BlockMedium::LaserBeacon, _) => LaserBeaconMesh::new(cell, floor_elevation).emit(frame, target),
+            (BlockMedium::LaserBeacon, _) => {
+                LaserBeaconMesh::with_lit(cell, floor_elevation, self.archetype.code() % 2 == 0).emit(frame, target)
+            }
+            (BlockMedium::SignalButton, _) => {
+                SignalButtonMesh::from_archetype(self.heading, self.archetype).emit(cell, floor_elevation, frame, target)
+            }
             (BlockMedium::VitrifiedBasalt, full) => {
                 let h = if full { GridCell::SPAN } else { GridCell::SPAN * 0.5 };
                 VitrifiedBasaltMesh::new(cell, floor_elevation, h).emit(frame, target);
@@ -196,12 +214,14 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
                 LandingLegMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::CockpitHatch, _) => {
-                CockpitHatchMesh::new(self.heading, self.archetype.code() % 2 == 1)
-                    .emit(cell, floor_elevation, frame, target);
+                CockpitHatchMesh::with_progress(
+                    self.heading,
+                    CockpitHatchMesh::progress_from_code(self.archetype.code()),
+                )
+                .emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::BoardingLadder, _) => {
-                BoardingLadderMesh::new(self.heading, self.archetype.code() % 2 == 1)
-                    .emit(cell, floor_elevation, frame, target);
+                BoardingLadderMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::TurfEarth, false) => {
                 EarthClods::new(cell, floor_elevation).emit_shaped(&self.inner, top_color, bare_top, frame, target);

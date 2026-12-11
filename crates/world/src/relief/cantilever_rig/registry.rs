@@ -155,19 +155,20 @@ impl RigRegistry {
     pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
         self.rigs.values_mut().find_map(|rig| rig.coat_at(u, v, layer_elev, coat))
     }
+    pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
+        self.rigs.values_mut().find_map(|rig| rig.apply_signal_at(u, v, layer_elev, command))
+    }
+    pub(crate) fn visit_bodies(&self, mut f: impl FnMut(&GridBody)) {
+        for rig in self.rigs.values() {
+            f(rig);
+        }
+    }
 
     pub fn lower_mast_at(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32) -> bool {
         self.rigs.contains_key(&(u, v)) && self.adjust_at(strata, shafts, u, v, -MAX_HOIST_STEPS, false)
     }
-
     pub fn adjust_at(
-        &mut self,
-        strata: &NaturalStrata,
-        shafts: &ShaftExcavation,
-        u: i32,
-        v: i32,
-        delta_steps: i32,
-        rotate_quarter: bool,
+        &mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32, delta_steps: i32, rotate_quarter: bool,
     ) -> bool {
         FlangeRelease::new(&mut self.rigs).adjust_at(strata, shafts, (u, v), delta_steps, rotate_quarter)
     }
@@ -285,10 +286,10 @@ impl MoldedStructure for RigRegistry {
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
         self.rigs.values().find_map(|r| r.structure().tripod_hub(frame))
     }
-    fn emit_at(&self, cell: GridCell, frame: &SurfaceFrame, colors: (Vec3, Vec3), scars: &TurfScars, target: &mut dyn MeshTarget) -> bool {
+    fn emit_at(&self, cell: GridCell, frame: &SurfaceFrame, _colors: (Vec3, Vec3), _scars: &TurfScars, target: &mut dyn MeshTarget) -> bool {
         let mut emitted = false;
         for (&(mu, mv), rig) in &self.rigs {
-            if rig.flange().is_some_and(|f| f.emit_mast_and_craft(mu, mv, cell, frame, colors, scars, target)) {
+            if rig.flange().is_some_and(|f| f.emit_mast(mu, mv, cell, frame, target)) {
                 emitted = true;
             }
         }

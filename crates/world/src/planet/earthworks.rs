@@ -86,6 +86,15 @@ impl WorldEarthworks for CubePlanet {
         .is_some()
     }
 
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
+        let idx = self.matching_index(world_pos);
+        let active = self.faces.get_mut(idx)?.apply_signal_at(world_pos, command)?;
+        if self.faces[idx].pending_terrain_patches() || self.faces[idx].terrain_patch_count() == 0 {
+            self.slices.record(idx);
+        }
+        Some(active)
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.try_aimed_faces(eye, direction, false, |f| {
             f.adjust_rig(eye, direction, delta_steps, rotate_quarter).then_some(())

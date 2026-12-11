@@ -8,6 +8,22 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.177.0] - 2026-12-11
+
+### Added
+- Block-mounted wireless `BlockMedium::SignalButton` / `HeldRelic::SignalButton` (`code 43` / slot `56`, recipe `45` in Holo-Slate `EVA`) with `SignalButtonMesh` (`Wall`, `Floor`, `Ceiling` mounts and glowing status LED) and `SignalAvatar` decorator (`crates/client/src/avatar/signal_avatar.rs`).
+- Wireless radio-channel signal network (`crates/world/src/signal/`) with `RadioChannel` (`CH-01..CH-08`), `SignalRelay` (`1:N` button-to-target links, `KeyV` `SignalLink` pairing, `KeyF` / right-click `SignalSwitch` toggling, and automatic adjacent `CockpitHatch` discovery), and polymorphic `SignalProjection` telemetry (`ChannelBadge`, through-walls `XrayBeacon` rendered via `BlendPassMode::OverlayHud`, and expanding `RadioWave` ping pulses).
+- Switchable `LaserBeaconMesh` (`lit` vs standby mode) and `AtomSignal` / `SignalCommand` (`Toggle`, `Switch`, `HatchStage`) world dispatch across terrain, `GridFleet`, and `RigRegistry`.
+- Pure-OOP `VesselRoster` contract with `FleetVessels` and `RiggedVessels<R>` decorator (`crates/world/src/relief/vessel_roster.rs`), `AlteredDomain` (`Terrain` vs `Vessel`), and `CraftBlueprint::hull_fingerprint` GPU cache invalidation in `VesselStage` so crane-mounted spacecraft render independently of terrain patches with zero terrain rebuilds.
+
+### Changed
+- Redesigned `CockpitHatchMesh` (`crates/world/src/block/boarding_parts.rs`) into an upright walk-through `1.50 m × 2.45 m` Expanse-style 2-phase `PlugPocketLeaf` pressure door (retracting inward out of the gasket before sliding `1.38 m` sideways into the bulkhead pocket via 8-stage `HatchMotion`).
+- Redesigned `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart.rs`) to match the MCRN Martian Tactical Ascent Dart (`Charcoal`, `AlloySlate`, `SafetyOrange` livery, `5×5` × `15`-layer hull, `2.50 m`-tall walkable cockpit around the central seat, flush `3×5` rear hatch bay with exterior `SignalButton`, and stacked static 1-block exterior ladder) and refreshed `EvaKitSatchel` with ready-to-place `SignalButton`, `CockpitHatch`, `BoardingLadder`, and `LaserBeacon` items.
+- Converted `BoardingLadder` into a static, non-folding `0.50 m` per-block ladder segment (`BoardingLadderMesh`), fixed `LadderClimb` to enforce physical arm's reach (`<= 0.72 m`), ground-floor stop (preventing floor penetration), 360° free-look rung hold, and zero-raycast idle ground fast-path.
+
+### Removed
+- Removed legacy `FlangeSurvey::emit_mast_and_craft` terrain-baked crane craft rendering in favor of `FlangeSurvey::emit_mast` + `RiggedVessels` (`VesselSink`) presentation.
+
 ## [0.176.0] - 2026-12-11
 
 ### Added

@@ -22,6 +22,7 @@ mod terraced;
 mod turf_habitat;
 mod turf_scars;
 mod vehicle_assembly;
+mod vessel_roster;
 mod wall;
 mod zoned;
 
@@ -51,6 +52,7 @@ pub(crate) use natural_strata::NaturalStrata;
 pub(crate) use shaft_excavation::ShaftExcavation;
 pub(crate) use turf_habitat::{CanopyHabitat, NaturalHabitat, TurfHabitat};
 pub(crate) use turf_scars::TurfScars;
+pub(crate) use vessel_roster::{AlteredDomain, DomainAlteration, FleetVessels, RiggedVessels, VesselRoster};
 pub use craft_entity::{
     BlueprintCatalog, CellRole, CraftBlueprint, CraftIdentity, CraftPose, DeckFrame, HelmLocks,
     HullOptic, HullWireframe, JetTone, McrnDartBlueprint, OpticMount, SeatOccupancy, VesselSink,

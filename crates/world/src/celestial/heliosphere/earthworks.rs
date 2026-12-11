@@ -129,6 +129,15 @@ impl WorldEarthworks for HeliosphereWorld {
         self.earth.coat_surface(eye, direction, coat)
     }
 
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
+        let mut vic = self.vicinity.borrow_mut();
+        if let Some(body) = vic.ensure_near_mut(world_pos, self.ephemeris) {
+            return body.planet_mut().apply_signal_at(world_pos, command);
+        }
+        drop(vic);
+        self.earth.apply_signal_at(world_pos, command)
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         let mut vic = self.vicinity.borrow_mut();
         if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {

@@ -94,6 +94,14 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
+        if self.near_moon(world_pos) {
+            self.moon.apply_signal_at(world_pos, command)
+        } else {
+            self.home.apply_signal_at(world_pos, command)
+        }
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         if self.near_moon(eye) {
             self.moon.adjust_rig(eye, direction, delta_steps, rotate_quarter)

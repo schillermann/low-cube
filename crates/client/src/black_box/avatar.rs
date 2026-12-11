@@ -139,6 +139,9 @@ impl AvatarPresence for BlackBoxAvatar {
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         self.origin.emit_placement_preview(world, target);
     }
+    fn emit_signal_xray(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
+        self.origin.emit_signal_xray(world, target);
+    }
     fn sector_stamp(&self) -> (u8, i32, i32, i32) { self.origin.sector_stamp() }
     fn visible_slices(&self, world: &dyn PlanetaryWorld) -> u32 { self.origin.visible_slices(world) }
     fn drain_meadow(&self, world: &dyn PlanetaryWorld, ring: &mut world::MeadowRing, target: &mut dyn MeshTarget) -> Option<usize> {
@@ -284,15 +287,12 @@ impl Avatar for BlackBoxAvatar {
         self.tape.record_event(FlightEvent::WorldLanded { blocks });
         self.origin.land_on_world(world);
     }
-
     fn flush_world_notes(&mut self, world: &mut dyn PlanetaryWorld) {
         self.origin.flush_world_notes(world);
     }
-
     fn solar_chart_snapshot(&self, world: &dyn PlanetaryWorld) -> (crate::drive::OrrerySnapshot, f32, bool) {
         self.origin.solar_chart_snapshot(world)
     }
-
     fn install_navigation_course(&mut self, course: crate::drive::NavigationCourse) {
         self.origin.install_navigation_course(course);
     }

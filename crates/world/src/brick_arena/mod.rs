@@ -1,6 +1,7 @@
 mod arena;
 mod atom;
 mod atom_shape;
+mod atom_signal;
 mod brick;
 mod colonize;
 mod coord;

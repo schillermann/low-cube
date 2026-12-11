@@ -77,10 +77,11 @@ pub enum HeldRelic {
     BluePigment,
     GreenPigment,
     GreyPigment,
+    SignalButton,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 56;
+    pub const COUNT: usize = 57;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -145,7 +146,8 @@ impl HeldRelic {
             52 => Self::YellowPigment,
             53 => Self::BluePigment,
             54 => Self::GreenPigment,
-            _ => Self::GreyPigment,
+            55 => Self::GreyPigment,
+            _ => Self::SignalButton,
         }
     }
 
@@ -207,6 +209,7 @@ impl HeldRelic {
             Self::BluePigment => 53,
             Self::GreenPigment => 54,
             Self::GreyPigment => 55,
+            Self::SignalButton => 56,
         }
     }
 
@@ -236,7 +239,12 @@ impl HeldRelic {
     pub const fn independent_palm_mold(self) -> bool {
         matches!(
             self,
-            Self::FieldCamera | Self::RocketNozzle | Self::RocketCamera | Self::CockpitHatch | Self::BoardingLadder
+            Self::FieldCamera
+                | Self::RocketNozzle
+                | Self::RocketCamera
+                | Self::CockpitHatch
+                | Self::BoardingLadder
+                | Self::SignalButton
         ) || self.scalable_module()
     }
     pub const fn wearable(self) -> bool { ToolTemper::new(self).wearable() }

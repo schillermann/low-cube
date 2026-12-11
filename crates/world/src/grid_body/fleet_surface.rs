@@ -107,3 +107,23 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         false
     }
 }
+
+/// Focused collaborator applying surface coat and wireless signals across a `GridFleet` (`1` field).
+pub struct FleetSurfaceOps<'a> {
+    fleet: &'a mut super::GridFleet,
+}
+
+impl<'a> FleetSurfaceOps<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(fleet: &'a mut super::GridFleet) -> Self {
+        Self { fleet }
+    }
+
+    pub fn coat_at(self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        self.fleet.mutate_first_body(|body| body.coat_at(u, v, layer_elev, coat))
+    }
+
+    pub fn apply_signal_at(self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
+        self.fleet.mutate_first_body(|body| body.apply_signal_at(u, v, layer_elev, command))
+    }
+}

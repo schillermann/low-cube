@@ -40,8 +40,8 @@ pub trait ReliefElevation: Send + Sync {
         Some((GridCell::new(u, v), base, MountDomain::WorldCube))
     }
 
-    /// Presents parked surface vessels to a GPU vessel sink.
-    fn present_vessels(&self, _sink: &mut dyn VesselSink) {}
+    /// Presents moored and crane-hoisted surface vessels to a GPU vessel sink.
+    fn present_vessels(&self, _frame: &SurfaceFrame, _sink: &mut dyn VesselSink) {}
 
     /// Adjacent cell directly behind the backrest of a cabin seat at (u, v, layer_elev), if present.
     fn seat_backrest_cell(&self, _u: i32, _v: i32, _layer_elev: f32) -> Option<(i32, i32)> { None }
@@ -134,7 +134,12 @@ pub trait ReliefElevation: Send + Sync {
     fn stack_module_cell(&mut self, _u: i32, _v: i32, _base: f32, _spec: ModuleSpec) -> bool { false }
 
     /// Applies or strips a `SurfaceCoat` on the solid block at `(u, v, layer_elev)`.
-    fn coat_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32, _coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+    fn coat_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32, _coat: crate::SurfaceCoat) -> Option<super::AlteredDomain> {
+        None
+    }
+
+    /// Applies a `SignalCommand` to a switchable block at `(u, v, layer_elev)`.
+    fn apply_signal_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32, _command: crate::SignalCommand) -> Option<(bool, super::AlteredDomain)> {
         None
     }
 

@@ -256,13 +256,18 @@ impl RelicDossier {
             ),
             HeldRelic::CockpitHatch => Self::new(
                 "FLIGHT DECK",
-                "Human-sized 1.5m swinging MCRN pressure hatch.",
-                "Press B to swing open or right-click to board.",
+                "Upright 2.0m Expanse plug-pocket MCRN hatch.",
+                "Link to Signal Button (V) or press B to open.",
             ),
             HeldRelic::BoardingLadder => Self::new(
                 "ACCESS",
-                "Telescoping exterior rocket boarding ladder.",
-                "Press B to extend downward & climb to hatch.",
+                "Static 0.5m exterior climbing ladder segment.",
+                "Stack per block along hull; walk up to climb.",
+            ),
+            HeldRelic::SignalButton => Self::new(
+                "SIGNAL",
+                "Block-mounted wireless radio-channel switch.",
+                "Press V to link target, F to toggle & ping.",
             ),
             HeldRelic::BlackPigment | HeldRelic::WhitePigment | HeldRelic::RedPigment | HeldRelic::OrangePigment
             | HeldRelic::YellowPigment | HeldRelic::BluePigment | HeldRelic::GreenPigment | HeldRelic::GreyPigment => Self::new(
@@ -272,7 +277,6 @@ impl RelicDossier {
             ),
         }
     }
-
     /// Emits the Expanse obsidian dossier classification, nature, and role onto the inventory viewport frame.
     pub fn emit_inventory_dossier(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let class_line = format!("CLASS // {}", self.classification);

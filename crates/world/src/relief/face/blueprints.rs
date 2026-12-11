@@ -46,13 +46,26 @@ impl ReliefDomain {
         Some((cu, cv, loosened))
     }
 
-    pub(super) fn coat_surface(&mut self, half: i32, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+    pub(super) fn coat_surface(&mut self, half: i32, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> Option<super::super::AlteredDomain> {
         let half_size = self.frame.step_elevation(half);
         let (cu, cv, layer) = SurfaceSightRay::new(eye, direction)
             .target_layer(&self.frame, self.relief.as_ref(), half, half_size)?;
-        let cell = self.relief.coat_layer(cu, cv, layer, coat)?;
+        let domain = self.relief.coat_layer(cu, cv, layer, coat)?;
         self.awake = true;
-        Some(cell)
+        Some(domain)
+    }
+
+    pub(super) fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<(bool, super::super::AlteredDomain)> {
+        let cell = self.frame.cell_at(world_pos);
+        let (cu, cv) = cell.feed_coordinates(|u, v| (u, v));
+        let elev = self.frame.elevation_of(world_pos);
+        let floor = elev - crate::GridCell::SPAN * 0.5;
+        let result = self
+            .relief
+            .apply_signal_layer(cu, cv, floor, command)
+            .or_else(|| self.relief.apply_signal_layer(cu, cv, elev, command))?;
+        self.awake = true;
+        Some(result)
     }
 
     pub(super) fn adjust_rig(&mut self, half: i32, eye: Vec3, direction: Vec3, delta: i32, rot: bool) -> Option<(i32, i32)> {

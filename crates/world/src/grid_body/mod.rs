@@ -25,6 +25,7 @@ pub use self::docking::{DockingClamp, DockingPort};
 pub use self::flange_hoist::FlangeHoist;
 pub use self::flange_ops::{FlangeMason, FlangeSurvey};
 pub use self::fleet::GridFleet;
+pub use self::fleet_surface::FleetSurfaceOps;
 pub use self::fleet_docking::FleetDockyard;
 pub use self::fleet_surface::SurfaceFleetView;
 pub use self::forces::{
@@ -80,12 +81,13 @@ impl GridBody {
     pub fn flange_from_snapshot(gsu: i32, gsv: i32, snap: &crate::RigSnapshot) -> ((i32, i32), Self) {
         let (mu, mv) = crate::SectorSnapshot::unpack_uv(snap.local_uv(), gsu, gsv);
         let craft = CraftCluster::from_relative_snapshot(mu, mv, snap.craft_cells());
-        let body = Self::new(
+        let mut body = Self::new(
             craft.into_structure(),
             CraftBlueprint::new(CraftIdentity::unassigned(), Vec::new()),
             BodyMotion::planetary_identity(),
             BodyMooring::MagneticFlange(RigArm::from_posture(snap.arm())),
         );
+        body.hull_mason().sync_blueprint();
         ((mu, mv), body)
     }
 
@@ -164,12 +166,26 @@ impl GridBody {
 
     pub fn with_flange_mut<R>(&mut self, f: impl FnOnce(FlangeMason<'_>) -> R) -> Option<R> {
         let BodyMooring::MagneticFlange(ref mut arm) = self.mooring else { return None };
-        Some(f(FlangeMason::new(&mut self.grid, arm)))
+        let out = f(FlangeMason::new(&mut self.grid, arm));
+        self.hull_mason().sync_blueprint();
+        Some(out)
     }
 
     pub fn with_flange_hoist<R>(&mut self, f: impl FnOnce(FlangeHoist<'_>) -> R) -> Option<R> {
         let BodyMooring::MagneticFlange(ref mut arm) = self.mooring else { return None };
-        Some(f(FlangeHoist::new(&mut self.grid, arm)))
+        let out = f(FlangeHoist::new(&mut self.grid, arm));
+        self.hull_mason().sync_blueprint();
+        Some(out)
+    }
+
+    /// Presents a crane-hoisted `MagneticFlange` vessel to `VesselSink` aligned to `frame` with zero terrain meshing.
+    pub fn present_hoisted_vessel(&self, frame: &SurfaceFrame, sink: &mut dyn crate::VesselSink) {
+        if self.blueprint.part_count() == 0 {
+            return;
+        }
+        let origin = frame.point_at(0.25, 0.25, -self.blueprint.wheel_ground_lift());
+        let axes = crate::relief::VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
+        sink.receive_vessel(&self.blueprint, CraftPose::parked(origin, axes, frame.bitangent()));
     }
 
     pub fn into_face_cluster(self, strata: &NaturalStrata, shafts: &ShaftExcavation) -> CraftCluster {
@@ -238,9 +254,26 @@ impl GridBody {
     pub fn covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool { self.grid.covers_ground_at(u, v, ground_top) }
     pub fn bare_surface_at(&self, u: i32, v: i32, ground_bare: bool) -> bool { self.grid.bare_surface_at(u, v, ground_bare) }
     pub fn verdant_near_step(&self, u: i32, v: i32, target_step: i32) -> bool { self.grid.verdant_near_step(u, v, target_step) }
-    pub fn step_camera_turn(&mut self, u: i32, v: i32, delta: i32) -> Option<(i32, i32)> { self.grid.step_camera_turn(u, v, delta) }
+    pub fn step_camera_turn(&mut self, u: i32, v: i32, delta: i32) -> Option<(i32, i32)> {
+        let out = self.grid.step_camera_turn(u, v, delta)?;
+        if matches!(self.mooring, BodyMooring::MagneticFlange(_)) {
+            self.hull_mason().sync_blueprint();
+        }
+        Some(out)
+    }
     pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
-        self.grid.coat_at(u, v, layer_elev, coat)
+        let out = self.grid.coat_at(u, v, layer_elev, coat)?;
+        if matches!(self.mooring, BodyMooring::MagneticFlange(_)) {
+            self.hull_mason().sync_blueprint();
+        }
+        Some(out)
+    }
+    pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
+        let out = self.grid.apply_signal_at(u, v, layer_elev, command)?;
+        if matches!(self.mooring, BodyMooring::MagneticFlange(_)) {
+            self.hull_mason().sync_blueprint();
+        }
+        Some(out)
     }
     pub fn confine_niche_elevation(&self, u: i32, v: i32, ground_h: f32, elev: f32) -> Option<f32> {
         self.grid.confine_niche(u, v, ground_h, elev)

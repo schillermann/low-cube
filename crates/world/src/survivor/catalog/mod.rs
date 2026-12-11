@@ -4,7 +4,7 @@ use crate::{BlockMedium, SurfaceFind};
 use self::recipes::RecipeLedger;
 
 /// Total number of Space-Age held/stowed item codes (`0..=55`, fitting inside the 6-bit `0..=63` palm wire span).
-pub const RELIC_SLOT_COUNT: usize = 56;
+pub const RELIC_SLOT_COUNT: usize = 57;
 
 /// Domain catalog mapping `BlockMedium`, `SurfaceFind`, config tokens, and Space-Age fabrication recipes to item codes (`<= 4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,6 +88,7 @@ impl RelicCatalog {
             53 => "blue_pigment",
             54 => "green_pigment",
             55 => "grey_pigment",
+            56 => "signal_button",
             _ => "empty",
         }
     }
@@ -135,6 +136,7 @@ impl RelicCatalog {
             BlockMedium::LandingLeg => 45,
             BlockMedium::CockpitHatch => 46,
             BlockMedium::BoardingLadder => 47,
+            BlockMedium::SignalButton => 56,
             BlockMedium::OriginStone => 0,
         }
     }

@@ -68,6 +68,7 @@ impl RelicTokenLexicon for RelicLexicon {
             "bluepigment" | "blaufarbe" | "cobaltblue" => Some(HeldRelic::BluePigment),
             "greenpigment" | "gruenfarbe" | "oxidegreen" => Some(HeldRelic::GreenPigment),
             "greypigment" | "graufarbe" | "alloygrey" => Some(HeldRelic::GreyPigment),
+            "signalbutton" | "button" | "schalter" | "taster" | "switch" => Some(HeldRelic::SignalButton),
             _ => None,
         }
     }

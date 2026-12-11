@@ -53,4 +53,9 @@ impl SightCone {
     pub fn observe_from<R>(self, f: impl FnOnce(Vec3) -> R) -> R {
         f(self.eye)
     }
+
+    /// Transfers the observer `eye` and unit `forward` ray without exposing internal fields.
+    pub fn gaze<R>(self, f: impl FnOnce(Vec3, Vec3) -> R) -> R {
+        f(self.eye, self.forward)
+    }
 }

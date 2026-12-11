@@ -72,6 +72,9 @@ impl MediumPalette {
             BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch => {
                 (Vec3::new(0.95, 0.56, 0.18), Vec3::new(0.14, 0.16, 0.19))
             }
+            BlockMedium::SignalButton => {
+                (Vec3::new(0.18, 0.94, 0.88), Vec3::new(0.18, 0.21, 0.26))
+            }
         }
     }
 }

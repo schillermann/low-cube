@@ -24,6 +24,7 @@ mod pedal_cluster;
 mod pyramid;
 mod ridge;
 mod shape;
+mod signal_button;
 mod sod;
 mod space_parts;
 mod spawn_plinth;
@@ -64,6 +65,7 @@ pub use pedal_cluster::{FootwellPlinth, PedalClusterMesh, WalnutFloorPan};
 pub use pyramid::PyramidPeak;
 pub use ridge::RidgeCorner;
 pub use shape::VoxelShape;
+pub use signal_button::{ButtonMount, SignalButtonMesh};
 pub use sod::TurfSod;
 pub use space_parts::{
     AttitudeNozzleMesh, ConsoleOrrery, FlightConsoleMesh, FusionTorchMesh, NozzleAxis, RcsManifold,

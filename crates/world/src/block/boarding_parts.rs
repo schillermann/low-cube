@@ -11,12 +11,11 @@ const RAIL_STEEL: Vec3 = Vec3::new(0.64, 0.69, 0.75);
 const MCRN_ORANGE: Vec3 = Vec3::new(0.84, 0.28, 0.11);
 const HATCH_EMERALD: Vec3 = Vec3::new(0.20, 0.94, 0.58);
 const LADDER_AMBER: Vec3 = Vec3::new(0.96, 0.62, 0.16);
-const LADDER_DEPLOY_DEPTH: f32 = 2.0;
-const HATCH_SPAN_HEIGHT: f32 = 1.50;
-const HATCH_HALF_WIDTH: f32 = 0.44;
+const HATCH_SPAN_HEIGHT: f32 = 2.45;
+const HATCH_HALF_WIDTH: f32 = 0.75;
 const FRAME_WALL: f32 = 0.08;
 
-/// Polymorphic human-sized (`0.88 m × 1.50 m`) pressure hatch geometry contract composed via decorators.
+/// Polymorphic upright walk-through (`1.50 m × 2.45 m`) pressure hatch geometry contract composed via decorators.
 pub trait HatchAssembly {
     fn emit_hatch(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget);
 }
@@ -89,139 +88,128 @@ impl<H: HatchAssembly> HatchAssembly for SealedHatchLeaf<H> {
     }
 }
 
-struct SwungHatchLeaf<H> {
+struct PlugPocketLeaf<H> {
     inner: H,
     heading: WedgeHeading,
+    progress: f32,
 }
 
-impl<H: HatchAssembly> SwungHatchLeaf<H> {
-    const fn new(inner: H, heading: WedgeHeading) -> Self { Self { inner, heading } }
+impl<H: HatchAssembly> PlugPocketLeaf<H> {
+    const fn new(inner: H, heading: WedgeHeading, progress: f32) -> Self {
+        Self { inner, heading, progress }
+    }
+
+    /// Expanse 2-phase plug-pocket kinematics: Phase 1 (0..0.35) retracts inward; Phase 2 (0.35..1.0) slides sideways.
+    fn offsets(&self) -> (f32, f32) {
+        let p = self.progress.clamp(0.0, 1.0);
+        let retract_t = smoothstep((p / 0.35).clamp(0.0, 1.0));
+        let slide_t = smoothstep(((p - 0.35) / 0.65).clamp(0.0, 1.0));
+        (retract_t * 0.14, slide_t * 1.38)
+    }
 }
 
-impl<H: HatchAssembly> HatchAssembly for SwungHatchLeaf<H> {
+impl<H: HatchAssembly> HatchAssembly for PlugPocketLeaf<H> {
     fn emit_hatch(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         self.inner.emit_hatch(cell, floor_elev, frame, target);
         let (fu0, fu1, fv0, fv1) = HatchFrame::new(self.heading).span_box(cell);
         let (y0, y1) = (floor_elev + FRAME_WALL, floor_elev + HATCH_SPAN_HEIGHT - FRAME_WALL);
-        let leaf_len = (HATCH_HALF_WIDTH - FRAME_WALL) * 2.0;
-        let (su0, su1, sv0, sv1) = match self.heading {
-            WedgeHeading::East => (fu1, fu1 + leaf_len, fv0 + FRAME_WALL, fv0 + FRAME_WALL + 0.07),
-            WedgeHeading::West => (fu0 - leaf_len, fu0, fv1 - FRAME_WALL - 0.07, fv1 - FRAME_WALL),
-            WedgeHeading::North => (fu0 + FRAME_WALL, fu0 + FRAME_WALL + 0.07, fv1, fv1 + leaf_len),
-            WedgeHeading::South => (fu1 - FRAME_WALL - 0.07, fu1 - FRAME_WALL, fv0 - leaf_len, fv0),
+        let (inward, slide) = self.offsets();
+        let (du0, du1, dv0, dv1) = match self.heading {
+            WedgeHeading::East => (
+                fu1 - 0.06 - inward, fu1 + 0.025 - inward,
+                fv0 + FRAME_WALL + slide, fv1 - FRAME_WALL + slide,
+            ),
+            WedgeHeading::West => (
+                fu0 - 0.025 + inward, fu0 + 0.06 + inward,
+                fv0 + FRAME_WALL - slide, fv1 - FRAME_WALL - slide,
+            ),
+            WedgeHeading::North => (
+                fu0 + FRAME_WALL + slide, fu1 - FRAME_WALL + slide,
+                fv1 - 0.06 - inward, fv1 + 0.025 - inward,
+            ),
+            WedgeHeading::South => (
+                fu0 + FRAME_WALL - slide, fu1 - FRAME_WALL - slide,
+                fv0 - 0.025 + inward, fv0 + 0.06 + inward,
+            ),
         };
-        BlockMedium::emit_box(su0, su1, sv0, sv1, y0, y1, frame, GUNMETAL, CHARCOAL, true, target);
-        BlockMedium::emit_box(su0, su1, sv0, sv1, y1 - 0.08, y1, frame, LADDER_AMBER, LADDER_AMBER, false, target);
+        BlockMedium::emit_box(du0, du1, dv0, dv1, y0, y1, frame, GUNMETAL, CHARCOAL, true, target);
+        let mid_y = (y0 + y1) * 0.5;
+        let stripe = if self.progress > 0.02 { LADDER_AMBER } else { MCRN_ORANGE };
+        BlockMedium::emit_box(du0, du1, dv0, dv1, mid_y - 0.04, mid_y + 0.04, frame, stripe, stripe, false, target);
     }
 }
 
-/// Human-sized (`0.88 m × 1.50 m`) MCRN cockpit pressure hatch composing `HatchFrame` with sealed or swung leaf (`2` fields).
+fn smoothstep(t: f32) -> f32 {
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Upright walk-through (`1.50 m × 2.45 m`) Expanse-style MCRN plug-pocket pressure hatch (`2` fields).
 pub struct CockpitHatchMesh {
     heading: WedgeHeading,
-    opened: bool,
+    progress: f32,
 }
 
 impl CockpitHatchMesh {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(heading: WedgeHeading, opened: bool) -> Self {
-        Self { heading, opened }
+    pub const fn with_progress(heading: WedgeHeading, progress: f32) -> Self {
+        Self { heading, progress }
+    }
+
+    /// Maps a `MoldArchetype` code (`0` = sealed, `2..=8` = 2-phase Expanse plug-pocket stages, `1` = open) to `[0, 1]`.
+    pub fn progress_from_code(code: u8) -> f32 {
+        match code {
+            0 => 0.0,
+            1 | 8 => 1.0,
+            2..=7 => (code - 1) as f32 / 7.0,
+            _ => if code % 2 == 1 { 1.0 } else { 0.0 },
+        }
     }
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let hatch_frame = HatchFrame::new(self.heading);
-        if self.opened {
-            SwungHatchLeaf::new(hatch_frame, self.heading).emit_hatch(cell, floor_elev, frame, target);
-        } else {
+        if self.progress <= 0.001 {
             SealedHatchLeaf::new(hatch_frame, self.heading).emit_hatch(cell, floor_elev, frame, target);
+        } else {
+            PlugPocketLeaf::new(hatch_frame, self.heading, self.progress).emit_hatch(cell, floor_elev, frame, target);
         }
     }
 }
 
-/// Polymorphic telescoping boarding-ladder geometry contract composed via decorators.
-pub trait LadderAssembly {
-    fn emit_ladder(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget);
-}
-
-struct LadderCassette {
+/// Static 1-block (`0.50 m` tall) exterior MCRN boarding ladder segment (`1` field).
+pub struct BoardingLadderMesh {
     heading: WedgeHeading,
-    led_color: Vec3,
 }
 
-impl LadderCassette {
-    const fn new(heading: WedgeHeading, led_color: Vec3) -> Self { Self { heading, led_color } }
-}
-
-impl LadderAssembly for LadderCassette {
-    fn emit_ladder(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((u0, u1), (v0, v1), top) = (cell.u_bounds(), cell.v_bounds(), floor_elev + GridCell::SPAN);
-        let (cu0, cu1, cv0, cv1) = match self.heading {
-            WedgeHeading::East => (u0, u0 + 0.12, v0 + 0.04, v1 - 0.04),
-            WedgeHeading::West => (u1 - 0.12, u1, v0 + 0.04, v1 - 0.04),
-            WedgeHeading::North => (u0 + 0.04, u1 - 0.04, v0, v0 + 0.12),
-            WedgeHeading::South => (u0 + 0.04, u1 - 0.04, v1 - 0.12, v1),
-        };
-        BlockMedium::emit_box(cu0, cu1, cv0, cv1, floor_elev + 0.04, top - 0.02, frame, CHARCOAL, GUNMETAL, true, target);
-        BlockMedium::emit_box(
-            (cu0 + cu1) * 0.5 - 0.03, (cu0 + cu1) * 0.5 + 0.03,
-            (cv0 + cv1) * 0.5 - 0.03, (cv0 + cv1) * 0.5 + 0.03,
-            top - 0.02, top + 0.01, frame, self.led_color, self.led_color, false, target,
-        );
+impl BoardingLadderMesh {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(heading: WedgeHeading) -> Self {
+        Self { heading }
     }
-}
 
-struct ExtendedRungs<L> {
-    inner: L,
-    heading: WedgeHeading,
-}
-
-impl<L: LadderAssembly> ExtendedRungs<L> {
-    const fn new(inner: L, heading: WedgeHeading) -> Self { Self { inner, heading } }
-}
-
-impl<L: LadderAssembly> LadderAssembly for ExtendedRungs<L> {
-    fn emit_ladder(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_ladder(cell, floor_elev, frame, target);
+    pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let ((u0, u1), (v0, v1), top) = (cell.u_bounds(), cell.v_bounds(), floor_elev + GridCell::SPAN);
-        let bottom = floor_elev - LADDER_DEPLOY_DEPTH;
         let (uc, vc) = cell.center();
-        let (ru_a, rv_a, ru_b, rv_b) = match self.heading {
-            WedgeHeading::East => (u0 + 0.14, vc - 0.16, u0 + 0.14, vc + 0.16),
-            WedgeHeading::West => (u1 - 0.14, vc - 0.16, u1 - 0.14, vc + 0.16),
-            WedgeHeading::North => (uc - 0.16, v0 + 0.14, uc + 0.16, v0 + 0.14),
-            WedgeHeading::South => (uc - 0.16, v1 - 0.14, uc + 0.16, v1 - 0.14),
+        let (ru_a, rv_a, ru_b, rv_b, bu0, bu1, bv0, bv1) = match self.heading {
+            WedgeHeading::East => (u0 + 0.11, vc - 0.16, u0 + 0.11, vc + 0.16, u0, u0 + 0.11, vc - 0.17, vc + 0.17),
+            WedgeHeading::West => (u1 - 0.11, vc - 0.16, u1 - 0.11, vc + 0.16, u1 - 0.11, u1, vc - 0.17, vc + 0.17),
+            WedgeHeading::North => (uc - 0.16, v0 + 0.11, uc + 0.16, v0 + 0.11, uc - 0.17, uc + 0.17, v0, v0 + 0.11),
+            WedgeHeading::South => (uc - 0.16, v1 - 0.11, uc + 0.16, v1 - 0.11, uc - 0.17, uc + 0.17, v1 - 0.11, v1),
         };
-        for (ru, rv) in [(ru_a, rv_a), (ru_b, rv_b)] {
-            BlockMedium::emit_box(ru - 0.022, ru + 0.022, rv - 0.022, rv + 0.022, bottom, top - 0.04, frame, RAIL_STEEL, RAIL_STEEL, true, target);
+        // Flush mounting brackets tying rails to the supporting hull block
+        for y in [floor_elev + 0.08, top - 0.11] {
+            BlockMedium::emit_box(bu0, bu1, bv0, bv1, y, y + 0.03, frame, CHARCOAL, GUNMETAL, true, target);
         }
-        for i in 0..8 {
-            let y = bottom + 0.16 + (i as f32) * 0.28;
+        // Continuous 0.50 m vertical side rails connecting seamlessly when stacked per block
+        for (ru, rv) in [(ru_a, rv_a), (ru_b, rv_b)] {
+            BlockMedium::emit_box(ru - 0.022, ru + 0.022, rv - 0.022, rv + 0.022, floor_elev, top, frame, RAIL_STEEL, RAIL_STEEL, true, target);
+        }
+        // Two evenly spaced MCRN-orange non-slip rungs per 0.50 m block (0.25 m pitch)
+        for y in [floor_elev + 0.11, floor_elev + 0.36] {
             BlockMedium::emit_box(
                 ru_a.min(ru_b) - 0.018, ru_a.max(ru_b) + 0.018,
                 rv_a.min(rv_b) - 0.018, rv_a.max(rv_b) + 0.018,
                 y, y + 0.032, frame, MCRN_ORANGE, MCRN_ORANGE, true, target,
             );
-        }
-    }
-}
-
-/// Telescoping MCRN boarding ladder composing `LadderCassette` with `ExtendedRungs` decorator (`2` fields).
-pub struct BoardingLadderMesh {
-    heading: WedgeHeading,
-    deployed: bool,
-}
-
-impl BoardingLadderMesh {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(heading: WedgeHeading, deployed: bool) -> Self {
-        Self { heading, deployed }
-    }
-
-    pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        if self.deployed {
-            ExtendedRungs::new(LadderCassette::new(self.heading, HATCH_EMERALD), self.heading)
-                .emit_ladder(cell, floor_elev, frame, target);
-        } else {
-            LadderCassette::new(self.heading, LADDER_AMBER).emit_ladder(cell, floor_elev, frame, target);
         }
     }
 }

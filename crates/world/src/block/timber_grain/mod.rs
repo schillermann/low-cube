@@ -56,6 +56,7 @@ pub enum BlockMedium {
     LandingLeg,
     CockpitHatch,
     BoardingLadder,
+    SignalButton,
 }
 
 impl BlockMedium {
@@ -105,6 +106,7 @@ impl BlockMedium {
             Self::LandingLeg => 40,
             Self::CockpitHatch => 41,
             Self::BoardingLadder => 42,
+            Self::SignalButton => 43,
         }
     }
 
@@ -153,6 +155,7 @@ impl BlockMedium {
             40 => Self::LandingLeg,
             41 => Self::CockpitHatch,
             42 => Self::BoardingLadder,
+            43 => Self::SignalButton,
             _ => Self::TurfEarth,
         }
     }
@@ -177,9 +180,14 @@ impl BlockMedium {
         matches!(self, Self::CarbonSilicate | Self::ArmoredViewport | Self::CockpitHatch)
     }
 
-    /// Indicates whether this medium is a toggleable spacecraft boarding access component (hatch or ladder).
+    /// Indicates whether this medium is a toggleable spacecraft boarding access component (cockpit hatch).
     pub const fn boarding_access(self) -> bool {
-        matches!(self, Self::CockpitHatch | Self::BoardingLadder)
+        matches!(self, Self::CockpitHatch)
+    }
+
+    /// Indicates whether this medium can be toggled on/off via a wireless `SignalButton` radio channel.
+    pub const fn switchable_target(self) -> bool {
+        matches!(self, Self::LaserBeacon | Self::CockpitHatch | Self::SignalButton)
     }
 
     /// Indicates whether this medium is a stratified subterranean mineral ore deposit.
@@ -213,12 +221,16 @@ impl BlockMedium {
                     | Self::LandingLeg
                     | Self::CockpitHatch
                     | Self::BoardingLadder
+                    | Self::SignalButton
             )
     }
 
     /// Indicates whether this medium is a portable item picked up in a single click without excavation stages.
     pub const fn instant_pickup(self) -> bool {
-        matches!(self, Self::FieldCamera | Self::BlackBoxPod | Self::LaserBeacon)
+        matches!(
+            self,
+            Self::FieldCamera | Self::BlackBoxPod | Self::LaserBeacon | Self::SignalButton
+        )
     }
 
     /// Indicates whether this medium is physical spacecraft residue (plasma-fused basalt or crash black-box pod).

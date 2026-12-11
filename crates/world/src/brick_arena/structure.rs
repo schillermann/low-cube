@@ -152,6 +152,14 @@ impl BrickStructure {
         let _ = self.bricks.place_atom(coord, atom.with_coat(coat));
         Some((u, v))
     }
+
+    pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
+        let coord = self.hit_coord_in_column(u, v, layer_elev)?;
+        let BrickCell::RawAtom(mut atom) = self.bricks.cell_at(coord) else { return None };
+        let active = super::atom_signal::AtomSignal::new(&mut atom).apply(command)?;
+        let _ = self.bricks.place_atom(coord, atom);
+        Some(active)
+    }
 }
 
 impl MoldedStructure for BrickStructure {

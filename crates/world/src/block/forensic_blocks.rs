@@ -114,17 +114,23 @@ impl BlackBoxPodMesh {
     }
 }
 
-/// Optical line-of-sight `LaserBeacon` plinth with brass collimator dome and coherent emerald skyward beam (`<= 4` fields).
+/// Optical line-of-sight `LaserBeacon` plinth with brass collimator dome and switchable emerald skyward beam (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct LaserBeaconMesh {
     cell: GridCell,
     floor_elevation: f32,
+    lit: bool,
 }
 
 impl LaserBeaconMesh {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_lit(cell: GridCell, floor_elevation: f32, lit: bool) -> Self {
+        Self { cell, floor_elevation, lit }
+    }
+
+    /// Secondary constructor initializing an illuminated skyward `LaserBeacon` plinth.
     pub const fn new(cell: GridCell, floor_elevation: f32) -> Self {
-        Self { cell, floor_elevation }
+        Self::with_lit(cell, floor_elevation, true)
     }
 
     pub fn emit(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
@@ -134,6 +140,7 @@ impl LaserBeaconMesh {
         let titanium_base = Vec3::new(0.18, 0.21, 0.27);
         let brass_ring = Vec3::new(0.92, 0.74, 0.24);
         let emerald_lens = Vec3::new(0.18, 1.00, 0.62);
+        let standby_lens = Vec3::new(0.42, 0.24, 0.10);
         let beam_core = Vec3::new(0.42, 1.00, 0.74);
         emit_glowing_prism(
             frame,
@@ -151,22 +158,25 @@ impl LaserBeaconMesh {
             0.18,
             target,
         );
+        let (lens_col, lens_glow) = if self.lit { (emerald_lens, 0.96) } else { (standby_lens, 0.22) };
         emit_glowing_prism(
             frame,
             [cu - 0.09, cu + 0.09, cv - 0.09, cv + 0.09, z0 + 0.34, z0 + 0.48],
-            emerald_lens,
-            emerald_lens,
-            0.96,
+            lens_col,
+            lens_col,
+            lens_glow,
             target,
         );
-        emit_glowing_prism(
-            frame,
-            [cu - 0.022, cu + 0.022, cv - 0.022, cv + 0.022, z0 + 0.48, z0 + 2.40],
-            beam_core,
-            emerald_lens,
-            1.00,
-            target,
-        );
+        if self.lit {
+            emit_glowing_prism(
+                frame,
+                [cu - 0.022, cu + 0.022, cv - 0.022, cv + 0.022, z0 + 0.48, z0 + 2.40],
+                beam_core,
+                emerald_lens,
+                1.00,
+                target,
+            );
+        }
     }
 }
 

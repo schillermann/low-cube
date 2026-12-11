@@ -109,6 +109,9 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
         self.origin.coat_surface(eye - self.center, direction, coat)
     }
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
+        self.origin.apply_signal_at(world_pos - self.center, command)
+    }
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.origin.adjust_rig(eye - self.center, direction, delta_steps, rotate_quarter)
     }

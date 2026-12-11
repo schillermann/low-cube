@@ -135,7 +135,10 @@ impl OverhangMolds {
         )
     }
 
-    pub fn present_vessels(&self, sink: &mut dyn VesselSink) { self.fleet.present_vessels(sink); }
+    pub fn present_vessels(&self, frame: &SurfaceFrame, sink: &mut dyn VesselSink) {
+        use super::{FleetVessels, RiggedVessels, VesselRoster as _};
+        RiggedVessels::new(FleetVessels::new(&self.fleet), &self.rigs).present_vessels(frame, sink);
+    }
     pub fn car_locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.decorated().locked_at(u, v, layer_elev) }
     pub fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
         self.decorated().seat_backrest_cell(u, v, layer_elev)
@@ -207,11 +210,20 @@ impl OverhangMolds {
         self.rigs.lower_mast_at(strata, shafts, u, v)
     }
 
-    pub fn coat_layer(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
-        self.rigs
+    pub fn coat_layer(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<super::AlteredDomain> {
+        super::DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body)
             .coat_at(u, v, layer_elev, coat)
-            .or_else(|| self.fleet.coat_at(u, v, layer_elev, coat))
-            .or_else(|| self.crust_body.coat_at(u, v, layer_elev, coat))
+    }
+
+    pub fn apply_signal_layer(
+        &mut self,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        command: crate::SignalCommand,
+    ) -> Option<(bool, super::AlteredDomain)> {
+        super::DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body)
+            .signal_at(u, v, layer_elev, command)
     }
 
     pub fn layer_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> crate::SurfaceCoat {

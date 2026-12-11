@@ -1,4 +1,3 @@
-use glam::Vec3;
 use crate::MeshTarget;
 use crate::block::{BlockMedium, GridCell};
 use crate::brick_arena::{BrickStructure, CellCoord, ModuleSpec, RawAtom};
@@ -124,25 +123,22 @@ impl<'a> FlangeSurvey<'a> {
             .then_some(self.arm.hoist_elevation() + BLOCK_STEP)
     }
 
-    pub fn emit_mast_and_craft(
+    /// Emits strictly the static ground-anchored crane mast; hoisted vessels present via `VesselSink`.
+    pub fn emit_mast(
         &self,
         mast_u: i32,
         mast_v: i32,
         cell: GridCell,
         frame: &SurfaceFrame,
-        colors: (Vec3, Vec3),
-        scars: &TurfScars,
         target: &mut dyn MeshTarget,
     ) -> bool {
         let (u, v) = cell.feed_coordinates(|gu, gv| (gu, gv));
-        let mast_emitted = if (u, v) == (mast_u, mast_v) {
+        if (u, v) == (mast_u, mast_v) {
             self.arm.geometry().emit(cell, frame, target);
             true
         } else {
             false
-        };
-        let craft_emitted = self.grid.emit_at(cell, frame, colors, scars, target);
-        mast_emitted || craft_emitted
+        }
     }
 
     pub fn capture_blueprint(&self, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<CraftBlueprint> {

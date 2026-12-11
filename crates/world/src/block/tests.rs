@@ -166,7 +166,7 @@ fn test_cockpit_hatch_and_boarding_ladder_toggle_state_and_passability() {
     let mut ladder = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::BoardingLadder)
         .atom_for(Vec3::NEG_Z, &frame);
     assert_eq!(ladder.stamp()[0], 0);
-    assert!(ladder.step_camera_turn(1));
-    assert_eq!(ladder.stamp()[0], 1);
+    assert!(!ladder.step_camera_turn(1));
+    assert_eq!(ladder.stamp()[0], 0);
 }
 

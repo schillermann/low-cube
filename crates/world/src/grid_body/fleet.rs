@@ -247,11 +247,11 @@ impl GridFleet {
         None
     }
 
-    pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+    pub(super) fn mutate_first_body<R>(&mut self, mut f: impl FnMut(&mut GridBody) -> Option<R>) -> Option<R> {
         for body in &mut self.bodies {
-            if let Some(cell) = body.coat_at(u, v, layer_elev, coat) {
+            if let Some(out) = f(body) {
                 body.hull_mason().sync_blueprint();
-                return Some(cell);
+                return Some(out);
             }
         }
         None

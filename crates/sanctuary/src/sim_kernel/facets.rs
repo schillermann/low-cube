@@ -173,6 +173,9 @@ impl WorldEarthworks for LoopbackPlanet {
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
         self.with_chronicled(|w| w.coat_surface(eye, direction, coat))
     }
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: world::SignalCommand) -> Option<bool> {
+        self.with_chronicled(|w| w.apply_signal_at(world_pos, command))
+    }
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.with_chronicled(|w| w.adjust_rig(eye, direction, delta_steps, rotate_quarter))
     }

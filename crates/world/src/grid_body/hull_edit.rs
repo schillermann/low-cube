@@ -106,12 +106,12 @@ impl<'a> HullMason<'a> {
     }
 
     pub fn sync_blueprint(&mut self) {
+        let parts = self.parts_from_structure();
         let id = if self.blueprint.identity().assigned() {
             self.blueprint.identity()
         } else {
-            CraftIdentity::from_parts(self.pose.origin(), &[])
+            CraftIdentity::from_parts(self.pose.origin(), &parts)
         };
-        let parts = self.parts_from_structure();
         *self.blueprint = CraftBlueprint::new(id, parts);
     }
 

@@ -120,11 +120,22 @@ impl Face for FacetedReliefFace {
 
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
         let half = self.cache.half_blocks();
-        let Some((cu, cv)) = self.domain.coat_surface(half, eye, direction, coat) else {
+        let Some(domain) = self.domain.coat_surface(half, eye, direction, coat) else {
             return false;
         };
-        self.refresh_neighborhood(cu, cv, half, 2);
+        if let super::super::AlteredDomain::Terrain((cu, cv)) = domain {
+            self.refresh_neighborhood(cu, cv, half, 2);
+        }
         true
+    }
+
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
+        let half = self.cache.half_blocks();
+        let (active, domain) = self.domain.apply_signal_at(world_pos, command)?;
+        if let super::super::AlteredDomain::Terrain((cu, cv)) = domain {
+            self.refresh_neighborhood(cu, cv, half, 2);
+        }
+        Some(active)
     }
 
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
@@ -187,7 +198,7 @@ impl Face for FacetedReliefFace {
     }
 
     fn present_vessels(&self, sink: &mut dyn VesselSink) {
-        self.domain.relief.present_vessels(sink);
+        self.domain.relief.present_vessels(&self.domain.frame, sink);
     }
 
     fn step_surface(&mut self, dt: f32) -> bool {

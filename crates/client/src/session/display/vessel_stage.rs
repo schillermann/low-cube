@@ -32,7 +32,7 @@ impl MeshTarget for PlumeSplitTarget<'_> {
 
 /// GPU-cached local-space vehicle hull registry transforming hulls via `FramePass::apply_model` (`3` fields).
 pub struct VesselStage {
-    hulls: HashMap<CraftIdentity, Box<dyn Mesh>>,
+    hulls: HashMap<CraftIdentity, (u64, Box<dyn Mesh>)>,
     instances: Vec<(CraftIdentity, Mat4)>,
     scratch: QuadBatch,
 }
@@ -40,7 +40,7 @@ pub struct VesselStage {
 impl VesselStage {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub fn new(
-        hulls: HashMap<CraftIdentity, Box<dyn Mesh>>,
+        hulls: HashMap<CraftIdentity, (u64, Box<dyn Mesh>)>,
         instances: Vec<(CraftIdentity, Mat4)>,
         scratch: QuadBatch,
     ) -> Self {
@@ -64,11 +64,13 @@ impl VesselStage {
     ) {
         let id = blueprint.identity();
         if id.assigned() {
-            if !self.hulls.contains_key(&id) {
+            let fp = blueprint.hull_fingerprint();
+            let stale = self.hulls.get(&id).is_none_or(|(cached, _)| *cached != fp);
+            if stale {
                 self.scratch.clear();
                 blueprint.emit_local_hull(&mut self.scratch);
                 let uploaded = surface.upload_mesh(&self.scratch);
-                self.hulls.insert(id, uploaded);
+                self.hulls.insert(id, (fp, uploaded));
             }
             self.instances.push((id, pose.model_matrix()));
             blueprint.emit_kinematic_parts(pose, kinematic_out);
@@ -84,7 +86,7 @@ impl Mesh for VesselStage {
             return;
         }
         for (id, model) in &self.instances {
-            if let Some(hull) = self.hulls.get(id) {
+            if let Some((_, hull)) = self.hulls.get(id) {
                 pass.apply_model(*model);
                 hull.draw(pass);
             }
@@ -93,7 +95,7 @@ impl Mesh for VesselStage {
     }
 
     fn release(&self, reclaim: &mut dyn engine::SlotReclamation) {
-        for hull in self.hulls.values() {
+        for (_, hull) in self.hulls.values() {
             hull.release(reclaim);
         }
     }
@@ -122,28 +124,71 @@ impl VesselSink for VesselFrameSink<'_> {
     }
 }
 
-/// Combined dynamic actor stream, translucent plume stream, `VesselStage`, and `<= 16` `PointLightCluster` (`4` fields).
-pub struct SceneActors {
+/// Dynamic opaque figure, translucent plume, and through-walls X-ray overlay streams (`3` fields).
+struct ActorStreams {
     figures: StreamingMesh,
     plumes: StreamingMesh,
+    xray: StreamingMesh,
+}
+
+impl ActorStreams {
+    const fn new(figures: StreamingMesh, plumes: StreamingMesh, xray: StreamingMesh) -> Self {
+        Self { figures, plumes, xray }
+    }
+
+    fn clear(&mut self) {
+        self.figures.clear();
+        self.plumes.clear();
+        self.xray.clear();
+    }
+
+    fn draw(&self, pass: &mut dyn FramePass) {
+        self.figures.draw(pass);
+        pass.select_blend(BlendPassMode::TranslucentPlume);
+        self.plumes.draw(pass);
+        pass.select_blend(BlendPassMode::OverlayHud);
+        self.xray.draw(pass);
+        pass.select_blend(BlendPassMode::OpaqueDepth);
+    }
+
+    fn release(&self, reclaim: &mut dyn engine::SlotReclamation) {
+        self.figures.release(reclaim);
+        self.plumes.release(reclaim);
+        self.xray.release(reclaim);
+    }
+}
+
+/// Combined dynamic actor streams, `VesselStage`, and `<= 16` `PointLightCluster` (`3` fields).
+pub struct SceneActors {
+    streams: ActorStreams,
     vessels: VesselStage,
     lights: PointLightCluster,
 }
 
 impl SceneActors {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn with_streams(
+        figures: StreamingMesh,
+        plumes: StreamingMesh,
+        xray: StreamingMesh,
+        vessels: VesselStage,
+        lights: PointLightCluster,
+    ) -> Self {
+        Self { streams: ActorStreams::new(figures, plumes, xray), vessels, lights }
+    }
+
+    /// Secondary constructor initializing a 512-quad through-walls X-ray overlay stream.
     pub fn new(
         figures: StreamingMesh,
         plumes: StreamingMesh,
         vessels: VesselStage,
         lights: PointLightCluster,
     ) -> Self {
-        Self { figures, plumes, vessels, lights }
+        Self::with_streams(figures, plumes, StreamingMesh::with_quad_capacity(512), vessels, lights)
     }
 
     pub(super) fn reset(&mut self, viewer: Vec3) {
-        self.figures.clear();
-        self.plumes.clear();
+        self.streams.clear();
         self.vessels.clear_frame();
         self.lights.reset(viewer);
     }
@@ -156,7 +201,7 @@ impl SceneActors {
     where
         F: FnOnce(&mut dyn MeshTarget),
     {
-        let mut split = PlumeSplitTarget::new(&mut self.figures, &mut self.plumes);
+        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
         let mut harvested = LuminanceHarvestTarget::new(&mut split, &mut self.lights);
         f(&mut harvested);
     }
@@ -165,16 +210,23 @@ impl SceneActors {
     where
         F: FnOnce(&mut dyn MeshTarget),
     {
-        let mut split = PlumeSplitTarget::new(&mut self.figures, &mut self.plumes);
+        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
         let mut aura = HoloAuraTarget::new(&mut split, &mut self.lights);
         f(&mut aura);
+    }
+
+    pub(super) fn emit_xray<F>(&mut self, f: F)
+    where
+        F: FnOnce(&mut dyn MeshTarget),
+    {
+        f(&mut self.streams.xray);
     }
 
     pub(super) fn emit_cosmic_cues<F>(&mut self, f: F)
     where
         F: FnOnce(&mut dyn MeshTarget),
     {
-        let mut split = PlumeSplitTarget::new(&mut self.figures, &mut self.plumes);
+        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
         f(&mut split);
     }
 
@@ -182,7 +234,7 @@ impl SceneActors {
     where
         F: FnOnce(&mut dyn VesselSink),
     {
-        let mut split = PlumeSplitTarget::new(&mut self.figures, &mut self.plumes);
+        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
         let mut harvested = LuminanceHarvestTarget::new(&mut split, &mut self.lights);
         let mut sink = VesselFrameSink::new(&mut self.vessels, surface, &mut harvested);
         f(&mut sink);
@@ -192,15 +244,11 @@ impl SceneActors {
 impl Mesh for SceneActors {
     fn draw(&self, pass: &mut dyn FramePass) {
         self.vessels.draw(pass);
-        self.figures.draw(pass);
-        pass.select_blend(BlendPassMode::TranslucentPlume);
-        self.plumes.draw(pass);
-        pass.select_blend(BlendPassMode::OpaqueDepth);
+        self.streams.draw(pass);
     }
 
     fn release(&self, reclaim: &mut dyn engine::SlotReclamation) {
         self.vessels.release(reclaim);
-        self.figures.release(reclaim);
-        self.plumes.release(reclaim);
+        self.streams.release(reclaim);
     }
 }

@@ -20,6 +20,7 @@ mod quad;
 mod relief;
 mod seed;
 mod sight_cone;
+mod signal;
 mod surface_contact;
 mod survivor;
 mod topology;
@@ -68,9 +69,13 @@ pub use block::{
     DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FootwellPlinth,
     FusionTorchMesh, GentleRidge, GentleValley, GentleWedge, GridCell, LaserBeaconMesh, MediumShape,
     MineralSeam, MiningEdge, MoldArchetype, NozzleAxis, OriginPlinthMesh, PalmMolds,
-    PedalClusterMesh, PyramidPeak, RampWedge, RidgeCorner, RocketNozzleMesh,
+    PedalClusterMesh, PyramidPeak, RampWedge, RidgeCorner, RocketNozzleMesh, SignalButtonMesh,
     SpawnPlinthMesh, StairCorner, StairFlight, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
-    VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile,
+    VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile, ButtonMount,
+};
+pub use signal::{
+    ChannelBadge, HatchMotion, PairingOutcome, PairingState, RadioChannel, RadioPulse, RadioWave,
+    SignalCommand, SignalLink, SignalMotion, SignalNode, SignalProjection, SignalRelay, XrayBeacon,
 };
 pub use brick_arena::{
     AnchorOffset, AtomKind, AtomSurface, Brick8, BrickArena, BrickCell, BrickCoord, BrickStructure,
@@ -206,6 +211,7 @@ pub trait Face: Send + Sync {
     fn place_molded_block(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _mold: BlockMold) -> bool { false }
     fn place_scaled_module(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _spec: ModuleSpec) -> bool { false }
     fn coat_surface(&mut self, _eye: Vec3, _direction: Vec3, _coat: SurfaceCoat) -> bool { false }
+    fn apply_signal_at(&mut self, _world_pos: Vec3, _command: SignalCommand) -> Option<bool> { None }
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
     fn lower_rig(&mut self, _eye: Vec3, _direction: Vec3) -> bool { false }
     fn board_vehicle(&mut self, _eye: Vec3, _direction: Vec3, _holding_block: bool) -> Option<VehicleAssembly> { None }

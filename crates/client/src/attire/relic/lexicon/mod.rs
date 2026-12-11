@@ -55,6 +55,7 @@ impl RelicLexicon {
         HeldRelic::LandingLeg,
         HeldRelic::CockpitHatch,
         HeldRelic::BoardingLadder,
+        HeldRelic::SignalButton,
         HeldRelic::LaserBeacon,
         HeldRelic::BlackBoxPod,
         HeldRelic::AircraftEngine,
@@ -169,6 +170,7 @@ impl RelicLexicon {
             HeldRelic::LandingLeg => "LANDING LEG",
             HeldRelic::CockpitHatch => "COCKPIT HATCH",
             HeldRelic::BoardingLadder => "BOARDING LADDER",
+            HeldRelic::SignalButton => "SIGNAL BUTTON",
         }
     }
 
