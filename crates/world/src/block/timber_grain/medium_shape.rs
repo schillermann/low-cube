@@ -143,12 +143,12 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             LandingLegMesh::with_retracted(self.heading, retracted).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::CockpitHatch {
             let sealed_in_flight = steer_angle >= 3.5;
-            let progress = if sealed_in_flight {
-                0.0
+            let hatch = if sealed_in_flight {
+                CockpitHatchMesh::with_progress(self.heading, 0.0)
             } else {
-                CockpitHatchMesh::progress_from_code(self.archetype.code())
+                CockpitHatchMesh::from_code(self.heading, self.archetype.code())
             };
-            CockpitHatchMesh::with_progress(self.heading, progress).emit(cell, floor_elevation, frame, target);
+            hatch.emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::BoardingLadder {
             BoardingLadderMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else {
@@ -202,11 +202,8 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
                 LandingLegMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::CockpitHatch, _) => {
-                CockpitHatchMesh::with_progress(
-                    self.heading,
-                    CockpitHatchMesh::progress_from_code(self.archetype.code()),
-                )
-                .emit(cell, floor_elevation, frame, target);
+                CockpitHatchMesh::from_code(self.heading, self.archetype.code())
+                    .emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::BoardingLadder, _) => {
                 BoardingLadderMesh::new(self.heading).emit(cell, floor_elevation, frame, target);

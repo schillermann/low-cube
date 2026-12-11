@@ -18,7 +18,7 @@ impl ExteriorAirlockPanel {
         Self { state }
     }
 
-    fn emit_armored_housing(mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+    fn emit_armored_housing(&self, mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         // Heavy chamfered outer titanium frame & recessed dark slate core
         mount.emit_slab(-0.094, 0.094, 0.000, 0.016, b + 1.04, b + 1.48, TITANIUM_FRAME, GUNMETAL, frame, target);
         mount.emit_slab(-0.078, 0.078, 0.016, 0.020, b + 1.058, b + 1.462, SLATE_FACE, CHARCOAL, frame, target);
@@ -73,7 +73,7 @@ impl ExteriorAirlockPanel {
         mount.emit_glow(0.018, 0.058, 0.032, b + 1.230, b + 1.302, CYCLE_AMBER, glow, frame, target);
     }
 
-    fn emit_manual_override(mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+    fn emit_manual_override(&self, mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         // Recessed manual bay with heavy steel/copper T-handle
         mount.emit_slab(-0.068, 0.068, 0.020, 0.024, b + 1.106, b + 1.192, CHARCOAL, GUNMETAL, frame, target);
         // Horizontal mounting axle & end bearings
@@ -98,9 +98,9 @@ impl JambFixture for ExteriorAirlockPanel {
         frame: &SurfaceFrame,
         target: &mut dyn MeshTarget,
     ) {
-        Self::emit_armored_housing(mount, floor, frame, target);
+        self.emit_armored_housing(mount, floor, frame, target);
         self.emit_led_bar_and_lcd(mount, floor, frame, target);
         self.emit_eva_buttons(mount, floor, frame, target);
-        Self::emit_manual_override(mount, floor, frame, target);
+        self.emit_manual_override(mount, floor, frame, target);
     }
 }

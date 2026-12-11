@@ -18,7 +18,7 @@ impl InteriorAirlockPanel {
         Self { state }
     }
 
-    fn emit_bezel(mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+    fn emit_bezel(&self, mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         // Outer brushed titanium housing & recessed slate faceplate
         mount.emit_slab(-0.102, 0.102, 0.000, 0.012, b + 1.02, b + 1.50, TITANIUM_FRAME, GUNMETAL, frame, target);
         mount.emit_slab(-0.088, 0.088, 0.012, 0.016, b + 1.036, b + 1.484, SLATE_FACE, CHARCOAL, frame, target);
@@ -68,7 +68,7 @@ impl InteriorAirlockPanel {
         mount.emit_slab(0.002, 0.070, 0.016, 0.019, b + 1.236, b + 1.248, RAIL_STEEL, GUNMETAL, frame, target);
     }
 
-    fn emit_tactile_buttons(mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+    fn emit_tactile_buttons(&self, mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         // 3 square backlit push buttons: PRESSURIZE / DEPRESSURIZE / CYCLE
         for center in [-0.052_f32, 0.0, 0.052] {
             mount.emit_slab(center - 0.018, center + 0.018, 0.016, 0.023, b + 1.150, b + 1.196, GUNMETAL, CHARCOAL, frame, target);
@@ -76,7 +76,7 @@ impl InteriorAirlockPanel {
         }
     }
 
-    fn emit_override_bay(mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+    fn emit_override_bay(&self, mount: JambMount, b: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         // Left: Red guarded flip switch (OVERRIDE)
         mount.emit_slab(-0.070, -0.036, 0.016, 0.026, b + 1.052, b + 1.124, GUNMETAL, CHARCOAL, frame, target);
         mount.emit_slab(-0.064, -0.042, 0.026, 0.038, b + 1.060, b + 1.116, OVERRIDE_RED, OVERRIDE_RED, frame, target);
@@ -98,10 +98,10 @@ impl JambFixture for InteriorAirlockPanel {
         frame: &SurfaceFrame,
         target: &mut dyn MeshTarget,
     ) {
-        Self::emit_bezel(mount, floor, frame, target);
+        self.emit_bezel(mount, floor, frame, target);
         self.emit_crt_monitor(mount, floor, frame, target);
         self.emit_hatch_indicators(mount, floor, frame, target);
-        Self::emit_tactile_buttons(mount, floor, frame, target);
-        Self::emit_override_bay(mount, floor, frame, target);
+        self.emit_tactile_buttons(mount, floor, frame, target);
+        self.emit_override_bay(mount, floor, frame, target);
     }
 }

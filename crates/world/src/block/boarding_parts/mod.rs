@@ -1,0 +1,66 @@
+mod aperture;
+mod assembly;
+mod ladder;
+
+#[cfg(test)]
+mod tests;
+
+use glam::Vec3;
+use crate::frame::SurfaceFrame;
+use crate::MeshTarget;
+use super::airlock_panel::JambPanels;
+use super::cell::GridCell;
+use super::wedge::WedgeHeading;
+use self::assembly::{HatchFrame, PlugPocketLeaf, RecessedBay, SealedHatchLeaf};
+
+pub use self::aperture::HatchAperture;
+pub use self::assembly::HatchAssembly;
+pub use self::ladder::BoardingLadderMesh;
+
+pub(self) const CHARCOAL: Vec3 = Vec3::new(0.11, 0.12, 0.14);
+pub(self) const GUNMETAL: Vec3 = Vec3::new(0.20, 0.22, 0.26);
+pub(self) const RAIL_STEEL: Vec3 = Vec3::new(0.64, 0.69, 0.75);
+pub(self) const MCRN_ORANGE: Vec3 = Vec3::new(0.84, 0.28, 0.11);
+pub(self) const HATCH_EMERALD: Vec3 = Vec3::new(0.20, 0.94, 0.58);
+pub(self) const LADDER_AMBER: Vec3 = Vec3::new(0.96, 0.62, 0.16);
+pub(self) const HATCH_SPAN_HEIGHT: f32 = 2.45;
+pub(self) const HATCH_HALF_WIDTH: f32 = 0.75;
+pub(self) const FRAME_RECESS: f32 = 0.08;
+pub(self) const FRAME_DEPTH: f32 = 0.12;
+pub(self) const FRAME_WALL: f32 = 0.08;
+pub(self) const FRAME_JAMB: f32 = 0.25;
+pub(self) const LEAF_SLIDE_SPAN: f32 = 1.04;
+
+/// Upright walk-through (`1.00 m` 2-block opening in recessed `1.50 m × 2.45 m` bay) Expanse-style pressure hatch (`2` fields).
+pub struct CockpitHatchMesh {
+    heading: WedgeHeading,
+    progress: f32,
+}
+
+impl CockpitHatchMesh {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_progress(heading: WedgeHeading, progress: f32) -> Self {
+        Self { heading, progress }
+    }
+
+    /// Secondary constructor mapping a `MoldArchetype` code (`0` = sealed, `2..=8` = plug-pocket stages, `1` = open).
+    pub fn from_code(heading: WedgeHeading, code: u8) -> Self {
+        let progress = match code {
+            0 => 0.0,
+            1 | 8 => 1.0,
+            2..=7 => (code - 1) as f32 / 7.0,
+            _ => if code % 2 == 1 { 1.0 } else { 0.0 },
+        };
+        Self::with_progress(heading, progress)
+    }
+
+    pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+        let aperture = HatchAperture::around(cell, floor_elev, self.heading);
+        let framed = JambPanels::new(RecessedBay::new(HatchFrame), self.progress);
+        if self.progress <= 0.001 {
+            SealedHatchLeaf::new(framed).emit_hatch(&aperture, frame, target);
+        } else {
+            PlugPocketLeaf::new(framed, self.progress).emit_hatch(&aperture, frame, target);
+        }
+    }
+}

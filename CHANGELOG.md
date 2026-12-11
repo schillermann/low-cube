@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.179.1] - 2026-12-11
+
+### Changed
+- Recessed the `CockpitHatch` bulkhead frame inward by `0.08 m` inside `HatchAperture::around` (`crates/world/src/block/boarding_parts/aperture.rs`) so the closed Expanse plug door leaf sits `0.01 m` inset within the frame, the exterior EVA control panel and T-handle remain protected inside the hull recess, and the retracted leaf clears the bulkhead back cleanly before sliding.
+- Added the `RecessedBay<H>` `HatchAssembly` decorator (`crates/world/src/block/boarding_parts/assembly.rs`) framing the recessed bulkhead with a hull-flush armored threshold sill, overhead lintel hood, and thin side cheek liners.
+- Decomposed `crates/world/src/block/boarding_parts.rs` into focused Pure-OOP submodules (`mod.rs`, `aperture.rs`, `assembly.rs`, `ladder.rs`, `tests.rs`), replacing static utility functions (`progress_from_code`, `ease`, and `Self::emit_*` panel helpers) with `CockpitHatchMesh::from_code`, `HermiteCurve`, and instance methods.
+
 ## [0.179.0] - 2026-12-11
 
 ### Added
