@@ -111,7 +111,115 @@ impl ColumnScan {
         clear
     }
 
-    /// Captures all `32 × 32` columns, reusing overlapping columns incrementally when scrolling horizontally.
+    fn voxel_center(origin: Vec3, axis: usize, u: usize, v: usize, h: usize) -> Vec3 {
+        let (x, y, z) = axis_voxel(axis, u, v, h);
+        origin + Vec3::new(x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5) * RADIANCE_STEP
+    }
+
+    fn probe_overhead(
+        origin: Vec3,
+        (axis, sign): (usize, i32),
+        up_step: Vec3,
+        (u, v): (usize, usize),
+        start_probe: usize,
+        occlusion: &dyn VoxelOcclusion,
+    ) -> bool {
+        let top_h = if sign > 0 { RADIANCE_DIM - 1 } else { 0 };
+        let top_center = Self::voxel_center(origin, axis, u, v, top_h);
+        for probe in start_probe..SKY_OVERHEAD_PROBES {
+            if occlusion.opaque_voxel(top_center + up_step * ((probe + 1) as f32)) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn shifted_column_clear(
+        &self,
+        origin: Vec3,
+        (axis, sign): (usize, i32),
+        up_step: Vec3,
+        (u, v, su, sv): (usize, usize, usize, usize),
+        signed_dh: isize,
+        occlusion: &dyn VoxelOcclusion,
+    ) -> bool {
+        let old_clear = self.overhead_clear[su * RADIANCE_DIM + sv];
+        if signed_dh == 0 {
+            return old_clear;
+        }
+        if signed_dh < 0 {
+            let drop_count = (-signed_dh) as usize;
+            if old_clear {
+                let top_clear = ((RADIANCE_DIM - drop_count)..RADIANCE_DIM).all(|step| {
+                    let h = if sign > 0 { step } else { RADIANCE_DIM - 1 - step };
+                    let (x, y, z) = axis_voxel(axis, su, sv, h);
+                    !self.solid[voxel_index(x, y, z)]
+                });
+                if top_clear {
+                    return true;
+                }
+            }
+            return Self::probe_overhead(origin, (axis, sign), up_step, (u, v), 0, occlusion);
+        }
+        let rise_count = signed_dh as usize;
+        let top_h = if sign > 0 { RADIANCE_DIM - 1 } else { 0 };
+        let (tx, ty, tz) = axis_voxel(axis, u, v, top_h);
+        if self.solid[voxel_index(tx, ty, tz)] {
+            return false;
+        }
+        let start = if old_clear && rise_count <= SKY_OVERHEAD_PROBES {
+            SKY_OVERHEAD_PROBES - rise_count
+        } else {
+            0
+        };
+        Self::probe_overhead(origin, (axis, sign), up_step, (u, v), start, occlusion)
+    }
+
+    fn scroll_in_place(
+        &mut self,
+        origin: Vec3,
+        (axis, sign): (usize, i32),
+        up_step: Vec3,
+        (du, dv, dh): (isize, isize, isize),
+        occlusion: &dyn VoxelOcclusion,
+    ) {
+        let dim_i = RADIANCE_DIM as isize;
+        let signed_dh = dh * (sign as isize);
+        for u_step in 0..RADIANCE_DIM {
+            let u = if du >= 0 { u_step } else { RADIANCE_DIM - 1 - u_step };
+            let su = u as isize + du;
+            for v_step in 0..RADIANCE_DIM {
+                let v = if dv >= 0 { v_step } else { RADIANCE_DIM - 1 - v_step };
+                let sv = v as isize + dv;
+                if su >= 0 && sv >= 0 && su < dim_i && sv < dim_i {
+                    let (su, sv) = (su as usize, sv as usize);
+                    let pre_clear = (signed_dh <= 0).then(|| {
+                        self.shifted_column_clear(origin, (axis, sign), up_step, (u, v, su, sv), signed_dh, occlusion)
+                    });
+                    for h_step in 0..RADIANCE_DIM {
+                        let h = if dh >= 0 { h_step } else { RADIANCE_DIM - 1 - h_step };
+                        let sh = h as isize + dh;
+                        let (dx, dy, dz) = axis_voxel(axis, u, v, h);
+                        let dst = voxel_index(dx, dy, dz);
+                        self.solid[dst] = if sh >= 0 && sh < dim_i {
+                            let (sx, sy, sz) = axis_voxel(axis, su, sv, sh as usize);
+                            self.solid[voxel_index(sx, sy, sz)]
+                        } else {
+                            occlusion.opaque_voxel(Self::voxel_center(origin, axis, u, v, h))
+                        };
+                    }
+                    self.overhead_clear[u * RADIANCE_DIM + v] = pre_clear.unwrap_or_else(|| {
+                        self.shifted_column_clear(origin, (axis, sign), up_step, (u, v, su, sv), signed_dh, occlusion)
+                    });
+                } else {
+                    self.overhead_clear[u * RADIANCE_DIM + v] =
+                        Self::scan_single_column(origin, (axis, sign), up_step, (u, v), occlusion, &mut self.solid);
+                }
+            }
+        }
+    }
+
+    /// Captures all `32 × 32` columns, scrolling in-place in 3D with zero heap allocations.
     pub fn capture(&mut self, origin: Vec3, world_rev: u64, occlusion: &dyn VoxelOcclusion) {
         let (axis, sign) = dominant_sky_axis(occlusion.sky_axis());
         let up_step = sky_up_step(axis, sign);
@@ -128,38 +236,11 @@ impl ColumnScan {
             if prev_rev == world_rev
                 && prev_axis == axis
                 && prev_sign == sign
-                && dh == 0
                 && du.abs() < dim_i
                 && dv.abs() < dim_i
+                && dh.abs() < dim_i
             {
-                let mut next_solid = vec![false; RADIANCE_VOXELS];
-                let mut next_clear = vec![true; RADIANCE_DIM * RADIANCE_DIM];
-                for u in 0..RADIANCE_DIM {
-                    for v in 0..RADIANCE_DIM {
-                        let su = u as isize + du;
-                        let sv = v as isize + dv;
-                        if su >= 0 && sv >= 0 && su < dim_i && sv < dim_i {
-                            let (su, sv) = (su as usize, sv as usize);
-                            next_clear[u * RADIANCE_DIM + v] = self.overhead_clear[su * RADIANCE_DIM + sv];
-                            for h in 0..RADIANCE_DIM {
-                                let (sx, sy, sz) = axis_voxel(axis, su, sv, h);
-                                let (dx, dy, dz) = axis_voxel(axis, u, v, h);
-                                next_solid[voxel_index(dx, dy, dz)] = self.solid[voxel_index(sx, sy, sz)];
-                            }
-                        } else {
-                            next_clear[u * RADIANCE_DIM + v] = Self::scan_single_column(
-                                origin,
-                                (axis, sign),
-                                up_step,
-                                (u, v),
-                                occlusion,
-                                &mut next_solid,
-                            );
-                        }
-                    }
-                }
-                self.solid = next_solid;
-                self.overhead_clear = next_clear;
+                self.scroll_in_place(origin, (axis, sign), up_step, (du, dv, dh), occlusion);
                 self.horizon = ScanHorizon::Anchored { origin, axis, sign, world_rev };
                 return;
             }

@@ -1,6 +1,7 @@
 mod crust_ops;
 mod docking;
 mod flange_hoist;
+mod flange_mason;
 mod flange_ops;
 mod fleet;
 mod fleet_docking;
@@ -23,7 +24,8 @@ use crate::relief::{
 pub use self::crust_ops::{CrustMason, CrustSurvey};
 pub use self::docking::{DockingClamp, DockingPort};
 pub use self::flange_hoist::FlangeHoist;
-pub use self::flange_ops::{FlangeMason, FlangeSurvey};
+pub use self::flange_mason::FlangeMason;
+pub use self::flange_ops::FlangeSurvey;
 pub use self::fleet::GridFleet;
 pub use self::fleet_surface::FleetSurfaceOps;
 pub use self::fleet_docking::FleetDockyard;
@@ -287,13 +289,5 @@ impl GridBody {
         let BodyMooring::SurfaceSettled(ff) = self.mooring else { return None };
         let (uc, vc) = GridCell::new(u, v).center();
         Some((ff, ff.point_at(uc, vc, elev)))
-    }
-
-    pub(crate) fn occupies_surface_layer(&self, u: i32, v: i32, layer_elev: f32) -> bool {
-        let BodyMooring::SurfaceSettled(ff) = self.mooring else { return false };
-        let (uc, vc) = GridCell::new(u, v).center();
-        [(0.0, 0.0), (0.14, 0.14), (-0.14, 0.14), (0.14, -0.14), (-0.14, -0.14)]
-            .into_iter()
-            .any(|(du, dv)| self.posed_hull().medium_at_world(ff.point_at(uc + du, vc + dv, layer_elev)).is_some())
     }
 }

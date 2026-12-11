@@ -215,4 +215,39 @@ mod tests {
         assert!(avatar.dispatch_trigger(lamp_trigger));
         assert!(avatar.helmet_beam().active(), "Pressing HelmetLamp key (L) again must reignite the spotlight");
     }
+
+    #[test]
+    fn test_vertical_step_scroll_matches_fresh_radiance_bake_and_stationary_vessel_streams_zero_quads() {
+        use world::{CraftPose, McrnDartBlueprint, Quad, VehicleAxes};
+        use super::super::vessel_stage::VesselStage;
+
+        let world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
+        let base = world.constrain_to_surface(Vec3::new(1.25, 16.0, 1.25), 0.0) + Vec3::Y * 1.5;
+        let stepped = base + Vec3::new(2.5, 0.5, 0.0);
+        let lights = PointLightCluster::centered_on(base);
+        let surface = HeadlessSurface::hd(Rc::new(RefCell::new(Vec::new())));
+
+        let mut scrolled = SceneRadiance::dormant();
+        let _ = scrolled.sync(&surface, &world, base, &lights);
+        let _ = scrolled.sync(&surface, &world, stepped, &lights);
+
+        let mut fresh = SceneRadiance::dormant();
+        let _ = fresh.sync(&surface, &world, stepped, &lights);
+        assert_eq!(
+            scrolled.sample_voxel(stepped),
+            fresh.sample_voxel(stepped),
+            "3D vertical step scroll (dh != 0) must match a fresh radiance bake"
+        );
+
+        struct Counter(usize);
+        impl world::MeshTarget for Counter {
+            fn push_quad(&mut self, _: Quad) { self.0 += 1; }
+        }
+        let dart = McrnDartBlueprint::new().craft();
+        let pose = CraftPose::parked(Vec3::ZERO, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+        let mut stage = VesselStage::empty();
+        let mut streamed = Counter(0);
+        stage.record_vessel(&surface, &dart, pose, &mut streamed);
+        assert_eq!(streamed.0, 0, "Stationary MCRN Dart must stream zero CPU quads per frame");
+    }
 }

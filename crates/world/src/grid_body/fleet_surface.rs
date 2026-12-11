@@ -19,6 +19,34 @@ impl<'a> SurfaceFleetView<'a> {
     pub const fn new(bodies: &'a [GridBody]) -> Self {
         Self { bodies }
     }
+
+    fn local_cell_at(body: &GridBody, world_pt: Vec3) -> (i32, i32) {
+        let local = body.pose().local_point_of(world_pt);
+        GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv))
+    }
+
+    pub(super) fn body_occupies_layer(body: &GridBody, u: i32, v: i32, layer_elev: f32) -> bool {
+        let BodyMooring::SurfaceSettled(ff) = body.mooring() else { return false };
+        let (uc, vc) = GridCell::new(u, v).center();
+        [(0.0, 0.0), (0.14, 0.14), (-0.14, 0.14), (0.14, -0.14), (-0.14, -0.14)]
+            .into_iter()
+            .any(|(du, dv)| {
+                let pt = ff.point_at(uc + du, vc + dv, layer_elev);
+                let (cu, cv) = Self::local_cell_at(body, pt);
+                body.structure().present_at(cu, cv) && body.posed_hull().medium_at_world(pt).is_some()
+            })
+    }
+
+    pub(super) fn blocks_placement_at(&self, u: i32, v: i32, floor_elev: f32) -> bool {
+        let (uc, vc) = GridCell::new(u, v).center();
+        self.bodies.iter().any(|b| {
+            let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return false };
+            let pt = ff.point_at(uc, vc, floor_elev);
+            let (cu, cv) = Self::local_cell_at(b, pt);
+            let near = (-1..=1).any(|dv| (-1..=1).any(|du| b.structure().present_at(cu + du, cv + dv)));
+            near && b.posed_hull().touches_world_floor(pt)
+        })
+    }
 }
 
 impl MoldedStructure for SurfaceFleetView<'_> {
@@ -27,10 +55,11 @@ impl MoldedStructure for SurfaceFleetView<'_> {
     }
 
     fn present_at(&self, u: i32, v: i32) -> bool {
+        let (uc, vc) = GridCell::new(u, v).center();
         self.bodies.iter().any(|b| {
             let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return false };
-            let (uc, vc) = GridCell::new(u, v).center();
-            b.blueprint().constrain_at(b.pose(), ff.point_at(uc, vc, 64.0), 0.0).is_some()
+            let (cu, cv) = Self::local_cell_at(b, ff.point_at(uc, vc, 0.0));
+            b.structure().present_at(cu, cv)
         })
     }
 
@@ -38,6 +67,10 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         let (uc, vc) = GridCell::new(u, v).center();
         self.bodies.iter().fold(floor_steps, |acc, b| {
             let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return acc };
+            let (cu, cv) = Self::local_cell_at(b, ff.point_at(uc, vc, 0.0));
+            if !b.structure().present_at(cu, cv) {
+                return acc;
+            }
             match b.blueprint().constrain_at(b.pose(), ff.point_at(uc, vc, 64.0), 0.0) {
                 Some(sup) => acc.max((ff.elevation_of(sup) / BLOCK_STEP).ceil() as i32),
                 None => acc,
@@ -49,6 +82,10 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         self.bodies.iter().fold(h, |acc, b| {
             let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return acc };
             let probe = ff.point_at(planar.0, planar.1, acc + span.0);
+            let (cu, cv) = Self::local_cell_at(b, probe);
+            if !b.structure().present_at(cu, cv) {
+                return acc;
+            }
             match b.blueprint().constrain_at(b.pose(), probe, span.0) {
                 Some(sup) => acc.max(ff.elevation_of(sup) - span.0),
                 None => acc,
@@ -57,7 +94,7 @@ impl MoldedStructure for SurfaceFleetView<'_> {
     }
 
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
-        self.bodies.iter().any(|b| b.occupies_surface_layer(u, v, layer_elev))
+        self.bodies.iter().any(|b| Self::body_occupies_layer(b, u, v, layer_elev))
     }
 
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
@@ -75,7 +112,8 @@ impl MoldedStructure for SurfaceFleetView<'_> {
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         self.bodies.iter().find_map(|b| {
             let (_, pt) = b.surface_cell_center(u, v, layer_elev)?;
-            b.posed_hull().medium_at_world(pt)
+            let (cu, cv) = Self::local_cell_at(b, pt);
+            b.structure().present_at(cu, cv).then(|| b.posed_hull().medium_at_world(pt)).flatten()
         })
     }
 
@@ -87,6 +125,10 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         self.bodies.iter().find_map(|b| {
             let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return None };
             let pt = ff.point_at(u, v, ray_elev);
+            let (cu, cv) = Self::local_cell_at(b, pt);
+            if !b.structure().present_at(cu, cv) {
+                return None;
+            }
             b.posed_hull().hit_ceiling_at(pt).map(|top| ff.elevation_of(top))
         })
     }

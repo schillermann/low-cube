@@ -203,8 +203,8 @@ impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
         if count == 0 {
             return;
         }
-        let mut energy = vec![0u8; RADIANCE_VOXELS];
-        let mut queue = VecDeque::with_capacity(1_024);
+        let mut energy = [0u8; RADIANCE_VOXELS];
+        let mut queue = [(0u8, 0u8, 0u8); 4_096];
         for entry in &self.lights.entries()[..count] {
             let Some((sx, sy, sz)) = Self::seed_voxel(origin, entry.position(), solid) else {
                 continue;
@@ -217,9 +217,11 @@ impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
             energy.fill(0);
             let sidx = voxel_index(sx, sy, sz);
             energy[sidx] = 255;
-            queue.clear();
-            queue.push_back((sx as u8, sy as u8, sz as u8));
-            while let Some((cx, cy, cz)) = queue.pop_front() {
+            let (mut head, mut tail) = (0usize, 1usize);
+            queue[0] = (sx as u8, sy as u8, sz as u8);
+            while head != tail {
+                let (cx, cy, cz) = queue[head];
+                head = (head + 1) & 4_095;
                 let cidx = voxel_index(cx as usize, cy as usize, cz as usize);
                 let val = energy[cidx];
                 let atten = (f32::from(val) / 255.0).powi(2) * scale;
@@ -245,8 +247,12 @@ impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
                     if solid[nidx] || energy[nidx] >= next_val {
                         continue;
                     }
-                    energy[nidx] = next_val;
-                    queue.push_back((nx as u8, ny as u8, nz as u8));
+                    let next_tail = (tail + 1) & 4_095;
+                    if next_tail != head {
+                        energy[nidx] = next_val;
+                        queue[tail] = (nx as u8, ny as u8, nz as u8);
+                        tail = next_tail;
+                    }
                 }
             }
         }

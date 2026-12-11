@@ -29,6 +29,10 @@ impl CraftPose {
     pub const fn wheel_spin(self) -> f32 { self.wheel_motion.0 }
     pub const fn steer_turn(self) -> f32 { self.wheel_motion.1 }
 
+    pub fn stationary(self) -> bool {
+        self.wheel_motion.0.abs() <= 1e-4 && self.wheel_motion.1.abs() <= 1e-4
+    }
+
     pub const fn with_origin(self, origin: Vec3) -> Self {
         Self::new(origin, self.axes, self.heading, self.wheel_motion)
     }

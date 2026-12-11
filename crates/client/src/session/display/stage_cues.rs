@@ -3,7 +3,7 @@ use crate::attire::SightMode;
 use crate::avatar::Avatar;
 use crate::companion::CompanionFigure;
 use crate::surface::PlatformSurface;
-use super::vessel_stage::SceneActors;
+use super::scene_actors::SceneActors;
 
 /// Polymorphic viewing lens distinguishing live frame rendering from Polaroid sight captures.
 #[derive(Clone, Copy, Debug)]

@@ -235,6 +235,10 @@ impl CraftBlueprint {
         super::spatial::PosedHull::emit_local(self, target);
     }
 
+    pub fn emit_stationary_hull(&self, target: &mut dyn MeshTarget) {
+        super::spatial::PosedHull::emit_local_stationary(self, target);
+    }
+
     /// Deterministic 64-bit FNV-1a fingerprint detecting block edits, coats, or Expanse hatch stage changes.
     pub fn hull_fingerprint(&self) -> u64 {
         self.parts.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, part| part.digest_mix(h))

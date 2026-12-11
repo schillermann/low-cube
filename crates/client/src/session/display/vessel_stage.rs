@@ -1,38 +1,26 @@
 use std::collections::HashMap;
-use glam::{Mat4, Vec3};
-use engine::{
-    BlendPassMode, FramePass, HoloAuraTarget, LuminanceHarvestTarget, Mesh, PointLightCluster,
-    QuadBatch, StreamingMesh,
-};
-use world::{CraftBlueprint, CraftIdentity, CraftPose, MeshTarget, Quad, VesselSink};
+use glam::Mat4;
+use engine::{FramePass, Mesh, QuadBatch};
+use world::{CraftBlueprint, CraftIdentity, CraftPose, MeshTarget, VesselSink};
 use crate::surface::PlatformSurface;
 
-/// Decorator splitting opaque actor/hull quads from semi-transparent rocket plume quads (`glow < -1.5`, `2` fields).
-pub(super) struct PlumeSplitTarget<'a> {
-    opaque: &'a mut StreamingMesh,
-    plumes: &'a mut StreamingMesh,
+/// Immutable GPU hull cache signature pairing structural fingerprint with stationary baking mode (`2` fields).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HullSignature {
+    fingerprint: u64,
+    stationary: bool,
 }
 
-impl<'a> PlumeSplitTarget<'a> {
+impl HullSignature {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) fn new(opaque: &'a mut StreamingMesh, plumes: &'a mut StreamingMesh) -> Self {
-        Self { opaque, plumes }
-    }
-}
-
-impl MeshTarget for PlumeSplitTarget<'_> {
-    fn push_quad(&mut self, quad: Quad) {
-        if quad.radiate(|g| g < -1.5) {
-            self.plumes.push_quad(quad);
-        } else {
-            self.opaque.push_quad(quad);
-        }
+    pub const fn new(fingerprint: u64, stationary: bool) -> Self {
+        Self { fingerprint, stationary }
     }
 }
 
 /// GPU-cached local-space vehicle hull registry transforming hulls via `FramePass::apply_model` (`3` fields).
 pub struct VesselStage {
-    hulls: HashMap<CraftIdentity, (u64, Box<dyn Mesh>)>,
+    hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
     instances: Vec<(CraftIdentity, Mat4)>,
     scratch: QuadBatch,
 }
@@ -40,7 +28,7 @@ pub struct VesselStage {
 impl VesselStage {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub fn new(
-        hulls: HashMap<CraftIdentity, (u64, Box<dyn Mesh>)>,
+        hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
         instances: Vec<(CraftIdentity, Mat4)>,
         scratch: QuadBatch,
     ) -> Self {
@@ -64,16 +52,26 @@ impl VesselStage {
     ) {
         let id = blueprint.identity();
         if id.assigned() {
-            let fp = blueprint.hull_fingerprint();
-            let stale = self.hulls.get(&id).is_none_or(|(cached, _)| *cached != fp);
+            let stationary = pose.stationary();
+            let sig = HullSignature::new(blueprint.hull_fingerprint(), stationary);
+            let stale = self.hulls.get(&id).is_none_or(|(cached, _)| *cached != sig);
             if stale {
                 self.scratch.clear();
-                blueprint.emit_local_hull(&mut self.scratch);
-                let uploaded = surface.upload_mesh(&self.scratch);
-                self.hulls.insert(id, (fp, uploaded));
+                if stationary {
+                    blueprint.emit_stationary_hull(&mut self.scratch);
+                } else {
+                    blueprint.emit_local_hull(&mut self.scratch);
+                }
+                let uploaded = match self.hulls.remove(&id) {
+                    Some((_, prev)) => surface.replace_mesh(&*prev, &self.scratch),
+                    None => surface.upload_mesh(&self.scratch),
+                };
+                self.hulls.insert(id, (sig, uploaded));
             }
             self.instances.push((id, pose.model_matrix()));
-            blueprint.emit_kinematic_parts(pose, kinematic_out);
+            if !stationary {
+                blueprint.emit_kinematic_parts(pose, kinematic_out);
+            }
         } else {
             blueprint.emit_at(pose, kinematic_out);
         }
@@ -109,6 +107,7 @@ pub(super) struct VesselFrameSink<'a> {
 }
 
 impl<'a> VesselFrameSink<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) fn new(
         stage: &'a mut VesselStage,
         surface: &'a dyn PlatformSurface,
@@ -121,134 +120,5 @@ impl<'a> VesselFrameSink<'a> {
 impl VesselSink for VesselFrameSink<'_> {
     fn receive_vessel(&mut self, blueprint: &CraftBlueprint, pose: CraftPose) {
         self.stage.record_vessel(self.surface, blueprint, pose, self.figures);
-    }
-}
-
-/// Dynamic opaque figure, translucent plume, and through-walls X-ray overlay streams (`3` fields).
-struct ActorStreams {
-    figures: StreamingMesh,
-    plumes: StreamingMesh,
-    xray: StreamingMesh,
-}
-
-impl ActorStreams {
-    const fn new(figures: StreamingMesh, plumes: StreamingMesh, xray: StreamingMesh) -> Self {
-        Self { figures, plumes, xray }
-    }
-
-    fn clear(&mut self) {
-        self.figures.clear();
-        self.plumes.clear();
-        self.xray.clear();
-    }
-
-    fn draw(&self, pass: &mut dyn FramePass) {
-        self.figures.draw(pass);
-        pass.select_blend(BlendPassMode::TranslucentPlume);
-        self.plumes.draw(pass);
-        pass.select_blend(BlendPassMode::OverlayHud);
-        self.xray.draw(pass);
-        pass.select_blend(BlendPassMode::OpaqueDepth);
-    }
-
-    fn release(&self, reclaim: &mut dyn engine::SlotReclamation) {
-        self.figures.release(reclaim);
-        self.plumes.release(reclaim);
-        self.xray.release(reclaim);
-    }
-}
-
-/// Combined dynamic actor streams, `VesselStage`, and `<= 16` `PointLightCluster` (`3` fields).
-pub struct SceneActors {
-    streams: ActorStreams,
-    vessels: VesselStage,
-    lights: PointLightCluster,
-}
-
-impl SceneActors {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn with_streams(
-        figures: StreamingMesh,
-        plumes: StreamingMesh,
-        xray: StreamingMesh,
-        vessels: VesselStage,
-        lights: PointLightCluster,
-    ) -> Self {
-        Self { streams: ActorStreams::new(figures, plumes, xray), vessels, lights }
-    }
-
-    /// Secondary constructor initializing a 512-quad through-walls X-ray overlay stream.
-    pub fn new(
-        figures: StreamingMesh,
-        plumes: StreamingMesh,
-        vessels: VesselStage,
-        lights: PointLightCluster,
-    ) -> Self {
-        Self::with_streams(figures, plumes, StreamingMesh::with_quad_capacity(512), vessels, lights)
-    }
-
-    pub(super) fn reset(&mut self, viewer: Vec3) {
-        self.streams.clear();
-        self.vessels.clear_frame();
-        self.lights.reset(viewer);
-    }
-
-    pub(super) const fn lights(&self) -> &PointLightCluster {
-        &self.lights
-    }
-
-    pub(super) fn emit_actors<F>(&mut self, f: F)
-    where
-        F: FnOnce(&mut dyn MeshTarget),
-    {
-        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
-        let mut harvested = LuminanceHarvestTarget::new(&mut split, &mut self.lights);
-        f(&mut harvested);
-    }
-
-    pub(super) fn emit_holo_aura<F>(&mut self, f: F)
-    where
-        F: FnOnce(&mut dyn MeshTarget),
-    {
-        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
-        let mut aura = HoloAuraTarget::new(&mut split, &mut self.lights);
-        f(&mut aura);
-    }
-
-    pub(super) fn emit_xray<F>(&mut self, f: F)
-    where
-        F: FnOnce(&mut dyn MeshTarget),
-    {
-        f(&mut self.streams.xray);
-    }
-
-    pub(super) fn emit_cosmic_cues<F>(&mut self, f: F)
-    where
-        F: FnOnce(&mut dyn MeshTarget),
-    {
-        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
-        f(&mut split);
-    }
-
-    pub(super) fn collect_vessels<F>(&mut self, surface: &dyn PlatformSurface, f: F)
-    where
-        F: FnOnce(&mut dyn VesselSink),
-    {
-        let mut split = PlumeSplitTarget::new(&mut self.streams.figures, &mut self.streams.plumes);
-        let mut harvested = LuminanceHarvestTarget::new(&mut split, &mut self.lights);
-        let mut sink = VesselFrameSink::new(&mut self.vessels, surface, &mut harvested);
-        f(&mut sink);
-    }
-}
-
-impl Mesh for SceneActors {
-    fn draw(&self, pass: &mut dyn FramePass) {
-        self.vessels.draw(pass);
-        self.streams.draw(pass);
-    }
-
-    fn release(&self, reclaim: &mut dyn engine::SlotReclamation) {
-        self.vessels.release(reclaim);
-        self.streams.release(reclaim);
     }
 }

@@ -25,6 +25,10 @@ impl LadderClimb {
     fn ladder_in_direction(&self, dir: Vec3, probes: &[f32], world: &dyn PlanetaryWorld) -> bool {
         let probe_origin = self.origin - dir * 0.12;
         probes.iter().any(|&h| {
+            let base = self.origin + self.up * h;
+            if !world.opaque_at(base + dir * 0.38) && !world.opaque_at(base + dir * 0.70) {
+                return false;
+            }
             let Some(face) = world.aimed_surface_face(probe_origin + self.up * h, dir) else {
                 return false;
             };

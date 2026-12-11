@@ -230,11 +230,7 @@ impl GridFleet {
     }
 
     pub fn blocks_placement_at(&self, u: i32, v: i32, floor_elev: f32) -> bool {
-        self.bodies.iter().any(|b| {
-            let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return false };
-            let (uc, vc) = GridCell::new(u, v).center();
-            b.posed_hull().touches_world_floor(ff.point_at(uc, vc, floor_elev))
-        })
+        SurfaceFleetView::new(&self.bodies).blocks_placement_at(u, v, floor_elev)
     }
 
     pub fn step_camera_turn(&mut self, u: i32, v: i32, delta_steps: i32) -> Option<(i32, i32)> {
@@ -278,7 +274,7 @@ impl GridFleet {
     }
 
     pub fn capture_blueprint_at(&self, u: i32, v: i32, layer_elev: f32, ray: SurfaceSightRay) -> Option<CraftBlueprint> {
-        if let Some(b) = self.bodies.iter().find(|b| b.occupies_surface_layer(u, v, layer_elev)) {
+        if let Some(b) = self.bodies.iter().find(|b| SurfaceFleetView::body_occupies_layer(b, u, v, layer_elev)) {
             return Some(b.blueprint().clone());
         }
         (1..=36).find_map(|step| {

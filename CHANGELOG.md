@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.177.1] - 2026-12-11
+
+### Changed
+- Eliminated per-frame `BrickStructure` cloning in `FlangeSurvey::resolve_craft_attach` via zero-allocation column queries (`any_in_column` / `visit_column`) and split `FlangeMason` into `crates/world/src/grid_body/flange_mason.rs`.
+- Accelerated `SurfaceFleetView` (`present_at`, `top_steps_at`, `constrain_support`, `hit_top_at`, `medium_at`, `layer_occupied_at`) and `GridFleet::blocks_placement_at` with `O(1)` local-space `BrickStructure` column gating instead of linear `Vec<VehiclePart>` scans.
+- Added `CraftPose::stationary`, `CraftBlueprint::emit_stationary_hull`, and `HullSignature` GPU caching in `VesselStage` so parked and crane-mounted spacecraft stream zero CPU quads per frame while preserving full GPU slot reclamation via `replace_mesh`.
+- Upgraded `RadianceVolume` (`ColumnScan::capture` and `OccludedEmitterField::bake_emitters`) to zero-allocation in-place 3D scrolling (including vertical `dh != 0` terrain steps) and stack-allocated BFS queues, decoupled ephemeral `HoloAuraStage` lights from steady radiance rebakes via `RadiantLights` in `SceneActors` (`crates/client/src/session/display/scene_actors.rs`), and bounded `ShadedScenePass::stream_meadow_slice` with immutable `FrameAllowance`.
+- Added an `O(1)` `world.opaque_at` proximity gate to `LadderClimb::ladder_in_direction` to avoid unnecessary 5.0 m raymarches while walking in open air around spacecraft.
+
 ## [0.177.0] - 2026-12-11
 
 ### Added

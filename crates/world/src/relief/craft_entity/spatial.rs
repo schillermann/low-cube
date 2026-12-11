@@ -30,20 +30,31 @@ impl<'a> PosedHull<'a> {
         }
     }
 
+    pub(in crate::relief) fn emit_local_stationary(blueprint: &CraftBlueprint, target: &mut dyn MeshTarget) {
+        let local_frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+        let lift = blueprint.wheel_ground_lift();
+        let (top_col, wall_col) = (Vec3::new(0.45, 0.30, 0.17), Vec3::new(0.41, 0.27, 0.15));
+        for part in blueprint.parts() {
+            part.emit_driven(lift, 0.0, 0.0, &local_frame, top_col, wall_col, target);
+        }
+    }
+
     pub(in crate::relief) fn emit_kinematic(self, target: &mut dyn MeshTarget) {
         let car_frame = self.pose.surface_frame();
         let shift = self.pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
         let lift = self.blueprint.wheel_ground_lift();
+        let active_motion = self.pose.wheel_spin().abs() > 1e-4 || self.pose.steer_turn().abs() > 1e-4;
         let space = self.blueprint.spacefaring();
-        let com = if space { self.blueprint.mass_center(lift, &car_frame) } else { Vec3::ZERO };
         let order = super::super::vehicle_assembly::PilotOrder::from_pose_motion(
             self.pose.wheel_spin(),
             self.pose.steer_turn(),
         );
-        let (rcs_lin, rcs_torque) = if space {
-            self.blueprint.rcs_demands(&order, self.pose, &car_frame)
+        let (com, rcs_lin, rcs_torque) = if space && active_motion {
+            let com = self.blueprint.mass_center(lift, &car_frame);
+            let (lin, trq) = self.blueprint.rcs_demands(&order, self.pose, &car_frame);
+            (com, lin, trq)
         } else {
-            (Vec3::ZERO, Vec3::ZERO)
+            (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO)
         };
         {
             let mut shifted = super::blueprint::ShiftedMeshTarget::new(shift, target);

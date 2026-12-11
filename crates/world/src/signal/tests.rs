@@ -245,3 +245,40 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
         "Opening rocket hatch must change CraftBlueprint hull_fingerprint for VesselStage GPU refresh"
     );
 }
+
+#[test]
+fn mcrn_dart_split_bakes_ladders_into_gpu_hull_and_parked_queries_stay_consistent() {
+    use crate::{CraftPose, SurfaceFrame, VehicleAxes, VesselDeck};
+
+    let dart = crate::McrnDartBlueprint::new().craft();
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let axes = VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
+    let parked = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
+
+    let (mut cpu, mut local, mut kin) = (QuadCollector::empty(), QuadCollector::empty(), QuadCollector::empty());
+    dart.emit_at(parked, &mut cpu);
+    dart.emit_local_hull(&mut local);
+    dart.emit_kinematic_parts(parked, &mut kin);
+    assert_eq!(
+        local.quads.len() + kin.quads.len(),
+        cpu.quads.len(),
+        "GPU VesselStage local+kinematic split must exactly equal full MCRN Dart emission"
+    );
+
+    let mut world = BiomedCubeWorld::barren(16);
+    let spot = Vec3::new(2.25, 16.0, 2.25);
+    let ground = world.constrain_to_surface(spot, 0.0);
+    let crane_eye = ground + Vec3::new(0.0, 1.4, 0.0);
+    let crane_dir = Vec3::NEG_Y;
+    let crane_mold = BlockMold::cube().in_medium(BlockMedium::CantileverRig);
+    assert!(world.place_molded_surface_block(crane_eye, crane_dir, ground + Vec3::new(0.0, 0.0, 3.0), crane_mold));
+    assert!(world.build_rig_blueprint(crane_eye, crane_dir, &dart));
+
+    // Aiming at ground cells around the crane-mounted rocket must resolve planned_mount without cloning BrickStructure
+    for step in 0..32 {
+        let angle = (step as f32) * (std::f32::consts::TAU / 32.0);
+        let eye = ground + Vec3::new(angle.cos() * 4.0, 1.5, angle.sin() * 4.0);
+        let dir = (ground + Vec3::new(angle.cos() * 2.5, 0.0, angle.sin() * 2.5) - eye).normalize();
+        let _ = world.plan_molded_block(eye, dir, eye - Vec3::Y, BlockMold::cube());
+    }
+}

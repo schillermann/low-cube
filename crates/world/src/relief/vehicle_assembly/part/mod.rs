@@ -94,13 +94,11 @@ impl VehiclePart {
             self.atom.medium(),
             BlockMedium::CarWheel
                 | BlockMedium::SteeringWheel
-                | BlockMedium::FieldCamera
                 | BlockMedium::FlightConsole
                 | BlockMedium::RocketNozzle
                 | BlockMedium::FusionTorch
                 | BlockMedium::LandingLeg
                 | BlockMedium::CockpitHatch
-                | BlockMedium::BoardingLadder
         )
     }
 

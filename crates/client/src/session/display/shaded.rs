@@ -8,12 +8,14 @@ use crate::attire::SightMode;
 use crate::avatar::Avatar;
 use crate::menu::SessionModal;
 use crate::surface::PlatformSurface;
+use super::allowance::FrameAllowance;
 use super::pass::ScenePass;
 use super::radiance::{LocalRadianceRing, SceneRadiance};
 use super::stage_cues::{
     CosmicCueStage, DynamicStage, HoloAuraStage, PhysicalFigureStage, StageLens,
 };
-use super::vessel_stage::{SceneActors, VesselStage};
+use super::scene_actors::SceneActors;
+use super::vessel_stage::VesselStage;
 
 /// Primary `wgpu` diurnal scene pass using `8-Byte` `PackedQuad`s, `16×16` sector grids, `VesselStage`, and `32³` radiance (`4` fields).
 pub struct ShadedScenePass {
@@ -170,8 +172,12 @@ impl ScenePass for ShadedScenePass {
         }
         let meadow_idx = world.face_count() * 2;
         self.ensure_meadow_grid(surface, meadow_idx);
+        let allowance = FrameAllowance::micros(1_500);
         let mut patch_buf = QuadBatch::with_quad_capacity(2_048);
-        for _ in 0..4 {
+        for step in 0..4 {
+            if step > 0 && !allowance.remaining() {
+                break;
+            }
             let Some(slot) = avatar.drain_meadow(world, self.horizon.meadow_mut(), &mut patch_buf) else {
                 break;
             };
@@ -226,7 +232,7 @@ impl ScenePass for ShadedScenePass {
         self.ensure_horizon_slices(surface, world, mask);
         self.populate_sight_actors(surface, world, avatar, sight, sight_scale);
         let viewer = avatar.sight_cone_for_mode(sight).observe_from(|eye| eye);
-        let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.lights());
+        let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.steady_lights());
         use crate::rayleigh_shell::{EphemerisSync, SkyProjection, StormDarkenedProjection};
         StormDarkenedProjection::solar(world.celestial_atlas())
             .project_from(viewer)
@@ -253,7 +259,7 @@ impl ScenePass for ShadedScenePass {
         self.ensure_horizon_slices(surface, world, mask);
         self.populate_actors(surface, world, avatar, sight_scale);
         let viewer = avatar.sight_cone().observe_from(|eye| eye);
-        let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.lights());
+        let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.steady_lights());
         use crate::rayleigh_shell::{EphemerisSync, SkyProjection, StormDarkenedProjection};
         StormDarkenedProjection::solar(world.celestial_atlas())
             .project_from(viewer)
