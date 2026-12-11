@@ -13,6 +13,35 @@ use super::zoned_forest::ZonedForest;
 
 const MAX_GROVES: usize = 1_024;
 const RING_KEEP_SECTORS: i32 = 32;
+const TRUNK_COLLISION_RADIUS: f32 = 0.65;
+
+/// Immutable bounding window of `4m × 4m` woodland sectors overlapping a planar query radius (`2` fields).
+struct SectorWindow {
+    min: (i32, i32),
+    max: (i32, i32),
+}
+
+impl SectorWindow {
+    const fn new(min: (i32, i32), max: (i32, i32)) -> Self {
+        Self { min, max }
+    }
+
+    fn around(u: f32, v: f32, radius: f32) -> Self {
+        Self::new(
+            SectorForest::sector_uv(u - radius, v - radius),
+            SectorForest::sector_uv(u + radius, v + radius),
+        )
+    }
+
+    fn fold<T>(&self, mut acc: T, mut visit: impl FnMut(T, (i32, i32)) -> T) -> T {
+        for gsv in self.min.1..=self.max.1 {
+            for gsu in self.min.0..=self.max.0 {
+                acc = visit(acc, (gsu, gsv));
+            }
+        }
+        acc
+    }
+}
 
 /// Polymorphic canopy seed mode avoiding nullable `Option<ClimateZone>` state.
 #[derive(Clone, Copy)]
@@ -137,20 +166,16 @@ impl SectorForest {
     }
 
     pub fn constrain_near(&self, pos: Vec3, u: f32, v: f32, dist: f32, origin: &dyn Face, frame: &SurfaceFrame) -> Vec3 {
-        let c = Self::sector_uv(u, v);
-        let mut cur = pos;
-        for dv in -1..=1 {
-            for du in -1..=1 {
-                let key = (c.0 + du, c.1 + dv);
-                if let Some(g) = self.groves.get(&key) {
-                    cur = g.constrain(cur, u, v, frame, dist);
-                } else if let CanopySeed::Procedural(zone, half, seed) = self.seed {
-                    cur = ZonedForest::seeded(zone, seed)
-                        .constrain_untouched_sector(cur, (u, v, dist), origin, frame, half, key);
-                }
+        SectorWindow::around(u, v, TRUNK_COLLISION_RADIUS).fold(pos, |cur, key| {
+            if let Some(g) = self.groves.get(&key) {
+                g.constrain(cur, u, v, frame, dist)
+            } else if let CanopySeed::Procedural(zone, half, seed) = self.seed {
+                ZonedForest::seeded(zone, seed)
+                    .constrain_untouched_sector(cur, (u, v, dist), origin, frame, half, key)
+            } else {
+                cur
             }
-        }
-        cur
+        })
     }
 
     pub fn canopy_drag_near(&self, u: f32, v: f32, elev: f32, base: f32, origin: &dyn Face, frame: &SurfaceFrame) -> f32 {

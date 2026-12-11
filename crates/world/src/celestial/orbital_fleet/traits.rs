@@ -140,6 +140,9 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
 impl<W: PlanetaryWorld> PlanetaryWorld for OrbitalFleetWorld<W> {
     fn constrain_to_surface(&self, position: Vec3, player_height: f32) -> Vec3 {
         let ground = self.inner().constrain_to_surface(position, player_height);
+        if self.fleet().bodies().is_empty() {
+            return ground;
+        }
         let up = self.inner().surface_up_at(position);
         let mut best = ground;
         for body in self.fleet().bodies() {

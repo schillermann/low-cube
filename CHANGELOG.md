@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.177.4] - 2026-12-11
+
+### Changed
+- Added `HomeworldGravity<OffworldGravity>` `GravityField` decorator (`crates/world/src/celestial/heliosphere/gravity.rs`) and empty-fleet fast-path in `OrbitalFleetWorld::constrain_to_surface` so Earth-local queries bypass the 12-body Kepler solver (`144×` faster `constrain_to_surface`, `80×` faster `step_motion` in `--release`).
+- Added `MemoizedSurface` decorator in `NaturalStrata::surface_height_at` (`crates/world/src/relief/natural_strata.rs`) to serve O(1) memoized grid lookups for compact planetary worlds (`<= 258` half-span) while preserving lazy continental worlds, cutting `SceneRadiance::sync` (`5.9×`) and `MeadowRing` (`5.3×`) spikes.
+- Added immutable `SectorWindow` in `SectorForest::constrain_near` (`crates/world/src/tree/sector_forest.rs`) bounding trunk collision checks to sectors within `TRUNK_COLLISION_RADIUS` (`0.65 m`) instead of all 9 neighbors.
+
 ## [0.177.3] - 2026-12-11
 
 ### Changed

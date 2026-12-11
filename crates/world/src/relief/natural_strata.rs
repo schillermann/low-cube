@@ -1,13 +1,39 @@
 use std::sync::OnceLock;
+use crate::block::GridCell;
 use super::corner::NaturalCrown;
 use super::crust_vault::CrustVault;
 use super::elevation::ReliefElevation;
 
-/// Memoized natural planetary strata and inner crust vault geometry for a relief face.
+const COMPACT_GRID_SPAN: i32 = 258;
+
+/// Memoized natural planetary strata and inner crust vault geometry for a relief face (`3` fields).
 pub struct NaturalStrata {
     origin: Box<dyn ReliefElevation>,
     grid: OnceLock<Vec<i16>>,
     half_span: i32,
+}
+
+/// Decorator evaluating continuous surface height through `NaturalStrata`'s memoized grid when covered (`2` fields).
+struct MemoizedSurface<'a> {
+    strata: &'a NaturalStrata,
+    cell: GridCell,
+}
+
+impl<'a> MemoizedSurface<'a> {
+    const fn new(strata: &'a NaturalStrata, cell: GridCell) -> Self {
+        Self { strata, cell }
+    }
+
+    fn height_at(&self, u: f32, v: f32) -> f32 {
+        let (cu, cv) = self.cell.feed_coordinates(|cu, cv| (cu, cv));
+        let covered = cu.abs() + 1 <= self.strata.half_span && cv.abs() + 1 <= self.strata.half_span;
+        if covered && (self.strata.grid.get().is_some() || self.strata.half_span <= COMPACT_GRID_SPAN) {
+            let (fu, fv) = self.cell.local_fraction(u, v);
+            self.strata.crown_at(cu, cv).surface_height(self.strata.elevation_at(cu, cv), fu, fv)
+        } else {
+            self.strata.origin.surface_height_at(u, v)
+        }
+    }
 }
 
 impl NaturalStrata {
@@ -52,7 +78,7 @@ impl NaturalStrata {
 
     /// Continuous natural surface elevation in meters at tangential coordinates (u, v).
     pub fn surface_height_at(&self, u: f32, v: f32) -> f32 {
-        self.origin.surface_height_at(u, v)
+        MemoizedSurface::new(self, GridCell::at_planar(u, v)).height_at(u, v)
     }
 
     /// Pristine `NaturalCrown` topology of the natural top layer at `(u, v)` without heap allocation.

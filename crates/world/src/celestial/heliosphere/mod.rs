@@ -2,6 +2,7 @@ mod awakened;
 mod cosmic_sky;
 mod earthworks;
 mod facets;
+mod gravity;
 mod scanner;
 mod vault;
 mod vicinity;
@@ -70,30 +71,21 @@ impl HeliosphereWorld {
 
 impl GravityField for HeliosphereWorld {
     fn pull_direction_at(&self, position: Vec3) -> Vec3 {
-        if let Some(body) = self.vicinity.borrow().body_near(position, 48.0) {
-            return body.planet().pull_direction_at(position);
-        }
-        -self.ephemeris.dominant_up_at(position.as_dvec3())
+        let offworld = gravity::OffworldGravity::new(&self.vicinity, self.ephemeris);
+        gravity::HomeworldGravity::new(offworld, &self.earth, self.near_earth(position))
+            .pull_direction_at(position)
     }
 
     fn surface_up_at(&self, position: Vec3) -> Vec3 {
-        if let Some(body) = self.vicinity.borrow().body_near(position, 48.0) {
-            return body.planet().surface_up_at(position);
-        }
-        self.ephemeris.dominant_up_at(position.as_dvec3())
+        let offworld = gravity::OffworldGravity::new(&self.vicinity, self.ephemeris);
+        gravity::HomeworldGravity::new(offworld, &self.earth, self.near_earth(position))
+            .surface_up_at(position)
     }
 
     fn apply_pull(&self, position: Vec3, dt: f32) -> Vec3 {
-        if let Some(body) = self.vicinity.borrow().body_near(position, 32.0) {
-            let g = self
-                .ephemeris
-                .snapshot_all(0.0)
-                .into_iter()
-                .find(|s| s.id() == body.body_id())
-                .map_or(1.62, |s| s.surface_g());
-            return body.planet().pull_direction_at(position) * (g * dt);
-        }
-        (self.ephemeris.gravity_accel_at(position.as_dvec3(), 0.0) * f64::from(dt)).as_vec3()
+        let offworld = gravity::OffworldGravity::new(&self.vicinity, self.ephemeris);
+        gravity::HomeworldGravity::new(offworld, &self.earth, self.near_earth(position))
+            .apply_pull(position, dt)
     }
 }
 
