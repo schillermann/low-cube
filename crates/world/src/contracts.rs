@@ -17,6 +17,7 @@ pub trait WorldEarthworks {
     fn surface_yields_to(&self, _eye: Vec3, _direction: Vec3, _edge: MiningEdge) -> bool { true }
     fn aimed_surface_medium(&self, _eye: Vec3, _direction: Vec3) -> Option<BlockMedium> { None }
     fn aimed_surface_face(&self, _eye: Vec3, _direction: Vec3) -> Option<AimedFace> { None }
+    fn aimed_surface_coat(&self, _eye: Vec3, _direction: Vec3) -> Option<crate::SurfaceCoat> { None }
     fn strike_timber(&mut self, _eye: Vec3, _direction: Vec3) -> CleaveOutcome { CleaveOutcome::Missed }
     fn forage_surface(&mut self, _eye: Vec3, _direction: Vec3) -> SurfaceFind { SurfaceFind::EmptyHanded }
     fn cast_surface_find(&mut self, _eye: Vec3, _direction: Vec3, _find: SurfaceFind) -> bool { false }

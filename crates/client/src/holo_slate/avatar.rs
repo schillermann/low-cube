@@ -83,15 +83,6 @@ impl HoloSlateAvatar {
                 self.origin.commit_manifest(updated);
                 true
             }
-            SlateOutcome::MountedNozzle(nozzle) => {
-                self.origin.mount_nozzle(nozzle);
-                true
-            }
-            SlateOutcome::FabricatedAndMounted(updated, nozzle) => {
-                self.origin.commit_manifest(updated);
-                self.origin.mount_nozzle(nozzle);
-                true
-            }
         }
     }
 
@@ -143,7 +134,7 @@ impl AvatarOptics for HoloSlateAvatar {
         self.catalog.collect_category(category, &manifest, &mut entries);
         let armed_mold = self.console.blueprint().selected_entry().map_or(BlockMold::cube(), |(_, m)| m);
         SlateProjection::new(category, &entries, (cursor, self.console.spin_phase()), &manifest)
-            .emit(&view_frame, self.lift.presentation(), armed_mold, self.origin.mounted_nozzle(), target);
+            .emit(&view_frame, self.lift.presentation(), armed_mold, target);
         let vp = self.origin.view_projection_for_sight(aspect, SightMode::FirstPersonSight);
         let light = (cam_up * 0.55 - forward * 0.80 + right * 0.20).normalize_or_zero();
         Some((vp, light))

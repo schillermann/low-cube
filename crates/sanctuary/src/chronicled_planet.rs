@@ -56,6 +56,10 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
         self.origin.aimed_surface_face(eye, direction)
     }
 
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<world::SurfaceCoat> {
+        self.origin.aimed_surface_coat(eye, direction)
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         let out = self.origin.strike_timber(eye, direction);
         if out.struck() {

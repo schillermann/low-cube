@@ -194,6 +194,7 @@ impl ReliefElevation for TerracedRelief {
         let _ = self.shafts.excavate_layer(&self.strata, &mut self.molds, u, v, layer_elev)?;
         self.stack_molded_cell(u, v, layer_elev, atom).then_some((u, v))
     }
+    fn layer_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> crate::SurfaceCoat { self.molds.layer_coat_at(u, v, layer_elev) }
 
     fn adjust_rig_at(&mut self, u: i32, v: i32, delta_steps: i32, rotate_quarter: bool) -> (bool, (i32, i32)) {
         self.molds.adjust_rig(&self.strata, &self.shafts, u, v, delta_steps, rotate_quarter)

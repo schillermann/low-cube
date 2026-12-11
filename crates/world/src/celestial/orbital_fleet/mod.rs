@@ -105,6 +105,10 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
         self.origin.aimed_surface_face(eye, direction)
     }
 
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
+        self.origin.aimed_surface_coat(eye, direction)
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         self.origin.strike_timber(eye, direction)
     }

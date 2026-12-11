@@ -26,6 +26,66 @@ impl ToolTrigger for OriginTrigger {
     }
 }
 
+/// `ToolTrigger` decorator cycling owned Multi-Tool barrel attachments on `ControlAction::NozzleCycle` (`2` fields).
+pub(super) struct NozzleCycleTrigger<T> {
+    origin: T,
+    bindings: ActionBindings,
+}
+
+impl<T> NozzleCycleTrigger<T> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(origin: T, bindings: ActionBindings) -> Self {
+        Self { origin, bindings }
+    }
+}
+
+impl<T: ToolTrigger> ToolTrigger for NozzleCycleTrigger<T> {
+    fn dispatch(&self, trigger: InputTrigger, origin: &mut dyn Avatar, deck: &mut ToolDeck) -> bool {
+        if self.bindings.matches(ControlAction::NozzleCycle, trigger) {
+            if origin.tool_muzzle().is_none() {
+                return false;
+            }
+            let manifest = origin.snapshot_manifest();
+            let next = origin.mounted_nozzle().next_owned(&manifest);
+            origin.mount_nozzle(next);
+            *deck = deck.entering_excavate().reconcile_coat(&manifest);
+            return true;
+        }
+        self.origin.dispatch(trigger, origin, deck)
+    }
+}
+
+/// `ToolTrigger` decorator cycling owned pigment canisters on mouse wheel when `COAT NOZZLE` is mounted (`2` fields).
+pub(super) struct CoatWheelTrigger<T> {
+    origin: T,
+    bindings: ActionBindings,
+}
+
+impl<T> CoatWheelTrigger<T> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(origin: T, bindings: ActionBindings) -> Self {
+        Self { origin, bindings }
+    }
+}
+
+impl<T: ToolTrigger> ToolTrigger for CoatWheelTrigger<T> {
+    fn dispatch(&self, trigger: InputTrigger, origin: &mut dyn Avatar, deck: &mut ToolDeck) -> bool {
+        if origin.mounted_nozzle().coating_nozzle() && origin.tool_muzzle().is_some() {
+            if self.bindings.matches(ControlAction::MoldLeft, trigger) || trigger == InputTrigger::WheelUp {
+                let manifest = origin.snapshot_manifest();
+                *deck = deck.cycled_owned_coat(-1, &manifest);
+                return true;
+            }
+            if self.bindings.matches(ControlAction::MoldRight, trigger) || trigger == InputTrigger::WheelDown {
+                let manifest = origin.snapshot_manifest();
+                *deck = deck.cycled_owned_coat(1, &manifest);
+                return true;
+            }
+        }
+        self.origin.dispatch(trigger, origin, deck)
+    }
+}
+
 /// `ToolTrigger` decorator handling Multi-Tool holster (`SatchelRight`) and mode toggle (`SatchelLeft`) (`2` fields).
 pub(super) struct ToolStanceTrigger<T> {
     origin: T,
@@ -56,23 +116,13 @@ impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
             if origin.tool_muzzle().is_none() {
                 return false;
             }
-            *deck = deck.toggled_mode();
-            return true;
-        }
-        if origin.mounted_nozzle().coating_nozzle()
-            && deck.stance(origin.tool_muzzle().is_some()).excavating_mode()
-        {
-            match trigger {
-                InputTrigger::WheelUp => {
-                    *deck = deck.cycled_coat(-1);
-                    return true;
-                }
-                InputTrigger::WheelDown => {
-                    *deck = deck.cycled_coat(1);
-                    return true;
-                }
-                _ => {}
+            if origin.mounted_nozzle().coating_nozzle() {
+                let manifest = origin.snapshot_manifest();
+                *deck = deck.toggled_coat_action().reconcile_coat(&manifest);
+            } else {
+                *deck = deck.toggled_mode();
             }
+            return true;
         }
         self.origin.dispatch(trigger, origin, deck)
     }
@@ -101,9 +151,18 @@ impl<T: ToolTrigger> ToolTrigger for SatchelHoloTrigger<T> {
         {
             return false;
         }
+        let prev_nozzle = origin.mounted_nozzle();
         let handled = origin.dispatch_trigger(trigger);
-        if handled && trigger == InputTrigger::Key(KeyCode::Enter) && origin.tool_muzzle().is_some() {
-            *deck = deck.entering_construct();
+        if handled
+            && matches!(trigger, InputTrigger::Key(KeyCode::Enter | KeyCode::NumpadEnter))
+            && origin.tool_muzzle().is_some()
+        {
+            if origin.mounted_nozzle() != prev_nozzle || origin.mounted_nozzle().coating_nozzle() {
+                let manifest = origin.snapshot_manifest();
+                *deck = deck.entering_excavate().reconcile_coat(&manifest);
+            } else {
+                *deck = deck.entering_construct();
+            }
         }
         handled
     }

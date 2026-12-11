@@ -145,6 +145,7 @@ impl SlateContext {
                 ("GLASS SLATE", b.label_for(ControlAction::GlassSlate).to_string()),
                 ("MULTI-TOOL", b.label_for(ControlAction::SatchelRight).to_string()),
                 ("TOOL MODE", b.label_for(ControlAction::SatchelLeft).to_string()),
+                ("CYCLE NOZZLE", b.label_for(ControlAction::NozzleCycle).to_string()),
                 ("TURN BLOCK", b.label_for(ControlAction::MoldForm).to_string()),
                 ("CYCLE SHAPE", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),
                 ("SYSTEM MAP", b.label_for(ControlAction::SystemMap).to_string()),

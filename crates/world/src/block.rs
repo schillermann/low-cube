@@ -13,6 +13,7 @@ mod forensic_blocks;
 mod gentle_ridge;
 mod gentle_valley;
 mod gentle_wedge;
+mod hex_shield;
 mod hull_plate;
 mod inverted_ridge;
 mod inverted_wedge;

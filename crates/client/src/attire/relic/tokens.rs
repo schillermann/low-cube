@@ -60,6 +60,14 @@ impl RelicTokenLexicon for RelicLexicon {
             "landingleg" | "landingstrut" | "landebein" | "stuetze" => Some(HeldRelic::LandingLeg),
             "cockpithatch" | "hatch" | "einstiegsluke" | "luke" => Some(HeldRelic::CockpitHatch),
             "boardingladder" | "ladder" | "leiter" | "einstiegsleiter" => Some(HeldRelic::BoardingLadder),
+            "blackpigment" | "schwarzfarbe" | "matteblack" => Some(HeldRelic::BlackPigment),
+            "whitepigment" | "weissfarbe" | "ceramicwhite" => Some(HeldRelic::WhitePigment),
+            "redpigment" | "rotfarbe" | "signalred" => Some(HeldRelic::RedPigment),
+            "orangepigment" | "orangefarbe" | "safetyorange" => Some(HeldRelic::OrangePigment),
+            "yellowpigment" | "gelbfarbe" | "hazardyellow" => Some(HeldRelic::YellowPigment),
+            "bluepigment" | "blaufarbe" | "cobaltblue" => Some(HeldRelic::BluePigment),
+            "greenpigment" | "gruenfarbe" | "oxidegreen" => Some(HeldRelic::GreenPigment),
+            "greypigment" | "graufarbe" | "alloygrey" => Some(HeldRelic::GreyPigment),
             _ => None,
         }
     }

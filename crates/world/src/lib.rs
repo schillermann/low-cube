@@ -198,6 +198,7 @@ pub trait Face: Send + Sync {
     fn surface_yields_to(&self, _eye: Vec3, _direction: Vec3, _edge: MiningEdge) -> Option<bool> { None }
     fn aimed_surface_medium(&self, _eye: Vec3, _direction: Vec3) -> Option<BlockMedium> { None }
     fn aimed_surface_face(&self, _eye: Vec3, _direction: Vec3) -> Option<AimedFace> { None }
+    fn aimed_surface_coat(&self, _eye: Vec3, _direction: Vec3) -> Option<SurfaceCoat> { None }
     fn strike_timber(&mut self, _eye: Vec3, _direction: Vec3) -> CleaveOutcome { CleaveOutcome::Missed }
     fn forage_timber(&mut self, _eye: Vec3, _direction: Vec3) -> SurfaceFind { SurfaceFind::EmptyHanded }
     fn cast_litter(&mut self, _eye: Vec3, _direction: Vec3, _find: SurfaceFind) -> bool { false }

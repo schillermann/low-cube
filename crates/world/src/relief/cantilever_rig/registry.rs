@@ -273,6 +273,9 @@ impl MoldedStructure for RigRegistry {
             .is_some_and(|f| f.occupies_mast_layer(layer_elev))
             .then_some(BlockMedium::CantileverRig)
     }
+    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> {
+        self.rigs.values().find_map(|r| r.structure().surface_coat_at(u, v, layer_elev))
+    }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.rigs.iter().find_map(|(&(mu, mv), rig)| rig.flange()?.hit_boom_or_craft(mu, mv, (cu, cv), (u, v), ray_elev))
     }

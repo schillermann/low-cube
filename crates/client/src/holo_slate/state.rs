@@ -1,6 +1,5 @@
 use winit::keyboard::KeyCode;
 use world::{BlockMold, SatchelManifest};
-use crate::attire::ToolNozzle;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 use super::catalog::{BlueprintEntry, SlateCatalog, SlateCategory};
 
@@ -54,8 +53,6 @@ pub enum SlateOutcome {
     Ignored,
     Consumed,
     Fabricated(SatchelManifest),
-    MountedNozzle(ToolNozzle),
-    FabricatedAndMounted(SatchelManifest, ToolNozzle),
     ArmedWorldPrint,
 }
 
@@ -216,15 +213,6 @@ impl SlateConsole {
             return (self, SlateOutcome::Consumed);
         }
         let entry = entries[cursor % entries.len()];
-        if let Some(nozzle) = entry.nozzle_extension() {
-            if nozzle.owned_in(&manifest) {
-                return (self, SlateOutcome::MountedNozzle(nozzle));
-            }
-            if let Some(updated) = entry.fabricate_into_satchel(manifest) {
-                return (self, SlateOutcome::FabricatedAndMounted(updated, nozzle));
-            }
-            return (self, SlateOutcome::Consumed);
-        }
         if entry.world_printable() {
             let armed = HoloBlueprint::Selected { entry, mold: entry.print_mold(BlockMold::cube()) };
             return (

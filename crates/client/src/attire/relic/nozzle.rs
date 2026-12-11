@@ -53,9 +53,8 @@ impl ToolNozzle {
         }
     }
 
-    pub const fn from_relic(relic: HeldRelic) -> Option<Self> {
+    pub const fn from_attachment(relic: HeldRelic) -> Option<Self> {
         match relic {
-            HeldRelic::RigWrench => Some(Self::RegolithNozzle),
             HeldRelic::CarbideBore => Some(Self::CarbideBore),
             HeldRelic::PlasmaCutter => Some(Self::PlasmaCutter),
             HeldRelic::PigmentNozzle => Some(Self::PigmentNozzle),
@@ -72,16 +71,22 @@ impl ToolNozzle {
         }
     }
 
-    pub fn highest_owned(manifest: &SatchelManifest) -> Self {
-        if Self::PigmentNozzle.owned_in(manifest) {
-            Self::PigmentNozzle
-        } else if Self::PlasmaCutter.owned_in(manifest) {
-            Self::PlasmaCutter
-        } else if Self::CarbideBore.owned_in(manifest) {
-            Self::CarbideBore
-        } else {
-            Self::RegolithNozzle
+    /// Advances to the next owned Multi-Tool barrel attachment in deterministic bayonet order.
+    pub fn next_owned(self, manifest: &SatchelManifest) -> Self {
+        const ORDER: [ToolNozzle; 4] = [
+            ToolNozzle::RegolithNozzle,
+            ToolNozzle::CarbideBore,
+            ToolNozzle::PlasmaCutter,
+            ToolNozzle::PigmentNozzle,
+        ];
+        let start = self.code() as usize;
+        for step in 1..=ORDER.len() {
+            let candidate = ORDER[(start + step) % ORDER.len()];
+            if candidate.owned_in(manifest) {
+                return candidate;
+            }
         }
+        Self::RegolithNozzle
     }
 
     pub const fn muzzle_glow(self) -> Vec3 {

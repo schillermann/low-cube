@@ -212,6 +212,14 @@ impl MoldedStructure for BrickStructure {
         }
     }
 
+    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> {
+        let coord = self.hit_coord_in_column(u, v, layer_elev)?;
+        match self.bricks.cell_at(coord) {
+            BrickCell::RawAtom(atom) => Some(atom.coat()),
+            _ => None,
+        }
+    }
+
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         let (fu, fv) = GridCell::new(cu, cv).local_fraction(u, v);
         self.bricks.inner().find_in_column_rev(cu, cv, |coord, bcell| {

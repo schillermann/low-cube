@@ -65,7 +65,7 @@ impl NozzleNotice {
         matches!(self, Self::Active { .. })
     }
 
-    fn lines(self, slate_key: &str) -> Option<(String, String)> {
+    fn lines(self, slate_key: &str, satchel_key: &str) -> Option<(String, String)> {
         let Self::Active { ore, required, owned, .. } = self else {
             return None;
         };
@@ -82,7 +82,7 @@ impl NozzleNotice {
         };
         let headline = format!("{nozzle_name} REQUIRED FOR {ore_name}");
         let action = if owned {
-            format!("PRESS [{slate_key}] -> MODS -> MOUNT {nozzle_name}")
+            format!("PRESS [{satchel_key}] -> SELECT {nozzle_name}")
         } else {
             format!("PRESS [{slate_key}] -> MODS -> CRAFT {nozzle_name} ({recipe})")
         };
@@ -90,12 +90,12 @@ impl NozzleNotice {
     }
 
     #[cfg(test)]
-    pub fn captions(self, slate_key: &str) -> Option<(String, String)> {
-        self.lines(slate_key)
+    pub fn captions(self, slate_key: &str, satchel_key: &str) -> Option<(String, String)> {
+        self.lines(slate_key, satchel_key)
     }
 
-    pub fn emit_hud(self, slate_key: &str, target: &mut dyn MeshTarget) {
-        let Some((headline, action)) = self.lines(slate_key) else {
+    pub fn emit_hud(self, slate_key: &str, satchel_key: &str, target: &mut dyn MeshTarget) {
+        let Some((headline, action)) = self.lines(slate_key, satchel_key) else {
             return;
         };
         let pill = ScreenBounds::new(-0.78, -0.58, 0.78, -0.40);
@@ -144,8 +144,36 @@ impl ToolDeck {
         self.posture.coat()
     }
 
-    pub const fn cycled_coat(self, delta: i32) -> Self {
-        Self::with_spin(self.posture.cycled_coat(delta), self.stream.cease(), self.notice, self.nozzle_spin)
+    pub const fn toggled_coat_action(self) -> Self {
+        Self::with_spin(self.posture.toggled_coat_action(), self.stream.cease(), self.notice, self.nozzle_spin)
+    }
+
+    pub fn cycled_owned_coat(self, delta: i32, manifest: &SatchelManifest) -> Self {
+        Self::with_spin(
+            self.posture.cycled_owned_coat(delta, manifest),
+            self.stream.cease(),
+            self.notice,
+            self.nozzle_spin,
+        )
+    }
+
+    pub fn reconcile_coat(self, manifest: &SatchelManifest) -> Self {
+        Self::with_spin(self.posture.reconciled_coat(manifest), self.stream, self.notice, self.nozzle_spin)
+    }
+
+    pub fn pick_coat(self, sampled: world::SurfaceCoat, manifest: &SatchelManifest) -> Option<Self> {
+        self.posture
+            .picked_coat(sampled, manifest)
+            .map(|p| Self::with_spin(p, self.stream.cease(), self.notice, self.nozzle_spin))
+    }
+
+    pub fn try_pipette(self, origin: &dyn crate::avatar::Avatar, world: &dyn world::PlanetaryWorld) -> Self {
+        let (eye, forward, _, _, _) = crate::holo_slate::SightCapture::from_avatar(origin).aim_ray();
+        let manifest = origin.snapshot_manifest();
+        world
+            .aimed_surface_coat(eye, forward)
+            .and_then(|sampled| self.pick_coat(sampled, &manifest))
+            .unwrap_or(self)
     }
 
     pub const fn active_face(self) -> Option<(AimedFace, f32)> {
@@ -214,6 +242,10 @@ impl ToolDeck {
         Self::with_spin(self.posture.constructing(), self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
+    pub const fn entering_excavate(self) -> Self {
+        Self::with_spin(self.posture.reset_excavate(None), self.stream.cease(), self.notice, self.nozzle_spin)
+    }
+
     pub fn toggled_holster(self, grip: GripManifest, tool_code: u8) -> (SatchelManifest, Self, bool) {
         let (updated, next_posture, changed) = self.posture.toggle_in(grip, tool_code);
         (updated, Self::with_spin(next_posture, self.stream.cease(), self.notice, self.nozzle_spin), changed)
@@ -227,8 +259,8 @@ impl ToolDeck {
         Self::with_spin(self.posture.with_observed_hand(observed), self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
-    pub fn emit_notice(self, slate_key: &str, target: &mut dyn MeshTarget) {
-        self.notice.emit_hud(slate_key, target);
+    pub fn emit_notice(self, slate_key: &str, satchel_key: &str, target: &mut dyn MeshTarget) {
+        self.notice.emit_hud(slate_key, satchel_key, target);
     }
 
     #[cfg(test)]

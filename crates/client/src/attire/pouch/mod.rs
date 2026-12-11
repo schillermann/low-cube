@@ -189,7 +189,11 @@ impl BeltSatchel {
         self.reconcile_attire(next)
     }
 
-    pub fn toggle_open(self) -> (Self, bool) {
+    pub fn toggle_or_confirm(self, confirm: bool) -> (Self, bool) {
+        if confirm && self.tray.open() {
+            let (p, t, tm, ok) = SatchelTransfer::new(self.palms, self.tray, self.temper).confirm_open();
+            return (Self::new(p, t, self.tripod, tm), ok);
+        }
         (Self::new(self.palms, self.tray.toggled_open(), self.tripod, self.temper), true)
     }
 
@@ -204,31 +208,11 @@ impl BeltSatchel {
     }
 
     pub fn place_from_hand(
-        mut self, side: f32, attire: EvaAttire, eye: Vec3, view_dir: Vec3, avatar_pos: Vec3, world: &mut dyn PlanetaryWorld,
+        self, side: f32, attire: EvaAttire, eye: Vec3, view_dir: Vec3, avatar_pos: Vec3, world: &mut dyn PlanetaryWorld,
     ) -> (Self, EvaAttire, bool) {
-        let (hand, _) = attire.hand_pair(side);
-        let placed_mold = self.palms.mold_on(side).in_medium(hand.block_medium());
-        let Some(planned) = world.plan_molded_block(eye, view_dir, avatar_pos, placed_mold) else {
-            return (self, attire, false);
-        };
-        if !planned.mount_into(world) {
-            return (self, attire, false);
-        }
-        if hand.field_camera() {
-            self.tripod = world.placed_camera_tripod().map_or(
-                TripodMount::Unmounted,
-                |(hub, base_fwd, up)| TripodMount::Mounted { hub, base_fwd, up, turn: placed_mold.camera_turn() },
-            );
-            self.palms.reset_mold(side);
-        } else {
-            self.palms.assign_mold(side, placed_mold);
-        }
-        let focused = self.tray.closed().focused_on(side);
-        let (next_tray, refilled) = if hand.field_camera() { (focused, false) } else { focused.taken_stowed(hand) };
-        self.tray = next_tray;
-        let next_hand = if refilled { hand } else { HeldRelic::EmptyPalm };
-        self.palms.assign_blocks(side, u32::from(refilled));
-        (self, attire.with_hand_relic(side, next_hand), true)
+        let (p, t, tr, tm, na, ok) = SatchelTransfer::new(self.palms, self.tray, self.temper)
+            .place_from_hand(side, attire, eye, view_dir, avatar_pos, self.tripod, world);
+        (Self::new(p, t, tr, tm), na, ok)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -292,8 +276,12 @@ impl BeltSatchel {
     }
 
     pub fn emit_for_attire(&self, pose: &BodyPose, attire: EvaAttire, target: &mut dyn MeshTarget) {
-        let scaled = attire.scaled_pose(pose);
-        let temper = self.temper;
-        self.tray.emit_with_burden(&scaled, self.carried_burden(attire), |item, rank| temper.stowed_condition(item, rank), target);
+        let (scaled, temper) = (attire.scaled_pose(pose), self.temper);
+        self.tray.emit_with_burden(
+            &scaled,
+            temper.mounted_nozzle(),
+            |item, rank| temper.stowed_condition(item, rank),
+            target,
+        );
     }
 }

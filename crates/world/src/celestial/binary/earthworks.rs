@@ -46,6 +46,14 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
+        if self.near_moon(eye) {
+            self.moon.aimed_surface_coat(eye, direction)
+        } else {
+            self.home.aimed_surface_coat(eye, direction)
+        }
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         if self.near_moon(eye) { CleaveOutcome::Missed } else { self.home.strike_timber(eye, direction) }
     }

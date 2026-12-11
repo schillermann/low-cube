@@ -7,14 +7,40 @@ use super::wedge::WedgeHeading;
 pub enum SurfaceCoat {
     Bare,
     Charcoal,
+    CeramicWhite,
+    SignalRed,
+    SafetyOrange,
+    HazardYellow,
+    HullBlue,
+    VerdigrisGreen,
+    AlloySlate,
 }
 
 impl SurfaceCoat {
+    /// Ordered catalog of all 8 craftable spacecraft pigment coats (excluding `Bare`).
+    pub const PIGMENTS: [Self; 8] = [
+        Self::Charcoal,
+        Self::CeramicWhite,
+        Self::SignalRed,
+        Self::SafetyOrange,
+        Self::HazardYellow,
+        Self::HullBlue,
+        Self::VerdigrisGreen,
+        Self::AlloySlate,
+    ];
+
     /// Stable 6-bit wire code packed into the upper bits (`2..8`) of a block stamp's heading byte.
     pub const fn code(self) -> u8 {
         match self {
             Self::Bare => 0,
             Self::Charcoal => 1,
+            Self::CeramicWhite => 2,
+            Self::SignalRed => 3,
+            Self::SafetyOrange => 4,
+            Self::HazardYellow => 5,
+            Self::HullBlue => 6,
+            Self::VerdigrisGreen => 7,
+            Self::AlloySlate => 8,
         }
     }
 
@@ -22,6 +48,13 @@ impl SurfaceCoat {
     pub const fn from_code(code: u8) -> Self {
         match code {
             1 => Self::Charcoal,
+            2 => Self::CeramicWhite,
+            3 => Self::SignalRed,
+            4 => Self::SafetyOrange,
+            5 => Self::HazardYellow,
+            6 => Self::HullBlue,
+            7 => Self::VerdigrisGreen,
+            8 => Self::AlloySlate,
             _ => Self::Bare,
         }
     }
@@ -41,17 +74,59 @@ impl SurfaceCoat {
         !matches!(self, Self::Bare)
     }
 
-    /// Cycles to the next or previous pigment coat setting for the Multi-Tool coat nozzle.
-    pub const fn cycled(self, delta: i32) -> Self {
-        let idx = (self.code() as i32 + delta).rem_euclid(2) as u8;
-        Self::from_code(idx)
+    /// Returns the `SatchelManifest` canister item code (`48..=55`) fueling this pigment coat.
+    pub const fn canister_code(self) -> Option<u8> {
+        match self {
+            Self::Bare => None,
+            Self::Charcoal => Some(48),
+            Self::CeramicWhite => Some(49),
+            Self::SignalRed => Some(50),
+            Self::SafetyOrange => Some(51),
+            Self::HazardYellow => Some(52),
+            Self::HullBlue => Some(53),
+            Self::VerdigrisGreen => Some(54),
+            Self::AlloySlate => Some(55),
+        }
     }
 
-    /// Representative RGB swatch tone displayed on the Multi-Tool holo glass.
+    /// Resolves a `SurfaceCoat` from a pigment canister item code (`48..=55`).
+    pub const fn from_canister_code(code: u8) -> Option<Self> {
+        match code {
+            48 => Some(Self::Charcoal),
+            49 => Some(Self::CeramicWhite),
+            50 => Some(Self::SignalRed),
+            51 => Some(Self::SafetyOrange),
+            52 => Some(Self::HazardYellow),
+            53 => Some(Self::HullBlue),
+            54 => Some(Self::VerdigrisGreen),
+            55 => Some(Self::AlloySlate),
+            _ => None,
+        }
+    }
+
+    /// Cycles to the next or previous pigment coat setting (excluding `Bare`).
+    pub const fn cycled(self, delta: i32) -> Self {
+        let len = Self::PIGMENTS.len() as i32;
+        let current = match self.code() {
+            1..=8 => (self.code() - 1) as i32,
+            _ => 0,
+        };
+        let next = (current + delta).rem_euclid(len) as usize;
+        Self::PIGMENTS[next]
+    }
+
+    /// Representative RGB swatch tone displayed on the Multi-Tool holo glass and canister band.
     pub const fn swatch_rgb(self) -> Vec3 {
         match self {
             Self::Bare => Vec3::new(0.84, 0.92, 0.98),
             Self::Charcoal => Vec3::new(0.06, 0.07, 0.09),
+            Self::CeramicWhite => Vec3::new(0.90, 0.91, 0.93),
+            Self::SignalRed => Vec3::new(0.78, 0.14, 0.14),
+            Self::SafetyOrange => Vec3::new(0.92, 0.42, 0.10),
+            Self::HazardYellow => Vec3::new(0.92, 0.76, 0.14),
+            Self::HullBlue => Vec3::new(0.16, 0.42, 0.78),
+            Self::VerdigrisGreen => Vec3::new(0.20, 0.58, 0.36),
+            Self::AlloySlate => Vec3::new(0.46, 0.50, 0.56),
         }
     }
 
@@ -60,6 +135,16 @@ impl SurfaceCoat {
         match self {
             Self::Bare => Vec3::new(0.88, 0.95, 1.00),
             Self::Charcoal => Vec3::new(0.32, 0.36, 0.44),
+            other => other.swatch_rgb(),
+        }
+    }
+
+    /// Shaded surface pigment color modulating underlying block luminance (`0.0..=1.0`).
+    pub fn shaded_rgb(self, luma: f32) -> Vec3 {
+        match self {
+            Self::Bare => Vec3::splat(luma),
+            Self::Charcoal => Vec3::new(0.075, 0.082, 0.096) + Vec3::new(0.115, 0.122, 0.136) * luma,
+            other => other.swatch_rgb() * (0.48 + 0.52 * luma),
         }
     }
 
@@ -68,6 +153,13 @@ impl SurfaceCoat {
         match self {
             Self::Bare => "STRIP COAT",
             Self::Charcoal => "MATTE BLACK",
+            Self::CeramicWhite => "CERAMIC WHITE",
+            Self::SignalRed => "SIGNAL RED",
+            Self::SafetyOrange => "SAFETY ORANGE",
+            Self::HazardYellow => "HAZARD YELLOW",
+            Self::HullBlue => "COBALT BLUE",
+            Self::VerdigrisGreen => "OXIDE GREEN",
+            Self::AlloySlate => "ALLOY GREY",
         }
     }
 }
@@ -91,9 +183,10 @@ impl MeshTarget for CoatedMeshTarget<'_> {
             self.origin.push_quad(quad);
             return;
         }
+        let coat = self.coat;
         let coated = quad.transfer(|v0, v1, v2, v3, n, col| {
             let luma = (col.x * 0.299 + col.y * 0.587 + col.z * 0.114).clamp(0.0, 1.0);
-            let shaded = Vec3::new(0.075, 0.082, 0.096) + Vec3::new(0.115, 0.122, 0.136) * luma;
+            let shaded = coat.shaded_rgb(luma);
             Quad::new(v0, v1, v2, v3, n, shaded)
         });
         self.origin.push_quad(coated);

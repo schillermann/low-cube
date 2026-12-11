@@ -1,4 +1,4 @@
-use crate::BlockMedium;
+use crate::{BlockMedium, SurfaceCoat};
 
 /// Discrete varieties of forestry yields and ecological harvests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -27,6 +27,7 @@ pub enum SurfaceFind {
     CarbideBore,
     PlasmaCutter,
     PigmentNozzle,
+    PigmentCanister(SurfaceCoat),
     LooseBlock(BlockMedium),
 }
 
@@ -46,6 +47,8 @@ impl SurfaceFind {
             Self::CarbideBore => 4,
             Self::PlasmaCutter => 5,
             Self::PigmentNozzle => 6,
+            Self::PigmentCanister(coat) if coat.painted() => 6 + coat.code(),
+            Self::PigmentCanister(_) => 0,
             Self::LooseBlock(medium) => 16 + medium.code(),
         }
     }
@@ -59,6 +62,7 @@ impl SurfaceFind {
             4 => Self::CarbideBore,
             5 => Self::PlasmaCutter,
             6 => Self::PigmentNozzle,
+            7..=14 => Self::PigmentCanister(SurfaceCoat::from_code(code - 6)),
             16..=43 => Self::LooseBlock(BlockMedium::from_code(code - 16)),
             _ => Self::EmptyHanded,
         }

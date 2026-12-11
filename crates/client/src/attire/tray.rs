@@ -9,7 +9,7 @@ use super::compartment::{
 use super::inventory_slab::{InventoryEmblemSlab, InventoryFooterSlab, InventoryHeaderSlab};
 use super::limb::LimbFrame;
 use super::pose::{BodyPose, TabletPresentation};
-use super::relic::{HeldRelic, ToolCondition};
+use super::relic::{HeldRelic, ToolCondition, ToolNozzle};
 use super::tray_lattice::TrayLattice;
 pub use super::tray_state::TrayState;
 
@@ -169,7 +169,7 @@ impl SatchelTray {
     pub fn emit_with_burden(
         &self,
         pose: &BodyPose,
-        _burden: SatchelBurden,
+        mounted: ToolNozzle,
         condition_at: impl Fn(HeldRelic, usize) -> ToolCondition,
         target: &mut dyn MeshTarget,
     ) {
@@ -192,7 +192,7 @@ impl SatchelTray {
                 contour,
             ),
             self,
-            (pose.eye_origin(), accent),
+            (pose.eye_origin(), accent, mounted),
             condition_at,
         );
         PresentedSlab::new(slab, self.state.satchel_presentation())
@@ -202,11 +202,11 @@ impl SatchelTray {
     fn emit_manifest(
         &self,
         tablet: &LimbFrame,
-        eye: Vec3,
-        accent: Vec3,
+        context: (Vec3, Vec3, ToolNozzle),
         condition_at: &impl Fn(HeldRelic, usize) -> ToolCondition,
         target: &mut dyn MeshTarget,
     ) {
+        let (eye, accent, mounted) = context;
         let ((slots, _), mold, sel) = (
             self.packed_slots(),
             BlockMold::cube(),
@@ -216,8 +216,11 @@ impl SatchelTray {
         for (i, &item) in slots.iter().enumerate() {
             let selected = i == sel;
             let sz = if selected { -0.015 } else { 0.0 };
+            let mounted_slot = ToolNozzle::from_attachment(item) == Some(mounted);
             let rim_col = if selected {
                 Vec3::new(0.95, 0.78, 0.24)
+            } else if mounted_slot {
+                Vec3::new(0.28, 0.96, 0.72)
             } else if item.gripped() {
                 Vec3::new(0.42, 0.27, 0.16)
             } else {
@@ -267,20 +270,20 @@ impl SatchelTray {
 struct SatchelManifestSlab<'a, S, F> {
     origin: S,
     tray: &'a SatchelTray,
-    eye_and_accent: (Vec3, Vec3),
+    context: (Vec3, Vec3, ToolNozzle),
     condition_at: F,
 }
 
 impl<'a, S, F> SatchelManifestSlab<'a, S, F> {
-    const fn new(origin: S, tray: &'a SatchelTray, eye_and_accent: (Vec3, Vec3), condition_at: F) -> Self {
-        Self { origin, tray, eye_and_accent, condition_at }
+    const fn new(origin: S, tray: &'a SatchelTray, context: (Vec3, Vec3, ToolNozzle), condition_at: F) -> Self {
+        Self { origin, tray, context, condition_at }
     }
 }
 
 impl<S: GlassSlab, F: Fn(HeldRelic, usize) -> ToolCondition> GlassSlab for SatchelManifestSlab<'_, S, F> {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         self.origin.emit(frame, target);
-        self.tray.emit_manifest(frame, self.eye_and_accent.0, self.eye_and_accent.1, &self.condition_at, target);
+        self.tray.emit_manifest(frame, self.context, &self.condition_at, target);
     }
 }
 

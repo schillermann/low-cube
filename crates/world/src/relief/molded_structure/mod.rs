@@ -22,6 +22,7 @@ pub trait MoldedStructure {
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool;
     fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)>;
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium>;
+    fn surface_coat_at(&self, _u: i32, _v: i32, _layer_elev: f32) -> Option<crate::SurfaceCoat> { None }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32>;
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly>;
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)>;
@@ -37,6 +38,7 @@ impl<T: MoldedStructure + ?Sized> MoldedStructure for &T {
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { (**self).locked_at(u, v, layer_elev) }
     fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> { (**self).seat_backrest_cell(u, v, layer_elev) }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> { (**self).medium_at(u, v, layer_elev) }
+    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> { (**self).surface_coat_at(u, v, layer_elev) }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> { (**self).hit_top_at(cu, cv, u, v, ray_elev) }
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> { (**self).perch_at(u, v, layer_elev, eu, ev, frame) }
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> { (**self).tripod_hub(frame) }

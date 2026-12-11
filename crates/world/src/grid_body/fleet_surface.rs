@@ -79,6 +79,10 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         })
     }
 
+    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> {
+        self.bodies.iter().find_map(|b| b.surface_coat_at(u, v, layer_elev))
+    }
+
     fn hit_top_at(&self, _cu: i32, _cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.bodies.iter().find_map(|b| {
             let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return None };

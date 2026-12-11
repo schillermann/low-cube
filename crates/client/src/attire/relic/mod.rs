@@ -6,7 +6,7 @@ mod temper;
 mod tokens;
 mod tools;
 
-use world::{BlockMedium, BlockMold, SurfaceFind};
+use world::{BlockMedium, BlockMold, SurfaceCoat, SurfaceFind};
 pub use super::rhythm::MartialStyle;
 pub use mesh::RelicFigure;
 pub use nozzle::ToolNozzle;
@@ -69,10 +69,18 @@ pub enum HeldRelic {
     LandingLeg,
     CockpitHatch,
     BoardingLadder,
+    BlackPigment,
+    WhitePigment,
+    RedPigment,
+    OrangePigment,
+    YellowPigment,
+    BluePigment,
+    GreenPigment,
+    GreyPigment,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 48;
+    pub const COUNT: usize = 56;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -129,7 +137,15 @@ impl HeldRelic {
             44 => Self::ArmoredViewport,
             45 => Self::LandingLeg,
             46 => Self::CockpitHatch,
-            _ => Self::BoardingLadder,
+            47 => Self::BoardingLadder,
+            48 => Self::BlackPigment,
+            49 => Self::WhitePigment,
+            50 => Self::RedPigment,
+            51 => Self::OrangePigment,
+            52 => Self::YellowPigment,
+            53 => Self::BluePigment,
+            54 => Self::GreenPigment,
+            _ => Self::GreyPigment,
         }
     }
 
@@ -183,6 +199,25 @@ impl HeldRelic {
             Self::LandingLeg => 45,
             Self::CockpitHatch => 46,
             Self::BoardingLadder => 47,
+            Self::BlackPigment => 48,
+            Self::WhitePigment => 49,
+            Self::RedPigment => 50,
+            Self::OrangePigment => 51,
+            Self::YellowPigment => 52,
+            Self::BluePigment => 53,
+            Self::GreenPigment => 54,
+            Self::GreyPigment => 55,
+        }
+    }
+
+    pub const fn pigment_coat(self) -> Option<SurfaceCoat> {
+        SurfaceCoat::from_canister_code(self.code())
+    }
+
+    pub const fn from_pigment_coat(coat: SurfaceCoat) -> Option<Self> {
+        match coat.canister_code() {
+            Some(code) => Some(Self::from_code(code)),
+            None => None,
         }
     }
 

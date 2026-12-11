@@ -90,6 +90,10 @@ impl Face for FacetedReliefFace {
         self.domain.aimed_surface_face(self.cache.half_blocks(), eye, direction)
     }
 
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
+        self.domain.aimed_surface_coat(self.cache.half_blocks(), eye, direction)
+    }
+
     fn plan_molded_block(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> Option<PlannedMount> {
         self.domain.plan_molded(self.cache.half_blocks(), eye, direction, avatar_pos, mold)
     }

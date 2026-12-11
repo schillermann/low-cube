@@ -98,21 +98,10 @@ impl PalmEarthworks {
         self.satchel.selected_holo_relic(attire)
     }
 
-    pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
-        self.satchel.mounted_nozzle()
-    }
-
-    pub fn with_nozzle(self, nozzle: crate::attire::ToolNozzle) -> Self {
-        self.with_satchel(self.satchel.with_nozzle(nozzle))
-    }
-
-    pub fn with_nozzle_spin(self, spin: f32) -> Self {
-        self.with_satchel(self.satchel.with_nozzle_spin(spin))
-    }
-
-    pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {
-        self.satchel.survivor_manifest(attire)
-    }
+    pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.satchel.mounted_nozzle() }
+    pub fn with_nozzle(self, nozzle: crate::attire::ToolNozzle) -> Self { self.with_satchel(self.satchel.with_nozzle(nozzle)) }
+    pub fn with_nozzle_spin(self, spin: f32) -> Self { self.with_satchel(self.satchel.with_nozzle_spin(spin)) }
+    pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest { self.satchel.survivor_manifest(attire) }
 
     pub fn handle_trigger(
         self, trigger: InputTrigger, bindings: &ActionBindings, attire: EvaAttire,
@@ -138,11 +127,13 @@ impl PalmEarthworks {
             }
             return (self.mold_prev_form(attire), attire, true);
         }
-        if bindings.matches(ControlAction::Satchel, trigger)
-            || (self.satchel.open()
-                && matches!(trigger, InputTrigger::Key(winit::keyboard::KeyCode::Escape | winit::keyboard::KeyCode::Enter)))
+        let confirm_satchel = self.satchel.open()
+            && matches!(trigger, InputTrigger::Key(winit::keyboard::KeyCode::Enter | winit::keyboard::KeyCode::NumpadEnter));
+        if confirm_satchel
+            || bindings.matches(ControlAction::Satchel, trigger)
+            || (self.satchel.open() && trigger == InputTrigger::Key(winit::keyboard::KeyCode::Escape))
         {
-            let (next_satchel, ok) = self.satchel.reconcile_attire(attire).toggle_open();
+            let (next_satchel, ok) = self.satchel.reconcile_attire(attire).toggle_or_confirm(confirm_satchel);
             return (Self::with_dig(next_satchel, self.dig.with_grip(DigGrip::idle())), attire, ok);
         }
         if bindings.matches(ControlAction::SatchelRight, trigger) || bindings.matches(ControlAction::SatchelLeft, trigger) {

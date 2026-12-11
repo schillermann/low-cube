@@ -105,7 +105,7 @@ fn test_mining_copper_ore_without_nozzle_shows_craft_hint_and_clears_after_upgra
     avatar.release_hand(&mut world);
     let (head, action) = avatar
         .active_notice()
-        .captions("C")
+        .captions("C", "TAB")
         .expect("Failed ore mining attempt must trigger nozzle guidance notice");
     assert_eq!(head, "CARBIDE BORE REQUIRED FOR COPPER ORE");
     assert_eq!(action, "PRESS [C] -> MODS -> CRAFT CARBIDE BORE (4 EARTH)");
@@ -129,7 +129,7 @@ fn test_mining_gold_ore_switches_between_craft_and_mount_hint_and_expires_after_
     let (mut world, mut unowned_avatar) = ore_test_stage(BlockMedium::GoldOre, &[]);
     unowned_avatar.mount_nozzle(ToolNozzle::CarbideBore);
     unowned_avatar.act_hand(1.0, &mut world);
-    let (head, action) = unowned_avatar.active_notice().captions("C").expect("GoldOre notice expected");
+    let (head, action) = unowned_avatar.active_notice().captions("C", "TAB").expect("GoldOre notice expected");
     assert_eq!(head, "PLASMA CUTTER REQUIRED FOR GOLD ORE");
     assert_eq!(action, "PRESS [C] -> MODS -> CRAFT PLASMA CUTTER (2 IRON + 2 COPPER)");
 
@@ -137,11 +137,11 @@ fn test_mining_gold_ore_switches_between_craft_and_mount_hint_and_expires_after_
     unowned_avatar.step_motion(5.1, &KeyMotion::idle(), &world);
     assert!(!unowned_avatar.active_notice().active(), "Notice must auto-expire after 5 seconds");
 
-    // When PlasmaCutter is already owned in satchel, hint instructs to mount instead of craft
+    // When PlasmaCutter is already owned in satchel, hint instructs to select it in inventory
     let (mut world2, mut owned_avatar) =
         ore_test_stage(BlockMedium::GoldOre, &[(HeldRelic::PlasmaCutter, 1)]);
     owned_avatar.mount_nozzle(ToolNozzle::CarbideBore);
     owned_avatar.act_hand(1.0, &mut world2);
-    let (_, mount_action) = owned_avatar.active_notice().captions("C").expect("Mount notice expected");
-    assert_eq!(mount_action, "PRESS [C] -> MODS -> MOUNT PLASMA CUTTER");
+    let (_, mount_action) = owned_avatar.active_notice().captions("C", "TAB").expect("Mount notice expected");
+    assert_eq!(mount_action, "PRESS [TAB] -> SELECT PLASMA CUTTER");
 }

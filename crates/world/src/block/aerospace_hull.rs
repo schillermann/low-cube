@@ -2,10 +2,11 @@ use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
 use super::cell::GridCell;
+use super::hex_shield::HexShieldCladding;
 use super::shape::VoxelShape;
 use super::timber_grain::BlockMedium;
 
-/// Sculpted 3D Expanse-class titanium keel plating and carbon-silicate ceramic composite hull armor.
+/// Sculpted 3D Expanse-class titanium keel plating and hexagonal carbon-silicate heatshield cladding.
 #[derive(Clone, Copy, Debug)]
 pub struct AerospacePlating {
     medium: BlockMedium,
@@ -20,14 +21,14 @@ impl AerospacePlating {
 
     pub const fn sculpted_tones(medium: BlockMedium) -> (Vec3, Vec3) {
         match medium {
-            BlockMedium::CarbonSilicate => (Vec3::new(0.18, 0.26, 0.36), Vec3::new(0.13, 0.18, 0.26)),
+            BlockMedium::CarbonSilicate => HexShieldCladding::new(false).matte_tones(),
             _ => (Vec3::new(0.58, 0.63, 0.70), Vec3::new(0.42, 0.47, 0.54)),
         }
     }
 
     pub fn emit_cube(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         match self.medium {
-            BlockMedium::CarbonSilicate => self.emit_carbon_silicate_cube(cell, floor_elev, frame, target),
+            BlockMedium::CarbonSilicate => HexShieldCladding::new(self.cross_grain).emit_cube(cell, floor_elev, frame, target),
             _ => self.emit_titanium_cube(cell, floor_elev, frame, target),
         }
     }
@@ -40,11 +41,12 @@ impl AerospacePlating {
         frame: &SurfaceFrame,
         target: &mut dyn MeshTarget,
     ) {
+        if matches!(self.medium, BlockMedium::CarbonSilicate) {
+            HexShieldCladding::new(self.cross_grain).emit_shaped(inner, cell, floor_elev, frame, target);
+            return;
+        }
         let (cap, wall) = Self::sculpted_tones(self.medium);
-        let glow = match self.medium {
-            BlockMedium::CarbonSilicate => 0.18,
-            _ => 0.03,
-        };
+        let glow = 0.03;
         let corners = cell.corner_points(frame, floor_elev);
         let mut coated = AerospaceFacetTarget {
             inner: target,
@@ -84,66 +86,6 @@ impl AerospacePlating {
         for (ru, rv) in [(u0 + 0.055, v0 + 0.055), (u1 - 0.055, v0 + 0.055), (u1 - 0.055, v1 - 0.055), (u0 + 0.055, v1 - 0.055)] {
             BlockMedium::emit_box(ru - 0.016, ru + 0.016, rv - 0.016, rv + 0.016, top + 0.006, top + 0.014, frame, rivet, rivet, false, target);
         }
-    }
-
-    fn emit_carbon_silicate_cube(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((u0, u1), (v0, v1), top) = (cell.u_bounds(), cell.v_bounds(), floor_elev + 0.5);
-        let lace = Vec3::new(0.24, 0.78, 0.98);
-        let cermet_dark = Vec3::new(0.13, 0.17, 0.24);
-        let cermet_slate = Vec3::new(0.18, 0.24, 0.33);
-
-        Self::emit_glowing_box(
-            u0 + 0.012, u1 - 0.012, v0 + 0.012, v1 - 0.012,
-            floor_elev + 0.006, top - 0.004, frame, lace, 0.42, true, target,
-        );
-        let mid_h = floor_elev + 0.25;
-        BlockMedium::emit_box(u0, u1, v0, v1, floor_elev + 0.012, mid_h - 0.011, frame, cermet_dark, cermet_dark, true, target);
-        BlockMedium::emit_box(u0, u1, v0, v1, mid_h + 0.011, top - 0.008, frame, cermet_slate, cermet_slate, false, target);
-
-        let (um, vm, pad, gap) = ((u0 + u1) * 0.5, (v0 + v1) * 0.5, 0.012, 0.010);
-        let tiles = if self.cross_grain {
-            [
-                (u0 + pad, um + 0.04, v0 + pad, vm - gap, cermet_slate),
-                (um + 0.04 + gap * 2.0, u1 - pad, v0 + pad, vm - gap, cermet_dark),
-                (u0 + pad, um - 0.04 - gap * 2.0, vm + gap, v1 - pad, cermet_dark),
-                (um - 0.04, u1 - pad, vm + gap, v1 - pad, cermet_slate),
-            ]
-        } else {
-            [
-                (u0 + pad, um - gap, v0 + pad, vm + 0.04, cermet_slate),
-                (u0 + pad, um - gap, vm + 0.04 + gap * 2.0, v1 - pad, cermet_dark),
-                (um + gap, u1 - pad, v0 + pad, vm - 0.04 - gap * 2.0, cermet_dark),
-                (um + gap, u1 - pad, vm - 0.04, v1 - pad, cermet_slate),
-            ]
-        };
-        for (tu0, tu1, tv0, tv1, col) in tiles {
-            Self::emit_glowing_box(tu0, tu1, tv0, tv1, top - 0.005, top + 0.009, frame, col, 0.10, false, target);
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn emit_glowing_box(
-        u0: f32, u1: f32, v0: f32, v1: f32, h0: f32, h1: f32,
-        frame: &SurfaceFrame, col: Vec3, glow: f32, bottom_cap: bool, target: &mut dyn MeshTarget,
-    ) {
-        let (n, t, b) = (frame.normal(), frame.tangent(), frame.bitangent());
-        let [b0, b1, b2, b3] = [
-            frame.point_at(u0, v0, h0), frame.point_at(u1, v0, h0),
-            frame.point_at(u1, v1, h0), frame.point_at(u0, v1, h0),
-        ];
-        let [p0, p1, p2, p3] = [
-            frame.point_at(u0, v0, h1), frame.point_at(u1, v0, h1),
-            frame.point_at(u1, v1, h1), frame.point_at(u0, v1, h1),
-        ];
-        let wall = col * 0.86;
-        target.push_quad(Quad::glowing(p0, p1, p2, p3, n, col, glow));
-        if bottom_cap {
-            target.push_quad(Quad::glowing(b0, b3, b2, b1, -n, wall, glow));
-        }
-        target.push_quad(Quad::glowing(b0, b1, p1, p0, -b, wall, glow));
-        target.push_quad(Quad::glowing(p3, p2, b2, b3, b, wall, glow));
-        target.push_quad(Quad::glowing(b3, b0, p0, p3, -t, wall, glow));
-        target.push_quad(Quad::glowing(b1, b2, p2, p1, t, wall, glow));
     }
 }
 

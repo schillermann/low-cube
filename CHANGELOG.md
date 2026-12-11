@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.176.0] - 2026-12-11
+
+### Added
+- Expanded `SurfaceCoat` (`crates/world/src/block/coat.rs`) to 8 craftable spacecraft pigment finishes (`Charcoal`, `CeramicWhite`, `SignalRed`, `SafetyOrange`, `HazardYellow`, `HullBlue`, `VerdigrisGreen`, `AlloySlate`) with 8 stacked pigment canister items (`HeldRelic::BlackPigment..GreyPigment`, codes `48..=55`), 3D `PigmentCanister` (`ToolSculpt`) inventory models, and crafting recipes (`37..=44`, 16 charges each) under a dedicated `COATS` Holo-Slate tab (`SlateCategory::Pigments`).
+- Middle-mouse-button pipette (`WheelClick` → `WorldEarthworks::aimed_surface_coat` / `MoldedStructure::surface_coat_at` / `ToolDeck::try_pipette`) to sample any aimed block's paint coat or switch to strip mode on unpainted blocks.
+- Dedicated `ControlAction::NozzleCycle` (`N`) keybinding and `NozzleCycleTrigger` decorator cycling exclusively through owned Multi-Tool barrel attachments (`ToolNozzle::next_owned`).
+- Interlocking 3D hexagonal TPS ceramic tile cladding for `BlockMedium::CarbonSilicate` heatshield blocks via `HexShieldCladding` / `HexTileOverlay<SilicaSeamSurface>` / `HexFacetTarget` decorators (`crates/world/src/block/hex_shield.rs`) across both full cubes and shaped aerospace facets.
+
+### Changed
+- Locked `COAT NOZZLE` (`ToolNozzle::PigmentNozzle`) strictly to painting/stripping via `CoatAction`, `CoatWheelTrigger`, and `CoatNozzleImpulse` decorators: `Q` toggles between applying and stripping paint, mouse wheel cycles owned pigment canisters, and applying paint consumes 1 canister charge per painted block while stripping remains free.
+
 ## [0.175.0] - 2026-12-11
 
 ### Added

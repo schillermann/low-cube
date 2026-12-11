@@ -1,5 +1,6 @@
 use world::{BlockMold, SatchelManifest, SurfaceCoat};
 use crate::attire::HeldRelic;
+use super::coat_action::CoatAction;
 
 /// Active operating mode of the drawn EVA Multi-Tool.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,23 +25,23 @@ pub enum ToolHand {
     Left,
 }
 
-/// Immutable posture combining active Multi-Tool mode, remembered grip hand, and pigment coat (`3` fields).
+/// Immutable posture combining active Multi-Tool mode, remembered grip hand, and coat action (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ToolPosture {
     mode: ToolMode,
     preferred_hand: ToolHand,
-    coat: SurfaceCoat,
+    coat: CoatAction,
 }
 
 impl ToolPosture {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_coat(mode: ToolMode, preferred_hand: ToolHand, coat: SurfaceCoat) -> Self {
+    pub const fn with_coat(mode: ToolMode, preferred_hand: ToolHand, coat: CoatAction) -> Self {
         Self { mode, preferred_hand, coat }
     }
 
     /// Secondary constructor initializing `ToolPosture` with matte-black `SurfaceCoat::Charcoal`.
     pub const fn new(mode: ToolMode, preferred_hand: ToolHand) -> Self {
-        Self::with_coat(mode, preferred_hand, SurfaceCoat::Charcoal)
+        Self::with_coat(mode, preferred_hand, CoatAction::apply(SurfaceCoat::Charcoal))
     }
 
     /// Secondary constructor initializing `Excavate` mode with the given preferred hand.
@@ -53,11 +54,25 @@ impl ToolPosture {
     }
 
     pub const fn coat(self) -> SurfaceCoat {
-        self.coat
+        self.coat.effective_coat()
     }
 
-    pub const fn cycled_coat(self, delta: i32) -> Self {
-        Self::with_coat(self.mode, self.preferred_hand, self.coat.cycled(delta))
+    pub const fn toggled_coat_action(self) -> Self {
+        Self::with_coat(self.mode, self.preferred_hand, self.coat.toggled())
+    }
+
+    pub fn cycled_owned_coat(self, delta: i32, manifest: &SatchelManifest) -> Self {
+        Self::with_coat(self.mode, self.preferred_hand, self.coat.cycled_owned(delta, manifest))
+    }
+
+    pub fn reconciled_coat(self, manifest: &SatchelManifest) -> Self {
+        Self::with_coat(self.mode, self.preferred_hand, self.coat.reconciled(manifest))
+    }
+
+    pub fn picked_coat(self, sampled: SurfaceCoat, manifest: &SatchelManifest) -> Option<Self> {
+        self.coat
+            .picked(sampled, manifest)
+            .map(|next| Self::with_coat(self.mode, self.preferred_hand, next))
     }
 
     pub const fn toggled_mode(self) -> Self {

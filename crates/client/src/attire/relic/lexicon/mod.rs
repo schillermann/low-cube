@@ -17,6 +17,14 @@ impl RelicLexicon {
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
         HeldRelic::PigmentNozzle,
+        HeldRelic::BlackPigment,
+        HeldRelic::WhitePigment,
+        HeldRelic::RedPigment,
+        HeldRelic::OrangePigment,
+        HeldRelic::YellowPigment,
+        HeldRelic::BluePigment,
+        HeldRelic::GreenPigment,
+        HeldRelic::GreyPigment,
         HeldRelic::SuitRadio,
         HeldRelic::TitaniumBillet,
         HeldRelic::PropulsionBell,
@@ -75,6 +83,14 @@ impl RelicLexicon {
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
                 | HeldRelic::PigmentNozzle
+                | HeldRelic::BlackPigment
+                | HeldRelic::WhitePigment
+                | HeldRelic::RedPigment
+                | HeldRelic::OrangePigment
+                | HeldRelic::YellowPigment
+                | HeldRelic::BluePigment
+                | HeldRelic::GreenPigment
+                | HeldRelic::GreyPigment
                 | HeldRelic::SuitRadio
                 | HeldRelic::TitaniumBillet
         )
@@ -103,6 +119,14 @@ impl RelicLexicon {
             HeldRelic::CarbideBore => "CARBIDE BORE",
             HeldRelic::PlasmaCutter => "PLASMA CUTTER",
             HeldRelic::PigmentNozzle => "COAT NOZZLE",
+            HeldRelic::BlackPigment => "BLACK PIGMENT",
+            HeldRelic::WhitePigment => "WHITE PIGMENT",
+            HeldRelic::RedPigment => "RED PIGMENT",
+            HeldRelic::OrangePigment => "ORANGE PIGMENT",
+            HeldRelic::YellowPigment => "YELLOW PIGMENT",
+            HeldRelic::BluePigment => "BLUE PIGMENT",
+            HeldRelic::GreenPigment => "GREEN PIGMENT",
+            HeldRelic::GreyPigment => "GREY PIGMENT",
             HeldRelic::SuitRadio => "SUIT RADIO",
             HeldRelic::ExcavatedEarth => "EARTH BLOCK",
             HeldRelic::TimberBlock => "WOOD BLOCK",

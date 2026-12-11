@@ -112,6 +112,10 @@ impl RelicWorldBridge {
             HeldRelic::CarbideBore => SurfaceFind::CarbideBore,
             HeldRelic::PlasmaCutter => SurfaceFind::PlasmaCutter,
             HeldRelic::PigmentNozzle => SurfaceFind::PigmentNozzle,
+            relic if relic.pigment_coat().is_some() => match relic.pigment_coat() {
+                Some(coat) => SurfaceFind::PigmentCanister(coat),
+                None => SurfaceFind::EmptyHanded,
+            },
             _ => SurfaceFind::LooseBlock(self.block_medium()),
         }
     }
@@ -125,6 +129,10 @@ impl RelicWorldBridge {
             SurfaceFind::CarbideBore => HeldRelic::CarbideBore,
             SurfaceFind::PlasmaCutter => HeldRelic::PlasmaCutter,
             SurfaceFind::PigmentNozzle => HeldRelic::PigmentNozzle,
+            SurfaceFind::PigmentCanister(coat) => match HeldRelic::from_pigment_coat(coat) {
+                Some(relic) => relic,
+                None => HeldRelic::EmptyPalm,
+            },
             SurfaceFind::LooseBlock(medium) => Self::from_medium(medium),
         }
     }

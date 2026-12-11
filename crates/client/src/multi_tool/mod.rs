@@ -1,6 +1,7 @@
 mod avatar;
 mod beam_stream;
 mod build_projection;
+mod coat_action;
 mod deck_hologram;
 mod impulse;
 mod marker_mount;

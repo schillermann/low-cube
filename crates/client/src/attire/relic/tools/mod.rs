@@ -27,6 +27,36 @@ pub(crate) struct ToolSculpture {
     spin: f32,
 }
 
+/// Pressurized cylindrical spacecraft pigment canister sculpture implementing `ToolSculpt` (`1` field).
+#[derive(Clone, Copy)]
+struct PigmentCanister {
+    coat: world::SurfaceCoat,
+}
+
+impl PigmentCanister {
+    const fn new(coat: world::SurfaceCoat) -> Self {
+        Self { coat }
+    }
+}
+
+impl ToolSculpt for PigmentCanister {
+    fn sculpt(&self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        let steel = Vec3::new(0.62, 0.67, 0.74);
+        let dark = Vec3::new(0.20, 0.24, 0.29);
+        let swatch = self.coat.swatch_rgb();
+        TaperedPrism::hexagonal(Vec3::new(gx, -0.055, gz), Vec3::new(gx, -0.032, gz), 0.028, 0.028, dark)
+            .emit(frame, true, target);
+        TaperedPrism::hexagonal(Vec3::new(gx, -0.032, gz), Vec3::new(gx, 0.058, gz), 0.029, 0.029, swatch)
+            .emit(frame, true, target);
+        TaperedPrism::hexagonal(Vec3::new(gx, 0.058, gz), Vec3::new(gx, 0.088, gz), 0.028, 0.017, steel)
+            .emit(frame, true, target);
+        TaperedPrism::hexagonal(Vec3::new(gx, 0.088, gz), Vec3::new(gx, 0.112, gz), 0.013, 0.011, dark)
+            .emit(frame, true, target);
+        TaperedPrism::hexagonal(Vec3::new(gx, 0.112, gz), Vec3::new(gx, 0.126, gz), 0.008, 0.008, swatch)
+            .emit(frame, true, target);
+    }
+}
+
 impl ToolSculpture {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn with_spin(
@@ -70,6 +100,10 @@ impl ToolSculpture {
     }
 
     pub(super) fn emit_in_palm(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        if let Some(coat) = self.relic.pigment_coat() {
+            PigmentCanister::new(coat).sculpt(gx, gz, frame, target);
+            return;
+        }
         match self.relic {
             HeldRelic::RigWrench => self.emit_multi_tool_gun(gx, gz, frame, target),
             HeldRelic::SuitRadio => self.emit_suit_radio(gx, gz, frame, target),

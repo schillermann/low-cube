@@ -214,6 +214,12 @@ impl OverhangMolds {
             .or_else(|| self.crust_body.coat_at(u, v, layer_elev, coat))
     }
 
+    pub fn layer_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> crate::SurfaceCoat {
+        self.decorated()
+            .surface_coat_at(u, v, layer_elev)
+            .unwrap_or(crate::SurfaceCoat::Bare)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn board_vehicle(
         &mut self,

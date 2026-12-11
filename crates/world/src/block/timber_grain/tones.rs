@@ -52,7 +52,7 @@ impl MediumPalette {
             BlockMedium::FusionTorch => (Vec3::new(0.28, 0.86, 1.00), Vec3::new(0.32, 0.36, 0.44)),
             BlockMedium::SpawnStone => (Vec3::new(0.22, 0.94, 0.98), Vec3::new(0.92, 0.76, 0.28)),
             BlockMedium::TitaniumHull => (Vec3::new(0.64, 0.70, 0.78), Vec3::new(0.34, 0.38, 0.45)),
-            BlockMedium::CarbonSilicate => (Vec3::new(0.24, 0.80, 0.98), Vec3::new(0.14, 0.18, 0.26)),
+            BlockMedium::CarbonSilicate => (Vec3::new(0.44, 0.46, 0.50), Vec3::new(0.14, 0.15, 0.17)),
             BlockMedium::VitrifiedBasalt => (Vec3::new(0.14, 0.16, 0.22), Vec3::new(0.96, 0.34, 0.08)),
             BlockMedium::BlackBoxPod => (Vec3::new(0.98, 0.36, 0.05), Vec3::new(0.20, 0.23, 0.28)),
             BlockMedium::LaserBeacon => (Vec3::new(0.18, 1.00, 0.62), Vec3::new(0.92, 0.74, 0.24)),

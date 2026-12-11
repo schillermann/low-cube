@@ -76,12 +76,28 @@ fn planet_coats_and_strips_placed_solid_blocks_while_rejecting_granular_sand() {
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar_pos, titanium));
 
     assert!(world.coat_surface(eye, Vec3::NEG_Y, SurfaceCoat::Charcoal));
+    assert_eq!(world.aimed_surface_coat(eye, Vec3::NEG_Y), Some(SurfaceCoat::Charcoal));
     assert!(!world.coat_surface(eye, Vec3::NEG_Y, SurfaceCoat::Charcoal), "re-applying same coat is a no-op");
     assert!(world.coat_surface(eye, Vec3::NEG_Y, SurfaceCoat::Bare), "stripping coat restores bare titanium");
+    assert_eq!(world.aimed_surface_coat(eye, Vec3::NEG_Y), Some(SurfaceCoat::Bare));
 
     let sand_spot = world.constrain_to_surface(Vec3::new(-1.25, 22.0, 1.25), 1.0);
     let sand_eye = sand_spot + Vec3::Y * 1.6;
     let sand = BlockMold::cube().in_medium(BlockMedium::Sand);
     assert!(world.place_molded_surface_block(sand_eye, Vec3::NEG_Y, avatar_pos, sand));
     assert!(!world.coat_surface(sand_eye, Vec3::NEG_Y, SurfaceCoat::Charcoal), "granular sand must not be paintable");
+}
+
+#[test]
+fn carbon_silicate_heatshield_emits_hexagonal_tps_tiles_on_cubes_and_shaped_facets() {
+    use crate::block::AerospacePlating;
+    use crate::{GridCell, SurfaceFrame};
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 8.0);
+    let cell = GridCell::new(0, 0);
+    let mut cube_probe = ColorProbe::empty();
+    AerospacePlating::new(BlockMedium::CarbonSilicate, false).emit_cube(cell, 0.0, &frame, &mut cube_probe);
+    let seam_quads = cube_probe.colors.iter().filter(|c| c.x > 0.40 && c.y > 0.40 && c.z > 0.45).count();
+    let tile_quads = cube_probe.colors.iter().filter(|c| c.x < 0.22 && c.y < 0.22 && c.z < 0.24).count();
+    assert_eq!(seam_quads, 6, "Hex heatshield cube must emit 6 recessed pale-silica seam faces");
+    assert!(tile_quads >= 60, "Hex heatshield cube must emit interlocking hexagonal charcoal tiles on all 6 faces");
 }

@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{BlockMold, SatchelManifest};
-use crate::attire::{HeldRelic, ToolNozzle};
+use crate::attire::HeldRelic;
 
 /// Space-Age fabrication categories displayed as luminous tabs along the frameless glass slate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -11,10 +11,11 @@ pub enum SlateCategory {
     CockpitRover,
     Propulsion,
     ToolMods,
+    Pigments,
 }
 
 impl SlateCategory {
-    pub const fn all() -> [Self; 6] {
+    pub const fn all() -> [Self; 7] {
         [
             Self::EvaTools,
             Self::HullParts,
@@ -22,6 +23,7 @@ impl SlateCategory {
             Self::CockpitRover,
             Self::Propulsion,
             Self::ToolMods,
+            Self::Pigments,
         ]
     }
 
@@ -33,15 +35,16 @@ impl SlateCategory {
             Self::CockpitRover => 3,
             Self::Propulsion => 4,
             Self::ToolMods => 5,
+            Self::Pigments => 6,
         }
     }
 
     pub const fn next(self) -> Self {
-        Self::all()[(self.index() + 1) % 6]
+        Self::all()[(self.index() + 1) % 7]
     }
 
     pub const fn prev(self) -> Self {
-        Self::all()[(self.index() + 5) % 6]
+        Self::all()[(self.index() + 6) % 7]
     }
 
     pub const fn tab_label(self) -> &'static str {
@@ -52,6 +55,7 @@ impl SlateCategory {
             Self::CockpitRover => "COCKPIT",
             Self::Propulsion => "DRIVE",
             Self::ToolMods => "MODS",
+            Self::Pigments => "COATS",
         }
     }
 
@@ -63,6 +67,7 @@ impl SlateCategory {
             Self::CockpitRover => Vec3::new(0.98, 0.78, 0.32),
             Self::Propulsion => Vec3::new(0.48, 0.86, 1.00),
             Self::ToolMods => Vec3::new(0.84, 0.54, 1.00),
+            Self::Pigments => Vec3::new(0.96, 0.48, 0.24),
         }
     }
 }
@@ -97,19 +102,6 @@ impl BlueprintEntry {
 
     pub const fn world_printable(self) -> bool {
         self.product.placeable_block() && !matches!(self.product, HeldRelic::FieldCamera)
-    }
-
-    pub const fn nozzle_extension(self) -> Option<ToolNozzle> {
-        if self.recipe_idx == 255
-            || matches!(
-                self.product,
-                HeldRelic::CarbideBore | HeldRelic::PlasmaCutter | HeldRelic::PigmentNozzle
-            )
-        {
-            ToolNozzle::from_relic(self.product)
-        } else {
-            None
-        }
     }
 
     pub fn print_mold(self, shape: BlockMold) -> BlockMold {
@@ -162,8 +154,7 @@ pub trait SlateCatalog {
     fn collect_category(&self, category: SlateCategory, manifest: &SatchelManifest, out: &mut Vec<BlueprintEntry>);
 }
 
-const MOD_ENTRIES: [BlueprintEntry; 4] = [
-    BlueprintEntry::new(255, HeldRelic::RigWrench, 1, [(HeldRelic::EmptyPalm, 0), (HeldRelic::EmptyPalm, 0)]),
+const MOD_ENTRIES: [BlueprintEntry; 3] = [
     BlueprintEntry::new(30, HeldRelic::CarbideBore, 1, [(HeldRelic::ExcavatedEarth, 4), (HeldRelic::EmptyPalm, 0)]),
     BlueprintEntry::new(31, HeldRelic::PlasmaCutter, 1, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)]),
     BlueprintEntry::new(32, HeldRelic::PigmentNozzle, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::ExcavatedEarth, 2)]),
@@ -219,7 +210,18 @@ const PROPULSION_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(29, HeldRelic::ThermalFin, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::CarbonSilicate, 1)]),
 ];
 
-/// Complete Space-Age catalog grouping all 31 authoritative fabrication recipes across 5 categories.
+const PIGMENT_ENTRIES: [BlueprintEntry; 8] = [
+    BlueprintEntry::new(37, HeldRelic::BlackPigment, 16, [(HeldRelic::ExcavatedEarth, 2), (HeldRelic::EmptyPalm, 0)]),
+    BlueprintEntry::new(38, HeldRelic::WhitePigment, 16, [(HeldRelic::QuarriedStone, 2), (HeldRelic::EmptyPalm, 0)]),
+    BlueprintEntry::new(39, HeldRelic::RedPigment, 16, [(HeldRelic::IronOre, 1), (HeldRelic::ExcavatedEarth, 1)]),
+    BlueprintEntry::new(40, HeldRelic::OrangePigment, 16, [(HeldRelic::CopperOre, 1), (HeldRelic::IronOre, 1)]),
+    BlueprintEntry::new(41, HeldRelic::YellowPigment, 16, [(HeldRelic::GoldOre, 1), (HeldRelic::ExcavatedEarth, 1)]),
+    BlueprintEntry::new(42, HeldRelic::BluePigment, 16, [(HeldRelic::CopperOre, 1), (HeldRelic::QuarriedStone, 1)]),
+    BlueprintEntry::new(43, HeldRelic::GreenPigment, 16, [(HeldRelic::CopperOre, 1), (HeldRelic::TimberBlock, 1)]),
+    BlueprintEntry::new(44, HeldRelic::GreyPigment, 16, [(HeldRelic::IronOre, 1), (HeldRelic::QuarriedStone, 1)]),
+];
+
+/// Complete Space-Age catalog grouping all authoritative fabrication recipes across 7 categories.
 pub struct SpaceAgeCatalog;
 
 impl SpaceAgeCatalog {
@@ -239,6 +241,7 @@ impl SlateCatalog for SpaceAgeCatalog {
             SlateCategory::CockpitRover => &COCKPIT_ENTRIES,
             SlateCategory::Propulsion => &PROPULSION_ENTRIES,
             SlateCategory::ToolMods => &MOD_ENTRIES,
+            SlateCategory::Pigments => &PIGMENT_ENTRIES,
         };
         out.extend_from_slice(slice);
     }

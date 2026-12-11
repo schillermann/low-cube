@@ -35,6 +35,7 @@ impl MoldedStructure for SanctuaryStructure<'_> {
         self.body.seat_backrest_cell(u, v, layer_elev)
     }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> { self.body.medium_at(u, v, layer_elev) }
+    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> { self.body.surface_coat_at(u, v, layer_elev) }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.body.hit_top_at(cu, cv, u, v, ray_elev)
     }
@@ -80,6 +81,9 @@ impl<S: MoldedStructure> MoldedStructure for ParkedStructure<'_, S> {
     }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         self.fleet.medium_at(u, v, layer_elev).or_else(|| self.inner.medium_at(u, v, layer_elev))
+    }
+    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> {
+        self.fleet.surface_coat_at(u, v, layer_elev).or_else(|| self.inner.surface_coat_at(u, v, layer_elev))
     }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.fleet.hit_top_at(cu, cv, u, v, ray_elev).or_else(|| self.inner.hit_top_at(cu, cv, u, v, ray_elev))
@@ -128,6 +132,9 @@ impl<S: MoldedStructure> MoldedStructure for RiggedStructure<'_, S> {
     }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         self.rigs.medium_at(u, v, layer_elev).or_else(|| self.inner.medium_at(u, v, layer_elev))
+    }
+    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> {
+        self.rigs.surface_coat_at(u, v, layer_elev).or_else(|| self.inner.surface_coat_at(u, v, layer_elev))
     }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.rigs.hit_top_at(cu, cv, u, v, ray_elev).or_else(|| self.inner.hit_top_at(cu, cv, u, v, ray_elev))

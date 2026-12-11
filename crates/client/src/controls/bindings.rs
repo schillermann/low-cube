@@ -9,11 +9,11 @@ pub enum ControlAction {
     Satchel, HelmetLamp, SatchelLeft, SatchelRight,
     MoldForm, MoldLeft, MoldRight, GlassSlate,
     FlightGuidance, RollLeft, RollRight, RcsTranslate, RetroFlip, ControlsLegend, SystemMap,
-    LandingGear, BoardingLadder,
+    LandingGear, BoardingLadder, NozzleCycle,
 }
 
 impl ControlAction {
-    pub const fn all() -> [Self; 24] {
+    pub const fn all() -> [Self; 25] {
         [
             Self::MoveForward, Self::MoveBackward, Self::MoveLeft, Self::MoveRight,
             Self::Jump, Self::Sneak, Self::Sprint,
@@ -21,7 +21,7 @@ impl ControlAction {
             Self::MoldForm, Self::MoldLeft, Self::MoldRight, Self::GlassSlate,
             Self::FlightGuidance, Self::RollLeft, Self::RollRight,
             Self::RcsTranslate, Self::RetroFlip, Self::ControlsLegend, Self::SystemMap,
-            Self::LandingGear, Self::BoardingLadder,
+            Self::LandingGear, Self::BoardingLadder, Self::NozzleCycle,
         ]
     }
 
@@ -34,6 +34,7 @@ impl ControlAction {
             Self::FlightGuidance => 15, Self::RollLeft => 16, Self::RollRight => 17,
             Self::RcsTranslate => 18, Self::RetroFlip => 19, Self::ControlsLegend => 20,
             Self::SystemMap => 21, Self::LandingGear => 22, Self::BoardingLadder => 23,
+            Self::NozzleCycle => 24,
         }
     }
 
@@ -54,7 +55,7 @@ impl ControlAction {
             Self::RollRight => "ROLL RIGHT", Self::RcsTranslate => "RCS STRAFE",
             Self::RetroFlip => "RETRO FLIP", Self::ControlsLegend => "CONTROLS HUD",
             Self::SystemMap => "SYSTEM MAP", Self::LandingGear => "LANDING GEAR",
-            Self::BoardingLadder => "BOARDING LADDER",
+            Self::BoardingLadder => "BOARDING LADDER", Self::NozzleCycle => "CYCLE NOZZLE",
         }
     }
 
@@ -71,7 +72,7 @@ impl ControlAction {
             Self::RollRight => "roll_right", Self::RcsTranslate => "rcs_translate",
             Self::RetroFlip => "retro_flip", Self::ControlsLegend => "controls_legend",
             Self::SystemMap => "system_map", Self::LandingGear => "landing_gear",
-            Self::BoardingLadder => "boarding_ladder",
+            Self::BoardingLadder => "boarding_ladder", Self::NozzleCycle => "nozzle_cycle",
         }
     }
 }
@@ -130,16 +131,16 @@ impl TriggerNotation for InputTrigger {
 /// Immutable one-to-one mapping assigning strictly one InputTrigger to each ControlAction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActionBindings {
-    triggers: [InputTrigger; 24],
+    triggers: [InputTrigger; 25],
 }
 
 impl ActionBindings {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(triggers: [InputTrigger; 24]) -> Self {
+    pub const fn new(triggers: [InputTrigger; 25]) -> Self {
         Self { triggers }
     }
 
-    /// Secondary constructor initializing all 24 Space-Age EVA & flight actions with seeded triggers.
+    /// Secondary constructor initializing all 25 Space-Age EVA & flight actions with seeded triggers.
     pub const fn seeded() -> Self {
         Self::new([
             InputTrigger::Key(KeyCode::KeyW), InputTrigger::Key(KeyCode::KeyS),
@@ -154,7 +155,7 @@ impl ActionBindings {
             InputTrigger::Key(KeyCode::KeyE), InputTrigger::Key(KeyCode::AltLeft),
             InputTrigger::Key(KeyCode::KeyR), InputTrigger::Key(KeyCode::KeyH),
             InputTrigger::Key(KeyCode::KeyM), InputTrigger::Key(KeyCode::KeyG),
-            InputTrigger::Key(KeyCode::KeyB),
+            InputTrigger::Key(KeyCode::KeyB), InputTrigger::Key(KeyCode::KeyN),
         ])
     }
 

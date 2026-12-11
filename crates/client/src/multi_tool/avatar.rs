@@ -6,8 +6,8 @@ use crate::holo_slate::SightCapture;
 use super::build_projection::{BuildBlockProjection, RisingBuildProjection, TintedProjection};
 use super::deck_hologram::StanceDeckStage;
 use super::impulse::{
-    EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse, OreWarningImpulse, OriginImpulse,
-    ToolHandImpulse,
+    CoatNozzleImpulse, EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse, OreWarningImpulse,
+    OriginImpulse, ToolHandImpulse,
 };
 use super::marker_mount::{
     BlueprintFirstMount, MarkerMount, PlannedBlockMount, PlannedSeed, SatchelDeductedMount,
@@ -20,7 +20,8 @@ use super::projection::{
 };
 use super::stance::{GripManifest, SatchelBlockChoice, ToolHand, ToolStance};
 use super::trigger::{
-    ModalBypassTrigger, OriginTrigger, SatchelHoloTrigger, ToolStanceTrigger, ToolTrigger,
+    CoatWheelTrigger, ModalBypassTrigger, NozzleCycleTrigger, OriginTrigger, SatchelHoloTrigger,
+    ToolStanceTrigger, ToolTrigger,
 };
 
 /// Pure-OOP `Avatar` decorator orchestrating ambidextrous Multi-Tool posture, holo-beam, and particles (`3` fields).
@@ -45,28 +46,21 @@ impl MultiToolAvatar {
     }
 
     pub(super) fn active_stance(&self) -> ToolStance {
-        self.deck.stance(self.origin.tool_muzzle().is_some())
+        let drawn = self.origin.tool_muzzle().is_some();
+        if drawn && self.origin.mounted_nozzle().coating_nozzle() {
+            return ToolStance::Equipped(super::stance::ToolMode::Excavate);
+        }
+        self.deck.stance(drawn)
     }
 
     #[cfg(test)]
-    pub fn stance(&self) -> ToolStance {
-        self.active_stance()
-    }
-
+    pub fn stance(&self) -> ToolStance { self.active_stance() }
     #[cfg(test)]
-    pub(super) fn active_notice(&self) -> super::nozzle_notice::NozzleNotice {
-        self.deck.notice()
-    }
-
+    pub(super) fn active_notice(&self) -> super::nozzle_notice::NozzleNotice { self.deck.notice() }
     #[cfg(test)]
-    pub(super) fn nozzle_spin(&self) -> f32 {
-        self.deck.nozzle_spin()
-    }
-
+    pub(super) fn nozzle_spin(&self) -> f32 { self.deck.nozzle_spin() }
     #[cfg(test)]
-    pub(super) fn build_progress(&self) -> Option<f32> {
-        self.deck.active_build().map(|(_, p)| p)
-    }
+    pub(super) fn build_progress(&self) -> Option<f32> { self.deck.active_build().map(|(_, p)| p) }
 
     pub(super) fn land_on_tooled_world(&mut self, world: &dyn PlanetaryWorld) {
         self.origin.land_on_world(world);
@@ -86,7 +80,9 @@ impl MultiToolAvatar {
     }
 
     pub(super) fn deck_stage(&self) -> StanceDeckStage<'_> {
-        StanceDeckStage::new(self.origin.as_ref(), self.active_stance(), self.deck.active_coat())
+        let manifest = self.origin.snapshot_manifest();
+        let coat = self.deck.reconcile_coat(&manifest).active_coat();
+        StanceDeckStage::new(self.origin.as_ref(), self.active_stance(), coat)
     }
 
     pub(super) fn project_excavate(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
@@ -99,7 +95,8 @@ impl MultiToolAvatar {
         if nozzle.coating_nozzle() {
             if let Some(face) = world.aimed_surface_face(eye, forward) {
                 if !face.medium().settles_under_gravity() && !face.medium().indestructible() {
-                    let tint = self.deck.active_coat().beam_tint();
+                    let manifest = self.origin.snapshot_manifest();
+                    let tint = self.deck.reconcile_coat(&manifest).active_coat().beam_tint();
                     TintedProjection::new(
                         PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.0), muzzle, face),
                         tint,
@@ -151,7 +148,10 @@ impl MultiToolAvatar {
 
     pub(super) fn dispatch_tool_trigger(&mut self, trigger: InputTrigger) -> bool {
         ModalBypassTrigger::new(SatchelHoloTrigger::new(
-            ToolStanceTrigger::new(OriginTrigger::new(), self.bindings),
+            NozzleCycleTrigger::new(
+                CoatWheelTrigger::new(ToolStanceTrigger::new(OriginTrigger::new(), self.bindings), self.bindings),
+                self.bindings,
+            ),
             self.bindings,
         ))
         .dispatch(trigger, self.origin.as_mut(), &mut self.deck)
@@ -183,6 +183,18 @@ impl MultiToolAvatar {
             .commit(self.origin.as_mut(), world)
         })
     }
+    fn run_impulse<S: super::marker_mount::BuildSeed>(
+        &mut self,
+        side: f32,
+        stance: ToolStance,
+        seed: S,
+        world: &mut dyn PlanetaryWorld,
+    ) -> bool {
+        ModalGuardImpulse::new(EmptyHandGuardImpulse::new(CoatNozzleImpulse::new(
+            OreWarningImpulse::new(ToolHandImpulse::new(OriginImpulse::new(), stance, seed), stance),
+        )))
+        .act(side, self.origin.as_mut(), &mut self.deck, world)
+    }
 }
 
 impl AvatarMotor for MultiToolAvatar {
@@ -190,18 +202,9 @@ impl AvatarMotor for MultiToolAvatar {
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
         let stance = self.active_stance();
-        let planned = stance.constructing_mode().then(|| self.construct_mount(world)).flatten();
-        match planned {
-            Some(mount) => ModalGuardImpulse::new(EmptyHandGuardImpulse::new(OreWarningImpulse::new(
-                ToolHandImpulse::new(OriginImpulse::new(), stance, PlannedSeed::new(mount)),
-                stance,
-            )))
-            .act(side, self.origin.as_mut(), &mut self.deck, world),
-            None => ModalGuardImpulse::new(EmptyHandGuardImpulse::new(OreWarningImpulse::new(
-                ToolHandImpulse::new(OriginImpulse::new(), stance, SilentSeed::new()),
-                stance,
-            )))
-            .act(side, self.origin.as_mut(), &mut self.deck, world),
+        match stance.constructing_mode().then(|| self.construct_mount(world)).flatten() {
+            Some(mount) => self.run_impulse(side, stance, PlannedSeed::new(mount), world),
+            None => self.run_impulse(side, stance, SilentSeed::new(), world),
         }
     }
 
@@ -250,6 +253,15 @@ impl AvatarMotor for MultiToolAvatar {
     }
 
     fn adjust_aimed_rig(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
+        if !self.origin.satchel_open()
+            && !self.origin.helm_occupied()
+            && self.origin.tool_muzzle().is_some()
+            && self.origin.mounted_nozzle().coating_nozzle()
+            && trigger == InputTrigger::WheelClick
+        {
+            self.deck = self.deck.try_pipette(self.origin.as_ref(), world);
+            return true;
+        }
         self.origin.adjust_aimed_rig(trigger, world)
     }
 
@@ -273,7 +285,8 @@ impl AvatarMotor for MultiToolAvatar {
         self.origin.emit_reticle_for_aspect(aspect, target);
         if !self.origin.satchel_open() && !self.origin.helm_occupied() {
             let slate_key = self.bindings.label_for(ControlAction::GlassSlate);
-            self.deck.emit_notice(slate_key, target);
+            let satchel_key = self.bindings.label_for(ControlAction::Satchel);
+            self.deck.emit_notice(slate_key, satchel_key, target);
         }
     }
 }

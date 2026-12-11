@@ -208,4 +208,11 @@ impl ReliefDomain {
             |cu, cv, layer| self.relief.layer_medium_at(cu, cv, layer),
         )
     }
+
+    pub(super) fn aimed_surface_coat(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
+        let half_size = self.frame.step_elevation(half);
+        let (cu, cv, layer) = SurfaceSightRay::new(eye, direction)
+            .target_layer(&self.frame, self.relief.as_ref(), half, half_size)?;
+        Some(self.relief.layer_coat_at(cu, cv, layer))
+    }
 }

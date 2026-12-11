@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
-use crate::attire::{LimbFrame, TabletPresentation, ToolNozzle};
+use crate::attire::{LimbFrame, TabletPresentation};
 use super::catalog::{BlueprintEntry, SlateCategory};
 use super::handheld::{DaylightInk, HandheldGlassSlab, PresentedSlab, SlabInk, TabletInk};
 use super::slab::{GlassSlab, SlabContour, SmokyWellSlab};
@@ -32,7 +32,6 @@ impl<'a> SlateProjection<'a> {
         view_frame: &LimbFrame,
         presentation: TabletPresentation,
         armed_mold: BlockMold,
-        mounted: ToolNozzle,
         target: &mut dyn MeshTarget,
     ) {
         let contour = SlabContour::handheld();
@@ -47,7 +46,7 @@ impl<'a> SlateProjection<'a> {
             ),
             self,
             contour,
-            (armed_mold, mounted),
+            armed_mold,
         );
         PresentedSlab::new(slab, presentation).present(view_frame, target);
     }
@@ -57,13 +56,12 @@ impl<'a> SlateProjection<'a> {
         slate: &LimbFrame,
         contour: &SlabContour,
         armed_mold: BlockMold,
-        mounted: ToolNozzle,
         target: &mut dyn MeshTarget,
     ) {
         let (rx, ry) = contour.measure(|rx, ry| (rx, ry));
         self.emit_tabs(slate, contour, rx, ry, target);
-        self.emit_rows(slate, contour, rx, ry, mounted, target);
-        self.emit_preview(slate, armed_mold, mounted, target);
+        self.emit_rows(slate, contour, rx, ry, target);
+        self.emit_preview(slate, armed_mold, target);
         DaylightInk::new(SlabInk::body(Vec3::new(0.42, 0.90, 1.0))).center(
             "A/D: CATEGORY   W/S: SELECT   ENTER: CONFIRM   C/ESC: STOW",
             -0.012,
@@ -102,7 +100,7 @@ impl<'a> SlateProjection<'a> {
         }
     }
 
-    fn emit_rows(&self, slate: &LimbFrame, contour: &SlabContour, rx: f32, ry: f32, mounted: ToolNozzle, target: &mut dyn MeshTarget) {
+    fn emit_rows(&self, slate: &LimbFrame, contour: &SlabContour, rx: f32, ry: f32, target: &mut dyn MeshTarget) {
         if self.entries.is_empty() {
             return;
         }
@@ -110,10 +108,7 @@ impl<'a> SlateProjection<'a> {
         let normal = contour.normal_on(slate);
         for (idx, entry) in self.entries.iter().take(8).enumerate() {
             let row_y = ry - 0.064 - (idx as f32) * 0.034;
-            let ready = entry
-                .nozzle_extension()
-                .map_or_else(|| entry.affordable_in(self.manifest), |n| n.owned_in(self.manifest) || entry.affordable_in(self.manifest));
-            let active_mod = entry.nozzle_extension() == Some(mounted);
+            let ready = entry.affordable_in(self.manifest);
             let focused = idx == sel;
             if focused {
                 target.push_quad(Quad::glowing(
@@ -126,7 +121,7 @@ impl<'a> SlateProjection<'a> {
                     FOCUS_PILL_GLOW,
                 ));
             }
-            let badge = if active_mod { "*" } else if ready { "+" } else { "-" };
+            let badge = if ready { "+" } else { "-" };
             let ink_color = if focused && ready {
                 Vec3::new(0.42, 0.96, 1.0)
             } else if focused {
@@ -136,32 +131,24 @@ impl<'a> SlateProjection<'a> {
             } else {
                 Vec3::new(0.46, 0.58, 0.68)
             };
-            let title = match entry.nozzle_extension() {
-                Some(ToolNozzle::RegolithNozzle) => "REGOLITH NOZZLE",
-                _ => entry.product().title(),
-            };
-            let line = format!("{badge} {title}");
+            let line = format!("{badge} {}", entry.product().title());
             DaylightInk::new(SlabInk::row(ink_color)).center(&line, -0.140, row_y, slate, target);
         }
     }
 
-    fn emit_preview(&self, slate: &LimbFrame, armed_mold: BlockMold, mounted: ToolNozzle, target: &mut dyn MeshTarget) {
+    fn emit_preview(&self, slate: &LimbFrame, armed_mold: BlockMold, target: &mut dyn MeshTarget) {
         if self.entries.is_empty() {
             return;
         }
         let entry = self.entries[self.cursor_and_spin.0 % self.entries.len()];
-        let ready = entry
-            .nozzle_extension()
-            .map_or_else(|| entry.affordable_in(self.manifest), |n| n.owned_in(self.manifest) || entry.affordable_in(self.manifest));
+        let ready = entry.affordable_in(self.manifest);
         let preview_frame = slate.shifted(0.160, 0.036, -0.022).yawed(self.cursor_and_spin.1).scaled(1.25);
         entry.product().figure(entry.print_mold(armed_mold)).emit_showcase(&preview_frame, target);
 
-        let mode_caption = match entry.nozzle_extension() {
-            Some(n) if n == mounted => "MOUNTED ON MULTI-TOOL",
-            Some(n) if n.owned_in(self.manifest) => "EQUIP MULTI-TOOL MOD",
-            Some(_) => "CRAFT & MOUNT MOD",
-            None if entry.world_printable() => "MULTI-TOOL HOLO PRINT",
-            None => "DIRECT FABRICATION",
+        let mode_caption = if entry.world_printable() {
+            "MULTI-TOOL HOLO PRINT"
+        } else {
+            "DIRECT FABRICATION"
         };
         DaylightInk::new(SlabInk::body(Vec3::new(0.46, 0.94, 1.0))).center(mode_caption, 0.156, -0.060, slate, target);
         entry.product().dossier().emit_slate_brief(0.156, -0.078, slate, target);
@@ -182,7 +169,7 @@ struct SlateContentSlab<'a, S> {
     origin: S,
     projection: &'a SlateProjection<'a>,
     contour: SlabContour,
-    tools: (BlockMold, ToolNozzle),
+    armed_mold: BlockMold,
 }
 
 impl<'a, S> SlateContentSlab<'a, S> {
@@ -190,15 +177,15 @@ impl<'a, S> SlateContentSlab<'a, S> {
         origin: S,
         projection: &'a SlateProjection<'a>,
         contour: SlabContour,
-        tools: (BlockMold, ToolNozzle),
+        armed_mold: BlockMold,
     ) -> Self {
-        Self { origin, projection, contour, tools }
+        Self { origin, projection, contour, armed_mold }
     }
 }
 
 impl<S: GlassSlab> GlassSlab for SlateContentSlab<'_, S> {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         self.origin.emit(frame, target);
-        self.projection.emit_content(frame, &self.contour, self.tools.0, self.tools.1, target);
+        self.projection.emit_content(frame, &self.contour, self.armed_mold, target);
     }
 }

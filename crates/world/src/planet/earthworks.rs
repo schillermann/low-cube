@@ -27,6 +27,10 @@ impl WorldEarthworks for CubePlanet {
         self.inspect_aimed_faces(eye, direction, |f| f.aimed_surface_face(eye, direction))
     }
 
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
+        self.inspect_aimed_faces(eye, direction, |f| f.aimed_surface_coat(eye, direction))
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         self.try_aimed_faces(eye, direction, true, |f| {
             let outcome = f.strike_timber(eye, direction);

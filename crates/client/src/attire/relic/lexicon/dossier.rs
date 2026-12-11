@@ -52,7 +52,7 @@ impl RelicDossier {
             ),
             HeldRelic::PigmentNozzle => Self::new(
                 "NOZZLE MOD", "Matte pigment spray nozzle for the Multi-Tool.",
-                "Coats solid blocks black or strips paint (Scroll).",
+                "Paints/strips blocks (Q mode, Wheel color, MMB pick).",
             ),
             HeldRelic::SuitRadio => Self::new(
                 "COMMS",
@@ -263,6 +263,12 @@ impl RelicDossier {
                 "ACCESS",
                 "Telescoping exterior rocket boarding ladder.",
                 "Press B to extend downward & climb to hatch.",
+            ),
+            HeldRelic::BlackPigment | HeldRelic::WhitePigment | HeldRelic::RedPigment | HeldRelic::OrangePigment
+            | HeldRelic::YellowPigment | HeldRelic::BluePigment | HeldRelic::GreenPigment | HeldRelic::GreyPigment => Self::new(
+                "PIGMENT",
+                "Pressurized spacecraft pigment canister.",
+                "Fuels Coat Nozzle; consumed per painted block.",
             ),
         }
     }

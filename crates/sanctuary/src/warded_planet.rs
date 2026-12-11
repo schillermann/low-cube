@@ -47,6 +47,10 @@ impl WorldEarthworks for WardedPlanet<'_> {
         self.origin.aimed_surface_face(eye, direction)
     }
 
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<world::SurfaceCoat> {
+        self.origin.aimed_surface_coat(eye, direction)
+    }
+
     fn harvest_surface(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
         if !self.ward.eye_within_reach(eye, direction) || !self.ward.consume_harvest_token() {
             return None;

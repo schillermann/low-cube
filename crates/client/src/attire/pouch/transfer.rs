@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{ModuleSpec, PlanetaryWorld};
-use super::super::relic::HeldRelic;
+use super::super::relic::{HeldRelic, ToolNozzle};
 use super::super::tray::SatchelTray;
 use super::super::EvaAttire;
 use super::palms::PalmStack;
@@ -58,7 +58,7 @@ impl<O: SatchelSelection> SatchelSelection for SelectedRelicSelection<O> {
         let (right, _) = attire.held_pair();
         let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
         let (chosen, _) = self.tray.selected_slot();
-        if chosen.gripped() {
+        if chosen.gripped() && ToolNozzle::from_attachment(chosen).is_none() && chosen.pigment_coat().is_none() {
             let mold = if chosen.construct_block() {
                 self.palms.mold_on(side).in_medium(chosen.block_medium())
             } else {
@@ -123,6 +123,55 @@ impl SatchelTransfer {
             self.palms,
         )
         .selected(attire)
+    }
+
+    pub(super) fn confirm_open(self) -> (PalmStack, SatchelTray, SatchelTemper, bool) {
+        let (chosen, _) = self.tray.selected_slot();
+        let next_temper = match ToolNozzle::from_attachment(chosen) {
+            Some(nozzle) if self.temper.mounted_nozzle() == nozzle => {
+                self.temper.with_nozzle(ToolNozzle::RegolithNozzle)
+            }
+            Some(nozzle) => self.temper.with_nozzle(nozzle),
+            None => self.temper,
+        };
+        (self.palms, self.tray.closed(), next_temper, true)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn place_from_hand(
+        mut self,
+        side: f32,
+        attire: EvaAttire,
+        eye: Vec3,
+        view_dir: Vec3,
+        avatar_pos: Vec3,
+        mut tripod: super::super::sight::TripodMount,
+        world: &mut dyn PlanetaryWorld,
+    ) -> (PalmStack, SatchelTray, super::super::sight::TripodMount, SatchelTemper, EvaAttire, bool) {
+        let (hand, _) = attire.hand_pair(side);
+        let placed_mold = self.palms.mold_on(side).in_medium(hand.block_medium());
+        let Some(planned) = world.plan_molded_block(eye, view_dir, avatar_pos, placed_mold) else {
+            return (self.palms, self.tray, tripod, self.temper, attire, false);
+        };
+        if !planned.mount_into(world) {
+            return (self.palms, self.tray, tripod, self.temper, attire, false);
+        }
+        if hand.field_camera() {
+            tripod = world.placed_camera_tripod().map_or(
+                super::super::sight::TripodMount::Unmounted,
+                |(hub, base_fwd, up)| super::super::sight::TripodMount::Mounted {
+                    hub, base_fwd, up, turn: placed_mold.camera_turn(),
+                },
+            );
+            self.palms.reset_mold(side);
+        } else {
+            self.palms.assign_mold(side, placed_mold);
+        }
+        let focused = self.tray.closed().focused_on(side);
+        let (next_tray, refilled) = if hand.field_camera() { (focused, false) } else { focused.taken_stowed(hand) };
+        let next_hand = if refilled { hand } else { HeldRelic::EmptyPalm };
+        self.palms.assign_blocks(side, u32::from(refilled));
+        (self.palms, next_tray, tripod, self.temper, attire.with_hand_relic(side, next_hand), true)
     }
 
     pub(super) fn transfer_hand(

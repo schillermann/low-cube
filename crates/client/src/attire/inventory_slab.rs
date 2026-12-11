@@ -149,7 +149,7 @@ impl<S: GlassSlab> GlassSlab for InventoryFooterSlab<S> {
         let foot_mid = (foot_y0 + foot_y1) * 0.5;
         DaylightInk::new(SlabInk::meta(Vec3::new(0.95, 0.99, 1.0))).center("CTRL", -rx + 0.052, foot_mid, frame, target);
         DaylightInk::new(SlabInk::body(Vec3::new(0.56, 0.92, 1.0))).left(
-            "WASD: SELECT   ENTER: MULTI-TOOL HOLOGRAM   ESC: CLOSE",
+            "WASD: SELECT   ENTER: EQUIP / HOLOGRAM   ESC: CLOSE",
             -rx + 0.090,
             foot_mid,
             frame,

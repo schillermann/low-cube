@@ -94,6 +94,9 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<crate::AimedFace> {
         self.origin.aimed_surface_face(eye - self.center, direction).map(|f| f.translated(self.center))
     }
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
+        self.origin.aimed_surface_coat(eye - self.center, direction)
+    }
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome { self.origin.strike_timber(eye - self.center, direction) }
     fn forage_surface(&mut self, eye: Vec3, direction: Vec3) -> SurfaceFind { self.origin.forage_surface(eye - self.center, direction) }
     fn cast_surface_find(&mut self, eye: Vec3, direction: Vec3, find: SurfaceFind) -> bool { self.origin.cast_surface_find(eye - self.center, direction, find) }

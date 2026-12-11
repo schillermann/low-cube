@@ -51,6 +51,7 @@ impl SatchelIntake {
         attire: EvaAttire,
     ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire) {
         let (selected, _) = self.tray.selected_slot();
+        let previous = self.temper.mounted_nozzle();
         let spin = self.temper.nozzle_spin();
         let fresh = Self::new(
             PalmStack::new(0, 0, self.palms.palm_molds()),
@@ -58,7 +59,11 @@ impl SatchelIntake {
             SatchelTemper::empty(),
         );
         let (p, t, tm, next_attire) = fresh.from_manifest(manifest, attire);
-        let nozzle = super::super::relic::ToolNozzle::highest_owned(&manifest);
+        let nozzle = if previous.owned_in(&manifest) {
+            previous
+        } else {
+            super::super::relic::ToolNozzle::RegolithNozzle
+        };
         (p, t.selecting_relic(selected), tm.with_nozzle(nozzle).with_nozzle_spin(spin), next_attire)
     }
 

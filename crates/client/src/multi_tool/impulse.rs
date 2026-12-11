@@ -62,11 +62,7 @@ impl<I: HandImpulse, S: BuildSeed> ToolHandImpulse<I, S> {
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
-        let nozzle = origin.mounted_nozzle();
-        if nozzle.coating_nozzle() {
-            return world.coat_surface(eye, forward, deck.active_coat());
-        }
-        let edge = nozzle.mining_edge();
+        let edge = origin.mounted_nozzle().mining_edge();
         if let Some(face) = world.aimed_surface_face(eye, forward) {
             if world.surface_yields_to(eye, forward, edge) {
                 *deck = deck.with_stream(face);
@@ -101,6 +97,51 @@ impl<I: HandImpulse, S: BuildSeed> HandImpulse for ToolHandImpulse<I, S> {
             |(orig, dk, w)| self.begin_excavation(side, orig, dk, w),
             |(_, dk, _)| self.begin_construction(dk),
         )
+    }
+}
+
+/// Pure-OOP `HandImpulse` decorator handling pigment spraying, canister consumption, and stripping (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct CoatNozzleImpulse<I: HandImpulse> {
+    inner: I,
+}
+
+impl<I: HandImpulse> CoatNozzleImpulse<I> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(inner: I) -> Self {
+        Self { inner }
+    }
+}
+
+impl<I: HandImpulse> HandImpulse for CoatNozzleImpulse<I> {
+    fn act(
+        &self,
+        side: f32,
+        origin: &mut dyn Avatar,
+        deck: &mut ToolDeck,
+        world: &mut dyn PlanetaryWorld,
+    ) -> bool {
+        let mut manifest = origin.snapshot_manifest();
+        let grip = GripManifest::new(manifest);
+        if !grip.holds_on_side(HeldRelic::RigWrench.code(), side) || !origin.mounted_nozzle().coating_nozzle() {
+            return self.inner.act(side, origin, deck, world);
+        }
+        let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
+        *deck = deck.reconcile_coat(&manifest);
+        let coat = deck.active_coat();
+        if !coat.painted() {
+            return world.coat_surface(eye, forward, coat);
+        }
+        let Some(canister) = coat.canister_code() else {
+            return false;
+        };
+        if manifest.count_of(canister) == 0 || !world.coat_surface(eye, forward, coat) {
+            return false;
+        }
+        manifest.deduct_code_if_present(canister, 1);
+        origin.commit_manifest(manifest);
+        *deck = deck.reconcile_coat(&manifest);
+        true
     }
 }
 
