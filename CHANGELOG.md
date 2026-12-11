@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.178.0] - 2026-12-11
+
+### Added
+- Added Expanse-inspired MCRN airlock control panels mounted inside the widened `0.25 m` left and right frame jambs on both interior and exterior faces via the `JambPanels<H>` decorator, `JambFixture` trait, `AirlockPanel`, `JambStatusStrip`, and `AirlockState` (`crates/world/src/block/airlock_panel.rs` & `boarding_parts.rs`).
+- Added direct interior/exterior airlock jamb raycast interception and actuation across crane-mounted, settled, and terrain airlocks (`HatchAperture::ray_layer_top`, `HatchAnchorScan`, `PartHatchHit`, `AirlockDrive`, and `AirlockAvatar`), allowing players to cycle open and closed airlocks directly with `F` or Right-Click.
+
+### Removed
+- Removed the external `SignalButton` block, item, crafting recipe, and wireless radio-channel pairing/X-ray system (`signal_button.rs`, `channel.rs`, `node.rs`, `relay.rs`, `visuals.rs`, `SignalAvatar`, `ControlAction::SignalLink`, and `emit_signal_xray`), replacing it with self-contained airlock jamb panels on `McrnDartBlueprint`.
+
 ## [0.177.4] - 2026-12-11
 
 ### Changed

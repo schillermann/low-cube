@@ -160,14 +160,13 @@ const MOD_ENTRIES: [BlueprintEntry; 3] = [
     BlueprintEntry::new(32, HeldRelic::PigmentNozzle, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::ExcavatedEarth, 2)]),
 ];
 
-const EVA_ENTRIES: [BlueprintEntry; 7] = [
+const EVA_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(17, HeldRelic::RigWrench, 1, [(HeldRelic::TitaniumBillet, 1), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(18, HeldRelic::SuitRadio, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
     BlueprintEntry::new(7, HeldRelic::FieldCamera, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
     BlueprintEntry::new(2, HeldRelic::VehicleBlueprint, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::QuarriedStone, 1)]),
     BlueprintEntry::new(15, HeldRelic::BlackBoxPod, 1, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(16, HeldRelic::LaserBeacon, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 1)]),
-    BlueprintEntry::new(45, HeldRelic::SignalButton, 2, [(HeldRelic::CopperOre, 1), (HeldRelic::EmptyPalm, 0)]),
 ];
 
 const HULL_ENTRIES: [BlueprintEntry; 5] = [

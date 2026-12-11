@@ -145,6 +145,10 @@ impl VehiclePart {
         (self.offset == (cu, cv)).then_some((self.floor_offset + lift, self.floor_offset + lift + BLOCK_STEP))
     }
 
+    pub(in crate::relief) fn hatch_hit_top_at(&self, u: f32, v: f32, elev: f32, lift: f32) -> Option<f32> {
+        propulsion::PartHatchHit::new(self.offset, self.floor_offset + lift, self.atom).ray_layer_top(u, v, elev)
+    }
+
     pub(in crate::relief) fn any_ceiling(&self, lift: f32) -> Option<(f32, f32)> {
         Some((self.floor_offset + lift, self.floor_offset + lift + BLOCK_STEP))
     }

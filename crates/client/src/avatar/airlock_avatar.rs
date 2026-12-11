@@ -1,26 +1,26 @@
 use glam::{Mat4, Vec3};
-use world::{MeshTarget, PlanetaryWorld, SightCone, SignalRelay};
+use world::{AirlockDrive, MeshTarget, PlanetaryWorld, SightCone};
 use crate::attire::{EvaAttire, PhotoShutter, SightMode};
 use crate::black_box::{IncidentMedium, PresenceSink};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use super::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
 
-/// Pure-OOP `Avatar` decorator managing wireless `SignalButton` radio-channel links and Variant-4 visuals (`3` fields).
-pub struct SignalAvatar {
+/// Pure-OOP `Avatar` decorator actuating Expanse airlock jamb panels via `AirlockDrive` (`3` fields).
+pub struct AirlockAvatar {
     origin: Box<dyn Avatar>,
     bindings: ActionBindings,
-    relay: SignalRelay,
+    drive: AirlockDrive,
 }
 
-impl SignalAvatar {
+impl AirlockAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(origin: Box<dyn Avatar>, bindings: ActionBindings, relay: SignalRelay) -> Self {
-        Self { origin, bindings, relay }
+    pub fn new(origin: Box<dyn Avatar>, bindings: ActionBindings, drive: AirlockDrive) -> Self {
+        Self { origin, bindings, drive }
     }
 
-    /// Secondary constructor decorating an `Avatar` with an empty wireless `SignalRelay`.
+    /// Secondary constructor decorating an `Avatar` with an idle `AirlockDrive`.
     pub fn wrapping(origin: Box<dyn Avatar>, bindings: ActionBindings) -> Self {
-        Self::new(origin, bindings, SignalRelay::empty())
+        Self::new(origin, bindings, AirlockDrive::empty())
     }
 
     fn aimed_face(&self, world: &dyn PlanetaryWorld) -> Option<world::AimedFace> {
@@ -30,7 +30,7 @@ impl SignalAvatar {
     }
 }
 
-impl AvatarOptics for SignalAvatar {
+impl AvatarOptics for AirlockAvatar {
     fn sight_cone(&self) -> SightCone { self.origin.sight_cone() }
     fn sight_cone_for_mode(&self, sight: SightMode) -> SightCone { self.origin.sight_cone_for_mode(sight) }
     fn helmet_beam(&self) -> engine::SpotlightBeam { self.origin.helmet_beam() }
@@ -49,7 +49,7 @@ impl AvatarOptics for SignalAvatar {
     }
 }
 
-impl AvatarPresence for SignalAvatar {
+impl AvatarPresence for AirlockAvatar {
     fn emit_appearance(&self, target: &mut dyn MeshTarget) { self.origin.emit_appearance(target); }
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_appearance_for_sight(sight, target);
@@ -68,15 +68,6 @@ impl AvatarPresence for SignalAvatar {
     }
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         self.origin.emit_placement_preview(world, target);
-        self.relay.emit_world_cues(target);
-    }
-    fn emit_signal_xray(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        self.origin.emit_signal_xray(world, target);
-        if self.relay.link_count() == 0 && !self.relay.pairing_armed() {
-            return;
-        }
-        let aimed = self.aimed_face(world);
-        self.relay.emit_xray(aimed, target);
     }
     fn sector_stamp(&self) -> (u8, i32, i32, i32) { self.origin.sector_stamp() }
     fn visible_slices(&self, world: &dyn PlanetaryWorld) -> u32 { self.origin.visible_slices(world) }
@@ -88,7 +79,7 @@ impl AvatarPresence for SignalAvatar {
     fn helm_occupied(&self) -> bool { self.origin.helm_occupied() }
 }
 
-impl PhotoPort for SignalAvatar {
+impl PhotoPort for AirlockAvatar {
     fn take_photo_shutter(&mut self) -> PhotoShutter { self.origin.take_photo_shutter() }
     fn apply_polaroid_mosaic(&mut self, mosaic: Vec<Vec3>) { self.origin.apply_polaroid_mosaic(mosaic); }
     fn trigger_log_sheet(&mut self, ticks: u16, anomalies: u8) { self.origin.trigger_log_sheet(ticks, anomalies); }
@@ -96,7 +87,7 @@ impl PhotoPort for SignalAvatar {
     fn polaroid_tilt(&self) -> f32 { self.origin.polaroid_tilt() }
 }
 
-impl BlackBoxDeck for SignalAvatar {
+impl BlackBoxDeck for AirlockAvatar {
     fn black_box_active(&self) -> bool { self.origin.black_box_active() }
     fn black_box_populated(&self) -> bool { self.origin.black_box_populated() }
     fn black_box_summary(&self) -> (usize, u8) { self.origin.black_box_summary() }
@@ -106,7 +97,7 @@ impl BlackBoxDeck for SignalAvatar {
     }
 }
 
-impl SatchelPort for SignalAvatar {
+impl SatchelPort for AirlockAvatar {
     fn satchel_open(&self) -> bool { self.origin.satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
@@ -122,13 +113,13 @@ impl SatchelPort for SignalAvatar {
     }
 }
 
-impl AvatarMotor for SignalAvatar {
+impl AvatarMotor for AirlockAvatar {
     fn rotate_view(&mut self, dx: f32, dy: f32) { self.origin.rotate_view(dx, dy); }
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
         if side > 0.0 {
             if let Some(face) = self.aimed_face(world) {
-                if self.relay.press_at(face, world) {
+                if self.drive.cycle_at(face, world) {
                     return true;
                 }
             }
@@ -139,22 +130,16 @@ impl AvatarMotor for SignalAvatar {
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool { self.origin.release_hand(world) }
 
     fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        let hatch_moved = self.relay.step_world_signals(world);
+        let hatch_moved = self.drive.step_world(world);
         self.origin.step_digging(world) || hatch_moved
     }
 
     fn adjust_aimed_rig(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
-        if self.bindings.matches(ControlAction::SignalSwitch, trigger) {
+        if self.bindings.matches(ControlAction::AirlockCycle, trigger) {
             if let Some(face) = self.aimed_face(world) {
-                if self.relay.press_at(face, world) {
+                if self.drive.cycle_at(face, world) {
                     return true;
                 }
-            }
-        }
-        if self.bindings.matches(ControlAction::SignalLink, trigger) {
-            let aimed = self.aimed_face(world);
-            if !matches!(self.relay.pair_at(aimed), world::PairingOutcome::Ignored) {
-                return true;
             }
         }
         self.origin.adjust_aimed_rig(trigger, world)
@@ -165,7 +150,7 @@ impl AvatarMotor for SignalAvatar {
     }
 
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
-        self.relay.advance(dt);
+        self.drive.advance(dt);
         self.origin.step_motion(dt, controls, world);
     }
 
@@ -174,7 +159,7 @@ impl AvatarMotor for SignalAvatar {
     }
 }
 
-impl Avatar for SignalAvatar {
+impl Avatar for AirlockAvatar {
     fn apply_attire(&mut self, attire: EvaAttire) { self.origin.apply_attire(attire); }
     fn apply_bindings(&mut self, bindings: ActionBindings) {
         self.bindings = bindings;
@@ -192,7 +177,7 @@ impl Avatar for SignalAvatar {
         self.origin.install_blueprint_archive(archive);
     }
     fn land_on_world(&mut self, world: &dyn PlanetaryWorld) {
-        self.relay = SignalRelay::empty();
+        self.drive = AirlockDrive::empty();
         self.origin.land_on_world(world);
     }
     fn flush_world_notes(&mut self, world: &mut dyn PlanetaryWorld) { self.origin.flush_world_notes(world); }

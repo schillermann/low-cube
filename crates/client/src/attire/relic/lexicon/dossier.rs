@@ -256,18 +256,13 @@ impl RelicDossier {
             ),
             HeldRelic::CockpitHatch => Self::new(
                 "FLIGHT DECK",
-                "Upright 2.0m Expanse plug-pocket MCRN hatch.",
-                "Link to Signal Button (V) or press B to open.",
+                "Upright 2.0m Expanse plug-pocket MCRN airlock.",
+                "Cycle from inner or outer jamb panel (F / RMB).",
             ),
             HeldRelic::BoardingLadder => Self::new(
                 "ACCESS",
                 "Static 0.5m exterior climbing ladder segment.",
                 "Stack per block along hull; walk up to climb.",
-            ),
-            HeldRelic::SignalButton => Self::new(
-                "SIGNAL",
-                "Block-mounted wireless radio-channel switch.",
-                "Press V to link target, F to toggle & ping.",
             ),
             HeldRelic::BlackPigment | HeldRelic::WhitePigment | HeldRelic::RedPigment | HeldRelic::OrangePigment
             | HeldRelic::YellowPigment | HeldRelic::BluePigment | HeldRelic::GreenPigment | HeldRelic::GreyPigment => Self::new(

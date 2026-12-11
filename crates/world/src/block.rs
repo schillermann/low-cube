@@ -1,4 +1,5 @@
 mod aerospace_hull;
+mod airlock_panel;
 mod blueprint_block;
 mod boarding_parts;
 mod cabin_seat;
@@ -24,7 +25,6 @@ mod pedal_cluster;
 mod pyramid;
 mod ridge;
 mod shape;
-mod signal_button;
 mod sod;
 mod space_parts;
 mod spawn_plinth;
@@ -43,6 +43,7 @@ mod tests;
 
 pub use aerospace_hull::AerospacePlating;
 pub use blueprint_block::BlueprintBlockMesh;
+pub(crate) use boarding_parts::HatchAperture;
 pub use cabin_seat::CabinSeatMesh;
 pub use cell::GridCell;
 pub use coat::{CoatedMeshTarget, SurfaceCoat};
@@ -65,7 +66,6 @@ pub use pedal_cluster::{FootwellPlinth, PedalClusterMesh, WalnutFloorPan};
 pub use pyramid::PyramidPeak;
 pub use ridge::RidgeCorner;
 pub use shape::VoxelShape;
-pub use signal_button::{ButtonMount, SignalButtonMesh};
 pub use sod::TurfSod;
 pub use space_parts::{
     AttitudeNozzleMesh, ConsoleOrrery, FlightConsoleMesh, FusionTorchMesh, NozzleAxis, RcsManifold,

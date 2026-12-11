@@ -266,3 +266,26 @@ impl<'a> PartPropulsion<'a> {
         }
     }
 }
+
+/// Focused evaluator testing sight-ray interception against a `VehiclePart`'s `CockpitHatch` jambs or leaf (`3` fields).
+pub(super) struct PartHatchHit {
+    offset: (i32, i32),
+    floor: f32,
+    atom: crate::brick_arena::RawAtom,
+}
+
+impl PartHatchHit {
+    pub(super) const fn new(offset: (i32, i32), floor: f32, atom: crate::brick_arena::RawAtom) -> Self {
+        Self { offset, floor, atom }
+    }
+
+    pub(super) fn ray_layer_top(self, u: f32, v: f32, elev: f32) -> Option<f32> {
+        if self.atom.medium() != BlockMedium::CockpitHatch {
+            return None;
+        }
+        let open = self.atom.stamp()[0] == 1 || self.atom.stamp()[0] >= 6;
+        let cell = GridCell::new(self.offset.0, self.offset.1);
+        crate::block::HatchAperture::around(cell, self.floor, self.atom.heading())
+            .ray_layer_top(u, v, elev, open)
+    }
+}

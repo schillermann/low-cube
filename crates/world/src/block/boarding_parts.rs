@@ -1,6 +1,7 @@
 use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
+use super::airlock_panel::{JambFixture, JambMount, JambPanels};
 use super::cell::GridCell;
 use super::timber_grain::BlockMedium;
 use super::wedge::WedgeHeading;
@@ -42,6 +43,80 @@ impl HatchAperture {
             WedgeHeading::South => ((uc - HATCH_HALF_WIDTH, uc + HATCH_HALF_WIDTH), (v0, v0 + 0.12)),
         };
         Self::new(u_span, v_span, (floor_elev, floor_elev + HATCH_SPAN_HEIGHT), heading)
+    }
+
+    /// Tell-Don't-Ask fixture mounting onto both exterior and interior faces of the widened latch & pocket jambs.
+    pub(super) fn mount_jamb_fixtures(
+        &self,
+        latch_fixture: &dyn JambFixture,
+        pocket_fixture: &dyn JambFixture,
+        frame: &SurfaceFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        let floor = self.y_span.0;
+        let (latch_ext, latch_int) = self.jamb_mounts(true);
+        latch_fixture.emit_fixture(latch_ext, floor, false, frame, target);
+        latch_fixture.emit_fixture(latch_int, floor, true, frame, target);
+        let (pocket_ext, pocket_int) = self.jamb_mounts(false);
+        pocket_fixture.emit_fixture(pocket_ext, floor, false, frame, target);
+        pocket_fixture.emit_fixture(pocket_int, floor, true, frame, target);
+    }
+
+    fn jamb_mounts(&self, latch: bool) -> (JambMount, JambMount) {
+        let ((fu0, fu1), (fv0, fv1)) = (self.u_span, self.v_span);
+        let half = FRAME_JAMB * 0.5;
+        match self.heading {
+            WedgeHeading::North => {
+                let lat = if latch { fu0 + half } else { fu1 - half };
+                (JambMount::new(true, lat, fv1, 1.0), JambMount::new(true, lat, fv0, -1.0))
+            }
+            WedgeHeading::South => {
+                let lat = if latch { fu1 - half } else { fu0 + half };
+                (JambMount::new(true, lat, fv0, -1.0), JambMount::new(true, lat, fv1, 1.0))
+            }
+            WedgeHeading::East => {
+                let lat = if latch { fv0 + half } else { fv1 - half };
+                (JambMount::new(false, lat, fu1, 1.0), JambMount::new(false, lat, fu0, -1.0))
+            }
+            WedgeHeading::West => {
+                let lat = if latch { fv1 - half } else { fv0 + half };
+                (JambMount::new(false, lat, fu0, -1.0), JambMount::new(false, lat, fu1, 1.0))
+            }
+        }
+    }
+
+    /// Resolves the discrete layer top when a sight ray at `(u, v, elev)` hits the jamb panels or closed door leaf.
+    pub(crate) fn ray_layer_top(&self, u: f32, v: f32, elev: f32, open: bool) -> Option<f32> {
+        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
+        if elev < bot - 0.02 || elev > top + 0.02 {
+            return None;
+        }
+        let (lat, lat0, lat1, depth, d0, d1) = if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
+            (u, fu0, fu1, v, fv0, fv1)
+        } else {
+            (v, fv0, fv1, u, fu0, fu1)
+        };
+        if depth < d0 - 0.06 || depth > d1 + 0.06 || lat < lat0 - 0.02 || lat > lat1 + 0.02 {
+            return None;
+        }
+        if open && lat > lat0 + FRAME_JAMB + 0.02 && lat < lat1 - FRAME_JAMB - 0.02 && elev < top - FRAME_WALL - 0.02 {
+            return None;
+        }
+        let layer_idx = ((elev - bot - 0.02).max(0.0) / GridCell::SPAN).floor();
+        Some(bot + (layer_idx + 1.0) * GridCell::SPAN)
+    }
+
+    /// Returns whether discrete `(cell, elev)` belongs to this airlock's `1.50 m × 2.45 m` frame footprint.
+    pub(crate) fn covers_cell(&self, anchor: (i32, i32), cell: (i32, i32), elev: f32) -> bool {
+        let (bot, top) = self.y_span;
+        if elev < bot - 0.05 || elev > top + 0.05 {
+            return false;
+        }
+        if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
+            cell.1 == anchor.1 && (cell.0 - anchor.0).abs() <= 1
+        } else {
+            cell.0 == anchor.0 && (cell.1 - anchor.1).abs() <= 1
+        }
     }
 
     fn emit_frame(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
@@ -174,10 +249,11 @@ impl CockpitHatchMesh {
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let aperture = HatchAperture::around(cell, floor_elev, self.heading);
+        let framed = JambPanels::new(HatchFrame, self.progress);
         if self.progress <= 0.001 {
-            SealedHatchLeaf::new(HatchFrame).emit_hatch(&aperture, frame, target);
+            SealedHatchLeaf::new(framed).emit_hatch(&aperture, frame, target);
         } else {
-            PlugPocketLeaf::new(HatchFrame, self.progress).emit_hatch(&aperture, frame, target);
+            PlugPocketLeaf::new(framed, self.progress).emit_hatch(&aperture, frame, target);
         }
     }
 }

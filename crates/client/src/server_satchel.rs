@@ -37,7 +37,6 @@ impl StartingSatchel for EvaKitSatchel {
             .with_stowed_relic(HeldRelic::PropulsionBell, 1)
             .with_stowed_relic(HeldRelic::PropellantTank, 2)
             .with_stowed_relic(HeldRelic::ThermalFin, 4)
-            .with_stowed_relic(HeldRelic::SignalButton, 4)
             .with_stowed_relic(HeldRelic::CockpitHatch, 2)
             .with_stowed_relic(HeldRelic::BoardingLadder, 8)
             .with_stowed_relic(HeldRelic::LaserBeacon, 2)

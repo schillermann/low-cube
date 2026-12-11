@@ -60,8 +60,6 @@ impl BlockMold {
             MoldArchetype::FullCube
         } else if matches!(medium, BlockMedium::RocketCamera) {
             MoldArchetype::from_code(self.archetype.code() % 3)
-        } else if matches!(medium, BlockMedium::SignalButton) {
-            MoldArchetype::from_code(((self.archetype.code() / 2) % 3) * 2)
         } else {
             self.archetype
         };
@@ -79,8 +77,6 @@ impl BlockMold {
             MoldArchetype::FullCube
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
             self.archetype.next_pod_axis()
-        } else if matches!(self.medium, BlockMedium::SignalButton) {
-            MoldArchetype::from_code((((self.archetype.code() / 2) + 1) % 3) * 2)
         } else {
             self.archetype.next()
         };
@@ -98,8 +94,6 @@ impl BlockMold {
             MoldArchetype::FullCube
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
             self.archetype.prev_pod_axis()
-        } else if matches!(self.medium, BlockMedium::SignalButton) {
-            MoldArchetype::from_code((((self.archetype.code() / 2) + 2) % 3) * 2)
         } else {
             self.archetype.prev()
         };
@@ -120,8 +114,6 @@ impl BlockMold {
     pub const fn mounted_on_underside(self) -> Self {
         if matches!(self.medium, BlockMedium::RocketCamera) && (self.archetype.code() % 3 == 0) {
             Self::with_medium(MoldArchetype::HalfSlab, self.turn, self.medium)
-        } else if matches!(self.medium, BlockMedium::SignalButton) {
-            Self::with_medium(MoldArchetype::from_code(4), self.turn, self.medium)
         } else {
             self
         }

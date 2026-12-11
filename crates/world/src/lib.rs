@@ -69,14 +69,11 @@ pub use block::{
     DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FootwellPlinth,
     FusionTorchMesh, GentleRidge, GentleValley, GentleWedge, GridCell, LaserBeaconMesh, MediumShape,
     MineralSeam, MiningEdge, MoldArchetype, NozzleAxis, OriginPlinthMesh, PalmMolds,
-    PedalClusterMesh, PyramidPeak, RampWedge, RidgeCorner, RocketNozzleMesh, SignalButtonMesh,
+    PedalClusterMesh, PyramidPeak, RampWedge, RidgeCorner, RocketNozzleMesh,
     SpawnPlinthMesh, StairCorner, StairFlight, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
-    VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile, ButtonMount,
+    VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile,
 };
-pub use signal::{
-    ChannelBadge, HatchMotion, PairingOutcome, PairingState, RadioChannel, RadioPulse, RadioWave,
-    SignalCommand, SignalLink, SignalMotion, SignalNode, SignalProjection, SignalRelay, XrayBeacon,
-};
+pub use signal::{AirlockDrive, HatchMotion, SignalCommand};
 pub use brick_arena::{
     AnchorOffset, AtomKind, AtomSurface, Brick8, BrickArena, BrickCell, BrickCoord, BrickStructure,
     BrickVolume, CellCoord, DismantledSpan, GranularFlag, InertialBricks, LocalSlot, MachineKind,

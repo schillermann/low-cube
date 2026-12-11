@@ -102,6 +102,8 @@ impl<'a> PosedHull<'a> {
                 if car_elev >= floor_h - 0.02 && car_elev <= ceil_h + 0.02 {
                     best = Some(best.map_or(ceil_h, |cur| cur.max(ceil_h)));
                 }
+            } else if let Some(ceil_h) = part.hatch_hit_top_at(car_u, car_v, car_elev, lift) {
+                best = Some(best.map_or(ceil_h, |cur| cur.max(ceil_h)));
             }
         }
         let ceil = best?;
@@ -112,11 +114,15 @@ impl<'a> PosedHull<'a> {
 
     pub(crate) fn medium_at_world(self, world_pt: Vec3) -> Option<BlockMedium> {
         let local = self.pose.local_point_of(world_pt);
-        let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
+        let (car_u, car_v, car_elev) = (local.x + 0.25, local.z + 0.25, local.y);
+        let (cu, cv) = GridCell::at_planar(car_u, car_v).feed_coordinates(|gu, gv| (gu, gv));
         let lift = self.blueprint.wheel_ground_lift();
         self.blueprint.parts().iter().rev().find_map(|part| {
-            let (floor_h, ceil_h) = part.cell_top_at(cu, cv, lift)?;
-            (local.y >= floor_h - 0.02 && local.y <= ceil_h + 0.02).then(|| part.block_medium())
+            if let Some((floor_h, ceil_h)) = part.cell_top_at(cu, cv, lift) {
+                (car_elev >= floor_h - 0.02 && car_elev <= ceil_h + 0.02).then(|| part.block_medium())
+            } else {
+                part.hatch_hit_top_at(car_u, car_v, car_elev, lift).map(|_| BlockMedium::CockpitHatch)
+            }
         })
     }
 

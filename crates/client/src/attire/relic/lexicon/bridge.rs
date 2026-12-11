@@ -52,7 +52,6 @@ impl RelicWorldBridge {
             HeldRelic::LandingLeg => BlockMedium::LandingLeg,
             HeldRelic::CockpitHatch => BlockMedium::CockpitHatch,
             HeldRelic::BoardingLadder => BlockMedium::BoardingLadder,
-            HeldRelic::SignalButton => BlockMedium::SignalButton,
             _ => BlockMedium::TurfEarth,
         }
     }
@@ -100,7 +99,6 @@ impl RelicWorldBridge {
             BlockMedium::LandingLeg => HeldRelic::LandingLeg,
             BlockMedium::CockpitHatch => HeldRelic::CockpitHatch,
             BlockMedium::BoardingLadder => HeldRelic::BoardingLadder,
-            BlockMedium::SignalButton => HeldRelic::SignalButton,
             BlockMedium::OriginStone => HeldRelic::EmptyPalm,
         }
     }

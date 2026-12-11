@@ -184,20 +184,20 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &McrnDartBlueprint::new().craft()));
 
-    let mut hatch_center = None;
+    let mut hatch_hits = Vec::new();
     for y_step in 4..20 {
         for x_off in -6..=6 {
             let probe = spot + Vec3::new((x_off as f32) * 0.5, (y_step as f32) * 0.5, -2.5);
             if let Some(face) = world.aimed_surface_face(probe, Vec3::Z) {
                 if face.medium() == BlockMedium::CockpitHatch {
-                    hatch_center = Some(face.transfer(|c, n, _, _| c - n * 0.25));
-                    break;
+                    hatch_hits.push(face.transfer(|c, n, _, _| c - n * 0.25));
                 }
             }
         }
-        if hatch_center.is_some() { break; }
+        if !hatch_hits.is_empty() { break; }
     }
-    let hatch_center = hatch_center.expect("MCRN Dart must have CockpitHatch");
+    assert!(!hatch_hits.is_empty(), "MCRN Dart must have CockpitHatch");
+    let hatch_center = hatch_hits.iter().copied().sum::<Vec3>() / (hatch_hits.len() as f32);
     let sill_y = hatch_center.y - 0.25;
 
     let mut forward = KeyMotion::idle();

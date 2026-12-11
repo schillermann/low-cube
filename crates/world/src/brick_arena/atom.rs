@@ -242,12 +242,6 @@ impl RawAtom {
     }
 
     pub fn step_camera_turn(&mut self, delta: i32) -> bool {
-        if self.medium == BlockMedium::SignalButton {
-            return delta.rem_euclid(2) == 0
-                || super::atom_signal::AtomSignal::new(self)
-                    .apply(crate::SignalCommand::Toggle)
-                    .is_some();
-        }
         let modulo = match self.medium {
             BlockMedium::FieldCamera => 8,
             BlockMedium::CockpitHatch | BlockMedium::LaserBeacon => 2,

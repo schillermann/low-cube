@@ -154,7 +154,9 @@ impl BrickStructure {
     }
 
     pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
-        let coord = self.hit_coord_in_column(u, v, layer_elev)?;
+        let coord = self
+            .hit_coord_in_column(u, v, layer_elev)
+            .or_else(|| super::atom_signal::HatchAnchorScan::new(self.bricks.inner(), self.datum).anchor_at_layer(u, v, layer_elev))?;
         let BrickCell::RawAtom(mut atom) = self.bricks.cell_at(coord) else { return None };
         let active = super::atom_signal::AtomSignal::new(&mut atom).apply(command)?;
         let _ = self.bricks.place_atom(coord, atom);
@@ -211,7 +213,11 @@ impl MoldedStructure for BrickStructure {
     }
 
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
-        let coord = self.hit_coord_in_column(u, v, layer_elev)?;
+        let Some(coord) = self.hit_coord_in_column(u, v, layer_elev) else {
+            return super::atom_signal::HatchAnchorScan::new(self.bricks.inner(), self.datum)
+                .anchor_at_layer(u, v, layer_elev)
+                .map(|_| BlockMedium::CockpitHatch);
+        };
         match self.bricks.cell_at(coord) {
             BrickCell::Empty => None,
             BrickCell::RawAtom(atom) => Some(atom.medium()),
@@ -240,6 +246,10 @@ impl MoldedStructure for BrickStructure {
                 }
             };
             hit.then_some(coord.ceiling_elev(self.datum))
+        })
+        .or_else(|| {
+            super::atom_signal::HatchAnchorScan::new(self.bricks.inner(), self.datum)
+                .ray_layer_top(cu, cv, u, v, ray_elev)
         })
     }
 

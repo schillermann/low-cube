@@ -120,9 +120,9 @@ impl SessionAssembly for SessionLaunch {
         }
         let slated = Box::new(crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(embodied), bindings));
         let tooled = Box::new(crate::multi_tool::MultiToolAvatar::wrapping(slated, bindings));
-        let signaled = Box::new(crate::avatar::SignalAvatar::wrapping(tooled, bindings));
+        let airlocked = Box::new(crate::avatar::AirlockAvatar::wrapping(tooled, bindings));
         let avatar = Box::new(BlackBoxAvatar::wrapping(
-            signaled,
+            airlocked,
             FileBlackBox::profile().load_tape(),
         ));
 

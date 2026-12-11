@@ -32,12 +32,6 @@ impl StageLens {
             avatar.emit_placement_preview(world, target);
         }
     }
-
-    fn emit_signal_xray(self, avatar: &dyn Avatar, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        if matches!(self, Self::Live(_)) {
-            avatar.emit_signal_xray(world, target);
-        }
-    }
 }
 
 /// Focused contract populating a frame's dynamic scene streams and physical point-light cluster.
@@ -110,9 +104,6 @@ impl<S: DynamicStage> DynamicStage for HoloAuraStage<S> {
         self.origin.populate(lens, surface, world, avatar, actors);
         actors.emit_holo_aura(|holos| {
             lens.emit_preview(avatar, world, holos);
-        });
-        actors.emit_xray(|xray| {
-            lens.emit_signal_xray(avatar, world, xray);
         });
     }
 }

@@ -167,13 +167,6 @@ impl SceneActors {
         f(&mut aura);
     }
 
-    pub(super) fn emit_xray<F>(&mut self, f: F)
-    where
-        F: FnOnce(&mut dyn MeshTarget),
-    {
-        f(&mut self.streams.xray);
-    }
-
     pub(super) fn emit_cosmic_cues<F>(&mut self, f: F)
     where
         F: FnOnce(&mut dyn MeshTarget),

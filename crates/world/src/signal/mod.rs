@@ -1,13 +1,14 @@
-mod channel;
 mod hatch_motion;
-mod node;
-mod relay;
-mod visuals;
+
 #[cfg(test)]
 mod tests;
 
-pub use self::channel::{RadioChannel, SignalCommand};
-pub use self::hatch_motion::{HatchMotion, SignalMotion};
-pub use self::node::{RadioPulse, SignalLink, SignalNode};
-pub use self::relay::{PairingOutcome, PairingState, SignalRelay};
-pub use self::visuals::{ChannelBadge, RadioWave, SignalProjection, XrayBeacon};
+/// Discrete actuation command applied to a switchable block (`CockpitHatch` or `LaserBeacon`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SignalCommand {
+    Toggle,
+    Switch(bool),
+    HatchStage(u8),
+}
+
+pub use self::hatch_motion::{AirlockDrive, HatchMotion};

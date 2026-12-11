@@ -14,7 +14,6 @@ use super::super::mineral_seam::MineralSeam;
 use super::super::mold::MoldArchetype;
 use super::super::pedal_cluster::{FootwellPlinth, PedalClusterMesh};
 use super::super::shape::VoxelShape;
-use super::super::signal_button::SignalButtonMesh;
 use super::super::space_parts::SpaceBlockMesh;
 use super::super::spawn_plinth::{OriginPlinthMesh, SpawnPlinthMesh};
 use super::super::vehicle_parts::{VehicleBlockMesh, WheelProfile};
@@ -99,12 +98,6 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             && !matches!(self.medium, BlockMedium::FieldCamera | BlockMedium::VehicleBlueprint)
     }
     fn step_camera_turn(&mut self, delta: i32) -> bool {
-        if self.medium == BlockMedium::SignalButton {
-            let base = ((self.archetype.code() / 2) % 3) * 2;
-            let toggled = ((self.archetype.code() as i32 + delta).rem_euclid(2)) as u8;
-            self.archetype = MoldArchetype::from_code(base + toggled);
-            return true;
-        }
         let modulo = match self.medium {
             BlockMedium::FieldCamera => 8,
             BlockMedium::CockpitHatch | BlockMedium::LaserBeacon => 2,
@@ -158,8 +151,6 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             CockpitHatchMesh::with_progress(self.heading, progress).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::BoardingLadder {
             BoardingLadderMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
-        } else if self.medium == BlockMedium::SignalButton {
-            SignalButtonMesh::from_archetype(self.heading, self.archetype).emit(cell, floor_elevation, frame, target);
         } else {
             self.emit_terraced_shape(cell, floor_elevation, frame, top_color, wall_color, true, target);
         }
@@ -190,9 +181,6 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             (BlockMedium::BlackBoxPod, _) => BlackBoxPodMesh::new(cell, floor_elevation).emit(frame, target),
             (BlockMedium::LaserBeacon, _) => {
                 LaserBeaconMesh::with_lit(cell, floor_elevation, self.archetype.code() % 2 == 0).emit(frame, target)
-            }
-            (BlockMedium::SignalButton, _) => {
-                SignalButtonMesh::from_archetype(self.heading, self.archetype).emit(cell, floor_elevation, frame, target)
             }
             (BlockMedium::VitrifiedBasalt, full) => {
                 let h = if full { GridCell::SPAN } else { GridCell::SPAN * 0.5 };

@@ -88,7 +88,6 @@ impl RelicCatalog {
             53 => "blue_pigment",
             54 => "green_pigment",
             55 => "grey_pigment",
-            56 => "signal_button",
             _ => "empty",
         }
     }
@@ -136,7 +135,6 @@ impl RelicCatalog {
             BlockMedium::LandingLeg => 45,
             BlockMedium::CockpitHatch => 46,
             BlockMedium::BoardingLadder => 47,
-            BlockMedium::SignalButton => 56,
             BlockMedium::OriginStone => 0,
         }
     }

@@ -1,6 +1,6 @@
-use crate::block::{BlockMedium, MoldArchetype};
+use crate::block::{BlockMedium, GridCell, HatchAperture, MoldArchetype};
 use crate::signal::SignalCommand;
-use super::RawAtom;
+use super::{BrickArena, BrickCell, CellCoord, RawAtom};
 
 /// Focused collaborator applying wireless `SignalCommand`s to a mutable `RawAtom` (`1` field).
 pub struct AtomSignal<'a> {
@@ -38,8 +38,6 @@ impl<'a> AtomSignal<'a> {
             resolved = Some(next);
             let code = if medium == BlockMedium::CockpitHatch {
                 if next { 8 } else { 0 }
-            } else if medium == BlockMedium::SignalButton {
-                ((archetype.code() / 2) % 3) * 2 + u8::from(next)
             } else {
                 u8::from(next ^ inverted)
             };
@@ -60,5 +58,60 @@ impl<'a> AtomSignal<'a> {
             };
             Some(MoldArchetype::from_code(code))
         })
+    }
+}
+
+/// Zero-allocation scanner resolving `CockpitHatch` jamb/panel ray hits and anchor cells (`2` fields).
+pub(super) struct HatchAnchorScan<'a> {
+    bricks: &'a BrickArena,
+    datum: f32,
+}
+
+impl<'a> HatchAnchorScan<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(bricks: &'a BrickArena, datum: f32) -> Self {
+        Self { bricks, datum }
+    }
+
+    pub(super) fn ray_layer_top(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
+        for (nu, nv) in [(cu, cv), (cu - 1, cv), (cu + 1, cv), (cu, cv - 1), (cu, cv + 1)] {
+            if !self.bricks.column_present(nu, nv) {
+                continue;
+            }
+            if let Some(top) = self.bricks.find_in_column_rev(nu, nv, |coord, bcell| {
+                let BrickCell::RawAtom(atom) = bcell else { return None };
+                if atom.medium() != BlockMedium::CockpitHatch {
+                    return None;
+                }
+                let floor = coord.floor_elev(self.datum);
+                let open = atom.stamp()[0] == 1 || atom.stamp()[0] >= 6;
+                HatchAperture::around(GridCell::new(nu, nv), floor, atom.heading())
+                    .ray_layer_top(u, v, ray_elev, open)
+            }) {
+                return Some(top);
+            }
+        }
+        None
+    }
+
+    pub(super) fn anchor_at_layer(&self, cu: i32, cv: i32, layer_elev: f32) -> Option<CellCoord> {
+        for (nu, nv) in [(cu, cv), (cu - 1, cv), (cu + 1, cv), (cu, cv - 1), (cu, cv + 1)] {
+            if !self.bricks.column_present(nu, nv) {
+                continue;
+            }
+            if let Some(found) = self.bricks.find_in_column_rev(nu, nv, |coord, bcell| {
+                let BrickCell::RawAtom(atom) = bcell else { return None };
+                if atom.medium() != BlockMedium::CockpitHatch {
+                    return None;
+                }
+                let floor = coord.floor_elev(self.datum);
+                HatchAperture::around(GridCell::new(nu, nv), floor, atom.heading())
+                    .covers_cell((nu, nv), (cu, cv), layer_elev)
+                    .then_some(coord)
+            }) {
+                return Some(found);
+            }
+        }
+        None
     }
 }

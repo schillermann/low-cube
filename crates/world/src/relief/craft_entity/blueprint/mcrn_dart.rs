@@ -189,9 +189,8 @@ impl McrnDartBlueprint {
         // Layers 6..=10 (2.50 m standing headroom): central pilot seat & forward console with full walkway around seat
         parts.push(self.part(0, 0, 6, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CabinSeat));
         parts.push(self.part(0, 1, 6, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::FlightConsole));
-        // Upright 1.50 m × 2.45 m Expanse plug-pocket hatch sitting flush between (-2, -2) and (2, -2)
+        // Upright 1.50 m × 2.45 m Expanse plug-pocket airlock with integrated inner & outer jamb panels
         parts.push(self.part(0, -2, 6, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::CockpitHatch));
-        parts.push(self.part(2, -3, 7, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::SignalButton));
 
         for layer in 6..=10 {
             let corner_coat = if layer == 10 { or } else { ch };

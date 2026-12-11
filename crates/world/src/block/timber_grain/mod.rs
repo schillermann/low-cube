@@ -56,7 +56,6 @@ pub enum BlockMedium {
     LandingLeg,
     CockpitHatch,
     BoardingLadder,
-    SignalButton,
 }
 
 impl BlockMedium {
@@ -106,7 +105,6 @@ impl BlockMedium {
             Self::LandingLeg => 40,
             Self::CockpitHatch => 41,
             Self::BoardingLadder => 42,
-            Self::SignalButton => 43,
         }
     }
 
@@ -155,7 +153,6 @@ impl BlockMedium {
             40 => Self::LandingLeg,
             41 => Self::CockpitHatch,
             42 => Self::BoardingLadder,
-            43 => Self::SignalButton,
             _ => Self::TurfEarth,
         }
     }
@@ -185,9 +182,9 @@ impl BlockMedium {
         matches!(self, Self::CockpitHatch)
     }
 
-    /// Indicates whether this medium can be toggled on/off via a wireless `SignalButton` radio channel.
+    /// Indicates whether this medium can be actuated via a `SignalCommand` (`CockpitHatch` or `LaserBeacon`).
     pub const fn switchable_target(self) -> bool {
-        matches!(self, Self::LaserBeacon | Self::CockpitHatch | Self::SignalButton)
+        matches!(self, Self::LaserBeacon | Self::CockpitHatch)
     }
 
     /// Indicates whether this medium is a stratified subterranean mineral ore deposit.
@@ -221,7 +218,6 @@ impl BlockMedium {
                     | Self::LandingLeg
                     | Self::CockpitHatch
                     | Self::BoardingLadder
-                    | Self::SignalButton
             )
     }
 
@@ -229,7 +225,7 @@ impl BlockMedium {
     pub const fn instant_pickup(self) -> bool {
         matches!(
             self,
-            Self::FieldCamera | Self::BlackBoxPod | Self::LaserBeacon | Self::SignalButton
+            Self::FieldCamera | Self::BlackBoxPod | Self::LaserBeacon
         )
     }
 

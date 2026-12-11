@@ -171,28 +171,29 @@ fn test_cockpit_hatch_and_boarding_ladder_toggle_state_and_passability() {
 }
 
 #[test]
-fn test_cockpit_hatch_mesh_has_two_block_door_opening_and_wider_side_jambs() {
+fn test_cockpit_hatch_mesh_has_expanse_inner_and_outer_jamb_panels() {
     use super::boarding_parts::CockpitHatchMesh;
     use super::cell::GridCell;
     use crate::{MeshTarget, Quad};
 
-    struct BoundsSink {
+    struct PanelBounds {
         min_x: f32,
         max_x: f32,
-        led_min_x: f32,
-        led_max_x: f32,
+        ext_panel_glows: usize,
+        int_panel_glows: usize,
     }
-    impl MeshTarget for BoundsSink {
+    impl MeshTarget for PanelBounds {
         fn push_quad(&mut self, quad: Quad) {
             let glow = quad.radiate(|g| g);
-            quad.transfer(|v0, v1, v2, v3, _, _| {
+            quad.transfer(|v0, v1, v2, v3, normal, _| {
+                let cx = (v0.x + v1.x + v2.x + v3.x) * 0.25;
                 for v in [v0, v1, v2, v3] {
                     self.min_x = self.min_x.min(v.x);
                     self.max_x = self.max_x.max(v.x);
-                    if glow > 0.5 {
-                        self.led_min_x = self.led_min_x.min(v.x);
-                        self.led_max_x = self.led_max_x.max(v.x);
-                    }
+                }
+                if glow > 0.5 && cx > 0.75 && cx < 1.00 {
+                    if normal.z < -0.5 { self.ext_panel_glows += 1; }
+                    if normal.z > 0.5 { self.int_panel_glows += 1; }
                 }
             });
         }
@@ -200,11 +201,14 @@ fn test_cockpit_hatch_mesh_has_two_block_door_opening_and_wider_side_jambs() {
 
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
     let cell = GridCell::new(0, 0);
-    let mut sealed = BoundsSink { min_x: f32::MAX, max_x: f32::MIN, led_min_x: f32::MAX, led_max_x: f32::MIN };
-    CockpitHatchMesh::with_progress(WedgeHeading::South, 0.0).emit(cell, 0.0, &frame, &mut sealed);
-    // Outer frame still spans full 1.50 m (u in [-0.50, 1.00])
-    assert!((sealed.min_x - (-0.50)).abs() < 1e-3 && (sealed.max_x - 1.00).abs() < 1e-3);
-    // Status LED sits inside the 2-block (1.00 m) door leaf (u in [-0.25, 0.75]), well clear of the 0.25 m jambs
-    assert!(sealed.led_min_x > -0.25 && sealed.led_max_x < 0.75, "LED must lie inside 2-block leaf: {}..{}", sealed.led_min_x, sealed.led_max_x);
+    for progress in [0.0_f32, 1.0_f32] {
+        let mut sink = PanelBounds { min_x: f32::MAX, max_x: f32::MIN, ext_panel_glows: 0, int_panel_glows: 0 };
+        CockpitHatchMesh::with_progress(WedgeHeading::South, progress).emit(cell, 0.0, &frame, &mut sink);
+        if progress == 0.0 {
+            assert!((sink.min_x - (-0.50)).abs() < 1e-3 && (sink.max_x - 1.00).abs() < 1e-3);
+        }
+        assert!(sink.ext_panel_glows >= 6, "Exterior jamb panel must emit Expanse telemetry & actuator glows");
+        assert!(sink.int_panel_glows >= 6, "Interior jamb panel must emit Expanse telemetry & actuator glows");
+    }
 }
 

@@ -139,9 +139,6 @@ impl AvatarPresence for BlackBoxAvatar {
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         self.origin.emit_placement_preview(world, target);
     }
-    fn emit_signal_xray(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        self.origin.emit_signal_xray(world, target);
-    }
     fn sector_stamp(&self) -> (u8, i32, i32, i32) { self.origin.sector_stamp() }
     fn visible_slices(&self, world: &dyn PlanetaryWorld) -> u32 { self.origin.visible_slices(world) }
     fn drain_meadow(&self, world: &dyn PlanetaryWorld, ring: &mut world::MeadowRing, target: &mut dyn MeshTarget) -> Option<usize> {
