@@ -1,6 +1,6 @@
-use std::collections::VecDeque;
 use glam::Vec3;
 use crate::lighting::PointLightCluster;
+use super::ring_queue::VoxelRingQueue;
 use super::scan::{axis_voxel, dominant_sky_axis};
 use super::{
     voxel_index, RadianceField, VoxelOcclusion, RADIANCE_DIM, RADIANCE_STEP, RADIANCE_VOXELS,
@@ -110,18 +110,18 @@ impl<F: RadianceField> RadianceField for SkyColumnField<F> {
         if occlusion.vacuum_ambient() {
             return;
         }
-        let mut queue = VecDeque::with_capacity(512);
+        let mut queue = VoxelRingQueue::empty();
         for z in 0..RADIANCE_DIM {
             for y in 0..RADIANCE_DIM {
                 for x in 0..RADIANCE_DIM {
                     let idx = voxel_index(x, y, z);
                     if sky_alpha[idx] == 255 && Self::borders_shaded_air(x, y, z, sky_alpha) {
-                        queue.push_back((x as u8, y as u8, z as u8));
+                        let _ = queue.push((x as u8, y as u8, z as u8));
                     }
                 }
             }
         }
-        while let Some((cx, cy, cz)) = queue.pop_front() {
+        while let Some((cx, cy, cz)) = queue.pop() {
             let cur_val = sky_alpha[voxel_index(cx as usize, cy as usize, cz as usize)];
             let next_val = cur_val.saturating_sub(SKY_SPILL_DECAY);
             if next_val <= 1 {
@@ -138,8 +138,9 @@ impl<F: RadianceField> RadianceField for SkyColumnField<F> {
                 if solid[nidx] || sky_alpha[nidx] >= next_val {
                     continue;
                 }
-                sky_alpha[nidx] = next_val;
-                queue.push_back((nx as u8, ny as u8, nz as u8));
+                if queue.push((nx as u8, ny as u8, nz as u8)) {
+                    sky_alpha[nidx] = next_val;
+                }
             }
         }
     }
@@ -204,7 +205,7 @@ impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
             return;
         }
         let mut energy = [0u8; RADIANCE_VOXELS];
-        let mut queue = [(0u8, 0u8, 0u8); 4_096];
+        let mut queue = VoxelRingQueue::empty();
         for entry in &self.lights.entries()[..count] {
             let Some((sx, sy, sz)) = Self::seed_voxel(origin, entry.position(), solid) else {
                 continue;
@@ -217,11 +218,9 @@ impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
             energy.fill(0);
             let sidx = voxel_index(sx, sy, sz);
             energy[sidx] = 255;
-            let (mut head, mut tail) = (0usize, 1usize);
-            queue[0] = (sx as u8, sy as u8, sz as u8);
-            while head != tail {
-                let (cx, cy, cz) = queue[head];
-                head = (head + 1) & 4_095;
+            queue.clear();
+            let _ = queue.push((sx as u8, sy as u8, sz as u8));
+            while let Some((cx, cy, cz)) = queue.pop() {
                 let cidx = voxel_index(cx as usize, cy as usize, cz as usize);
                 let val = energy[cidx];
                 let atten = (f32::from(val) / 255.0).powi(2) * scale;
@@ -247,11 +246,8 @@ impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
                     if solid[nidx] || energy[nidx] >= next_val {
                         continue;
                     }
-                    let next_tail = (tail + 1) & 4_095;
-                    if next_tail != head {
+                    if queue.push((nx as u8, ny as u8, nz as u8)) {
                         energy[nidx] = next_val;
-                        queue[tail] = (nx as u8, ny as u8, nz as u8);
-                        tail = next_tail;
                     }
                 }
             }

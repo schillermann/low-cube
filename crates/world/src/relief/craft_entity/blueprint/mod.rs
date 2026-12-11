@@ -1,4 +1,5 @@
 mod contour;
+mod digest;
 mod hull_facet;
 mod hull_solid;
 mod mcrn_dart;
@@ -18,6 +19,7 @@ use super::super::vehicle_assembly::{
 };
 use super::identity::CraftIdentity;
 use super::pose::CraftPose;
+use self::digest::HullDigest;
 pub(in crate::relief) use self::hull_solid::HullSolid;
 pub use self::mcrn_dart::McrnDartBlueprint;
 pub use self::mount::{HullOptic, OpticMount};
@@ -30,17 +32,24 @@ pub use self::wireframe::HullWireframe;
 
 const MAX_BLUEPRINT_PARTS: usize = 512;
 
-/// Immutable structural block layout of a vehicle registered once per `CraftIdentity`.
+/// Immutable structural block layout of a vehicle registered once per `CraftIdentity` (`3` fields).
 #[derive(Clone, Debug, PartialEq)]
 pub struct CraftBlueprint {
     identity: CraftIdentity,
     parts: Vec<VehiclePart>,
+    digest: HullDigest,
 }
 
 impl CraftBlueprint {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(identity: CraftIdentity, parts: Vec<VehiclePart>) -> Self {
-        Self { identity, parts }
+    pub const fn from_digest(identity: CraftIdentity, parts: Vec<VehiclePart>, digest: HullDigest) -> Self {
+        Self { identity, parts, digest }
+    }
+
+    /// Secondary constructor computing `O(1)` `HullDigest` metrics once at blueprint creation.
+    pub fn new(identity: CraftIdentity, parts: Vec<VehiclePart>) -> Self {
+        let digest = HullDigest::of(&parts);
+        Self::from_digest(identity, parts, digest)
     }
 
     pub fn commission(origin: Vec3, parts: Vec<VehiclePart>) -> Self {
@@ -55,7 +64,7 @@ impl CraftBlueprint {
     pub const fn identity(&self) -> CraftIdentity { self.identity }
     pub fn part_count(&self) -> usize { self.parts.len() }
     pub fn drivable(&self) -> bool { !self.parts.is_empty() }
-    pub fn spacefaring(&self) -> bool { self.parts.iter().any(VehiclePart::flight_console) }
+    pub const fn spacefaring(&self) -> bool { self.digest.spacefaring() }
     pub fn fusion_equipped(&self) -> bool { self.parts.iter().any(VehiclePart::fusion_torch) }
     pub fn attitude_capable(&self) -> bool { self.parts.iter().any(VehiclePart::attitude_pod) }
     pub fn aerospace_framed(&self) -> bool {
@@ -151,8 +160,8 @@ impl CraftBlueprint {
 
     pub fn into_parts(self) -> Vec<VehiclePart> { self.parts }
 
-    pub fn wheel_ground_lift(&self) -> f32 {
-        self.parts.iter().filter_map(VehiclePart::wheel_floor_drop).fold(0.0f32, f32::max)
+    pub const fn wheel_ground_lift(&self) -> f32 {
+        self.digest.wheel_lift()
     }
 
     pub fn seat_floor_offset(&self) -> f32 {
@@ -239,9 +248,9 @@ impl CraftBlueprint {
         super::spatial::PosedHull::emit_local_stationary(self, target);
     }
 
-    /// Deterministic 64-bit FNV-1a fingerprint detecting block edits, coats, or Expanse hatch stage changes.
-    pub fn hull_fingerprint(&self) -> u64 {
-        self.parts.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, part| part.digest_mix(h))
+    /// Deterministic `O(1)` 64-bit FNV-1a fingerprint detecting block edits, coats, or Expanse hatch stage changes.
+    pub const fn hull_fingerprint(&self) -> u64 {
+        self.digest.fingerprint()
     }
 
     pub fn emit_kinematic_parts(&self, pose: CraftPose, target: &mut dyn MeshTarget) {

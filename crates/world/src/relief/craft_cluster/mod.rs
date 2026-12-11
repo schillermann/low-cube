@@ -85,14 +85,6 @@ impl CraftCluster {
         out
     }
 
-    pub fn occupies_claw(&self, claw: (i32, i32), hoist_z: f32) -> bool {
-        let datum = self.grid.datum();
-        self.grid
-            .bricks()
-            .inner()
-            .any_in_column(claw.0, claw.1, |c, _| (c.floor_elev(datum) - hoist_z).abs() <= BLOCK_STEP + 0.12)
-    }
-
     pub fn clamped_vertical_delta(&self, raw_dz: f32, ground_fn: impl Fn(i32, i32) -> f32) -> f32 {
         let datum = self.grid.datum();
         let mut lift = 0.0f32;

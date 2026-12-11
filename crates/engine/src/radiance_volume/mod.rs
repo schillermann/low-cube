@@ -1,5 +1,6 @@
 mod decorators;
 mod probe;
+mod ring_queue;
 mod scan;
 #[cfg(test)]
 mod tests;

@@ -50,12 +50,31 @@ impl<'a> FlangeMason<'a> {
             self.arm.reset_reach();
         } else {
             let hoist_z = self.arm.hoist_elevation();
-            let cluster = CraftCluster::new(self.grid.clone());
+            let datum = self.grid.datum();
             self.arm.advance_toward_craft(mast.0, mast.1, |cu, cv| {
-                cluster.occupies_claw((cu, cv), hoist_z) || cluster.present_at(cu, cv)
+                self.grid.present_at(cu, cv)
+                    || self.grid.bricks().inner().any_in_column(cu, cv, |c, _| {
+                        (c.floor_elev(datum) - hoist_z).abs() <= BLOCK_STEP + 0.12
+                    })
             });
         }
         Some(removed)
+    }
+
+    fn clamped_vertical_delta(&self, raw_dz: f32, ground_fn: impl Fn(i32, i32) -> f32) -> f32 {
+        let datum = self.grid.datum();
+        let mut lift = 0.0f32;
+        self.grid.bricks().inner().visit_occupied_cells(|coord, cell| {
+            if let crate::brick_arena::BrickCell::RawAtom(a) = cell {
+                lift = lift.max(a.at_floor(coord.floor_elev(datum)).wheel_ground_lift());
+            }
+        });
+        let mut clamped = raw_dz;
+        self.grid.bricks().inner().visit_occupied_cells(|coord, _| {
+            let (cu, cv) = coord.planar();
+            clamped = clamped.max(ground_fn(cu, cv) + lift - coord.floor_elev(datum));
+        });
+        clamped
     }
 
     pub fn adjust(
@@ -70,8 +89,7 @@ impl<'a> FlangeMason<'a> {
         }
         if delta_steps != 0 {
             let raw_dz = self.arm.clamped_step_delta(delta_steps);
-            let cluster = CraftCluster::new(self.grid.clone());
-            let dz = cluster.clamped_vertical_delta(raw_dz, ground_fn);
+            let dz = self.clamped_vertical_delta(raw_dz, ground_fn);
             if dz.abs() < 1e-4 {
                 return false;
             }

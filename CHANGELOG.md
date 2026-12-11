@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.177.2] - 2026-12-11
+
+### Changed
+- Added immutable `HullDigest` (`crates/world/src/relief/craft_entity/blueprint/digest.rs`) to `CraftBlueprint` so `hull_fingerprint()`, `wheel_ground_lift()`, and `spacefaring()` run in `O(1)` (`const fn`) instead of scanning all parts every frame.
+- Replaced heap-allocated `VecDeque` in `SkyColumnField::bake_sky` and inline queue arrays in `OccludedEmitterField::bake_emitters` with a shared stack-allocated `VoxelRingQueue` (`crates/engine/src/radiance_volume/ring_queue.rs`) for 100% zero-heap-allocation radiance baking.
+- Removed remaining `BrickStructure::clone()` calls in `FlangeMason::remove_layer` and `FlangeMason::adjust`, and deleted now-unused `CraftCluster::occupies_claw`.
+
 ## [0.177.1] - 2026-12-11
 
 ### Changed
