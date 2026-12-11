@@ -19,7 +19,7 @@ impl MediumPalette {
             BlockMedium::IronOre => (Vec3::new(0.72, 0.75, 0.80), Vec3::new(0.30, 0.30, 0.33)),
             BlockMedium::GoldOre => (Vec3::new(0.98, 0.80, 0.22), Vec3::new(0.25, 0.23, 0.27)),
             BlockMedium::Sand => (Vec3::new(0.88, 0.78, 0.52), Vec3::new(0.78, 0.68, 0.44)),
-            BlockMedium::TitaniumHull | BlockMedium::CarbonSilicate | BlockMedium::MartianArmor => {
+            BlockMedium::TitaniumHull | BlockMedium::CarbonSilicate => {
                 super::super::AerospacePlating::sculpted_tones(self.medium)
             }
             _ => (Vec3::new(0.35, 0.31, 0.28), Vec3::new(0.31, 0.27, 0.25)),
@@ -66,7 +66,7 @@ impl MediumPalette {
             BlockMedium::AirlockChamber | BlockMedium::DockingRing | BlockMedium::CrewBerth | BlockMedium::PilotSeat | BlockMedium::PhosphorConsole => {
                 (Vec3::new(0.66, 0.72, 0.80), Vec3::new(0.18, 0.94, 0.68))
             }
-            BlockMedium::MartianArmor | BlockMedium::LandingLeg | BlockMedium::BoardingLadder => {
+            BlockMedium::LandingLeg | BlockMedium::BoardingLadder => {
                 (Vec3::new(0.84, 0.28, 0.11), Vec3::new(0.12, 0.13, 0.15))
             }
             BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch => {

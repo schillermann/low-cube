@@ -69,9 +69,9 @@ impl SlotBurden {
             | HeldRelic::VehicleBlueprint
             | HeldRelic::TitaniumHull
             | HeldRelic::CarbonSilicate
-            | HeldRelic::MartianArmor
             | HeldRelic::CarbideBore
-            | HeldRelic::PlasmaCutter => WeightGrade::Light,
+            | HeldRelic::PlasmaCutter
+            | HeldRelic::PigmentNozzle => WeightGrade::Light,
             HeldRelic::RigWrench
             | HeldRelic::ExcavatedEarth
             | HeldRelic::TimberBlock

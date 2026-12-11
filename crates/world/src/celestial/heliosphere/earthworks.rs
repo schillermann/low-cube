@@ -106,6 +106,20 @@ impl WorldEarthworks for HeliosphereWorld {
         self.earth.place_scaled_surface_module(eye, direction, avatar_pos, spec)
     }
 
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
+        let mut vic = self.vicinity.borrow_mut();
+        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
+            let (id, c) = (body.body_id(), body.center());
+            let ok = body.planet_mut().coat_surface(eye, direction, coat);
+            if ok {
+                vic.record_local_fact(id, WorldFact::SurfaceCoated { eye: eye - c, direction, coat });
+            }
+            return ok;
+        }
+        drop(vic);
+        self.earth.coat_surface(eye, direction, coat)
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         let mut vic = self.vicinity.borrow_mut();
         if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {

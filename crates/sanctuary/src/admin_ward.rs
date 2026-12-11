@@ -198,6 +198,10 @@ impl<W: WorldEarthworks> WorldEarthworks for AdminBlockWard<W> {
         self.origin.place_scaled_surface_module(eye, direction, avatar_pos, spec)
     }
 
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
+        self.origin.coat_surface(eye, direction, coat)
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter)
     }

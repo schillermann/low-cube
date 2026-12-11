@@ -1,9 +1,9 @@
 use glam::Vec3;
-use world::{BlockMold, MeshTarget, Quad};
+use world::{BlockMold, MeshTarget, Quad, SurfaceCoat};
 use super::super::super::limb::{AxialLimb, FacetedSolid, LimbFrame};
 use super::super::HeldRelic;
 use super::placard::{
-    DeckGlyph, DoubleSidedGlyph, PickaxeEmblem, SpinningGlyph, SwayingPlacard,
+    CoatEmblem, DeckGlyph, DoubleSidedGlyph, PickaxeEmblem, SpinningGlyph, SwayingPlacard,
 };
 use super::rotary_chassis::RotaryChassis;
 
@@ -84,11 +84,33 @@ impl DeckGlyph for RelicGlyph {
     }
 }
 
-/// Holographic subject projected atop the Multi-Tool emitter deck: either a 3D item miniature or a 2D excavation sign.
+/// Self-illuminated `MeshTarget` decorator preserving exact swatch colors at `ToolHologram::DECK_GLOW` (`1` field).
+struct CoatGlassTarget<'a> {
+    origin: &'a mut dyn MeshTarget,
+}
+
+impl<'a> CoatGlassTarget<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    fn new(origin: &'a mut dyn MeshTarget) -> Self {
+        Self { origin }
+    }
+}
+
+impl MeshTarget for CoatGlassTarget<'_> {
+    fn push_quad(&mut self, quad: Quad) {
+        let glass = quad.transfer(|v0, v1, v2, v3, n, col| {
+            Quad::glowing(v0, v1, v2, v3, n, col, ToolHologram::DECK_GLOW)
+        });
+        self.origin.push_quad(glass);
+    }
+}
+
+/// Holographic subject projected atop the Multi-Tool emitter deck: either a 3D item miniature or a 2D placard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DeckSubject {
     RelicFigure { relic: HeldRelic, mold: BlockMold },
     ExcavatePlacard,
+    CoatPlacard(SurfaceCoat),
 }
 
 /// Floating holographic projection hovering above the Multi-Tool gun's top emitter deck (`3` fields).
@@ -131,6 +153,11 @@ impl ToolHologram {
         Self::from_subject(DeckSubject::ExcavatePlacard, phase, Self::EXCAVATE_AMBER)
     }
 
+    /// Secondary constructor for the flat 2D swaying pigment swatch placard active when `PigmentNozzle` is mounted.
+    pub const fn coat_placard(coat: SurfaceCoat, phase: f32) -> Self {
+        Self::from_subject(DeckSubject::CoatPlacard(coat), phase, Vec3::new(0.68, 0.94, 1.00))
+    }
+
     /// True strictly when this projection yields to an armed Holo-Slate blueprint (Construct item holograms only).
     pub const fn yields_to_blueprint(self) -> bool {
         matches!(self.subject, DeckSubject::RelicFigure { .. })
@@ -165,6 +192,23 @@ impl ToolHologram {
                     self.tint,
                 )
                 .emit_glyph(&deck_frame, target);
+            }
+            DeckSubject::CoatPlacard(coat) => {
+                let (tip_x, tip_y, tip_z) = RotaryChassis::HOLO_PRONG_TIP;
+                let mut glass = CoatGlassTarget::new(target);
+                for (sx, sz) in [(-1.0_f32, -1.0_f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+                    AxialLimb::new(
+                        Vec3::new(sx * tip_x, tip_y, sz * tip_z),
+                        Vec3::new(sx * 0.015, 0.138, sz * 0.015),
+                        0.0014,
+                        0.0009,
+                        self.tint,
+                    )
+                    .emit(&deck_frame, false, &mut glass);
+                }
+                let elevated = deck_frame.shifted(0.0, 0.156, 0.0);
+                DoubleSidedGlyph::new(SwayingPlacard::new(CoatEmblem::new(0.021, coat), self.phase))
+                    .emit_glyph(&elevated, &mut glass);
             }
         }
     }

@@ -1,6 +1,7 @@
 use crate::NATURAL_OVERHANG_STAMP;
 use crate::block::{
-    BlockMedium, BlockMold, CornerHeading, GridCell, MoldArchetype, TurfSod, WedgeHeading,
+    BlockMedium, BlockMold, CornerHeading, GridCell, MoldArchetype, SurfaceCoat, TurfSod,
+    WedgeHeading,
 };
 use crate::frame::SurfaceFrame;
 use crate::relief::NaturalCrown;
@@ -59,24 +60,60 @@ impl AtomKind {
     }
 }
 
+/// Combined biological sod and painted surface coat encapsulated in a `RawAtom` (`2` fields, `Copy`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AtomFinish {
+    sod: TurfSod,
+    coat: SurfaceCoat,
+}
+
+impl AtomFinish {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(sod: TurfSod, coat: SurfaceCoat) -> Self {
+        Self { sod, coat }
+    }
+
+    pub const fn bare(sod: TurfSod) -> Self {
+        Self::new(sod, SurfaceCoat::Bare)
+    }
+
+    pub const fn coat(self) -> SurfaceCoat {
+        self.coat
+    }
+
+    pub const fn with_coat(self, coat: SurfaceCoat) -> Self {
+        Self::new(self.sod, coat)
+    }
+}
+
 /// Unboxed `0.5 m` voxel atom (`4` private fields, `Copy`, `0` heap pointers).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RawAtom {
     medium: BlockMedium,
     kind: AtomKind,
     granular: GranularFlag,
-    sod: TurfSod,
+    finish: AtomFinish,
 }
 
 impl RawAtom {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_finish(
+        medium: BlockMedium,
+        kind: AtomKind,
+        granular: GranularFlag,
+        finish: AtomFinish,
+    ) -> Self {
+        Self { medium, kind, granular, finish }
+    }
+
+    /// Secondary constructor for an unpainted atom with the given `TurfSod`.
     pub const fn new(
         medium: BlockMedium,
         kind: AtomKind,
         granular: GranularFlag,
         sod: TurfSod,
     ) -> Self {
-        Self { medium, kind, granular, sod }
+        Self::with_finish(medium, kind, granular, AtomFinish::bare(sod))
     }
 
     pub const fn full_cube(medium: BlockMedium) -> Self {
@@ -115,12 +152,18 @@ impl RawAtom {
         let medium = BlockMedium::from_code(stamp[2]);
         let arch = MoldArchetype::from_code(stamp[0]);
         let heading = WedgeHeading::from_code(stamp[1]);
+        let coat = SurfaceCoat::from_packed(stamp[1]);
         let sod = if verdant && matches!(medium, BlockMedium::TurfEarth) {
             TurfSod::verdant()
         } else {
             TurfSod::bare()
         };
-        Self::new(medium, AtomKind::molded(arch, heading), GranularFlag::for_medium(medium), sod)
+        Self::with_finish(
+            medium,
+            AtomKind::molded(arch, heading),
+            GranularFlag::for_medium(medium),
+            AtomFinish::new(sod, coat),
+        )
     }
 
     pub const fn natural_crown(crown: NaturalCrown, verdant: bool) -> Self {
@@ -135,6 +178,14 @@ impl RawAtom {
     pub const fn medium(self) -> BlockMedium { self.medium }
     pub const fn granular(self) -> GranularFlag { self.granular }
     pub const fn kind(self) -> AtomKind { self.kind }
+    pub const fn coat(self) -> SurfaceCoat { self.finish.coat() }
+    pub const fn with_coat(mut self, coat: SurfaceCoat) -> Self {
+        self.finish = self.finish.with_coat(coat);
+        self
+    }
+    pub const fn paintable(self) -> bool {
+        !self.settles_under_gravity() && !self.medium.indestructible()
+    }
     pub const fn settles_under_gravity(self) -> bool { self.granular.granular() }
 
     pub const fn heading(self) -> WedgeHeading {
@@ -147,9 +198,9 @@ impl RawAtom {
     pub const fn stamp(self) -> [u8; 3] {
         match self.kind {
             AtomKind::Molded { archetype, heading, .. } => {
-                [archetype.code(), heading.code(), self.medium.code()]
+                [archetype.code(), self.finish.coat.pack_heading(heading), self.medium.code()]
             }
-            AtomKind::Crown(_) => [NATURAL_OVERHANG_STAMP, 0, self.medium.code()],
+            AtomKind::Crown(_) => [NATURAL_OVERHANG_STAMP, self.finish.coat.code() << 2, self.medium.code()],
         }
     }
 
@@ -158,20 +209,20 @@ impl RawAtom {
     }
 
     pub const fn verdant_turf(self) -> bool {
-        self.fertile_soil() && self.sod.verdant_coat()
+        self.fertile_soil() && self.finish.sod.verdant_coat()
     }
 
     pub const fn bare_turf(self) -> bool {
-        self.fertile_soil() && !self.sod.verdant_coat()
+        self.fertile_soil() && !self.finish.sod.verdant_coat()
     }
 
     pub const fn bare_surface(self, ground_bare: bool) -> bool {
-        if self.fertile_soil() { !self.sod.verdant_coat() } else { ground_bare }
+        if self.fertile_soil() { !self.finish.sod.verdant_coat() } else { ground_bare }
     }
 
     pub const fn smothered(mut self) -> Self {
         if self.fertile_soil() {
-            self.sod = TurfSod::bare();
+            self.finish = AtomFinish::new(TurfSod::bare(), self.finish.coat);
         }
         self
     }
@@ -180,8 +231,8 @@ impl RawAtom {
         if !self.fertile_soil() {
             return (self, false);
         }
-        let (next, grown) = self.sod.colonized(cell, dt, grass_neighbors);
-        self.sod = next;
+        let (next, grown) = self.finish.sod.colonized(cell, dt, grass_neighbors);
+        self.finish = AtomFinish::new(next, self.finish.coat);
         (self, grown)
     }
 
@@ -212,7 +263,7 @@ impl RawAtom {
             BlockMedium::IronOre | BlockMedium::TitaniumHull => 260.0,
             BlockMedium::CopperOre | BlockMedium::VitrifiedBasalt => 220.0,
             BlockMedium::CrustRock | BlockMedium::QuarriedStone | BlockMedium::OriginStone | BlockMedium::SpawnStone => 190.0,
-            BlockMedium::CarbonSilicate | BlockMedium::MartianArmor => 135.0,
+            BlockMedium::CarbonSilicate => 135.0,
             BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch => 160.0,
             BlockMedium::LandingLeg => 115.0,
             BlockMedium::BoardingLadder => 75.0,

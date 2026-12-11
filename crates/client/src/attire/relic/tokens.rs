@@ -55,7 +55,7 @@ impl RelicTokenLexicon for RelicLexicon {
             "thermalfin" | "scalableradiator" | "kuehlfinne" => Some(HeldRelic::ThermalFin),
             "carbidebore" | "carbide" | "stonecutter" | "steinaufsatz" => Some(HeldRelic::CarbideBore),
             "plasmacutter" | "plasma" | "plasmabrenner" | "plasmaaufsatz" => Some(HeldRelic::PlasmaCutter),
-            "martianarmor" | "mcrnarmor" | "stealtharmor" | "marsarmor" | "marspanzer" => Some(HeldRelic::MartianArmor),
+            "pigmentnozzle" | "coatnozzle" | "paintnozzle" | "farbaufsatz" | "lackieraufsatz" => Some(HeldRelic::PigmentNozzle),
             "armoredviewport" | "viewport" | "sichtluke" | "visor" => Some(HeldRelic::ArmoredViewport),
             "landingleg" | "landingstrut" | "landebein" | "stuetze" => Some(HeldRelic::LandingLeg),
             "cockpithatch" | "hatch" | "einstiegsluke" | "luke" => Some(HeldRelic::CockpitHatch),

@@ -16,6 +16,7 @@ impl RelicLexicon {
         HeldRelic::RigWrench,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
+        HeldRelic::PigmentNozzle,
         HeldRelic::SuitRadio,
         HeldRelic::TitaniumBillet,
         HeldRelic::PropulsionBell,
@@ -42,7 +43,6 @@ impl RelicLexicon {
         HeldRelic::RocketCamera,
         HeldRelic::TitaniumHull,
         HeldRelic::CarbonSilicate,
-        HeldRelic::MartianArmor,
         HeldRelic::ArmoredViewport,
         HeldRelic::LandingLeg,
         HeldRelic::CockpitHatch,
@@ -74,6 +74,7 @@ impl RelicLexicon {
                 | HeldRelic::RigWrench
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
+                | HeldRelic::PigmentNozzle
                 | HeldRelic::SuitRadio
                 | HeldRelic::TitaniumBillet
         )
@@ -86,6 +87,7 @@ impl RelicLexicon {
                 | HeldRelic::RigWrench
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
+                | HeldRelic::PigmentNozzle
                 | HeldRelic::SuitRadio
                 | HeldRelic::FieldCamera
                 | HeldRelic::VehicleBlueprint
@@ -100,6 +102,7 @@ impl RelicLexicon {
             HeldRelic::RigWrench => "MULTI-TOOL",
             HeldRelic::CarbideBore => "CARBIDE BORE",
             HeldRelic::PlasmaCutter => "PLASMA CUTTER",
+            HeldRelic::PigmentNozzle => "COAT NOZZLE",
             HeldRelic::SuitRadio => "SUIT RADIO",
             HeldRelic::ExcavatedEarth => "EARTH BLOCK",
             HeldRelic::TimberBlock => "WOOD BLOCK",
@@ -138,7 +141,6 @@ impl RelicLexicon {
             HeldRelic::PropulsionBell => "PROPULSION BELL",
             HeldRelic::PropellantTank => "PROPELLANT TANK",
             HeldRelic::ThermalFin => "THERMAL FIN",
-            HeldRelic::MartianArmor => "MCRN ARMOR",
             HeldRelic::ArmoredViewport => "ARMORED VIEWPORT",
             HeldRelic::LandingLeg => "LANDING LEG",
             HeldRelic::CockpitHatch => "COCKPIT HATCH",

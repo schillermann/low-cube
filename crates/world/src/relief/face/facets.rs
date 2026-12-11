@@ -114,6 +114,15 @@ impl Face for FacetedReliefFace {
         true
     }
 
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
+        let half = self.cache.half_blocks();
+        let Some((cu, cv)) = self.domain.coat_surface(half, eye, direction, coat) else {
+            return false;
+        };
+        self.refresh_neighborhood(cu, cv, half, 2);
+        true
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         let half = self.cache.half_blocks();
         let Some((ru, rv)) = self.domain.adjust_rig(half, eye, direction, delta_steps, rotate_quarter) else {

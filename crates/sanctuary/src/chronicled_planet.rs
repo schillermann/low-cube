@@ -96,6 +96,14 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
         ok
     }
 
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
+        let ok = self.origin.coat_surface(eye, direction, coat);
+        if ok {
+            self.record_scoped(eye, WorldFact::SurfaceCoated { eye, direction, coat });
+        }
+        ok
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         let ok = self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter);
         if ok {

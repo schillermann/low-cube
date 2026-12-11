@@ -50,6 +50,10 @@ impl RelicDossier {
                 "Focused plasma arc nozzle for the Multi-Tool.",
                 "Rapidly cuts dense crust, stone & metal blocks.",
             ),
+            HeldRelic::PigmentNozzle => Self::new(
+                "NOZZLE MOD", "Matte pigment spray nozzle for the Multi-Tool.",
+                "Coats solid blocks black or strips paint (Scroll).",
+            ),
             HeldRelic::SuitRadio => Self::new(
                 "COMMS",
                 "Short-range EVA suit transceiver unit.",
@@ -240,11 +244,6 @@ impl RelicDossier {
                 "Scalable radiative hull heat-rejection fin.",
                 "Dissipates waste heat from fusion & reactors.",
             ),
-            HeldRelic::MartianArmor => Self::new(
-                "STEALTH HULL",
-                "Matte charcoal MCRN composite stealth plating.",
-                "Forms faceted thermal-shielded ascent hulls.",
-            ),
             HeldRelic::ArmoredViewport => Self::new(
                 "FLIGHT DECK",
                 "Recessed MCRN tactical armored visor bulkhead.",
@@ -279,13 +278,7 @@ impl RelicDossier {
     }
 
     /// Emits the compact two-line specification brief inside the Crafting Glass Slate's preview well.
-    pub fn emit_slate_brief(
-        &self,
-        center_x: f32,
-        top_y: f32,
-        slate: &LimbFrame,
-        target: &mut dyn MeshTarget,
-    ) {
+    pub fn emit_slate_brief(&self, center_x: f32, top_y: f32, slate: &LimbFrame, target: &mut dyn MeshTarget) {
         DaylightInk::new(SlabInk::brief(Vec3::new(0.92, 0.97, 1.0))).center(self.nature, center_x, top_y, slate, target);
         DaylightInk::new(SlabInk::brief(Vec3::new(0.66, 0.92, 1.0))).center(self.purpose, center_x, top_y - 0.017, slate, target);
     }

@@ -3,6 +3,7 @@ mod blueprint_block;
 mod boarding_parts;
 mod cabin_seat;
 mod cell;
+mod coat;
 mod corner;
 mod cuboid;
 mod diagonal_slope;
@@ -34,12 +35,15 @@ mod vertical_chamfer;
 mod wedge;
 
 #[cfg(test)]
+mod coat_tests;
+#[cfg(test)]
 mod tests;
 
 pub use aerospace_hull::AerospacePlating;
 pub use blueprint_block::BlueprintBlockMesh;
 pub use cabin_seat::CabinSeatMesh;
 pub use cell::GridCell;
+pub use coat::{CoatedMeshTarget, SurfaceCoat};
 pub use corner::CornerHeading;
 pub use cuboid::CuboidShape;
 pub use diagonal_slope::DiagonalSlope;

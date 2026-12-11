@@ -247,11 +247,18 @@ impl GridFleet {
         None
     }
 
+    pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        for body in &mut self.bodies {
+            if let Some(cell) = body.coat_at(u, v, layer_elev, coat) {
+                body.hull_mason().sync_blueprint();
+                return Some(cell);
+            }
+        }
+        None
+    }
+
     pub fn take_cluster_near(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, eye_world: Vec3, max_dist: f32) -> Option<CraftCluster> {
-        let idx = self
-            .bodies
-            .iter()
-            .enumerate()
+        let idx = self.bodies.iter().enumerate()
             .filter_map(|(i, b)| {
                 let (_, _, d) = b.posed_hull().nearest_seat_to(eye_world)?;
                 (d <= max_dist).then_some((i, d))
@@ -281,12 +288,10 @@ impl GridFleet {
     }
 
     pub fn find_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
-        for body in &self.bodies {
-            if let Some(local) = body.blueprint().passenger_seat_along_ray(body.pose(), eye, direction) {
-                return Some((body.identity(), local, body.pose().world_seat_at(local)));
-            }
-        }
-        None
+        self.bodies.iter().find_map(|body| {
+            let local = body.blueprint().passenger_seat_along_ray(body.pose(), eye, direction)?;
+            Some((body.identity(), local, body.pose().world_seat_at(local)))
+        })
     }
 
     pub fn passenger_seat_frame(&self, id: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {

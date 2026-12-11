@@ -101,7 +101,10 @@ impl BlueprintEntry {
 
     pub const fn nozzle_extension(self) -> Option<ToolNozzle> {
         if self.recipe_idx == 255
-            || matches!(self.product, HeldRelic::CarbideBore | HeldRelic::PlasmaCutter)
+            || matches!(
+                self.product,
+                HeldRelic::CarbideBore | HeldRelic::PlasmaCutter | HeldRelic::PigmentNozzle
+            )
         {
             ToolNozzle::from_relic(self.product)
         } else {
@@ -159,10 +162,11 @@ pub trait SlateCatalog {
     fn collect_category(&self, category: SlateCategory, manifest: &SatchelManifest, out: &mut Vec<BlueprintEntry>);
 }
 
-const MOD_ENTRIES: [BlueprintEntry; 3] = [
+const MOD_ENTRIES: [BlueprintEntry; 4] = [
     BlueprintEntry::new(255, HeldRelic::RigWrench, 1, [(HeldRelic::EmptyPalm, 0), (HeldRelic::EmptyPalm, 0)]),
     BlueprintEntry::new(30, HeldRelic::CarbideBore, 1, [(HeldRelic::ExcavatedEarth, 4), (HeldRelic::EmptyPalm, 0)]),
     BlueprintEntry::new(31, HeldRelic::PlasmaCutter, 1, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)]),
+    BlueprintEntry::new(32, HeldRelic::PigmentNozzle, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::ExcavatedEarth, 2)]),
 ];
 
 const EVA_ENTRIES: [BlueprintEntry; 6] = [
@@ -174,12 +178,11 @@ const EVA_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(16, HeldRelic::LaserBeacon, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 1)]),
 ];
 
-const HULL_ENTRIES: [BlueprintEntry; 6] = [
+const HULL_ENTRIES: [BlueprintEntry; 5] = [
     BlueprintEntry::new(0, HeldRelic::PlankBlock, 4, [(HeldRelic::TimberBlock, 1), (HeldRelic::EmptyPalm, 0)]),
     BlueprintEntry::new(103, HeldRelic::TitaniumBillet, 2, [(HeldRelic::CrustBlock, 1), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(13, HeldRelic::TitaniumHull, 4, [(HeldRelic::TitaniumBillet, 2), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(14, HeldRelic::CarbonSilicate, 4, [(HeldRelic::GoldOre, 1), (HeldRelic::QuarriedStone, 2)]),
-    BlueprintEntry::new(32, HeldRelic::MartianArmor, 4, [(HeldRelic::CarbonSilicate, 2), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(1, HeldRelic::CantileverCrane, 1, [(HeldRelic::PlankBlock, 2), (HeldRelic::QuarriedStone, 1)]),
 ];
 
@@ -199,11 +202,11 @@ const COCKPIT_ENTRIES: [BlueprintEntry; 12] = [
     BlueprintEntry::new(4, HeldRelic::PedalCluster, 1, [(HeldRelic::IronOre, 1), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(5, HeldRelic::CarWheel, 4, [(HeldRelic::IronOre, 1), (HeldRelic::PlankBlock, 1)]),
     BlueprintEntry::new(34, HeldRelic::LandingLeg, 2, [(HeldRelic::TitaniumHull, 2), (HeldRelic::IronOre, 1)]),
-    BlueprintEntry::new(35, HeldRelic::CockpitHatch, 1, [(HeldRelic::MartianArmor, 2), (HeldRelic::CopperOre, 1)]),
+    BlueprintEntry::new(35, HeldRelic::CockpitHatch, 1, [(HeldRelic::TitaniumHull, 2), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(36, HeldRelic::BoardingLadder, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(9, HeldRelic::FlightConsole, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 2)]),
     BlueprintEntry::new(24, HeldRelic::PhosphorConsole, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 2)]),
-    BlueprintEntry::new(33, HeldRelic::ArmoredViewport, 1, [(HeldRelic::MartianArmor, 2), (HeldRelic::GoldOre, 1)]),
+    BlueprintEntry::new(33, HeldRelic::ArmoredViewport, 1, [(HeldRelic::TitaniumHull, 2), (HeldRelic::GoldOre, 1)]),
     BlueprintEntry::new(12, HeldRelic::RocketCamera, 2, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
 ];
 

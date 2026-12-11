@@ -86,6 +86,7 @@ impl<'a> SectorCanvas<'a> {
             }
             let atom = if stamp[0] == crate::NATURAL_OVERHANG_STAMP {
                 RawAtom::natural_crown(strata.crown_at(u, v), b.verdant())
+                    .with_coat(crate::SurfaceCoat::from_packed(stamp[1]))
             } else {
                 RawAtom::from_stamp(stamp, b.verdant())
             };

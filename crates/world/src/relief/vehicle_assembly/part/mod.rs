@@ -250,7 +250,8 @@ impl VehiclePart {
     pub(in crate::relief) fn emit_driven(&self, lift: f32, spin: f32, turn: f32, frame: &SurfaceFrame, top: Vec3, wall: Vec3, out: &mut dyn MeshTarget) {
         let cell = GridCell::new(self.offset.0, self.offset.1);
         let floor = self.floor_offset + lift;
-        self.atom.at_floor(floor).with_shape(|s| s.emit_driven_part(cell, floor, spin, turn, frame, top, wall, out));
+        let mut coated = crate::block::CoatedMeshTarget::new(out, self.atom.coat());
+        self.atom.at_floor(floor).with_shape(|s| s.emit_driven_part(cell, floor, spin, turn, frame, top, wall, &mut coated));
     }
 
     pub(crate) fn park_into(

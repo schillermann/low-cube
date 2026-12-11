@@ -1,9 +1,10 @@
 use glam::Vec3;
 use crate::{CrateredMeshTarget, MeshTarget};
 use crate::block::{
-    BlockMedium, CuboidShape, DiagonalSlope, GentleRidge, GentleValley, GentleWedge, GridCell,
-    HullPlate, InvertedRidge, InvertedWedge, MediumShape, MoldArchetype, PyramidPeak, RampWedge,
-    RidgeCorner, StairCorner, StairFlight, ValleyCorner, VerticalChamfer, VoxelShape, LOAM_CROWN,
+    BlockMedium, CoatedMeshTarget, CuboidShape, DiagonalSlope, GentleRidge, GentleValley,
+    GentleWedge, GridCell, HullPlate, InvertedRidge, InvertedWedge, MediumShape, MoldArchetype,
+    PyramidPeak, RampWedge, RidgeCorner, StairCorner, StairFlight, ValleyCorner, VerticalChamfer,
+    VoxelShape, LOAM_CROWN,
 };
 use crate::frame::SurfaceFrame;
 use crate::relief::NaturalCrown;
@@ -144,15 +145,16 @@ impl AtomSurface {
         stage: u8,
         target: &mut dyn MeshTarget,
     ) {
+        let mut coated = CoatedMeshTarget::new(target, self.atom.coat());
         let bare_top = covered_above || !self.atom.verdant_turf();
         if stage > 0 && self.atom.medium().mechanical_part() {
             let (uc, vc) = cell.center();
             let pivot = frame.point_at(uc, vc, self.floor_elev + GridCell::SPAN * 0.5);
-            let mut loosened = LoosenedPartTarget::new(target, pivot, stage);
+            let mut loosened = LoosenedPartTarget::new(&mut coated, pivot, stage);
             self.with_shape(|s| s.emit_terraced_shape(cell, self.floor_elev, frame, top_color, wall_color, bare_top, &mut loosened));
             return;
         }
-        let mut cratered = CrateredMeshTarget::new(target, stage);
+        let mut cratered = CrateredMeshTarget::new(&mut coated, stage);
         if stage > 0 && self.atom.fertile_soil() && self.full_cube_envelope() {
             let ((u0, u1), (v0, v1)) = (cell.u_bounds(), cell.v_bounds());
             let cap = if bare_top { LOAM_CROWN } else { top_color };

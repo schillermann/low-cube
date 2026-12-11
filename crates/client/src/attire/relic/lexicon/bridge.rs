@@ -48,7 +48,6 @@ impl RelicWorldBridge {
             HeldRelic::PropulsionBell => BlockMedium::PropulsionBell,
             HeldRelic::PropellantTank => BlockMedium::PropellantTank,
             HeldRelic::ThermalFin => BlockMedium::ThermalFin,
-            HeldRelic::MartianArmor => BlockMedium::MartianArmor,
             HeldRelic::ArmoredViewport => BlockMedium::ArmoredViewport,
             HeldRelic::LandingLeg => BlockMedium::LandingLeg,
             HeldRelic::CockpitHatch => BlockMedium::CockpitHatch,
@@ -96,7 +95,6 @@ impl RelicWorldBridge {
             BlockMedium::PropulsionBell => HeldRelic::PropulsionBell,
             BlockMedium::PropellantTank => HeldRelic::PropellantTank,
             BlockMedium::ThermalFin => HeldRelic::ThermalFin,
-            BlockMedium::MartianArmor => HeldRelic::MartianArmor,
             BlockMedium::ArmoredViewport => HeldRelic::ArmoredViewport,
             BlockMedium::LandingLeg => HeldRelic::LandingLeg,
             BlockMedium::CockpitHatch => HeldRelic::CockpitHatch,
@@ -113,6 +111,7 @@ impl RelicWorldBridge {
             HeldRelic::TitaniumBillet => SurfaceFind::TitaniumBillet,
             HeldRelic::CarbideBore => SurfaceFind::CarbideBore,
             HeldRelic::PlasmaCutter => SurfaceFind::PlasmaCutter,
+            HeldRelic::PigmentNozzle => SurfaceFind::PigmentNozzle,
             _ => SurfaceFind::LooseBlock(self.block_medium()),
         }
     }
@@ -125,6 +124,7 @@ impl RelicWorldBridge {
             SurfaceFind::TitaniumBillet => HeldRelic::TitaniumBillet,
             SurfaceFind::CarbideBore => HeldRelic::CarbideBore,
             SurfaceFind::PlasmaCutter => HeldRelic::PlasmaCutter,
+            SurfaceFind::PigmentNozzle => HeldRelic::PigmentNozzle,
             SurfaceFind::LooseBlock(medium) => Self::from_medium(medium),
         }
     }

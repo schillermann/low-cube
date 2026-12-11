@@ -38,7 +38,7 @@ impl McrnDartBlueprint {
     }
 
     fn push_propulsion_base(&self, parts: &mut Vec<VehiclePart>) {
-        let m = BlockMedium::MartianArmor;
+        let m = BlockMedium::TitaniumHull;
         parts.push(self.part(0, 0, 0, MoldArchetype::FullCube, WedgeHeading::North, m));
         parts.push(self.part(-1, 0, 0, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketNozzle));
         parts.push(self.part(1, 0, 0, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketNozzle));
@@ -51,7 +51,7 @@ impl McrnDartBlueprint {
     }
 
     fn push_lower_fuselage(&self, parts: &mut Vec<VehiclePart>) {
-        let m = BlockMedium::MartianArmor;
+        let m = BlockMedium::TitaniumHull;
         let c = BlockMedium::CarbonSilicate;
         // Layer 1: engine shroud & swept lateral stealth fin undersides (rear South face kept clear for boarding ladder)
         for (ox, oy) in [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)] {
@@ -73,7 +73,7 @@ impl McrnDartBlueprint {
     }
 
     fn push_mid_fuselage(&self, parts: &mut Vec<VehiclePart>) {
-        let m = BlockMedium::MartianArmor;
+        let m = BlockMedium::TitaniumHull;
         parts.push(self.part(0, 0, 3, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::TitaniumHull));
         for (ox, oy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
             parts.push(self.part(ox, oy, 3, MoldArchetype::FullCube, WedgeHeading::North, m));
@@ -87,7 +87,7 @@ impl McrnDartBlueprint {
     }
 
     fn push_cockpit_deck(&self, parts: &mut Vec<VehiclePart>) {
-        let m = BlockMedium::MartianArmor;
+        let m = BlockMedium::TitaniumHull;
         // Layer 4: pilot seat at origin (0, 0), flight console forward, 1.5m CockpitHatch aft, thin side plates, upper winglets
         parts.push(self.part(0, 0, 4, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CabinSeat));
         parts.push(self.part(0, 1, 4, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::FlightConsole));
@@ -108,7 +108,7 @@ impl McrnDartBlueprint {
     }
 
     fn push_nose_fairing(&self, parts: &mut Vec<VehiclePart>) {
-        let m = BlockMedium::MartianArmor;
+        let m = BlockMedium::TitaniumHull;
         let c = BlockMedium::CarbonSilicate;
         // Layer 6: faceted stealth cockpit roof, nose shoulder & aft RCS pod above the 1.5m hatch lintel
         parts.push(self.part(0, 0, 6, MoldArchetype::FullCube, WedgeHeading::North, m));

@@ -8,6 +8,7 @@ pub enum ToolNozzle {
     RegolithNozzle,
     CarbideBore,
     PlasmaCutter,
+    PigmentNozzle,
 }
 
 impl ToolNozzle {
@@ -16,6 +17,7 @@ impl ToolNozzle {
             Self::RegolithNozzle => 0,
             Self::CarbideBore => 1,
             Self::PlasmaCutter => 2,
+            Self::PigmentNozzle => 3,
         }
     }
 
@@ -23,6 +25,7 @@ impl ToolNozzle {
         match code {
             1 => Self::CarbideBore,
             2 => Self::PlasmaCutter,
+            3 => Self::PigmentNozzle,
             _ => Self::RegolithNozzle,
         }
     }
@@ -38,9 +41,13 @@ impl ToolNozzle {
         )
     }
 
+    pub const fn coating_nozzle(self) -> bool {
+        matches!(self, Self::PigmentNozzle)
+    }
+
     pub const fn mining_edge(self) -> MiningEdge {
         match self {
-            Self::RegolithNozzle => MiningEdge::BarePalm,
+            Self::RegolithNozzle | Self::PigmentNozzle => MiningEdge::BarePalm,
             Self::CarbideBore => MiningEdge::CopperPick,
             Self::PlasmaCutter => MiningEdge::TitaniumPick,
         }
@@ -51,6 +58,7 @@ impl ToolNozzle {
             HeldRelic::RigWrench => Some(Self::RegolithNozzle),
             HeldRelic::CarbideBore => Some(Self::CarbideBore),
             HeldRelic::PlasmaCutter => Some(Self::PlasmaCutter),
+            HeldRelic::PigmentNozzle => Some(Self::PigmentNozzle),
             _ => None,
         }
     }
@@ -60,11 +68,14 @@ impl ToolNozzle {
             Self::RegolithNozzle => true,
             Self::CarbideBore => manifest.count_of(HeldRelic::CarbideBore.code()) > 0,
             Self::PlasmaCutter => manifest.count_of(HeldRelic::PlasmaCutter.code()) > 0,
+            Self::PigmentNozzle => manifest.count_of(HeldRelic::PigmentNozzle.code()) > 0,
         }
     }
 
     pub fn highest_owned(manifest: &SatchelManifest) -> Self {
-        if Self::PlasmaCutter.owned_in(manifest) {
+        if Self::PigmentNozzle.owned_in(manifest) {
+            Self::PigmentNozzle
+        } else if Self::PlasmaCutter.owned_in(manifest) {
             Self::PlasmaCutter
         } else if Self::CarbideBore.owned_in(manifest) {
             Self::CarbideBore
@@ -78,6 +89,7 @@ impl ToolNozzle {
             Self::RegolithNozzle => Vec3::new(0.24, 0.88, 0.98),
             Self::CarbideBore => Vec3::new(0.98, 0.68, 0.18),
             Self::PlasmaCutter => Vec3::new(0.76, 0.44, 1.00),
+            Self::PigmentNozzle => Vec3::new(0.86, 0.92, 0.98),
         }
     }
 
@@ -87,6 +99,7 @@ impl ToolNozzle {
             Self::RegolithNozzle => 0.082,
             Self::CarbideBore => 0.122,
             Self::PlasmaCutter => 0.136,
+            Self::PigmentNozzle => 0.114,
         }
     }
 }

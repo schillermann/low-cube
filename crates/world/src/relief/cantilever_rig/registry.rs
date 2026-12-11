@@ -152,6 +152,10 @@ impl RigRegistry {
         self.rigs.values_mut().find_map(|rig| rig.step_camera_turn(u, v, delta_steps))
     }
 
+    pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        self.rigs.values_mut().find_map(|rig| rig.coat_at(u, v, layer_elev, coat))
+    }
+
     pub fn lower_mast_at(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32) -> bool {
         self.rigs.contains_key(&(u, v)) && self.adjust_at(strata, shafts, u, v, -MAX_HOIST_STEPS, false)
     }

@@ -62,7 +62,11 @@ impl<I: HandImpulse, S: BuildSeed> ToolHandImpulse<I, S> {
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
-        let edge = origin.mounted_nozzle().mining_edge();
+        let nozzle = origin.mounted_nozzle();
+        if nozzle.coating_nozzle() {
+            return world.coat_surface(eye, forward, deck.active_coat());
+        }
+        let edge = nozzle.mining_edge();
         if let Some(face) = world.aimed_surface_face(eye, forward) {
             if world.surface_yields_to(eye, forward, edge) {
                 *deck = deck.with_stream(face);
@@ -123,7 +127,10 @@ impl<I: HandImpulse> HandImpulse for OreWarningImpulse<I> {
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let grip = GripManifest::new(origin.snapshot_manifest());
-        if self.stance.excavating_mode() && grip.holds_on_side(HeldRelic::RigWrench.code(), side) {
+        if self.stance.excavating_mode()
+            && !origin.mounted_nozzle().coating_nozzle()
+            && grip.holds_on_side(HeldRelic::RigWrench.code(), side)
+        {
             let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
             let edge = origin.mounted_nozzle().mining_edge();
             if let Some(face) = world.aimed_surface_face(eye, forward) {

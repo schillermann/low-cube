@@ -78,7 +78,7 @@ impl NozzleNotice {
         let (nozzle_name, recipe) = match required {
             ToolNozzle::CarbideBore => ("CARBIDE BORE", "4 EARTH"),
             ToolNozzle::PlasmaCutter => ("PLASMA CUTTER", "2 IRON + 2 COPPER"),
-            ToolNozzle::RegolithNozzle => return None,
+            ToolNozzle::RegolithNozzle | ToolNozzle::PigmentNozzle => return None,
         };
         let headline = format!("{nozzle_name} REQUIRED FOR {ore_name}");
         let action = if owned {
@@ -138,6 +138,14 @@ impl ToolDeck {
 
     pub const fn stance(self, drawn: bool) -> ToolStance {
         self.posture.stance(drawn)
+    }
+
+    pub const fn active_coat(self) -> world::SurfaceCoat {
+        self.posture.coat()
+    }
+
+    pub const fn cycled_coat(self, delta: i32) -> Self {
+        Self::with_spin(self.posture.cycled_coat(delta), self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
     pub const fn active_face(self) -> Option<(AimedFace, f32)> {

@@ -103,6 +103,9 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn place_scaled_surface_module(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, spec: crate::ModuleSpec) -> bool {
         self.origin.place_scaled_surface_module(eye - self.center, direction, avatar_pos - self.center, spec)
     }
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
+        self.origin.coat_surface(eye - self.center, direction, coat)
+    }
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.origin.adjust_rig(eye - self.center, direction, delta_steps, rotate_quarter)
     }

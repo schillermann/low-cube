@@ -114,7 +114,8 @@ impl SpatialFactIndex {
             | WorldFact::RigAdjusted { eye, .. }
             | WorldFact::RigLowered { eye, .. }
             | WorldFact::LitterCast { eye, .. }
-            | WorldFact::RigBlueprintBuilt { eye, .. } => {
+            | WorldFact::RigBlueprintBuilt { eye, .. }
+            | WorldFact::SurfaceCoated { eye, .. } => {
                 if let WorldFact::RigBlueprintBuilt { blueprint, .. } = fact {
                     if blueprint.identity().assigned() {
                         self.fleet.0.insert(blueprint.identity(), idx);

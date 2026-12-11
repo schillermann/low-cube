@@ -40,6 +40,7 @@ pub enum WorldFact {
     SectorSnapshot { snapshot: SectorSnapshot },
     BrickDelta { delta: BrickDelta },
     GridBodyState { state: GridBodyState },
+    SurfaceCoated { eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat },
 }
 
 impl WorldFact {
@@ -76,6 +77,9 @@ impl WorldFact {
             Self::SectorSnapshot { ref snapshot } => Self::SectorSnapshot { snapshot: snapshot.clone() },
             Self::BrickDelta { ref delta } => Self::BrickDelta { delta: delta.clone() },
             Self::GridBodyState { ref state } => Self::GridBodyState { state: state.translated_by(shift) },
+            Self::SurfaceCoated { eye, direction, coat } => {
+                Self::SurfaceCoated { eye: eye + shift, direction, coat }
+            }
         }
     }
 
@@ -121,6 +125,7 @@ impl WorldFact {
             Self::SectorSnapshot { ref snapshot } => world.apply_sector_snapshot(snapshot),
             Self::BrickDelta { .. } => false,
             Self::GridBodyState { ref state } => world.park_craft_by_id(state.identity(), state.motion().pose()),
+            Self::SurfaceCoated { eye, direction, coat } => world.coat_surface(eye, direction, coat),
         }
     }
 
@@ -134,7 +139,8 @@ impl WorldFact {
             | Self::RigAdjusted { .. }
             | Self::RigLowered { .. }
             | Self::RigBlueprintBuilt { .. }
-            | Self::SectorSnapshot { .. } => true,
+            | Self::SectorSnapshot { .. }
+            | Self::SurfaceCoated { .. } => true,
             Self::OffWorld { fact, .. } => fact.snapshot_foldable(),
             _ => false,
         }

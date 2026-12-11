@@ -26,6 +26,7 @@ pub enum SurfaceFind {
     TitaniumBillet,
     CarbideBore,
     PlasmaCutter,
+    PigmentNozzle,
     LooseBlock(BlockMedium),
 }
 
@@ -44,6 +45,7 @@ impl SurfaceFind {
             Self::TitaniumBillet => 3,
             Self::CarbideBore => 4,
             Self::PlasmaCutter => 5,
+            Self::PigmentNozzle => 6,
             Self::LooseBlock(medium) => 16 + medium.code(),
         }
     }
@@ -56,6 +58,7 @@ impl SurfaceFind {
             3 => Self::TitaniumBillet,
             4 => Self::CarbideBore,
             5 => Self::PlasmaCutter,
+            6 => Self::PigmentNozzle,
             16..=43 => Self::LooseBlock(BlockMedium::from_code(code - 16)),
             _ => Self::EmptyHanded,
         }

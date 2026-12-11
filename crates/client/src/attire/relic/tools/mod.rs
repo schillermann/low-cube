@@ -79,6 +79,9 @@ impl ToolSculpture {
             HeldRelic::PlasmaCutter => {
                 NozzleModule::new(ToolNozzle::PlasmaCutter, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);
             }
+            HeldRelic::PigmentNozzle => {
+                NozzleModule::new(ToolNozzle::PigmentNozzle, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);
+            }
             _ => {}
         }
     }

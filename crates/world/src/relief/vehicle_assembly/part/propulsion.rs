@@ -62,7 +62,7 @@ impl<'a> PartPropulsion<'a> {
             | BlockMedium::VitrifiedBasalt => DENSE_HULL_MASS,
             BlockMedium::TurfEarth | BlockMedium::Sand | BlockMedium::RawTimber => TIMBER_EARTH_MASS,
             BlockMedium::TitaniumHull => TITANIUM_KEEL_MASS,
-            BlockMedium::CarbonSilicate | BlockMedium::MartianArmor => CARBON_LACE_MASS,
+            BlockMedium::CarbonSilicate => CARBON_LACE_MASS,
             BlockMedium::ArmoredViewport
             | BlockMedium::LandingLeg
             | BlockMedium::CockpitHatch

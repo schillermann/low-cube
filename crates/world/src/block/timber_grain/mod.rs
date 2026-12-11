@@ -52,7 +52,6 @@ pub enum BlockMedium {
     PropulsionBell,
     PropellantTank,
     ThermalFin,
-    MartianArmor,
     ArmoredViewport,
     LandingLeg,
     CockpitHatch,
@@ -102,11 +101,10 @@ impl BlockMedium {
             Self::PropulsionBell => 36,
             Self::PropellantTank => 37,
             Self::ThermalFin => 38,
-            Self::MartianArmor => 39,
-            Self::ArmoredViewport => 40,
-            Self::LandingLeg => 41,
-            Self::CockpitHatch => 42,
-            Self::BoardingLadder => 43,
+            Self::ArmoredViewport => 39,
+            Self::LandingLeg => 40,
+            Self::CockpitHatch => 41,
+            Self::BoardingLadder => 42,
         }
     }
 
@@ -151,11 +149,10 @@ impl BlockMedium {
             36 => Self::PropulsionBell,
             37 => Self::PropellantTank,
             38 => Self::ThermalFin,
-            39 => Self::MartianArmor,
-            40 => Self::ArmoredViewport,
-            41 => Self::LandingLeg,
-            42 => Self::CockpitHatch,
-            43 => Self::BoardingLadder,
+            39 => Self::ArmoredViewport,
+            40 => Self::LandingLeg,
+            41 => Self::CockpitHatch,
+            42 => Self::BoardingLadder,
             _ => Self::TurfEarth,
         }
     }
@@ -172,12 +169,12 @@ impl BlockMedium {
 
     /// Indicates whether this medium is an Expanse-grade aerospace hull alloy or composite armor plate.
     pub const fn aerospace_hull(self) -> bool {
-        matches!(self, Self::TitaniumHull | Self::CarbonSilicate | Self::MartianArmor)
+        matches!(self, Self::TitaniumHull | Self::CarbonSilicate)
     }
 
     /// Indicates whether this medium provides ceramic carbon-silicate thermal entry and impact shielding.
     pub const fn thermal_shielded(self) -> bool {
-        matches!(self, Self::CarbonSilicate | Self::MartianArmor | Self::ArmoredViewport | Self::CockpitHatch)
+        matches!(self, Self::CarbonSilicate | Self::ArmoredViewport | Self::CockpitHatch)
     }
 
     /// Indicates whether this medium is a toggleable spacecraft boarding access component (hatch or ladder).

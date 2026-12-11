@@ -180,6 +180,21 @@ impl ReliefElevation for TerracedRelief {
         self.molds.stack_module(u, v, ground_top, sub, base, spec)
     }
 
+    fn coat_layer(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        if let Some(cell) = self.molds.coat_layer(u, v, layer_elev, coat) {
+            return Some(cell);
+        }
+        let ground_top = (self.elevation_at(u, v) as f32) * 0.5;
+        if !coat.painted() || layer_elev >= ground_top - 0.06 || !self.shafts.diggable_at(&self.strata, u, v, layer_elev) {
+            return None;
+        }
+        let medium = self.molds.layer_medium_at(&self.strata, &self.shafts, u, v, layer_elev);
+        let atom = RawAtom::full_cube(medium).with_coat(coat);
+        let _ = atom.paintable().then_some(())?;
+        let _ = self.shafts.excavate_layer(&self.strata, &mut self.molds, u, v, layer_elev)?;
+        self.stack_molded_cell(u, v, layer_elev, atom).then_some((u, v))
+    }
+
     fn adjust_rig_at(&mut self, u: i32, v: i32, delta_steps: i32, rotate_quarter: bool) -> (bool, (i32, i32)) {
         self.molds.adjust_rig(&self.strata, &self.shafts, u, v, delta_steps, rotate_quarter)
     }

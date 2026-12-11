@@ -78,6 +78,14 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
+        if self.near_moon(eye) {
+            self.moon.coat_surface(eye, direction, coat)
+        } else {
+            self.home.coat_surface(eye, direction, coat)
+        }
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         if self.near_moon(eye) {
             self.moon.adjust_rig(eye, direction, delta_steps, rotate_quarter)

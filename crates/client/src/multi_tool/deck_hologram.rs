@@ -23,16 +23,17 @@ impl MeshTarget for DarkDeckTarget<'_> {
     }
 }
 
-/// Stance-gated Multi-Tool emitter-deck hologram stage (`2` fields).
+/// Stance-gated Multi-Tool emitter-deck hologram stage (`3` fields).
 pub(super) struct StanceDeckStage<'a> {
     origin: &'a dyn Avatar,
     stance: ToolStance,
+    coat: world::SurfaceCoat,
 }
 
 impl<'a> StanceDeckStage<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) fn new(origin: &'a dyn Avatar, stance: ToolStance) -> Self {
-        Self { origin, stance }
+    pub(super) fn new(origin: &'a dyn Avatar, stance: ToolStance, coat: world::SurfaceCoat) -> Self {
+        Self { origin, stance, coat }
     }
 
     pub(super) fn emit_figure_with(
@@ -85,8 +86,12 @@ impl<'a> StanceDeckStage<'a> {
         if !self.deck_ready() {
             return;
         }
-        self.origin
-            .emit_tool_hologram(sight, ToolHologram::excavate_placard(0.0), target);
+        let hologram = if self.origin.mounted_nozzle().coating_nozzle() {
+            ToolHologram::coat_placard(self.coat, 0.0)
+        } else {
+            ToolHologram::excavate_placard(0.0)
+        };
+        self.origin.emit_tool_hologram(sight, hologram, target);
     }
 
     fn emit_satchel_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {

@@ -239,6 +239,9 @@ impl GridBody {
     pub fn bare_surface_at(&self, u: i32, v: i32, ground_bare: bool) -> bool { self.grid.bare_surface_at(u, v, ground_bare) }
     pub fn verdant_near_step(&self, u: i32, v: i32, target_step: i32) -> bool { self.grid.verdant_near_step(u, v, target_step) }
     pub fn step_camera_turn(&mut self, u: i32, v: i32, delta: i32) -> Option<(i32, i32)> { self.grid.step_camera_turn(u, v, delta) }
+    pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        self.grid.coat_at(u, v, layer_elev, coat)
+    }
     pub fn confine_niche_elevation(&self, u: i32, v: i32, ground_h: f32, elev: f32) -> Option<f32> {
         self.grid.confine_niche(u, v, ground_h, elev)
     }

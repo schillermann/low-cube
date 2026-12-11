@@ -21,7 +21,6 @@ impl AerospacePlating {
     pub const fn sculpted_tones(medium: BlockMedium) -> (Vec3, Vec3) {
         match medium {
             BlockMedium::CarbonSilicate => (Vec3::new(0.18, 0.26, 0.36), Vec3::new(0.13, 0.18, 0.26)),
-            BlockMedium::MartianArmor => (Vec3::new(0.16, 0.17, 0.20), Vec3::new(0.11, 0.12, 0.14)),
             _ => (Vec3::new(0.58, 0.63, 0.70), Vec3::new(0.42, 0.47, 0.54)),
         }
     }
@@ -29,7 +28,6 @@ impl AerospacePlating {
     pub fn emit_cube(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         match self.medium {
             BlockMedium::CarbonSilicate => self.emit_carbon_silicate_cube(cell, floor_elev, frame, target),
-            BlockMedium::MartianArmor => self.emit_martian_armor_cube(cell, floor_elev, frame, target),
             _ => self.emit_titanium_cube(cell, floor_elev, frame, target),
         }
     }
@@ -45,7 +43,6 @@ impl AerospacePlating {
         let (cap, wall) = Self::sculpted_tones(self.medium);
         let glow = match self.medium {
             BlockMedium::CarbonSilicate => 0.18,
-            BlockMedium::MartianArmor => 0.05,
             _ => 0.03,
         };
         let corners = cell.corner_points(frame, floor_elev);
@@ -59,25 +56,6 @@ impl AerospacePlating {
             let [b0, b1, b2, b3] = corners;
             target.push_quad(Quad::glowing(b0, b3, b2, b1, -frame.normal(), wall * 0.88, glow * 0.5));
         }
-    }
-
-    fn emit_martian_armor_cube(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((u0, u1), (v0, v1), top) = (cell.u_bounds(), cell.v_bounds(), floor_elev + 0.5);
-        let charcoal = Vec3::new(0.11, 0.12, 0.14);
-        let gunmetal = Vec3::new(0.17, 0.19, 0.22);
-        let stripe = Vec3::new(0.84, 0.28, 0.11);
-
-        BlockMedium::emit_box(
-            u0 + 0.012, u1 - 0.012, v0 + 0.012, v1 - 0.012,
-            floor_elev + 0.008, top - 0.004, frame, stripe, stripe, true, target,
-        );
-        let mid_h = floor_elev + 0.25;
-        BlockMedium::emit_box(u0, u1, v0, v1, floor_elev + 0.010, mid_h - 0.022, frame, charcoal, charcoal, true, target);
-        BlockMedium::emit_box(u0, u1, v0, v1, mid_h + 0.022, top - 0.008, frame, gunmetal, gunmetal, false, target);
-        BlockMedium::emit_box(
-            u0 + 0.02, u1 - 0.02, v0 + 0.02, v1 - 0.02,
-            top - 0.006, top + 0.006, frame, gunmetal, gunmetal, false, target,
-        );
     }
 
     fn emit_titanium_cube(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {

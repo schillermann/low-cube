@@ -1,4 +1,4 @@
-use world::{BlockMold, SatchelManifest};
+use world::{BlockMold, SatchelManifest, SurfaceCoat};
 use crate::attire::HeldRelic;
 
 /// Active operating mode of the drawn EVA Multi-Tool.
@@ -24,17 +24,23 @@ pub enum ToolHand {
     Left,
 }
 
-/// Immutable posture combining active Multi-Tool mode and remembered grip hand (`2` fields).
+/// Immutable posture combining active Multi-Tool mode, remembered grip hand, and pigment coat (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ToolPosture {
     mode: ToolMode,
     preferred_hand: ToolHand,
+    coat: SurfaceCoat,
 }
 
 impl ToolPosture {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_coat(mode: ToolMode, preferred_hand: ToolHand, coat: SurfaceCoat) -> Self {
+        Self { mode, preferred_hand, coat }
+    }
+
+    /// Secondary constructor initializing `ToolPosture` with matte-black `SurfaceCoat::Charcoal`.
     pub const fn new(mode: ToolMode, preferred_hand: ToolHand) -> Self {
-        Self { mode, preferred_hand }
+        Self::with_coat(mode, preferred_hand, SurfaceCoat::Charcoal)
     }
 
     /// Secondary constructor initializing `Excavate` mode with the given preferred hand.
@@ -46,31 +52,39 @@ impl ToolPosture {
         ToolStance::observed(drawn, self.mode)
     }
 
+    pub const fn coat(self) -> SurfaceCoat {
+        self.coat
+    }
+
+    pub const fn cycled_coat(self, delta: i32) -> Self {
+        Self::with_coat(self.mode, self.preferred_hand, self.coat.cycled(delta))
+    }
+
     pub const fn toggled_mode(self) -> Self {
-        Self::new(self.mode.toggled(), self.preferred_hand)
+        Self::with_coat(self.mode.toggled(), self.preferred_hand, self.coat)
     }
 
     pub const fn constructing(self) -> Self {
-        Self::new(ToolMode::Construct, self.preferred_hand)
+        Self::with_coat(ToolMode::Construct, self.preferred_hand, self.coat)
     }
 
     pub const fn with_observed_hand(self, observed: Option<ToolHand>) -> Self {
         match observed {
-            Some(hand) => Self::new(self.mode, hand),
+            Some(hand) => Self::with_coat(self.mode, hand, self.coat),
             None => self,
         }
     }
 
     pub const fn reset_excavate(self, observed: Option<ToolHand>) -> Self {
         match observed {
-            Some(hand) => Self::new(ToolMode::Excavate, hand),
-            None => Self::new(ToolMode::Excavate, self.preferred_hand),
+            Some(hand) => Self::with_coat(ToolMode::Excavate, hand, self.coat),
+            None => Self::with_coat(ToolMode::Excavate, self.preferred_hand, self.coat),
         }
     }
 
     pub fn toggle_in(self, grip: GripManifest, tool_code: u8) -> (SatchelManifest, Self, bool) {
         let (updated, remembered, changed) = grip.toggle_tool(tool_code, self.preferred_hand);
-        (updated, Self::new(self.mode, remembered), changed)
+        (updated, Self::with_coat(self.mode, remembered, self.coat), changed)
     }
 }
 

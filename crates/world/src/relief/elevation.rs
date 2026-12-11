@@ -133,6 +133,11 @@ pub trait ReliefElevation: Send + Sync {
     /// Places a multi-block or scalable `ModuleSpec` anchored at `(u, v, base)`.
     fn stack_module_cell(&mut self, _u: i32, _v: i32, _base: f32, _spec: ModuleSpec) -> bool { false }
 
+    /// Applies or strips a `SurfaceCoat` on the solid block at `(u, v, layer_elev)`.
+    fn coat_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32, _coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        None
+    }
+
     /// Raises, lowers, or rotates a polyhedral cantilever rig at or holding (u, v).
     fn adjust_rig_at(&mut self, _u: i32, _v: i32, _delta_steps: i32, _rotate_quarter: bool) -> (bool, (i32, i32)) { (false, (0, 0)) }
 

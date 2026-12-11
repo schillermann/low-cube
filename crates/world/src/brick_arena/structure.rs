@@ -142,6 +142,16 @@ impl BrickStructure {
         }
         None
     }
+
+    pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        let coord = self.hit_coord_in_column(u, v, layer_elev)?;
+        let BrickCell::RawAtom(atom) = self.bricks.cell_at(coord) else { return None };
+        if !atom.paintable() || atom.coat() == coat {
+            return None;
+        }
+        let _ = self.bricks.place_atom(coord, atom.with_coat(coat));
+        Some((u, v))
+    }
 }
 
 impl MoldedStructure for BrickStructure {

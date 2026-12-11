@@ -64,12 +64,12 @@ pub use celestial::{
 };
 pub use block::{
     AttitudeNozzleMesh, BlackBoxPodMesh, BlockMedium, BlockMold,
-    BlueprintBlockMesh, CabinSeatMesh, CardinalTurn, ConsoleOrrery, CornerHeading, CuboidShape,
+    BlueprintBlockMesh, CabinSeatMesh, CardinalTurn, CoatedMeshTarget, ConsoleOrrery, CornerHeading, CuboidShape,
     DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FootwellPlinth,
     FusionTorchMesh, GentleRidge, GentleValley, GentleWedge, GridCell, LaserBeaconMesh, MediumShape,
     MineralSeam, MiningEdge, MoldArchetype, NozzleAxis, OriginPlinthMesh, PalmMolds,
     PedalClusterMesh, PyramidPeak, RampWedge, RidgeCorner, RocketNozzleMesh,
-    SpawnPlinthMesh, StairCorner, StairFlight, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
+    SpawnPlinthMesh, StairCorner, StairFlight, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
     VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile,
 };
 pub use brick_arena::{
@@ -204,6 +204,7 @@ pub trait Face: Send + Sync {
     fn plan_molded_block(&self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _mold: BlockMold) -> Option<PlannedMount> { None }
     fn place_molded_block(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _mold: BlockMold) -> bool { false }
     fn place_scaled_module(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _spec: ModuleSpec) -> bool { false }
+    fn coat_surface(&mut self, _eye: Vec3, _direction: Vec3, _coat: SurfaceCoat) -> bool { false }
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
     fn lower_rig(&mut self, _eye: Vec3, _direction: Vec3) -> bool { false }
     fn board_vehicle(&mut self, _eye: Vec3, _direction: Vec3, _holding_block: bool) -> Option<VehicleAssembly> { None }

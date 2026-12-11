@@ -120,6 +120,12 @@ impl<'a> FactCodec<'a> {
                 out.push(18);
                 state.inscribe(out);
             }
+            WorldFact::SurfaceCoated { eye, direction, coat } => {
+                out.push(19);
+                WireVector::new(eye).inscribe(out);
+                WireVector::new(direction).inscribe(out);
+                out.push(coat.code());
+            }
         }
     }
 }
@@ -268,6 +274,14 @@ impl<'a> FactBytes<'a> {
                 let (state, used) = super::GridBodyState::decode(&bytes[1..])?;
                 Some((WorldFact::GridBodyState { state }, 1 + used))
             }
+            19 if bytes.len() >= 26 => Some((
+                WorldFact::SurfaceCoated {
+                    eye: WireSlice::new(&bytes[1..13]).vec3()?,
+                    direction: WireSlice::new(&bytes[13..25]).vec3()?,
+                    coat: crate::SurfaceCoat::from_code(bytes[25]),
+                },
+                26,
+            )),
             _ => None,
         }
     }

@@ -75,7 +75,7 @@ impl RelicCatalog {
             40 => "thermal_fin",
             41 => "carbide_bore",
             42 => "plasma_cutter",
-            43 => "martian_armor",
+            43 => "pigment_nozzle",
             44 => "armored_viewport",
             45 => "landing_leg",
             46 => "cockpit_hatch",
@@ -123,7 +123,6 @@ impl RelicCatalog {
             BlockMedium::PropulsionBell => 38,
             BlockMedium::PropellantTank => 39,
             BlockMedium::ThermalFin => 40,
-            BlockMedium::MartianArmor => 43,
             BlockMedium::ArmoredViewport => 44,
             BlockMedium::LandingLeg => 45,
             BlockMedium::CockpitHatch => 46,
@@ -140,6 +139,7 @@ impl RelicCatalog {
             SurfaceFind::TitaniumBillet => 29,
             SurfaceFind::CarbideBore => 41,
             SurfaceFind::PlasmaCutter => 42,
+            SurfaceFind::PigmentNozzle => 43,
             SurfaceFind::LooseBlock(m) => Self::from_medium(m),
         }
     }

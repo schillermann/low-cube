@@ -125,6 +125,10 @@ impl WorldEarthworks for WardedPlanet<'_> {
         false
     }
 
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
+        self.ward.eye_within_reach(eye, direction) && self.origin.coat_surface(eye, direction, coat)
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.ward.eye_within_reach(eye, direction)
             && self.origin.adjust_rig(eye, direction, delta_steps.clamp(-1, 1), rotate_quarter)

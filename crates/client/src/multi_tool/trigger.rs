@@ -59,6 +59,21 @@ impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
             *deck = deck.toggled_mode();
             return true;
         }
+        if origin.mounted_nozzle().coating_nozzle()
+            && deck.stance(origin.tool_muzzle().is_some()).excavating_mode()
+        {
+            match trigger {
+                InputTrigger::WheelUp => {
+                    *deck = deck.cycled_coat(-1);
+                    return true;
+                }
+                InputTrigger::WheelDown => {
+                    *deck = deck.cycled_coat(1);
+                    return true;
+                }
+                _ => {}
+            }
+        }
         self.origin.dispatch(trigger, origin, deck)
     }
 }

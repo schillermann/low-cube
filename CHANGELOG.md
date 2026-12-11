@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.175.0] - 2026-12-11
+
+### Added
+- `SurfaceCoat` (`Bare` / `Charcoal` matte-black pigment finish) and `CoatedMeshTarget` decorator (`crates/world/src/block/coat.rs`) packed into the upper 6 bits of `RawAtom`'s heading stamp byte (`0` extra wire/snapshot bytes), enabling painting and paint-stripping on all solid world, crane, parked, and flying spacecraft blocks via `WorldEarthworks::coat_surface` and `WorldFact::SurfaceCoated`.
+- Multi-Tool `PigmentNozzle` (`COAT NOZZLE`, slot `43`, recipe `32` in Holo-Slate `MODS`) with sculpted twin-canister fan-spray barrel (`NozzleModule::emit_pigment_nozzle`), mouse-wheel coat toggling (`Charcoal` ↔ `Bare`), and live holo-glass color indicator (`CoatEmblem` / `ToolHologram::coat_placard`) projecting a framed matte-black swatch or red strip-coat slash atop the Multi-Tool emitter deck.
+- Equipped `PigmentNozzle` on the player's Multi-Tool in `worlds/world_2/chronicle.wal.survivors` (`mario`) and prioritized `PigmentNozzle` in `ToolNozzle::highest_owned` on load.
+
+### Changed
+- Switched `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart.rs`) and `ArmoredViewport` / `CockpitHatch` crafting recipes to `BlockMedium::TitaniumHull`.
+
+### Removed
+- Removed legacy stealth `BlockMedium::MartianArmor` / `HeldRelic::MartianArmor` (including `emit_martian_armor_cube`, lexicon entries, and recipes) and deleted the stale `blueprints/mcrn_dart.toml` file so `BundledBlueprints` is the single source of truth.
+
 ## [0.174.1] - 2026-12-10
 
 ### Fixed

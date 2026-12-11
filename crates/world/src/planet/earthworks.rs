@@ -75,6 +75,13 @@ impl WorldEarthworks for CubePlanet {
         .is_some()
     }
 
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
+        self.try_aimed_faces(eye, direction, false, |f| {
+            f.coat_surface(eye, direction, coat).then_some(())
+        })
+        .is_some()
+    }
+
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.try_aimed_faces(eye, direction, false, |f| {
             f.adjust_rig(eye, direction, delta_steps, rotate_quarter).then_some(())

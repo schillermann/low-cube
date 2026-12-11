@@ -159,6 +159,9 @@ impl WorldEarthworks for RemotePlanet {
     fn place_scaled_surface_module(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, spec: world::ModuleSpec) -> bool {
         self.with_chronicled(|w| w.place_scaled_surface_module(eye, direction, avatar_pos, spec))
     }
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
+        self.with_chronicled(|w| w.coat_surface(eye, direction, coat))
+    }
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.with_chronicled(|w| w.adjust_rig(eye, direction, delta_steps, rotate_quarter))
     }

@@ -207,6 +207,13 @@ impl OverhangMolds {
         self.rigs.lower_mast_at(strata, shafts, u, v)
     }
 
+    pub fn coat_layer(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        self.rigs
+            .coat_at(u, v, layer_elev, coat)
+            .or_else(|| self.fleet.coat_at(u, v, layer_elev, coat))
+            .or_else(|| self.crust_body.coat_at(u, v, layer_elev, coat))
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn board_vehicle(
         &mut self,

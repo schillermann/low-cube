@@ -1,5 +1,5 @@
 use glam::{Vec2, Vec3};
-use world::{MeshTarget, Quad};
+use world::{MeshTarget, Quad, SurfaceCoat};
 use super::super::super::limb::LimbFrame;
 
 /// Narrow polymorphic contract for holographic figures and 2D emblems projected atop the Multi-Tool emitter deck.
@@ -116,6 +116,55 @@ impl DeckGlyph for PickaxeEmblem {
         ];
         for stroke in strokes {
             stroke.emit_on(self.scale, frame, target);
+        }
+    }
+}
+
+/// Flat 2D framed swatch emblem displaying the active `SurfaceCoat` on the Multi-Tool holo glass (`2` fields).
+#[derive(Clone, Copy)]
+pub(super) struct CoatEmblem {
+    scale: f32,
+    coat: SurfaceCoat,
+}
+
+impl CoatEmblem {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(scale: f32, coat: SurfaceCoat) -> Self {
+        Self { scale, coat }
+    }
+}
+
+impl DeckGlyph for CoatEmblem {
+    fn emit_glyph(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        let rim = Vec3::new(0.68, 0.94, 1.00);
+        let swatch = self.coat.swatch_rgb();
+        // Outer luminous holo-glass frame
+        let border = [
+            TaperedStroke::new(Vec2::new(-0.56, -0.56), Vec2::new(0.56, -0.56), (0.06, 0.06), rim),
+            TaperedStroke::new(Vec2::new(0.56, -0.56), Vec2::new(0.56, 0.56), (0.06, 0.06), rim),
+            TaperedStroke::new(Vec2::new(0.56, 0.56), Vec2::new(-0.56, 0.56), (0.06, 0.06), rim),
+            TaperedStroke::new(Vec2::new(-0.56, 0.56), Vec2::new(-0.56, -0.56), (0.06, 0.06), rim),
+        ];
+        for edge in border {
+            edge.emit_on(self.scale, frame, target);
+        }
+        // Central pigment swatch square showing the selected coat color (matte black or clear glass)
+        let s = 0.42 * self.scale;
+        let p0 = frame.point(-s, -s, 0.0);
+        let p1 = frame.point(s, -s, 0.0);
+        let p2 = frame.point(s, s, 0.0);
+        let p3 = frame.point(-s, s, 0.0);
+        let normal = (p1 - p0).cross(p3 - p0).normalize_or_zero();
+        target.push_quad(Quad::new(p0, p1, p2, p3, normal, swatch));
+        // Diagonal strip-coat slash when set to remove paint (`SurfaceCoat::Bare`)
+        if !self.coat.painted() {
+            TaperedStroke::new(
+                Vec2::new(-0.46, -0.46),
+                Vec2::new(0.46, 0.46),
+                (0.07, 0.07),
+                Vec3::new(0.98, 0.36, 0.24),
+            )
+            .emit_on(self.scale, frame, target);
         }
     }
 }

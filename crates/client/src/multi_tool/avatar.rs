@@ -86,7 +86,7 @@ impl MultiToolAvatar {
     }
 
     pub(super) fn deck_stage(&self) -> StanceDeckStage<'_> {
-        StanceDeckStage::new(self.origin.as_ref(), self.active_stance())
+        StanceDeckStage::new(self.origin.as_ref(), self.active_stance(), self.deck.active_coat())
     }
 
     pub(super) fn project_excavate(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
@@ -94,14 +94,30 @@ impl MultiToolAvatar {
             SilentProjection::new().project(target);
             return;
         };
+        let (eye, forward, _, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
+        let nozzle = self.origin.mounted_nozzle();
+        if nozzle.coating_nozzle() {
+            if let Some(face) = world.aimed_surface_face(eye, forward) {
+                if !face.medium().settles_under_gravity() && !face.medium().indestructible() {
+                    let tint = self.deck.active_coat().beam_tint();
+                    TintedProjection::new(
+                        PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.0), muzzle, face),
+                        tint,
+                    )
+                    .project(target);
+                    return;
+                }
+            }
+            SilentProjection::new().project(target);
+            return;
+        }
         if let Some((face, phase)) = self.deck.active_face() {
             let pyramid = PyramidBeamProjection::new(FaceGlowProjection::cyan(face, phase), muzzle, face);
             let brightened = BrightenedProjection::new(pyramid, phase);
             ExtractionParticles::new(brightened, muzzle, face, phase).project(target);
             return;
         }
-        let (eye, forward, _, _, _) = SightCapture::from_avatar(self.origin.as_ref()).aim_ray();
-        let edge = self.origin.mounted_nozzle().mining_edge();
+        let edge = nozzle.mining_edge();
         if let Some(face) = world.aimed_surface_face(eye, forward) {
             if world.surface_yields_to(eye, forward, edge) {
                 PyramidBeamProjection::new(FaceGlowProjection::cyan(face, 0.0), muzzle, face)
