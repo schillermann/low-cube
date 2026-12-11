@@ -71,8 +71,9 @@ pub use ridge::RidgeCorner;
 pub use shape::VoxelShape;
 pub use sod::TurfSod;
 pub use space_parts::{
-    AttitudeNozzleMesh, ConsoleOrrery, FlightConsoleMesh, FusionTorchMesh, NozzleAxis, RcsManifold,
-    RocketNozzleMesh, SensorPodAxis,
+    AttitudeNozzleMesh, ConsoleOrrery, FlightConsoleMesh, FlushCornerPod, FusionTorchMesh,
+    NozzleAxis, NozzleCluster, RcsManifold, RcsMount, RcsSculpture, RocketNozzleMesh,
+    SensorPodAxis, SideFlangePod,
 };
 pub use spawn_plinth::{OriginPlinthMesh, SpawnPlinthMesh};
 pub use stair::StairFlight;

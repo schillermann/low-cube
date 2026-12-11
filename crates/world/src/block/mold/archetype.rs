@@ -168,8 +168,21 @@ impl MoldArchetype {
 
     pub const fn next_camera_turn(self) -> Self { Self::from_code((self.code() + 1) % 8) }
     pub const fn prev_camera_turn(self) -> Self { Self::from_code((self.code() + 7) % 8) }
-    pub const fn next_nozzle_axis(self) -> Self { Self::from_code((self.code() + 1) % 2) }
-    pub const fn prev_nozzle_axis(self) -> Self { Self::from_code((self.code() + 1) % 2) }
+    pub const fn next_nozzle_axis(self) -> Self {
+        match self {
+            Self::FullCube => Self::HalfSlab,
+            Self::HalfSlab => Self::VerticalChamfer,
+            _ => Self::FullCube,
+        }
+    }
+
+    pub const fn prev_nozzle_axis(self) -> Self {
+        match self {
+            Self::FullCube => Self::VerticalChamfer,
+            Self::VerticalChamfer => Self::HalfSlab,
+            _ => Self::FullCube,
+        }
+    }
     pub const fn next_pod_axis(self) -> Self { Self::from_code((self.code() + 1) % 3) }
     pub const fn prev_pod_axis(self) -> Self { Self::from_code((self.code() + 2) % 3) }
 

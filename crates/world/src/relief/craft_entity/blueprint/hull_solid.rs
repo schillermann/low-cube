@@ -30,6 +30,9 @@ impl HullSolid {
         let wedge = WedgeHeading::from_code(stamp[1]);
         let medium = BlockMedium::from_code(stamp[2]);
         match medium {
+            BlockMedium::RocketNozzle if arch == MoldArchetype::VerticalChamfer => {
+                Some(Self::Molded { cell, floor, arch, wedge })
+            }
             BlockMedium::RocketNozzle
             | BlockMedium::FusionTorch
             | BlockMedium::CarWheel

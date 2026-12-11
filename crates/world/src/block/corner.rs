@@ -1,3 +1,6 @@
+use glam::Vec3;
+use crate::frame::SurfaceFrame;
+
 /// Cardinal diagonal heading defining corner orientation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CornerHeading {
@@ -51,5 +54,16 @@ impl CornerHeading {
             Self::SouthEast => (0.25, 0.5, 0.25, 0.0),
             Self::SouthWest => (0.5, 0.25, 0.0, 0.25),
         }
+    }
+
+    /// Unit 45° outward normal pointing away from the solid inner corner along the bevel face.
+    pub fn outward_diagonal(self, frame: &SurfaceFrame) -> Vec3 {
+        let sum = match self {
+            Self::NorthEast => -(frame.tangent() + frame.bitangent()),
+            Self::NorthWest => frame.tangent() - frame.bitangent(),
+            Self::SouthEast => frame.bitangent() - frame.tangent(),
+            Self::SouthWest => frame.tangent() + frame.bitangent(),
+        };
+        sum.normalize_or_zero()
     }
 }

@@ -1,8 +1,8 @@
 use glam::Vec3;
 use world::{
     AttitudeGuidance, AttitudeNozzleMesh, BlockMedium, BlockMold, CardinalTurn, CraftBlueprint,
-    CraftPose, GridCell, MeshTarget, MoldArchetype, NozzleAxis, PilotOrder, Quad, RocketNozzleMesh,
-    SurfaceFrame, VehicleAxes, VehiclePart, WedgeHeading,
+    CraftPose, GridCell, MeshTarget, MoldArchetype, NozzleAxis, PilotOrder, Quad, RcsMount,
+    RocketNozzleMesh, SurfaceFrame, VehicleAxes, VehiclePart, WedgeHeading,
 };
 
 struct BellInspector {
@@ -62,18 +62,19 @@ fn test_thrusters_are_hollow_when_idle_and_emit_translucent_jet_only_on_active_h
     assert!(lit_bell.incandescent > 0, "Active main nozzle deep throat injector must glow");
 
     let mut idle_rcs = BellInspector::empty();
-    AttitudeNozzleMesh::with_throttles(WedgeHeading::North, [0.0; 5]).emit(cell, 0.0, &frame, &mut idle_rcs);
+    AttitudeNozzleMesh::with_throttles(RcsMount::Side(WedgeHeading::North), [0.0; 5])
+        .emit(cell, 0.0, &frame, &mut idle_rcs);
     assert_eq!(idle_rcs.translucent_plumes, 0, "Idle 5-horn RCS pod must emit zero fire quads");
     assert_eq!(idle_rcs.incandescent, 0, "Idle 5-horn RCS pod must remain unlit");
 
     let mut one_horn = BellInspector::empty();
-    AttitudeNozzleMesh::with_throttles(WedgeHeading::North, [0.0, 0.0, 1.0, 0.0, 0.0])
+    AttitudeNozzleMesh::with_throttles(RcsMount::Side(WedgeHeading::North), [0.0, 0.0, 1.0, 0.0, 0.0])
         .emit(cell, 0.0, &frame, &mut one_horn);
     let mut two_horns = BellInspector::empty();
-    AttitudeNozzleMesh::with_throttles(WedgeHeading::North, [1.0, 0.0, 1.0, 0.0, 0.0])
+    AttitudeNozzleMesh::with_throttles(RcsMount::Corner(WedgeHeading::North), [1.0, 0.0, 1.0, 0.0, 0.0])
         .emit(cell, 0.0, &frame, &mut two_horns);
     assert_eq!(one_horn.translucent_plumes, 18, "Single active RCS horn must emit 18 translucent plume quads");
-    assert_eq!(two_horns.translucent_plumes, 36, "Two active RCS horns must emit 36 translucent plume quads");
+    assert_eq!(two_horns.translucent_plumes, 36, "Two active 45° corner RCS horns must emit 36 translucent plume quads");
 }
 
 #[test]

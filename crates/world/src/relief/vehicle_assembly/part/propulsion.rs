@@ -108,26 +108,6 @@ impl<'a> PartPropulsion<'a> {
         impulse.with_fusion_burn(mass_center - center_of_mass, thrust_dir, throttle)
     }
 
-    pub(super) fn attitude_throttles(
-        &self,
-        frame: &SurfaceFrame,
-        center_of_mass: Vec3,
-        linear_demand: Vec3,
-        torque_demand: Vec3,
-    ) -> Option<[f32; 5]> {
-        let NozzleAxis::Attitude(heading) = self.nozzle_axis()? else {
-            return None;
-        };
-        Some(RcsManifold::new(heading).resolve_throttles(
-            self.cell,
-            self.floor_elev,
-            frame,
-            center_of_mass,
-            linear_demand,
-            torque_demand,
-        ))
-    }
-
     pub(super) fn attitude_burn(
         &self,
         frame: &SurfaceFrame,
@@ -136,10 +116,10 @@ impl<'a> PartPropulsion<'a> {
         torque_demand: Vec3,
         impulse: RigidImpulse,
     ) -> RigidImpulse {
-        let Some(NozzleAxis::Attitude(heading)) = self.nozzle_axis() else {
+        let Some(NozzleAxis::Attitude(mount)) = self.nozzle_axis() else {
             return impulse;
         };
-        let manifold = RcsManifold::new(heading);
+        let manifold = RcsManifold::new(mount);
         let horns = manifold.horns(self.cell, self.floor_elev, frame);
         let throttles = manifold.resolve_throttles(
             self.cell,
@@ -178,8 +158,16 @@ impl<'a> PartPropulsion<'a> {
             FusionTorchMesh::for_archetype(arch, glow).emit(self.cell, self.floor_elev, frame, out);
             return true;
         }
-        if let Some(throttles) = self.attitude_throttles(frame, center_of_mass, linear_demand, torque_demand) {
-            AttitudeNozzleMesh::with_throttles(self.shape.block_heading(), throttles)
+        if let Some(NozzleAxis::Attitude(mount)) = self.nozzle_axis() {
+            let throttles = RcsManifold::new(mount).resolve_throttles(
+                self.cell,
+                self.floor_elev,
+                frame,
+                center_of_mass,
+                linear_demand,
+                torque_demand,
+            );
+            AttitudeNozzleMesh::with_throttles(mount, throttles)
                 .emit(self.cell, self.floor_elev, frame, out);
             return true;
         }
@@ -242,8 +230,8 @@ impl<'a> PartPropulsion<'a> {
                     let ex_l = axes.to_local(-thrust).normalize_or_zero();
                     push_jet(local_center + ex_l * 0.24, ex_l, JetTone::BellAmber, thr);
                 }
-                NozzleAxis::Attitude(heading) => {
-                    let manifold = RcsManifold::new(heading);
+                NozzleAxis::Attitude(mount) => {
+                    let manifold = RcsManifold::new(mount);
                     let horns = manifold.horns(self.cell, self.floor_elev, frame);
                     let throttles = manifold.resolve_throttles(
                         self.cell,

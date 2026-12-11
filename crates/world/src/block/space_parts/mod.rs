@@ -15,27 +15,30 @@ use super::mold::MoldArchetype;
 use super::timber_grain::BlockMedium;
 use super::wedge::WedgeHeading;
 
-pub use self::attitude_nozzle::AttitudeNozzleMesh;
+pub use self::attitude_nozzle::{
+    AttitudeNozzleMesh, FlushCornerPod, NozzleCluster, RcsSculpture, SideFlangePod,
+};
 pub use self::console::FlightConsoleMesh;
 pub use self::fusion_torch::FusionTorchMesh;
 pub use self::nozzle::RocketNozzleMesh;
 pub use self::orrery::ConsoleOrrery;
-pub use self::rcs_manifold::RcsManifold;
+pub use self::rcs_manifold::{RcsManifold, RcsMount};
 pub use self::rocket_camera::{RocketCameraMesh, SensorPodAxis};
 
-/// Propulsion mode of a mounted `RocketNozzle` block toggled via mouse wheel scroll (`Downward` main bell vs. `Attitude` Steuerdüse).
+/// Propulsion mode of a mounted `RocketNozzle` block (`Downward` main bell vs. `Attitude` side/45°-corner RCS).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NozzleAxis {
     Downward,
-    Attitude(WedgeHeading),
+    Attitude(RcsMount),
 }
 
 impl NozzleAxis {
-    /// Resolves main rocket bell (`0`) vs. reaction-control Steuerdüse (`1`) from form archetype and wedge heading.
+    /// Resolves main rocket bell (`FullCube`), side flank RCS (`HalfSlab`), or 45° flush corner RCS (`VerticalChamfer`).
     pub const fn from_mold(archetype: MoldArchetype, heading: WedgeHeading) -> Self {
-        match archetype.code() % 2 {
-            0 => Self::Downward,
-            _ => Self::Attitude(heading),
+        match archetype {
+            MoldArchetype::HalfSlab => Self::Attitude(RcsMount::Side(heading)),
+            MoldArchetype::VerticalChamfer => Self::Attitude(RcsMount::Corner(heading)),
+            _ => Self::Downward,
         }
     }
 
@@ -48,7 +51,7 @@ impl NozzleAxis {
     pub fn exhaust_vector(self, frame: &SurfaceFrame) -> Vec3 {
         match self {
             Self::Downward => -frame.normal(),
-            Self::Attitude(heading) => -heading.forward_vector(frame),
+            Self::Attitude(mount) => mount.outward_dir(frame),
         }
     }
 
@@ -109,8 +112,8 @@ impl SpaceBlockMesh {
                 axis @ NozzleAxis::Downward => {
                     RocketNozzleMesh::new(axis, axis.plume_glow(self.motion)).emit(cell, floor_elev, frame, target);
                 }
-                NozzleAxis::Attitude(heading) => {
-                    AttitudeNozzleMesh::new(heading, self.motion).emit(cell, floor_elev, frame, target);
+                NozzleAxis::Attitude(mount) => {
+                    AttitudeNozzleMesh::with_motion(mount, self.motion).emit(cell, floor_elev, frame, target);
                 }
             },
         }

@@ -66,10 +66,11 @@ pub use celestial::{
 pub use block::{
     AttitudeNozzleMesh, BlackBoxPodMesh, BlockMedium, BlockMold,
     BlueprintBlockMesh, CabinSeatMesh, CardinalTurn, CoatedMeshTarget, ConsoleOrrery, CornerHeading, CuboidShape,
-    DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FootwellPlinth,
+    DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FlushCornerPod, FootwellPlinth,
     FusionTorchMesh, GentleRidge, GentleValley, GentleWedge, GridCell, LaserBeaconMesh, MediumShape,
-    MineralSeam, MiningEdge, MoldArchetype, NozzleAxis, OriginPlinthMesh, PalmMolds,
-    PedalClusterMesh, PyramidPeak, RampWedge, RidgeCorner, RocketNozzleMesh,
+    MineralSeam, MiningEdge, MoldArchetype, NozzleAxis, NozzleCluster, OriginPlinthMesh, PalmMolds,
+    PedalClusterMesh, PyramidPeak, RampWedge, RcsManifold, RcsMount, RcsSculpture, RidgeCorner,
+    RocketNozzleMesh, SideFlangePod,
     SpawnPlinthMesh, StairCorner, StairFlight, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
     VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile,
 };

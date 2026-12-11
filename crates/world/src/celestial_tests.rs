@@ -1,30 +1,79 @@
 use glam::Vec3;
 use crate::{
     BlockMedium, BlockMold, CardinalTurn, CelestialSystem, ClimateZone,
-    CraftBlueprint, CraftPose, LunarWorld, MoldArchetype, NozzleAxis, PilotOrder,
-    SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart, WedgeHeading,
+    CraftBlueprint, CraftPose, LunarWorld, McrnDartBlueprint, MoldArchetype, NozzleAxis, PilotOrder,
+    RcsMount, SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart, WedgeHeading,
 };
 
 #[test]
-fn test_nozzle_axis_toggles_between_downward_main_bell_and_attitude_pod() {
+fn test_nozzle_axis_cycles_between_main_bell_side_pod_and_45_deg_corner_pod() {
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-    let down = NozzleAxis::from_mold(MoldArchetype::from_code(0), WedgeHeading::North);
+    let down = NozzleAxis::from_mold(MoldArchetype::FullCube, WedgeHeading::North);
     assert_eq!(down, NozzleAxis::Downward);
     assert!(!down.attitude_pod());
     assert!((down.thrust_vector(&frame) - Vec3::Y).length() < 1e-5);
 
-    let rcs = NozzleAxis::from_mold(MoldArchetype::from_code(1), WedgeHeading::North);
-    assert_eq!(rcs, NozzleAxis::Attitude(WedgeHeading::North));
-    assert!(rcs.attitude_pod());
-    assert!((rcs.exhaust_vector(&frame) - Vec3::NEG_Z).length() < 1e-5);
-    assert!((rcs.thrust_vector(&frame) - Vec3::Z).length() < 1e-5);
+    let side = NozzleAxis::from_mold(MoldArchetype::HalfSlab, WedgeHeading::North);
+    assert_eq!(side, NozzleAxis::Attitude(RcsMount::Side(WedgeHeading::North)));
+    assert!(side.attitude_pod());
+    assert!((side.exhaust_vector(&frame) - Vec3::NEG_Z).length() < 1e-5);
+    assert!((side.thrust_vector(&frame) - Vec3::Z).length() < 1e-5);
+
+    let corner = NozzleAxis::from_mold(MoldArchetype::VerticalChamfer, WedgeHeading::North);
+    assert_eq!(corner, NozzleAxis::Attitude(RcsMount::Corner(WedgeHeading::North)));
+    assert!(corner.attitude_pod());
+    let expected_diag = Vec3::new(-1.0, 0.0, -1.0).normalize();
+    assert!((corner.exhaust_vector(&frame) - expected_diag).length() < 1e-5);
 
     let mold = BlockMold::cube().in_medium(BlockMedium::RocketNozzle);
-    let scrolled = mold.next_form();
-    let scrolled_back = scrolled.next_form();
-    assert_eq!(mold.chronicle_bytes()[0], 0);
-    assert_eq!(scrolled.chronicle_bytes()[0], 1);
-    assert_eq!(scrolled_back.chronicle_bytes()[0], 0);
+    let step1 = mold.next_form();
+    let step2 = step1.next_form();
+    let step3 = step2.next_form();
+    assert_eq!(mold.chronicle_bytes()[0], MoldArchetype::FullCube.code());
+    assert_eq!(step1.chronicle_bytes()[0], MoldArchetype::HalfSlab.code());
+    assert_eq!(step2.chronicle_bytes()[0], MoldArchetype::VerticalChamfer.code());
+    assert_eq!(step3.chronicle_bytes()[0], MoldArchetype::FullCube.code());
+    assert_eq!(mold.prev_form().chronicle_bytes()[0], MoldArchetype::VerticalChamfer.code());
+}
+
+#[test]
+fn test_mcrn_dart_uses_symmetric_45_deg_corner_rcs_rings_clear_of_ladder() {
+    let dart = McrnDartBlueprint::new().craft();
+    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let pose = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
+    let rcs_parts: Vec<_> = dart.parts().iter().filter(|p| p.attitude_pod()).collect();
+    assert_eq!(rcs_parts.len(), 8, "MCRN Dart must mount 4 lower + 4 upper 45° corner RCS pods");
+    for part in &rcs_parts {
+        let (ox, oy, _, stamp) = part.canonical_key();
+        assert_eq!(ox.abs(), 2, "Corner RCS must sit on the 45° outer chamfer corner");
+        assert_eq!(oy.abs(), 2, "Corner RCS must never obstruct cardinal ladder/window/wing faces");
+        assert_eq!(
+            MoldArchetype::from_code(stamp[0]),
+            MoldArchetype::VerticalChamfer,
+            "MCRN Dart RCS must use flush 45° VerticalChamfer mounts"
+        );
+    }
+    let manual_pitch = |sign: f32| {
+        let order = PilotOrder::from_channels(
+            Vec3::ZERO,
+            Vec3::new(sign, 0.0, 0.0),
+            Vec3::ZERO,
+            crate::AttitudeGuidance::Manual,
+        );
+        dart.sample_impulse(&order, pose)
+            .integrate_attitude(Vec3::ZERO, crate::AttitudeGuidance::Manual, 0.1)
+            .0
+    };
+    let (omega_fwd, omega_aft) = (manual_pitch(1.0), manual_pitch(-1.0));
+    assert!(omega_fwd.x.abs() > 0.15, "Symmetric corner RCS must generate strong manual pitch torque");
+    assert!(
+        (omega_fwd.x + omega_aft.x).abs() < 1e-3,
+        "Forward vs. aft manual pitch must stay symmetric: fwd={omega_fwd:?} aft={omega_aft:?}"
+    );
+    assert!(
+        omega_fwd.y.abs() < 1e-5 && omega_fwd.z.abs() < 1e-5,
+        "Pure pitch burn on 45° corner RCS must produce zero yaw/roll cross-coupling: {omega_fwd:?}"
+    );
 }
 
 #[test]

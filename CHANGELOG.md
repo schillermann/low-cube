@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.181.0] - 2026-12-11
+
+### Added
+- Added flush 45° corner attitude thrusters (`RcsMount::Corner` on `MoldArchetype::VerticalChamfer`) via the composable `RcsSculpture` decorator chain (`SideFlangePod<NozzleCluster>` and `FlushCornerPod<NozzleCluster>`) in `crates/world/src/block/space_parts/attitude_nozzle.rs` and `rcs_manifold.rs`, keeping all four cardinal hull faces unobstructed for ladders, airlocks, viewports, and fins on both stepped and smooth-walled rockets.
+- Added `CornerHeading::outward_diagonal`, `RcsMount::local_basis`, and Tell-Don't-Ask `RcsHorn::hollow_bell` plus `HullSolid` structural integration for flush 45° corner RCS blocks.
+
+### Changed
+- Upgraded `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart.rs`) from recessed mid-ship side pods and an asymmetric rear roof pod to two symmetric 4-corner 45° flush RCS rings (Layer 2 lower booster + Layer 14 upper cockpit, 8 corner pods total), restoring continuous beveled shoulders and keeping the rear boarding ladder completely clear.
+- Extended `RocketNozzle` form cycling (`MoldArchetype::next_nozzle_axis` / `prev_nozzle_axis`) across `FullCube` (main bell), `HalfSlab` (side flank RCS), and `VerticalChamfer` (45° flush corner RCS).
+
 ## [0.180.0] - 2026-12-11
 
 ### Added

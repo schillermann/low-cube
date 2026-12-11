@@ -62,6 +62,13 @@ impl McrnDartBlueprint {
         parts.push(self.painted(-r, r, layer, MoldArchetype::VerticalChamfer, WedgeHeading::East, coat));
     }
 
+    fn push_corner_rcs_ring(&self, parts: &mut Vec<VehiclePart>, layer: i32, r: i32) {
+        parts.push(self.part(-r, -r, layer, MoldArchetype::VerticalChamfer, WedgeHeading::North, BlockMedium::RocketNozzle));
+        parts.push(self.part(r, -r, layer, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::RocketNozzle));
+        parts.push(self.part(r, r, layer, MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::RocketNozzle));
+        parts.push(self.part(-r, r, layer, MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::RocketNozzle));
+    }
+
     fn push_steep_corners(&self, parts: &mut Vec<VehiclePart>, layer: i32, r: i32, coat: SurfaceCoat) {
         parts.push(self.painted(-r, -r, layer, MoldArchetype::SteepCornerWedge, WedgeHeading::North, coat));
         parts.push(self.painted(r, -r, layer, MoldArchetype::SteepCornerWedge, WedgeHeading::West, coat));
@@ -103,7 +110,11 @@ impl McrnDartBlueprint {
             ] {
                 parts.push(self.painted(ox, oy, layer, MoldArchetype::FullCube, WedgeHeading::North, coat));
             }
-            self.push_chamfer_ring(parts, layer, 2, ch);
+            if layer == 2 {
+                self.push_corner_rcs_ring(parts, layer, 2);
+            } else {
+                self.push_chamfer_ring(parts, layer, 2, ch);
+            }
         }
         // Front dorsal vertical keel fin spine with MCRN orange accent (Layers 1..=5)
         parts.push(self.painted(0, 3, 1, MoldArchetype::InvertedFinWedge, WedgeHeading::South, ch));
@@ -128,20 +139,18 @@ impl McrnDartBlueprint {
 
     fn push_waist_and_deck(&self, parts: &mut Vec<VehiclePart>) {
         let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
-        // Layer 6: beveled booster shoulders + 4 recessed mid-ship shoulder RCS attitude pods
+        // Layer 6: continuous beveled booster shoulders
         for ox in -1..=1 {
             for oy in -1..=1 {
                 parts.push(self.painted(ox, oy, 6, MoldArchetype::FullCube, WedgeHeading::North, ch));
             }
         }
-        parts.push(self.painted(-2, 0, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::East, ch));
-        parts.push(self.painted(2, 0, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::West, ch));
+        for oy in -1..=1 {
+            parts.push(self.painted(-2, oy, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::East, ch));
+            parts.push(self.painted(2, oy, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::West, ch));
+        }
         parts.push(self.painted(0, 2, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::South, sl));
         parts.push(self.painted(0, -2, 6, MoldArchetype::SteepLowerWedge, WedgeHeading::North, sl));
-        parts.push(self.part(-2, 1, 6, MoldArchetype::HalfSlab, WedgeHeading::East, BlockMedium::RocketNozzle));
-        parts.push(self.part(2, 1, 6, MoldArchetype::HalfSlab, WedgeHeading::West, BlockMedium::RocketNozzle));
-        parts.push(self.part(-2, -1, 6, MoldArchetype::HalfSlab, WedgeHeading::East, BlockMedium::RocketNozzle));
-        parts.push(self.part(2, -1, 6, MoldArchetype::HalfSlab, WedgeHeading::West, BlockMedium::RocketNozzle));
 
         // Layers 7..=8: narrowed hourglass waist with armored central spine
         for layer in 7..=8 {
@@ -179,8 +188,11 @@ impl McrnDartBlueprint {
         parts.push(self.part(0, -2, 10, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::CockpitHatch));
 
         for layer in 10..=14 {
-            let corner_coat = if layer == 14 { or } else { ch };
-            self.push_chamfer_ring(parts, layer, 2, corner_coat);
+            if layer == 14 {
+                self.push_corner_rcs_ring(parts, layer, 2);
+            } else {
+                self.push_chamfer_ring(parts, layer, 2, ch);
+            }
             for oy in -1..=1 {
                 let flank = if layer == 14 && oy == 0 { or } else { ch };
                 parts.push(self.painted(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, flank));
@@ -208,7 +220,7 @@ impl McrnDartBlueprint {
 
     fn push_stealth_nose(&self, parts: &mut Vec<VehiclePart>) {
         let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
-        // Layer 15: solid 3x3 cabin roof + steep 2:1 lower shoulder taper + aft upper RCS pod
+        // Layer 15: solid 3x3 cabin roof + continuous steep 2:1 lower shoulder taper
         for ox in -1..=1 {
             for oy in -1..=1 {
                 parts.push(self.painted(ox, oy, 15, MoldArchetype::FullCube, WedgeHeading::North, ch));
@@ -221,10 +233,8 @@ impl McrnDartBlueprint {
         }
         for ox in -1..=1 {
             parts.push(self.painted(ox, 2, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::South, or));
+            parts.push(self.painted(ox, -2, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::North, ch));
         }
-        parts.push(self.painted(-1, -2, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::North, ch));
-        parts.push(self.painted(1, -2, 15, MoldArchetype::SteepLowerWedge, WedgeHeading::North, ch));
-        parts.push(self.part(0, -2, 15, MoldArchetype::HalfSlab, WedgeHeading::North, BlockMedium::RocketNozzle));
         self.push_steep_corners(parts, 15, 2, ch);
 
         // Layer 16: steep 2:1 upper shoulder taper continuing cleanly into the 3x3 nose core
