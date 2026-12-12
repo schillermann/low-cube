@@ -139,8 +139,8 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
         } else if self.medium == BlockMedium::ArmoredViewport {
             ArmoredViewportMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::LandingLeg {
-            let retracted = steer_angle >= 3.5 && ((((steer_angle - 4.0).round().max(0.0) as u32) >> 21) & 1) != 0;
-            LandingLegMesh::with_retracted(self.heading, retracted).emit(cell, floor_elevation, frame, target);
+            LandingLegMesh::from_flight_channel(self.archetype, self.heading, steer_angle)
+                .emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::CockpitHatch {
             let sealed_in_flight = steer_angle >= 3.5;
             let hatch = if sealed_in_flight {
@@ -199,7 +199,7 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
                 ArmoredViewportMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::LandingLeg, _) => {
-                LandingLegMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+                LandingLegMesh::new(self.archetype, self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::CockpitHatch, _) => {
                 CockpitHatchMesh::from_code(self.heading, self.archetype.code())

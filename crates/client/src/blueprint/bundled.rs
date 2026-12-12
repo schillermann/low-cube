@@ -107,10 +107,19 @@ mod tests {
         let mut snaps = Vec::new();
         world.collect_sector_snapshots(&mut snaps);
         let dart_count = McrnDartBlueprint::new().craft().part_count();
-        let dart_mounted = snaps
+        let dart_rig = snaps
             .iter()
             .flat_map(|s| s.columns().rigs().iter())
-            .any(|rig| rig.craft_cells().len() == dart_count);
-        assert!(dart_mounted, "Expected MCRN DART ({dart_count} parts) hanging on crane in WORLD 2");
+            .find(|rig| rig.craft_cells().len() == dart_count);
+        let rig = dart_rig.expect("Expected MCRN DART hanging on crane in WORLD 2");
+        let diagonal_legs = rig
+            .craft_cells()
+            .iter()
+            .filter(|(_, _, _, stamp)| {
+                world::BlockMedium::from_code(stamp[2]) == world::BlockMedium::LandingLeg
+                    && world::MoldArchetype::from_code(stamp[0]) == world::MoldArchetype::VerticalChamfer
+            })
+            .count();
+        assert_eq!(diagonal_legs, 4, "Expected 4 diagonal 45° X-stance landing legs on WORLD 2 MCRN DART");
     }
 }

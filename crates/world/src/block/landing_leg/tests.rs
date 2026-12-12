@@ -1,0 +1,122 @@
+use glam::Vec3;
+use crate::frame::SurfaceFrame;
+use crate::{
+    AttitudeGuidance, BlockMedium, BlockMold, McrnDartBlueprint, MeshTarget, MoldArchetype,
+    PilotOrder, Quad, WedgeHeading,
+};
+use super::super::cell::GridCell;
+use super::{GearFold, LandingLegMesh, StrutMount, LANDING_LEG_DROP};
+
+struct QuadBounds {
+    min_y: f32,
+    max_radial: f32,
+    count: usize,
+}
+
+impl QuadBounds {
+    const fn empty() -> Self {
+        Self { min_y: f32::INFINITY, max_radial: 0.0, count: 0 }
+    }
+}
+
+impl MeshTarget for QuadBounds {
+    fn push_quad(&mut self, quad: Quad) {
+        self.count += 1;
+        quad.transfer(|v0, v1, v2, v3, _, _| {
+            for v in [v0, v1, v2, v3] {
+                self.min_y = self.min_y.min(v.y);
+                let r = (v.x * v.x + v.z * v.z).sqrt();
+                self.max_radial = self.max_radial.max(r);
+            }
+        });
+    }
+}
+
+#[test]
+fn diagonal_strut_mount_points_outward_at_45_degrees() {
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    for heading in [WedgeHeading::North, WedgeHeading::West, WedgeHeading::South, WedgeHeading::East] {
+        let mount = StrutMount::from_mold(MoldArchetype::VerticalChamfer, heading);
+        assert!(mount.diagonal());
+        let (du, dv) = mount.planar_axis();
+        let actual = Vec3::new(du, 0.0, dv);
+        let expected = BlockMold::corner_for(heading).outward_diagonal(&frame);
+        assert!((actual - expected).length() < 1e-5, "Heading {heading:?} mismatch: {actual:?} vs {expected:?}");
+    }
+}
+
+#[test]
+fn landing_leg_mold_cycles_between_cardinal_and_45_deg_diagonal() {
+    let cardinal = BlockMold::cube().in_medium(BlockMedium::LandingLeg);
+    let diagonal = cardinal.next_form();
+    let back = diagonal.next_form();
+    assert_eq!(cardinal.chronicle_bytes()[0], MoldArchetype::FullCube.code());
+    assert_eq!(diagonal.chronicle_bytes()[0], MoldArchetype::VerticalChamfer.code());
+    assert_eq!(back.chronicle_bytes()[0], MoldArchetype::FullCube.code());
+    assert_eq!(cardinal.prev_form().chronicle_bytes()[0], MoldArchetype::VerticalChamfer.code());
+}
+
+#[test]
+fn gear_fold_round_trips_smoothly_without_corrupting_pilot_order() {
+    let order = PilotOrder::from_channels(
+        Vec3::new(1.0, 0.5, -1.0),
+        Vec3::new(1.0, -1.0, 1.0),
+        Vec3::ZERO,
+        AttitudeGuidance::Engaged,
+    );
+    let (spin, base_turn) = order.pose_motion();
+    let base_code = (base_turn - 4.0).round().max(0.0) as u32;
+    for step in 0..=GearFold::STEPS {
+        let progress = (step as f32) / (GearFold::STEPS as f32);
+        let packed_step = GearFold::new(progress).pack_step();
+        assert_eq!(packed_step, step);
+        let turn = 4.0 + ((base_code | (packed_step << 21)) as f32);
+        let decoded_fold = GearFold::from_steer_channel(turn);
+        assert!((decoded_fold.eased() - GearFold::new(progress).eased()).abs() < 1e-5);
+        let decoded_order = PilotOrder::from_pose_motion(spin, turn);
+        assert_eq!(decoded_order.pose_motion(), (spin, base_turn));
+    }
+}
+
+#[test]
+fn landing_leg_decorators_retract_footpad_upward_and_inward_as_fold_increases() {
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let cell = GridCell::at_planar(0.0, 0.0);
+    let mount = StrutMount::from_mold(MoldArchetype::VerticalChamfer, WedgeHeading::South);
+
+    let mut deployed = QuadBounds::empty();
+    LandingLegMesh::with_fold(mount, GearFold::deployed()).emit(cell, 0.0, &frame, &mut deployed);
+
+    let mut mid_fold = QuadBounds::empty();
+    LandingLegMesh::with_fold(mount, GearFold::new(0.5)).emit(cell, 0.0, &frame, &mut mid_fold);
+
+    let mut stowed = QuadBounds::empty();
+    LandingLegMesh::with_fold(mount, GearFold::stowed()).emit(cell, 0.0, &frame, &mut stowed);
+
+    assert!((deployed.min_y + LANDING_LEG_DROP).abs() < 1e-3);
+    assert!(mid_fold.min_y > deployed.min_y + 0.25 && mid_fold.min_y < stowed.min_y - 0.25);
+    assert!(stowed.min_y >= -1e-3);
+    assert!(deployed.max_radial > mid_fold.max_radial && mid_fold.max_radial > stowed.max_radial);
+    assert!(deployed.count > stowed.count, "Stowed gear must tuck truss braces flush");
+}
+
+#[test]
+fn mcrn_dart_mounts_four_symmetric_45_deg_diagonal_landing_legs_on_corners() {
+    let dart = McrnDartBlueprint::new().craft();
+    let legs: Vec<_> = dart
+        .parts()
+        .iter()
+        .filter(|p| BlockMedium::from_code(p.canonical_key().3[2]) == BlockMedium::LandingLeg)
+        .collect();
+    assert_eq!(legs.len(), 4);
+    for leg in legs {
+        let (ox, oy, _, stamp) = leg.canonical_key();
+        assert_eq!(ox.abs(), 2, "MCRN Dart landing leg must mount on outer corner X");
+        assert_eq!(oy.abs(), 2, "MCRN Dart landing leg must mount on outer corner Y");
+        assert_eq!(
+            MoldArchetype::from_code(stamp[0]),
+            MoldArchetype::VerticalChamfer,
+            "MCRN Dart landing legs must use 45° VerticalChamfer mounts"
+        );
+    }
+}

@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.182.0] - 2026-12-12
+
+### Added
+- Added 45° diagonal `LandingLeg` mounting (`StrutMount::Diagonal` on `MoldArchetype::VerticalChamfer`) and smooth hydraulic in-flight gear folding (`GearFold` 7-step bit-exact channel packing in `CraftPose::steer_turn` bits `21..=23`) via the 4-layer Pure-OOP `StrutAssembly` decorator chain `LandingFootpad(TrussBraces(TelescopicPiston(StrutHousing)))` in `crates/world/src/block/landing_leg/`.
+- Added `GearHydraulic` smooth retraction/deployment transitions (`~0.69 s` cycle on `G` / `ControlAction::LandingGear`) inside `HelmTrim` (`crates/client/src/drive/rocket/controls.rs`).
+- Added `BlockMedium::LandingLeg` form cycling (`MoldArchetype::next_strut_mount`) toggling between cardinal (`FullCube`) and 45° diagonal (`VerticalChamfer`) mounts.
+
+### Changed
+- Upgraded `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart.rs`) to mount its 4 landing legs in a symmetric 45° X-stance at the outer hull corners `(-2, -2)`, `(2, -2)`, `(2, 2)`, and `(-2, 2)` using `MoldArchetype::VerticalChamfer`.
+
 ## [0.181.1] - 2026-12-11
 
 ### Changed

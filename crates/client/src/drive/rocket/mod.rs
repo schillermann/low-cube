@@ -230,3 +230,34 @@ impl CraftDrive for RocketDrive {
         (seat_pos, next_up, 0.0)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+    use world::{CelestialSystem, CraftPose, GearFold, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use crate::controls::KeyMotion;
+    use super::super::CraftDrive;
+    use super::RocketDrive;
+
+    #[test]
+    fn toggle_landing_gear_smoothly_folds_and_redeploys_during_flight() {
+        let world = CelestialSystem::barren_authoritative(32, 1.0);
+        let pose = CraftPose::parked(Vec3::new(0.0, 22.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+        let mut ship = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
+        let mut drive = RocketDrive::boarded(&ship, world.as_ref());
+        let idle = KeyMotion::idle();
+        assert_eq!(GearFold::from_steer_channel(drive.motion_channels().1).eased(), 0.0);
+
+        assert!(drive.toggle_landing_gear(&ship));
+        drive.advance(&mut ship, 0.30, &idle, world.as_ref());
+        let mid = GearFold::from_steer_channel(drive.motion_channels().1).eased();
+        assert!(mid > 0.15 && mid < 0.85, "Expected intermediate hydraulic fold, got {mid}");
+
+        drive.advance(&mut ship, 0.80, &idle, world.as_ref());
+        assert!(GearFold::from_steer_channel(drive.motion_channels().1).stowed_flush());
+
+        assert!(drive.toggle_landing_gear(&ship));
+        drive.advance(&mut ship, 0.90, &idle, world.as_ref());
+        assert_eq!(GearFold::from_steer_channel(drive.motion_channels().1).eased(), 0.0);
+    }
+}

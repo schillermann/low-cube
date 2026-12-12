@@ -1,5 +1,5 @@
 use glam::{Quat, Vec3};
-use world::{AttitudeGuidance, PilotOrder, VehicleAssembly};
+use world::{AttitudeGuidance, GearFold, PilotOrder, VehicleAssembly};
 use crate::controls::LocomotionTarget;
 use crate::menu::GuidanceReadout;
 use super::acoustics::HullBurnPulse;
@@ -69,10 +69,46 @@ impl LocomotionTarget for ConsolePedals {
     }
 }
 
-/// Encapsulated flight guidance + retro-flip + gear/ladder flags, `HullBurnPulse`, `(PilotOrder, cargo_mass)`, and `FlightResidue`.
+/// Smooth hydraulic landing-gear retraction state transitioning `[0.0 = deployed .. 1.0 = stowed]` (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct GearHydraulic {
+    stowing: bool,
+    fold: f32,
+}
+
+impl GearHydraulic {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(stowing: bool, fold: f32) -> Self {
+        Self { stowing, fold }
+    }
+
+    const fn deployed() -> Self {
+        Self::new(false, 0.0)
+    }
+
+    const fn toggled(self) -> Self {
+        Self::new(!self.stowing, self.fold)
+    }
+
+    fn advanced(self, dt: f32) -> Self {
+        let rate = 1.45 * dt.max(0.0);
+        let next = if self.stowing {
+            (self.fold + rate).min(1.0)
+        } else {
+            (self.fold - rate).max(0.0)
+        };
+        Self::new(self.stowing, next)
+    }
+
+    const fn gear_fold(self) -> GearFold {
+        GearFold::new(self.fold)
+    }
+}
+
+/// Encapsulated flight guidance + retro-flip + gear/ladder state, `HullBurnPulse`, `(PilotOrder, cargo_mass)`, and `FlightResidue`.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HelmTrim {
-    flags: (AttitudeGuidance, bool, bool, bool),
+    flags: (AttitudeGuidance, bool, GearHydraulic, bool),
     pulse: HullBurnPulse,
     order_ballast: (PilotOrder, f32),
     residue: FlightResidue,
@@ -81,7 +117,7 @@ pub(super) struct HelmTrim {
 impl HelmTrim {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
-        flags: (AttitudeGuidance, bool, bool, bool),
+        flags: (AttitudeGuidance, bool, GearHydraulic, bool),
         pulse: HullBurnPulse,
         order_ballast: (PilotOrder, f32),
         residue: FlightResidue,
@@ -91,7 +127,7 @@ impl HelmTrim {
 
     pub(super) const fn pad_engaged() -> Self {
         Self::new(
-            (AttitudeGuidance::Engaged, false, false, false),
+            (AttitudeGuidance::Engaged, false, GearHydraulic::deployed(), false),
             HullBurnPulse::silent(),
             (PilotOrder::idle(), 0.0),
             FlightResidue::clean(),
@@ -101,7 +137,7 @@ impl HelmTrim {
     pub(super) fn pose_channels(self) -> (f32, f32) {
         let (spin, turn) = self.order_ballast.0.pose_motion();
         let code = (turn - 4.0).round().max(0.0) as u32;
-        let packed = code | (u32::from(self.flags.2) << 21) | (u32::from(self.flags.3) << 22);
+        let packed = code | (self.flags.2.gear_fold().pack_step() << 21);
         (spin, 4.0 + (packed as f32))
     }
 
@@ -156,7 +192,7 @@ impl HelmTrim {
         if !spacefaring {
             return false;
         }
-        self.flags.2 = !self.flags.2;
+        self.flags.2 = self.flags.2.toggled();
         true
     }
 
@@ -183,6 +219,7 @@ impl HelmTrim {
         flipping: bool,
         dt: f32,
     ) {
+        self.flags.2 = self.flags.2.advanced(dt);
         self.order_ballast.0 = order;
         let wireframe = assembly.sample_wireframe(&order);
         let flip_capable = assembly.attitude_capable() && self.flags.0.engaged();

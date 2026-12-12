@@ -77,12 +77,12 @@ impl McrnDartBlueprint {
     }
 
     fn push_propulsion_and_gear(&self, parts: &mut Vec<VehiclePart>) {
-        // Layer 0: single hull-width (~2.16 m) Expanse Epstein main drive bell + 4 tall splayed landing struts
+        // Layer 0: single hull-width (~2.16 m) Expanse Epstein main drive bell + 4 diagonal 45° splayed landing struts
         parts.push(self.part(0, 0, 0, MoldArchetype::HalfSlab, WedgeHeading::North, BlockMedium::FusionTorch));
-        parts.push(self.part(-2, -1, 0, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::LandingLeg));
-        parts.push(self.part(2, -1, 0, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::LandingLeg));
-        parts.push(self.part(-2, 1, 0, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::LandingLeg));
-        parts.push(self.part(2, 1, 0, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::LandingLeg));
+        parts.push(self.part(-2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::North, BlockMedium::LandingLeg));
+        parts.push(self.part(2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::LandingLeg));
+        parts.push(self.part(2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::LandingLeg));
+        parts.push(self.part(-2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::LandingLeg));
         // Exterior boarding ladder climbs cleanly from Layer 0 up to the airlock sill (Layer 9)
         for layer in 0..=9 {
             parts.push(self.part(0, -3, layer, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::BoardingLadder));

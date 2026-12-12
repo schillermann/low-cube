@@ -183,6 +183,12 @@ impl MoldArchetype {
             _ => Self::FullCube,
         }
     }
+    pub const fn next_strut_mount(self) -> Self {
+        match self {
+            Self::FullCube => Self::VerticalChamfer,
+            _ => Self::FullCube,
+        }
+    }
     pub const fn next_pod_axis(self) -> Self { Self::from_code((self.code() + 1) % 3) }
     pub const fn prev_pod_axis(self) -> Self { Self::from_code((self.code() + 2) % 3) }
 

@@ -67,11 +67,12 @@ pub use block::{
     AttitudeNozzleMesh, BellFinish, BlackBoxPodMesh, BlockMedium, BlockMold,
     BlueprintBlockMesh, CabinSeatMesh, CardinalTurn, CoatedMeshTarget, ConsoleOrrery, CornerHeading, CuboidShape,
     DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FlushCornerPod, FootwellPlinth,
-    FusionTorchMesh, GentleRidge, GentleValley, GentleWedge, GridCell, LaserBeaconMesh, MediumShape,
+    FusionTorchMesh, GearFold, GentleRidge, GentleValley, GentleWedge, GridCell, LandingLegMesh,
+    LaserBeaconMesh, MediumShape,
     MineralSeam, MiningEdge, MoldArchetype, NozzleAxis, NozzleCluster, OriginPlinthMesh, PalmMolds,
     PedalClusterMesh, PyramidPeak, RampWedge, RcsManifold, RcsMount, RcsSculpture, RidgeCorner,
     RocketNozzleMesh, SideFlangePod,
-    SpawnPlinthMesh, StairCorner, StairFlight, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
+    SpawnPlinthMesh, StairCorner, StairFlight, StrutMount, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
     VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile,
 };
 pub use signal::{AirlockDrive, HatchMotion, SignalCommand};

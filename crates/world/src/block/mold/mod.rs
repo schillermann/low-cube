@@ -67,6 +67,11 @@ impl BlockMold {
             }
         } else if matches!(medium, BlockMedium::CockpitHatch) {
             MoldArchetype::from_code(self.archetype.code() % 2)
+        } else if matches!(medium, BlockMedium::LandingLeg) {
+            match self.archetype {
+                MoldArchetype::VerticalChamfer => MoldArchetype::VerticalChamfer,
+                _ => MoldArchetype::FullCube,
+            }
         } else if matches!(medium, BlockMedium::BoardingLadder) {
             MoldArchetype::FullCube
         } else if matches!(medium, BlockMedium::RocketCamera) {
@@ -86,6 +91,8 @@ impl BlockMold {
             self.archetype.next_nozzle_axis()
         } else if matches!(self.medium, BlockMedium::CockpitHatch) {
             self.archetype.next_flat_square_top()
+        } else if matches!(self.medium, BlockMedium::LandingLeg) {
+            self.archetype.next_strut_mount()
         } else if matches!(self.medium, BlockMedium::BoardingLadder) {
             MoldArchetype::FullCube
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
@@ -105,6 +112,8 @@ impl BlockMold {
             self.archetype.prev_nozzle_axis()
         } else if matches!(self.medium, BlockMedium::CockpitHatch) {
             self.archetype.next_flat_square_top()
+        } else if matches!(self.medium, BlockMedium::LandingLeg) {
+            self.archetype.next_strut_mount()
         } else if matches!(self.medium, BlockMedium::BoardingLadder) {
             MoldArchetype::FullCube
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
