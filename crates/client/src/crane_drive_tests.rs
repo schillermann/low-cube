@@ -32,7 +32,7 @@ fn test_crane_lowers_built_car_and_clicking_seat_drives_steers_and_brakes() {
     let g0 = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 0.0).y;
     let rig_mold = BlockMold::cube().in_medium(BlockMedium::CantileverRig);
     let eng_mold = BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel);
-    let seat_mold = BlockMold::cube().in_medium(BlockMedium::CabinSeat);
+    let seat_mold = BlockMold::cube().in_medium(BlockMedium::PlanedPlanks);
     let wheel_mold = BlockMold::cube().in_medium(BlockMedium::CarWheel);
     let av_pos = Vec3::new(0.25, g0, 1.75);
     let aim = Vec3::new(0.0, -0.8, -0.6).normalize();
@@ -82,7 +82,7 @@ fn test_crane_lowers_built_car_and_clicking_seat_drives_steers_and_brakes() {
     assert!(cam_pos(&pilot).distance(stopped_eye) < 1e-4);
     assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
 
-    pilot.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CabinSeat, HeldRelic::EmptyPalm));
+    pilot.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::PedalCluster, HeldRelic::EmptyPalm));
     let frame = crate::attire::LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
     let mut turns = Vec::with_capacity(5);
     for step in 0..5 {
@@ -90,7 +90,7 @@ fn test_crane_lowers_built_car_and_clicking_seat_drives_steers_and_brakes() {
         pilot.report_presence(&mut probe);
         let mold = probe.presence().transfer(|_, _, _, attire| attire.transfer(|_, _, m| m.on_side(1.0)));
         let mut ledger = VertexLedger::empty();
-        HeldRelic::CabinSeat.figure(mold).emit_showcase(&frame, &mut ledger);
+        HeldRelic::PedalCluster.figure(mold).emit_showcase(&frame, &mut ledger);
         turns.push(ledger.points);
         if step < 4 {
             assert!(pilot.dispatch_trigger(InputTrigger::WheelClick));

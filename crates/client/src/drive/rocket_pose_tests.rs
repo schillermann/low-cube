@@ -88,7 +88,7 @@ fn test_live_rocket_cockpit_and_character_studio_animate_stick_and_throttle() {
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av_pos,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     let spawn = world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
     let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
@@ -154,7 +154,7 @@ fn test_hoisted_crane_dual_steuerduesen_preserve_thruster_and_never_perch_off_se
         Vec3::new(1.25, g + 4.25, 1.25),
         Vec3::NEG_Z,
         Vec3::new(1.25, g + 1.0, 2.25),
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
 
     let attire = EvaAttire::astronaut().with_relics(HeldRelic::RocketNozzle, HeldRelic::EmptyPalm);

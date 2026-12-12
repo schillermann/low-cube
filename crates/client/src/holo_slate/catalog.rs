@@ -186,9 +186,7 @@ const MACHINE_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(26, HeldRelic::CrewBerth, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::PlankBlock, 2)]),
 ];
 
-const COCKPIT_ENTRIES: [BlueprintEntry; 12] = [
-    BlueprintEntry::new(3, HeldRelic::CabinSeat, 1, [(HeldRelic::PlankBlock, 1), (HeldRelic::EmptyPalm, 0)]),
-    BlueprintEntry::new(23, HeldRelic::PilotSeat, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::CopperOre, 1)]),
+const COCKPIT_ENTRIES: [BlueprintEntry; 10] = [
     BlueprintEntry::new(6, HeldRelic::SteeringWheel, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::PlankBlock, 1)]),
     BlueprintEntry::new(4, HeldRelic::PedalCluster, 1, [(HeldRelic::IronOre, 1), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(5, HeldRelic::CarWheel, 4, [(HeldRelic::IronOre, 1), (HeldRelic::PlankBlock, 1)]),

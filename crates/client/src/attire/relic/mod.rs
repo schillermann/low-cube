@@ -33,7 +33,6 @@ pub enum HeldRelic {
     SteeringWheel,
     AircraftEngine,
     FlightConsole,
-    CabinSeat,
     CarWheel,
     FieldCamera,
     PedalCluster,
@@ -55,7 +54,6 @@ pub enum HeldRelic {
     AssemblyBench,
     ElectrolysisPlant,
     AirlockChamber,
-    PilotSeat,
     PhosphorConsole,
     DockingRing,
     CrewBerth,
@@ -81,7 +79,7 @@ pub enum HeldRelic {
 
 impl HeldRelic {
     pub const COUNT: usize = 56;
-    pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
+    pub const TRAY_ORDER: [Self; Self::COUNT - 3] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
     pub fn next(self) -> Self {
@@ -102,7 +100,6 @@ impl HeldRelic {
             9 => Self::SteeringWheel,
             10 => Self::AircraftEngine,
             11 => Self::FlightConsole,
-            12 => Self::CabinSeat,
             13 => Self::CarWheel,
             14 => Self::FieldCamera,
             15 => Self::PedalCluster,
@@ -124,7 +121,6 @@ impl HeldRelic {
             31 => Self::AssemblyBench,
             32 => Self::ElectrolysisPlant,
             33 => Self::AirlockChamber,
-            34 => Self::PilotSeat,
             35 => Self::PhosphorConsole,
             36 => Self::DockingRing,
             37 => Self::CrewBerth,
@@ -145,7 +141,8 @@ impl HeldRelic {
             52 => Self::YellowPigment,
             53 => Self::BluePigment,
             54 => Self::GreenPigment,
-            _ => Self::GreyPigment,
+            55 => Self::GreyPigment,
+            _ => Self::EmptyPalm,
         }
     }
 
@@ -163,7 +160,6 @@ impl HeldRelic {
             Self::SteeringWheel => 9,
             Self::AircraftEngine => 10,
             Self::FlightConsole => 11,
-            Self::CabinSeat => 12,
             Self::CarWheel => 13,
             Self::FieldCamera => 14,
             Self::PedalCluster => 15,
@@ -185,7 +181,6 @@ impl HeldRelic {
             Self::AssemblyBench => 31,
             Self::ElectrolysisPlant => 32,
             Self::AirlockChamber => 33,
-            Self::PilotSeat => 34,
             Self::PhosphorConsole => 35,
             Self::DockingRing => 36,
             Self::CrewBerth => 37,
@@ -254,7 +249,7 @@ impl HeldRelic {
     pub const fn turnable_in_palm(self) -> bool {
         self.placeable_block() && self.block_medium().mechanical_part()
     }
-    pub const fn blocks_perch(self) -> bool { self.placeable_block() && !self.field_camera() }
+    pub const fn blocks_perch(self) -> bool { self.placeable_block() || self.rig_tool() || self.handheld_tool() }
     pub const fn stowed_block(self) -> bool {
         self.placeable_block()
             && !matches!(

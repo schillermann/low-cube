@@ -42,7 +42,6 @@ impl MediumPalette {
             BlockMedium::FlightConsole => (Vec3::new(0.16, 0.94, 0.78), Vec3::new(0.90, 0.72, 0.24)),
             BlockMedium::RocketNozzle => (Vec3::new(0.99, 0.38, 0.12), Vec3::new(0.22, 0.24, 0.30)),
             BlockMedium::RocketCamera => (Vec3::new(0.24, 0.88, 0.98), Vec3::new(0.84, 0.88, 0.93)),
-            BlockMedium::CabinSeat => (Vec3::new(0.72, 0.24, 0.16), Vec3::new(0.36, 0.20, 0.13)),
             BlockMedium::CarWheel => (Vec3::new(0.18, 0.20, 0.22), Vec3::new(0.68, 0.72, 0.78)),
             BlockMedium::PedalCluster => (Vec3::new(0.88, 0.22, 0.18), Vec3::new(0.24, 0.84, 0.36)),
             BlockMedium::CopperOre => (Vec3::new(0.86, 0.46, 0.22), Vec3::new(0.18, 0.68, 0.52)),
@@ -63,7 +62,7 @@ impl MediumPalette {
             BlockMedium::AssemblyBench | BlockMedium::ElectrolysisPlant | BlockMedium::PropellantTank => {
                 (Vec3::new(0.24, 0.88, 0.98), Vec3::new(0.68, 0.74, 0.82))
             }
-            BlockMedium::AirlockChamber | BlockMedium::DockingRing | BlockMedium::CrewBerth | BlockMedium::PilotSeat | BlockMedium::PhosphorConsole => {
+            BlockMedium::AirlockChamber | BlockMedium::DockingRing | BlockMedium::CrewBerth | BlockMedium::PhosphorConsole => {
                 (Vec3::new(0.66, 0.72, 0.80), Vec3::new(0.18, 0.94, 0.68))
             }
             BlockMedium::LandingLeg | BlockMedium::BoardingLadder => {

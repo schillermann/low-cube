@@ -15,7 +15,7 @@ use super::sight_ray::SurfaceSightRay;
 use super::turf_scars::TurfScars;
 use super::vehicle_assembly::{VehicleAssembly, VehicleAxes};
 use self::commission::PadCommission;
-use self::helm::ClusterHelm;
+pub(in crate::relief) use self::helm::ClusterHelm;
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
@@ -150,31 +150,36 @@ impl CraftCluster {
         });
     }
 
-    fn nearest_seat(&self, eu: f32, ev: f32) -> Option<(i32, i32, f32, WedgeHeading)> {
+    fn nearest_perch(&self, eu: f32, ev: f32) -> Option<(i32, i32, f32, WedgeHeading)> {
         let datum = self.grid.datum();
-        let mut best: Option<(i32, i32, f32, WedgeHeading, f32)> = None;
+        let mut best: Option<(i32, i32, f32, WedgeHeading, bool, f32)> = None;
         self.grid.bricks().inner().visit_occupied_cells(|coord, cell| {
-            let seat = match cell {
-                BrickCell::RawAtom(a) if a.medium() == BlockMedium::CabinSeat => Some(a.heading()),
-                BrickCell::ModuleAnchor(s) if s.medium() == BlockMedium::PilotSeat => Some(WedgeHeading::from_code(s.turn().code())),
-                _ => None,
+            let (heading, wheel) = match cell {
+                BrickCell::RawAtom(a) => (a.heading(), a.medium() == BlockMedium::CarWheel),
+                BrickCell::ModuleAnchor(s) => (WedgeHeading::from_code(s.turn().code()), false),
+                _ => return,
             };
-            if let Some(heading) = seat {
-                let (cu, cv) = coord.planar();
-                let (cx, cy) = GridCell::new(cu, cv).center();
-                let dist = (cx - eu).hypot(cy - ev);
-                if best.is_none_or(|cur| dist < cur.4) {
-                    best = Some((cu, cv, coord.floor_elev(datum), heading, dist));
+            let (cu, cv) = coord.planar();
+            let (cx, cy) = GridCell::new(cu, cv).center();
+            let dist = (cx - eu).hypot(cy - ev);
+            let better = best.is_none_or(|cur| {
+                if cur.4 != wheel {
+                    !wheel
+                } else {
+                    dist < cur.5
                 }
+            });
+            if better {
+                best = Some((cu, cv, coord.floor_elev(datum), heading, wheel, dist));
             }
         });
-        best.map(|(cu, cv, floor, heading, _)| (cu, cv, floor, heading))
+        best.map(|(cu, cv, floor, heading, _, _)| (cu, cv, floor, heading))
     }
 
     fn steering_unit(&self) -> Option<(i32, i32, f32, WedgeHeading)> { ClusterHelm::new(&self.grid).unit() }
 
     pub fn relocate_to_claw(&mut self, claw: (i32, i32, f32), eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<(Vec<(i32, i32, f32)>, Vec3, Vec3)> {
-        let (seat_u, seat_v, seat_floor, _) = self.nearest_seat(eu, ev)?;
+        let (seat_u, seat_v, seat_floor, _) = self.nearest_perch(eu, ev)?;
         let (eng_u, eng_v, eng_floor, eng_heading) = self.steering_unit()?;
         let (du, dv, dz) = (claw.0 - eng_u, claw.1 - eng_v, claw.2 - eng_floor);
         let moved_floors = self.grid.translate_by(du, dv, dz);
@@ -183,7 +188,7 @@ impl CraftCluster {
     }
 
     pub fn perch_seat(&self, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        let (su, sv, seat_floor, seat_heading) = self.nearest_seat(eu, ev)?;
+        let (su, sv, seat_floor, seat_heading) = self.nearest_perch(eu, ev)?;
         let heading = self.steering_unit().map_or_else(
             || seat_heading.forward_vector(frame),
             |(eng_u, eng_v, _, eng_h)| {
@@ -211,14 +216,14 @@ impl CraftCluster {
 
     pub fn capture_blueprint(&self, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<CraftBlueprint> {
         if self.grid.vacant() { return None; }
-        let anchor = self.nearest_seat(eu, ev).map(|(su, sv, _, _)| (su, sv)).or_else(|| self.claw_anchor().map(|(u, v, _)| (u, v)))?;
+        let anchor = self.nearest_perch(eu, ev).map(|(su, sv, _, _)| (su, sv)).or_else(|| self.claw_anchor().map(|(u, v, _)| (u, v)))?;
         PadCommission::new(&self.grid).draft_blueprint(anchor, frame)
     }
 
     pub fn into_vehicle_with_id(self, identity: CraftIdentity, ground_fn: impl Fn(i32, i32) -> f32, ray: SurfaceSightRay, frame: &SurfaceFrame) -> Result<VehicleAssembly, Self> {
         if !self.drivable() { return Err(self); }
         let (eu, ev) = frame.decompose(ray.sample_point(0.0));
-        let Some((seat_u, seat_v, _, _)) = self.nearest_seat(eu, ev) else { return Err(self) };
+        let Some((seat_u, seat_v, _, _)) = self.nearest_perch(eu, ev) else { return Err(self) };
         Ok(PadCommission::new(&self.grid).assemble_vehicle(identity, (seat_u, seat_v), ground_fn, ray, frame))
     }
 
@@ -233,7 +238,7 @@ impl CraftCluster {
         }
         let (eu, ev) = frame.decompose(ray.sample_point(0.0));
         let anchor = self
-            .nearest_seat(eu, ev)
+            .nearest_perch(eu, ev)
             .map(|(su, sv, _, _)| (su, sv))
             .or_else(|| self.claw_anchor().map(|(u, v, _)| (u, v)))?;
         Some(PadCommission::new(&self.grid).assemble_vehicle(CraftIdentity::unassigned(), anchor, ground_fn, ray, frame))
@@ -247,17 +252,14 @@ impl MoldedStructure for CraftCluster {
     fn constrain_support(&self, cell: GridCell, planar: (f32, f32), h: f32, span: (f32, f32)) -> f32 { self.grid.constrain_support(cell, planar, h, span) }
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.grid.layer_occupied_at(u, v, layer_elev) }
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.grid.layer_occupied_at(u, v, layer_elev) }
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> { self.grid.seat_backrest_cell(u, v, layer_elev) }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> { self.grid.medium_at(u, v, layer_elev) }
     fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> { self.grid.surface_coat_at(u, v, layer_elev) }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> { self.grid.hit_top_at(cu, cv, u, v, ray_elev) }
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        matches!(
-            self.medium_at(u, v, layer_elev),
-            Some(BlockMedium::CabinSeat | BlockMedium::PilotSeat | BlockMedium::CockpitHatch)
-        )
-            .then(|| self.perch_seat(eu, ev, frame))
-            .flatten()
+        if self.medium_at(u, v, layer_elev)? == BlockMedium::CockpitHatch {
+            return self.perch_seat(eu, ev, frame);
+        }
+        super::SurfacePerch::resolve(&super::HelmOrientedPerch::new(&self.grid, frame), u, v, layer_elev, (eu, ev))
     }
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> { self.grid.tripod_hub(frame) }
     fn emit_at(&self, cell: GridCell, frame: &SurfaceFrame, colors: (Vec3, Vec3), scars: &TurfScars, target: &mut dyn MeshTarget) -> bool {

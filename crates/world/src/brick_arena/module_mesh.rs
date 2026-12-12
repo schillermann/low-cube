@@ -66,10 +66,6 @@ impl ModuleSculpture {
                 BlockMedium::emit_box(u1 - 0.12, u1, v0, v1, h0 + 0.12, h1 - 0.14, frame, titanium, titanium, false, target);
                 Self::emit_glow_panel(u0 + 0.28, u1 - 0.28, v0 + 0.01, h1 - 0.24, h1 - 0.16, frame, phosphor, 1.8, target);
             }
-            SpaceModule::Machine(MachineKind::PilotSeat) => {
-                BlockMedium::emit_box(u0 + 0.14, u1 - 0.14, v0 + 0.14, v1 - 0.14, h0, h0 + 0.45, frame, carbon, titanium, true, target);
-                BlockMedium::emit_box(u0 + 0.16, u1 - 0.16, v1 - 0.28, v1 - 0.08, h0 + 0.45, h1 - 0.08, frame, carbon, copper, false, target);
-            }
             SpaceModule::Machine(MachineKind::PhosphorConsole) => {
                 BlockMedium::emit_box(u0 + 0.05, u1 - 0.05, v0 + 0.05, v1 - 0.05, h0, h0 + h_span * 0.62, frame, carbon, titanium, true, target);
                 BlockMedium::emit_box(u0 + 0.10, u1 - 0.10, v0 + 0.12, v1 - 0.12, h0 + h_span * 0.62, h1, frame, carbon, phosphor, false, target);

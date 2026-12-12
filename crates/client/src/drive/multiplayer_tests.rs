@@ -74,10 +74,10 @@ fn test_multiplayer_companion_car_renders_and_interpolates_subtick_without_telep
     for (eye, dir, mold) in [
         (Vec3::new(1.25, g0 + 2.40, 0.25), Vec3::NEG_Y, BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel)),
         (Vec3::new(1.25, g0 + 1.25, 0.75), Vec3::NEG_Z, wheel_mold),
-        (Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::CabinSeat)),
+        (Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)),
         (Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, wheel_mold),
         (Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, wheel_mold.next_form()),
-        (Vec3::new(1.25, g0 + 2.35, 0.75), Vec3::NEG_Y, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)),
+        (Vec3::new(1.25, g0 + 1.75, 1.75), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)),
     ] {
         assert!(host_world.place_molded_surface_block(eye, dir, av_pos, mold));
     }

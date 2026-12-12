@@ -77,7 +77,7 @@ fn nose_cone_and_wedge_wing_fuse_onto_spacecraft_wireframe_without_base_crossbar
         VehiclePart::new(
             (0, 0),
             0.0,
-            BlockMold::cube().in_medium(BlockMedium::CabinSeat).atom_for(Vec3::NEG_Z, &frame),
+            BlockMold::cube().in_medium(BlockMedium::TitaniumHull).atom_for(Vec3::NEG_Z, &frame),
         ),
         VehiclePart::new(
             (0, -1),

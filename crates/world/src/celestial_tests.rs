@@ -80,7 +80,7 @@ fn test_mcrn_dart_uses_symmetric_45_deg_corner_rcs_rings_clear_of_ladder() {
 fn test_attitude_nozzle_steers_spacecraft_and_fires_retro_descent_jet() {
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
     let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
-    let seat_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CabinSeat);
+    let seat_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::TitaniumHull);
     let console_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::FlightConsole);
     let rcs_mold = BlockMold::cube().next_form().in_medium(BlockMedium::RocketNozzle);
 
@@ -113,7 +113,7 @@ fn test_attitude_nozzle_steers_spacecraft_and_fires_retro_descent_jet() {
 fn test_console_gyro_absorbs_compact_trim_but_yields_to_extreme_outrigger_nozzles() {
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
     let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
-    let seat_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CabinSeat);
+    let seat_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::TitaniumHull);
     let console_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::FlightConsole);
     let nozzle_mold = BlockMold::with_medium(MoldArchetype::from_code(0), CardinalTurn::Forward, BlockMedium::RocketNozzle);
 
@@ -177,7 +177,7 @@ fn test_binary_gravity_and_orbital_fleet_across_homeworld_vacuum_and_moon() {
             VehiclePart::new(
                 (0, 0),
                 0.0,
-                BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CabinSeat)
+                BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::TitaniumHull)
                     .atom_for(Vec3::Z, &frame),
             ),
             VehiclePart::new(

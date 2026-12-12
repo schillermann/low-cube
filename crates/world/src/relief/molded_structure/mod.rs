@@ -20,7 +20,6 @@ pub trait MoldedStructure {
     fn constrain_support(&self, cell: GridCell, planar: (f32, f32), h: f32, span: (f32, f32)) -> f32;
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool;
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool;
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)>;
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium>;
     fn surface_coat_at(&self, _u: i32, _v: i32, _layer_elev: f32) -> Option<crate::SurfaceCoat> { None }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32>;
@@ -36,7 +35,6 @@ impl<T: MoldedStructure + ?Sized> MoldedStructure for &T {
     fn constrain_support(&self, cell: GridCell, planar: (f32, f32), h: f32, span: (f32, f32)) -> f32 { (**self).constrain_support(cell, planar, h, span) }
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { (**self).layer_occupied_at(u, v, layer_elev) }
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { (**self).locked_at(u, v, layer_elev) }
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> { (**self).seat_backrest_cell(u, v, layer_elev) }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> { (**self).medium_at(u, v, layer_elev) }
     fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> { (**self).surface_coat_at(u, v, layer_elev) }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> { (**self).hit_top_at(cu, cv, u, v, ray_elev) }

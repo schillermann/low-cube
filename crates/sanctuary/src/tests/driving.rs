@@ -20,7 +20,7 @@ fn test_large_blueprint_roundtrip_and_80_byte_pose_wire_budget() {
     parts.push(VehiclePart::new(
         (0, 0),
         0.0,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat).atom_for(Vec3::NEG_Z, &frame),
+        BlockMold::cube().in_medium(BlockMedium::PlanedPlanks).atom_for(Vec3::NEG_Z, &frame),
     ));
     for idx in 1..96i32 {
         parts.push(VehiclePart::new(
@@ -78,7 +78,7 @@ fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
     let g0 = host_world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 0.0).y;
     let av_pos = Vec3::new(0.25, g0, 1.75);
     let crane_dir = Vec3::new(0.0, -0.8, -0.6).normalize();
-    let seat_mold = BlockMold::cube().in_medium(BlockMedium::CabinSeat);
+    let seat_mold = BlockMold::cube().in_medium(BlockMedium::PlanedPlanks);
     let wheel_mold = BlockMold::cube().next_form().in_medium(BlockMedium::CarWheel);
 
     assert!(host_world.place_molded_surface_block(

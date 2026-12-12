@@ -140,9 +140,6 @@ impl OverhangMolds {
         RiggedVessels::new(FleetVessels::new(&self.fleet), &self.rigs).present_vessels(frame, sink);
     }
     pub fn car_locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.decorated().locked_at(u, v, layer_elev) }
-    pub fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        self.decorated().seat_backrest_cell(u, v, layer_elev)
-    }
 
     pub fn layer_medium_at(&self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32, layer_elev: f32) -> BlockMedium {
         self.decorated()
@@ -244,9 +241,11 @@ impl OverhangMolds {
         ray: SurfaceSightRay,
         engage_engine: bool,
     ) -> (Option<VehicleAssembly>, bool) {
-        let (eu, ev) = frame.decompose(ray.sample_point(0.0));
         if !engage_engine {
-            return (self.decorated().perch_at(u, v, layer_elev, eu, ev, frame), false);
+            let eye_uv = frame.decompose(ray.sample_point(0.0));
+            let molds = self.decorated();
+            let perch = super::MoldedPerch::over_terrain(strata, shafts, &molds, frame);
+            return (super::SurfacePerch::resolve(&perch, u, v, layer_elev, eye_uv), false);
         }
         VehicleEmbarkation::new(&mut self.rigs, &mut self.fleet)
             .embark(strata, shafts, frame, (u, v, layer_elev), ray)

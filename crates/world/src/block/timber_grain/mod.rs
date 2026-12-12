@@ -23,7 +23,6 @@ pub enum BlockMedium {
     SteeringWheel,
     AircraftEngine,
     FlightConsole,
-    CabinSeat,
     CarWheel,
     FieldCamera,
     PedalCluster,
@@ -45,7 +44,6 @@ pub enum BlockMedium {
     AssemblyBench,
     ElectrolysisPlant,
     AirlockChamber,
-    PilotSeat,
     PhosphorConsole,
     DockingRing,
     CrewBerth,
@@ -72,7 +70,6 @@ impl BlockMedium {
             Self::SteeringWheel => 7,
             Self::AircraftEngine => 8,
             Self::FlightConsole => 9,
-            Self::CabinSeat => 10,
             Self::CarWheel => 11,
             Self::FieldCamera => 12,
             Self::PedalCluster => 13,
@@ -94,7 +91,6 @@ impl BlockMedium {
             Self::AssemblyBench => 29,
             Self::ElectrolysisPlant => 30,
             Self::AirlockChamber => 31,
-            Self::PilotSeat => 32,
             Self::PhosphorConsole => 33,
             Self::DockingRing => 34,
             Self::CrewBerth => 35,
@@ -120,7 +116,6 @@ impl BlockMedium {
             7 => Self::SteeringWheel,
             8 => Self::AircraftEngine,
             9 => Self::FlightConsole,
-            10 => Self::CabinSeat,
             11 => Self::CarWheel,
             12 => Self::FieldCamera,
             13 => Self::PedalCluster,
@@ -142,7 +137,6 @@ impl BlockMedium {
             29 => Self::AssemblyBench,
             30 => Self::ElectrolysisPlant,
             31 => Self::AirlockChamber,
-            32 => Self::PilotSeat,
             33 => Self::PhosphorConsole,
             34 => Self::DockingRing,
             35 => Self::CrewBerth,
@@ -210,8 +204,7 @@ impl BlockMedium {
         self.vehicle_engine()
             || matches!(
                 self,
-                Self::CabinSeat
-                    | Self::CarWheel
+                Self::CarWheel
                     | Self::PedalCluster
                     | Self::RocketCamera
                     | Self::ArmoredViewport

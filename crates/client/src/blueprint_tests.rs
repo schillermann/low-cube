@@ -26,7 +26,7 @@ impl StartingSatchel for CarPartsKit {
     fn provision(&self, satchel: BeltSatchel) -> BeltSatchel {
         satchel
             .with_stowed_relic(HeldRelic::SteeringWheel, 1)
-            .with_stowed_relic(HeldRelic::CabinSeat, 1)
+            .with_stowed_relic(HeldRelic::PlankBlock, 1)
             .with_stowed_relic(HeldRelic::CarWheel, 1)
     }
 }
@@ -35,7 +35,7 @@ struct SparseKit;
 
 impl StartingSatchel for SparseKit {
     fn provision(&self, satchel: BeltSatchel) -> BeltSatchel {
-        satchel.with_stowed_relic(HeldRelic::CabinSeat, 1)
+        satchel.with_stowed_relic(HeldRelic::PlankBlock, 1)
     }
 }
 
@@ -46,7 +46,7 @@ impl SampleCraneCar {
         let g0 = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 0.0).y;
         let rig_mold = BlockMold::cube().in_medium(BlockMedium::CantileverRig);
         let eng_mold = BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel);
-        let seat_mold = BlockMold::cube().in_medium(BlockMedium::CabinSeat);
+        let seat_mold = BlockMold::cube().in_medium(BlockMedium::PlanedPlanks);
         let wheel_mold = BlockMold::cube().in_medium(BlockMedium::CarWheel);
         let av_pos = Vec3::new(0.25, g0, 1.75);
         let aim = Vec3::new(0.0, -0.8, -0.6).normalize();

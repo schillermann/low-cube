@@ -128,7 +128,6 @@ impl StepCrossing {
     pub(super) fn contact(&self, relief: &dyn ReliefElevation) -> SightContact {
         let ((cu, cv), (prev_cu, prev_cv)) = self.cells;
         let (prior_elev, hit_top) = self.elevations;
-        let (min_c, max_c) = self.bounds;
         let ground_top = (relief.elevation_at(cu, cv) as f32) * Self::CELL_SPAN;
         let raw_top = (hit_top * 2.0).round() * Self::CELL_SPAN;
         if let Some(sub_lat) = self.subterranean_lateral(raw_top, ground_top, relief) {
@@ -139,7 +138,6 @@ impl StepCrossing {
         if relief.boom_slot_at(cu, cv, layer_mid) {
             return SightContact::new((cu, cv), hit_top, ContactFace::Lateral((cu, cv), block_top - Self::CELL_SPAN));
         }
-        let backrest = relief.seat_backrest_cell(cu, cv, layer_mid);
         let underside_entry = (prev_cu, prev_cv) == (cu, cv)
             || prior_elev < block_top - Self::CELL_SPAN - Self::UNDERSIDE_WALL_MARGIN;
         if block_top >= ground_top + Self::UNDERSIDE_MIN_CLEARANCE
@@ -149,14 +147,10 @@ impl StepCrossing {
         {
             return SightContact::new((cu, cv), hit_top, ContactFace::Underside(block_top - Self::UNDERSIDE_DROP));
         }
-        let prev_free = backrest.is_none() || !relief.layer_occupied_at(prev_cu, prev_cv, layer_mid);
-        if let Some(lat) = self.surface_lateral(block_top, prev_free, relief) {
+        if let Some(lat) = self.surface_lateral(block_top, true, relief) {
             return SightContact::new((cu, cv), hit_top, lat);
         }
-        let face = backrest
-            .filter(|&(bu, bv)| bu >= min_c && bu <= max_c && bv >= min_c && bv <= max_c)
-            .map_or(ContactFace::Top(block_top), |(bu, bv)| ContactFace::Lateral((bu, bv), block_top - Self::CELL_SPAN));
-        SightContact::new((cu, cv), hit_top, face)
+        SightContact::new((cu, cv), hit_top, ContactFace::Top(block_top))
     }
 }
 

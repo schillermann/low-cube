@@ -36,13 +36,13 @@ fn build_crane_rocket(world: &mut dyn PlanetaryWorld) -> f32 {
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av_pos,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     assert!(world.place_molded_surface_block(
         Vec3::new(1.25, g0 + 1.75, 1.25),
         Vec3::NEG_Z,
         av_pos,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     g0
 }

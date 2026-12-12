@@ -1,15 +1,14 @@
 use glam::Vec3;
 use crate::MeshTarget;
-use crate::block::{BlockMedium, GridCell, WedgeHeading};
+use crate::block::{BlockMedium, GridCell};
 use crate::frame::SurfaceFrame;
-use crate::relief::{MoldedStructure, TurfScars, VehicleAssembly, VehicleAxes};
+use crate::relief::{MoldedStructure, PerchSite, TurfScars, VehicleAssembly};
 use super::arena::BrickArena;
 use super::atom::RawAtom;
 use super::brick::BrickCell;
 use super::colonize::{BrickColumnView, TurfColonization};
 use super::coord::CellCoord;
 use super::inertia::{BrickVolume, DismantledSpan, InertialBricks};
-use super::module::{MachineKind, SpaceModule};
 use super::module_spec::ModuleSpec;
 use super::sweep::{BrickSweep, MediumSiteScan};
 
@@ -201,17 +200,6 @@ impl MoldedStructure for BrickStructure {
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.hit_coord_in_column(u, v, layer_elev).is_some() }
     fn locked_at(&self, _u: i32, _v: i32, _layer_elev: f32) -> bool { false }
 
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        let coord = self.hit_coord_in_column(u, v, layer_elev)?;
-        let BrickCell::RawAtom(atom) = self.bricks.cell_at(coord) else { return None };
-        (atom.medium() == BlockMedium::CabinSeat).then_some(match atom.heading() {
-            WedgeHeading::East => (u - 1, v),
-            WedgeHeading::West => (u + 1, v),
-            WedgeHeading::North => (u, v - 1),
-            WedgeHeading::South => (u, v + 1),
-        })
-    }
-
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         let Some(coord) = self.hit_coord_in_column(u, v, layer_elev) else {
             return super::atom_signal::HatchAnchorScan::new(self.bricks.inner(), self.datum)
@@ -253,20 +241,18 @@ impl MoldedStructure for BrickStructure {
         })
     }
 
-    fn perch_at(&self, u: i32, v: i32, layer_elev: f32, _eu: f32, _ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
+    fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
         let coord = self.hit_coord_in_column(u, v, layer_elev)?;
-        let (seat_floor, heading) = match self.bricks.cell_at(coord) {
-            BrickCell::RawAtom(atom) if atom.medium() == BlockMedium::CabinSeat => (coord.floor_elev(self.datum), atom.heading()),
-            BrickCell::ModuleAnchor(_) | BrickCell::ModuleProxy(_) => {
-                let (anchor, spec) = self.bricks.resolve_module(coord)?;
-                if spec.module() != SpaceModule::Machine(MachineKind::PilotSeat) { return None; }
-                (anchor.floor_elev(self.datum), WedgeHeading::from_code(spec.turn().code()))
-            }
-            _ => return None,
-        };
-        let axes = VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
-        let (cx, cy) = GridCell::new(u, v).center();
-        Some(VehicleAssembly::new(frame.point_at(cx, cy, seat_floor), axes, heading.forward_vector(frame), Vec::new()))
+        if matches!(self.bricks.cell_at(coord), BrickCell::Empty) {
+            return None;
+        }
+        let seat_floor = coord.floor_elev(self.datum);
+        if self.layer_occupied_at(u, v, seat_floor + GridCell::SPAN + LAYER_FLOOR_MARGIN)
+            || self.layer_occupied_at(u, v, seat_floor + GridCell::SPAN * 2.0 + LAYER_FLOOR_MARGIN)
+        {
+            return None;
+        }
+        Some(PerchSite::new((u, v), seat_floor, frame).facing_eye((eu, ev)))
     }
 
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {

@@ -49,8 +49,8 @@ mode = "nightly"
 # Supported items:
 #   rig_wrench, suit_radio, cantilever_crane, field_camera, laser_beacon, vehicle_blueprint,
 #   rocket_camera, flight_console, rocket_nozzle, fusion_torch, titanium_hull, carbon_silicate,
-#   black_box_pod, vitrified_basalt, aircraft_engine, steering_wheel, car_wheel, cabin_seat,
+#   black_box_pod, vitrified_basalt, aircraft_engine, steering_wheel, car_wheel,
 #   pedal_cluster, spawn_stone, quarried_stone, excavated_earth, timber_block, plank_block,
 #   crust_block, copper_ore, iron_ore, gold_ore, titanium_billet
-items = "cantilever_crane, field_camera, vehicle_blueprint, rocket_camera:4, flight_console, rocket_nozzle:6, aircraft_engine, steering_wheel, car_wheel:8, cabin_seat:2, pedal_cluster:2"
+items = "cantilever_crane, field_camera, vehicle_blueprint, rocket_camera:4, flight_console, rocket_nozzle:6, aircraft_engine, steering_wheel, car_wheel:8, pedal_cluster:2"
 

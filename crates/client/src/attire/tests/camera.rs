@@ -46,6 +46,9 @@ fn test_server_satchel_parses_cli_and_custom_inventory_specs() {
 
     for code in 1..(HeldRelic::COUNT as u8) {
         let relic = HeldRelic::from_code(code);
+        if relic.free_palm() {
+            continue;
+        }
         if relic.placeable_block() {
             assert_eq!(world::RelicCatalog::from_medium(relic.block_medium()), code);
         } else {

@@ -40,7 +40,7 @@ fn orbital_ship_assembly(origin: Vec3) -> VehicleAssembly {
     parts.push(VehiclePart::new(
         (0, 0),
         0.5,
-        BlockMold::cube().in_medium(BlockMedium::PilotSeat).atom_for(Vec3::NEG_Z, &frame),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull).atom_for(Vec3::NEG_Z, &frame),
     ));
     parts.push(VehiclePart::new(
         (0, 1),

@@ -37,7 +37,7 @@ fn build_rocket(world: &mut dyn PlanetaryWorld, with_hull_camera: bool) -> f32 {
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     assert!(world.place_molded_surface_block(
         Vec3::new(1.25, g0 + 1.75, 1.25),
@@ -263,7 +263,7 @@ fn test_camera_attached_under_crane_rocket_stays_above_world_cube_surface() {
             assert!(world.place_molded_surface_block(Vec3::new(0.25, g0 + 1.5, 1.25), crane_dir, av, BlockMold::cube().in_medium(med)));
         }
         assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 2.90, 0.25), Vec3::NEG_Y, av, BlockMold::cube().turn_clockwise().in_medium(BlockMedium::FlightConsole)));
-        assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 1.75, 0.75), Vec3::NEG_Z, av, BlockMold::cube().in_medium(BlockMedium::CabinSeat)));
+        assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 1.75, 0.75), Vec3::NEG_Z, av, BlockMold::cube().in_medium(BlockMedium::TitaniumHull)));
         assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, av, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)));
         assert!(world.plan_molded_block(Vec3::new(1.25, g0 + 0.90, 1.25), Vec3::Y, Vec3::new(1.25, g0, 2.25), cam_mold).is_some());
         assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 0.90, 1.25), Vec3::Y, Vec3::new(1.25, g0, 2.25), cam_mold));

@@ -24,7 +24,7 @@ impl world::MeshTarget for GlowProbe {
 
 fn assemble_hull(hull_medium: BlockMedium, block_count: i32) -> VehicleAssembly {
     let mut parts = vec![
-        VehiclePart::new((0, 0), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::CabinSeat.code()])),
+        VehiclePart::new((0, 0), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::PlanedPlanks.code()])),
         VehiclePart::new((0, 1), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::FlightConsole.code()])),
         VehiclePart::new((0, 0), -0.5, BlockMold::atom_from_stamp([0, 0, BlockMedium::FusionTorch.code()])),
     ];

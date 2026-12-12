@@ -99,11 +99,6 @@ impl RelicDossier {
                 "Avionics gyro & orbital telemetry deck.",
                 "Stabilizes pitch/roll & enables RCS attitude.",
             ),
-            HeldRelic::CabinSeat => Self::new(
-                "FLIGHT DECK",
-                "Compact braced rover & shuttle cabin seat.",
-                "Lets crew board & pilot mounted vehicles.",
-            ),
             HeldRelic::CarWheel => Self::new(
                 "MOBILITY",
                 "All-terrain motorized suspension wheel.",
@@ -208,11 +203,6 @@ impl RelicDossier {
                 "HABITATION",
                 "Walkable 2x2x4 pressurized hull airlock.",
                 "Seals ship & outpost entries against vacuum.",
-            ),
-            HeldRelic::PilotSeat => Self::new(
-                "FLIGHT DECK",
-                "Crash-couch 2x2x3 orbital command seat.",
-                "Braces the pilot during high-G orbital burns.",
             ),
             HeldRelic::PhosphorConsole => Self::new(
                 "FLIGHT DECK",

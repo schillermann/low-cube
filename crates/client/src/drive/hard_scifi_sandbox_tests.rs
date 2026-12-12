@@ -43,7 +43,7 @@ impl MeshTarget for QuadCounter {
 
 fn build_prospector_parts(ore_medium: Option<(BlockMedium, i32)>) -> Vec<VehiclePart> {
     let mut parts = vec![
-        VehiclePart::new((0, 0), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::CabinSeat.code()])),
+        VehiclePart::new((0, 0), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::PlanedPlanks.code()])),
         VehiclePart::new((0, 1), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::FlightConsole.code()])),
         VehiclePart::new((0, -1), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::FusionTorch.code()])),
         VehiclePart::new((1, 0), 0.0, BlockMold::atom_from_stamp([2, 1, BlockMedium::RocketNozzle.code()])),
@@ -137,7 +137,7 @@ fn test_fusion_torch_vitrifies_launchpad_crash_deposits_blackbox_pod_and_hand_re
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::PlanedPlanks),
     ));
 
     let stand = world.constrain_to_surface(Vec3::new(1.75, 24.0, 0.75), 1.0);

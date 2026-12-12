@@ -31,10 +31,10 @@ fn build_car_at_origin(world: &mut dyn PlanetaryWorld) -> f32 {
     for (eye, dir, mold) in [
         (Vec3::new(1.25, g0 + 2.40, 0.25), Vec3::NEG_Y, BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel)),
         (Vec3::new(1.25, g0 + 1.25, 0.75), Vec3::NEG_Z, wheel),
-        (Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::CabinSeat)),
+        (Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)),
         (Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, wheel),
         (Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, wheel.next_form()),
-        (Vec3::new(1.25, g0 + 2.35, 0.75), Vec3::NEG_Y, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)),
+        (Vec3::new(1.25, g0 + 1.75, 1.75), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)),
     ] {
         assert!(world.place_molded_surface_block(eye, dir, av_pos, mold));
     }
@@ -175,7 +175,7 @@ fn test_multiplayer_driver_and_passenger_traverse_90_degree_seam_together() {
         Vec3::new(0.75, g0 + 2.35, 1.25),
         Vec3::NEG_Y,
         Vec3::new(-1.0, g0, 1.25),
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::PlanedPlanks),
     ));
 
     let cam_pos = |a: &PlanetaryAvatar| a.view_projection_matrix(1.0).inverse().project_point3(Vec3::ZERO);

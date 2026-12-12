@@ -1,5 +1,5 @@
 use glam::Vec3;
-use crate::block::{BlockMedium, ConsoleOrrery, GridCell, WedgeHeading};
+use crate::block::{BlockMedium, ConsoleOrrery, GridCell};
 use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use super::super::sight_ray::SurfaceSightRay;
@@ -139,27 +139,6 @@ impl<'a> PosedHull<'a> {
         })
     }
 
-    pub(crate) fn backrest_world_at(self, world_pt: Vec3) -> Option<Vec3> {
-        let local = self.pose.local_point_of(world_pt);
-        let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
-        let lift = self.blueprint.wheel_ground_lift();
-        let heading = self.blueprint.parts().iter().rev().find_map(|part| {
-            let (off, _, h) = part.seat_slot()?;
-            let (floor_h, ceil_h) = part.cell_top_at(cu, cv, lift)?;
-            (off == (cu, cv) && local.y >= floor_h - 0.02 && local.y <= ceil_h + 0.02).then_some(h)
-        })?;
-        let (du, dv) = match heading {
-            WedgeHeading::East => (-1, 0),
-            WedgeHeading::West => (1, 0),
-            WedgeHeading::North => (0, -1),
-            WedgeHeading::South => (0, 1),
-        };
-        let (bx, by) = GridCell::new(cu + du, cv + dv).center();
-        let car_frame = self.pose.surface_frame();
-        let shift = self.pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
-        Some(shift + car_frame.point_at(bx, by, local.y))
-    }
-
     pub(crate) fn targets_helm(self, hit_world: Vec3, ray: SurfaceSightRay) -> bool {
         let target_med = if self.blueprint.spacefaring() {
             BlockMedium::FlightConsole
@@ -184,11 +163,9 @@ impl<'a> PosedHull<'a> {
         })
     }
 
-    pub(crate) fn perch_at(self, hit_world: Vec3, eye_world: Vec3) -> Option<VehicleAssembly> {
-        if !matches!(self.medium_at_world(hit_world), Some(BlockMedium::CabinSeat | BlockMedium::CockpitHatch)) {
-            return None;
-        }
-        let (_, seat_world, _) = self.nearest_seat_to(eye_world)?;
+    pub(crate) fn perch_at(self, hit_world: Vec3) -> Option<VehicleAssembly> {
+        self.medium_at_world(hit_world)?;
+        let (_, seat_world, _) = self.nearest_seat_to(hit_world)?;
         Some(VehicleAssembly::new(seat_world, self.pose.axes(), self.pose.heading(), Vec::new()))
     }
 
@@ -198,7 +175,7 @@ impl<'a> PosedHull<'a> {
         let shift = self.pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
         let mut best: Option<((i32, i32), Vec3, f32)> = None;
         for part in self.blueprint.parts() {
-            let Some((off, floor_off, _)) = part.seat_slot() else { continue };
+            let (off, floor_off, _) = part.seat_slot();
             let (cx, cy) = GridCell::new(off.0, off.1).center();
             let seat_world = shift + car_frame.point_at(cx, cy, floor_off + lift);
             let dist = (seat_world - eye_world).length();

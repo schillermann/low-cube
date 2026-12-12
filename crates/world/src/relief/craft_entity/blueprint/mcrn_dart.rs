@@ -182,8 +182,8 @@ impl McrnDartBlueprint {
 
     fn push_walkable_cockpit(&self, parts: &mut Vec<VehiclePart>) {
         let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
-        // Layers 10..=14 (2.50 m upright standing headroom): pilot seat, console, and Expanse plug-pocket airlock
-        parts.push(self.part(0, 0, 10, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CabinSeat));
+        // Layers 10..=14 (2.50 m upright standing headroom): cockpit deck, console, and Expanse plug-pocket airlock
+        parts.push(self.painted(0, 0, 10, MoldArchetype::FullCube, WedgeHeading::North, ch));
         parts.push(self.part(0, 1, 10, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::FlightConsole));
         parts.push(self.part(0, -2, 10, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::CockpitHatch));
 

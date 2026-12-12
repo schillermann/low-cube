@@ -12,7 +12,7 @@ pub struct RelicLexicon {
 }
 
 impl RelicLexicon {
-    pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 1] = [
+    pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 3] = [
         HeldRelic::RigWrench,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
@@ -34,14 +34,12 @@ impl RelicLexicon {
         HeldRelic::AssemblyBench,
         HeldRelic::ElectrolysisPlant,
         HeldRelic::AirlockChamber,
-        HeldRelic::PilotSeat,
         HeldRelic::PhosphorConsole,
         HeldRelic::DockingRing,
         HeldRelic::CrewBerth,
         HeldRelic::GoldOre,
         HeldRelic::IronOre,
         HeldRelic::CopperOre,
-        HeldRelic::CabinSeat,
         HeldRelic::PedalCluster,
         HeldRelic::CarWheel,
         HeldRelic::SteeringWheel,
@@ -139,7 +137,6 @@ impl RelicLexicon {
             HeldRelic::FusionTorch => "FUSION TORCH",
             HeldRelic::RocketNozzle => "ROCKET NOZZLE",
             HeldRelic::RocketCamera => "ROCKET CAMERA",
-            HeldRelic::CabinSeat => "SEAT BLOCK",
             HeldRelic::CarWheel => "CAR WHEEL",
             HeldRelic::FieldCamera => "FIELD CAMERA",
             HeldRelic::PedalCluster => "PEDAL BLOCK",
@@ -158,7 +155,6 @@ impl RelicLexicon {
             HeldRelic::AssemblyBench => "ASSEMBLY BENCH",
             HeldRelic::ElectrolysisPlant => "ELECTROLYSIS PLANT",
             HeldRelic::AirlockChamber => "AIRLOCK CHAMBER",
-            HeldRelic::PilotSeat => "PILOT SEAT",
             HeldRelic::PhosphorConsole => "PHOSPHOR CONSOLE",
             HeldRelic::DockingRing => "DOCKING RING",
             HeldRelic::CrewBerth => "CREW BERTH",

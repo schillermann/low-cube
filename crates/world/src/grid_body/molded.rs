@@ -25,9 +25,6 @@ impl MoldedStructure for GridBody {
         self.sanctuary_plinth().in_layer(u, v, layer_elev) || self.grid.layer_occupied_at(u, v, layer_elev)
     }
     fn locked_at(&self, _u: i32, _v: i32, _layer_elev: f32) -> bool { false }
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        self.grid.seat_backrest_cell(u, v, layer_elev)
-    }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         self.grid.medium_at(u, v, layer_elev).or_else(|| self.sanctuary_plinth().medium_at(u, v, layer_elev))
     }

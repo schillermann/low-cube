@@ -90,7 +90,7 @@ fn test_compact_skeleton_rocket_with_single_nozzle_yaws_on_ad_and_lifts_off_on_s
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     assert!(world.place_molded_surface_block(
         Vec3::new(1.25, g0 + 1.75, 1.25),
@@ -151,7 +151,7 @@ fn test_steuerduese_only_pod_yaws_on_ad_and_lifts_off_on_space() {
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     assert!(world.place_molded_surface_block(
         Vec3::new(1.25, g0 + 1.75, 1.25),
@@ -181,7 +181,7 @@ fn test_linear_hull_mass_demands_additional_main_nozzles_and_streams_live_plumes
     };
 
     let mut hull_parts = vec![
-        part(0, 0, 0.5, BlockMedium::CabinSeat),
+        part(0, 0, 0.5, BlockMedium::TitaniumHull),
         part(0, 1, 0.5, BlockMedium::FlightConsole),
         part(0, -1, 0.0, BlockMedium::RocketNozzle),
     ];

@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.183.0] - 2026-12-12
+
+### Added
+- Added universal sitting on any solid surface — placed blocks, vehicles/spacecraft, and natural planetary terrain — via the Pure-OOP `SurfacePerch` decorator chain `MoldedPerch(ClearancePerch(TerrainPerch))`, `HelmOrientedPerch`, and `PerchSite` (`crates/world/src/relief/perch.rs`).
+
+### Changed
+- Allowed vehicles and spacecraft (`ClusterHelm::drivable`, `CraftCluster`, `PosedHull`, `VehiclePart`) to be piloted and ridden by passengers from any block without requiring dedicated seat blocks, while keeping passenger boarding prioritized over static terrain sitting in `CockpitBerth::perch`.
+- Restricted empty-hand short clicks to trigger sitting (`HeldRelic::blocks_perch` blocks sitting for placeable blocks, Multi-Tool, and handheld tools; long empty-hand holds cancel pending perch) and extended `FaceContact::seat_intact` to support `0.25 m` half-slab blocks.
+
+### Removed
+- Removed dedicated seat blocks `BlockMedium::CabinSeat`, `CabinSeatMesh`, `BlockMedium::PilotSeat`, `MachineKind::PilotSeat`, `HeldRelic::CabinSeat`, `HeldRelic::PilotSeat`, their crafting recipes, `seat_backrest_cell`, and `cabin_seat` from `server.toml` while preserving existing item/medium wire codes.
+
 ## [0.182.0] - 2026-12-12
 
 ### Added

@@ -51,14 +51,6 @@ impl HullSolid {
                 };
                 Some(Self::PodCone { mount_hub, axis })
             }
-            BlockMedium::CabinSeat => {
-                let seat_arch = if arch == MoldArchetype::HalfSlab {
-                    MoldArchetype::HalfSlab
-                } else {
-                    MoldArchetype::FullCube
-                };
-                Some(Self::Molded { cell, floor, arch: seat_arch, wedge })
-            }
             BlockMedium::FlightConsole
             | BlockMedium::SteeringWheel
             | BlockMedium::AircraftEngine

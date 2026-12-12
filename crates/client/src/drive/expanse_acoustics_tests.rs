@@ -26,7 +26,7 @@ fn commission_expanse_ship(fusion_drive: bool) -> VehicleAssembly {
         VehiclePart::new(
             (0, 0),
             0.5,
-            BlockMold::cube().in_medium(BlockMedium::CabinSeat).atom_for(Vec3::NEG_Z, &frame),
+            BlockMold::cube().in_medium(BlockMedium::PlanedPlanks).atom_for(Vec3::NEG_Z, &frame),
         ),
         VehiclePart::new(
             (0, -1),

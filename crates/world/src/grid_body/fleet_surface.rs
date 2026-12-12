@@ -126,14 +126,6 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         self.layer_occupied_at(u, v, layer_elev)
     }
 
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        self.bodies.iter().find_map(|b| {
-            let (ff, pt) = b.surface_cell_center(u, v, layer_elev)?;
-            let back = b.posed_hull().backrest_world_at(pt)?;
-            Some(ff.cell_at(back).feed_coordinates(|gu, gv| (gu, gv)))
-        })
-    }
-
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         self.bodies.iter().find_map(|b| {
             let (_, pt) = b.surface_cell_center(u, v, layer_elev)?;
@@ -158,11 +150,10 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         })
     }
 
-    fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, _frame: &SurfaceFrame) -> Option<VehicleAssembly> {
+    fn perch_at(&self, u: i32, v: i32, layer_elev: f32, _eu: f32, _ev: f32, _frame: &SurfaceFrame) -> Option<VehicleAssembly> {
         self.bodies.iter().find_map(|b| {
-            let (ff, hit) = b.surface_cell_center(u, v, layer_elev)?;
-            let eye = ff.point_at(eu, ev, layer_elev + 1.0);
-            b.posed_hull().perch_at(hit, eye)
+            let (_, hit) = b.surface_cell_center(u, v, layer_elev)?;
+            b.posed_hull().perch_at(hit)
         })
     }
 

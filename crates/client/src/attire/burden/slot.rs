@@ -83,7 +83,6 @@ impl SlotBurden {
             HeldRelic::RigWrench
             | HeldRelic::ExcavatedEarth
             | HeldRelic::TimberBlock
-            | HeldRelic::CabinSeat
             | HeldRelic::RocketCamera
             | HeldRelic::BlackBoxPod
             | HeldRelic::LaserBeacon
@@ -97,7 +96,6 @@ impl SlotBurden {
             | HeldRelic::CarWheel
             | HeldRelic::CopperOre
             | HeldRelic::IronOre
-            | HeldRelic::PilotSeat
             | HeldRelic::PhosphorConsole
             | HeldRelic::DockingRing
             | HeldRelic::ThermalFin => WeightGrade::Weighty,

@@ -31,9 +31,6 @@ impl MoldedStructure for SanctuaryStructure<'_> {
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
         self.body.crust().sanctuary_at(u, v) || self.body.locked_at(u, v, layer_elev)
     }
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        self.body.seat_backrest_cell(u, v, layer_elev)
-    }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> { self.body.medium_at(u, v, layer_elev) }
     fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> { self.body.surface_coat_at(u, v, layer_elev) }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
@@ -75,9 +72,6 @@ impl<S: MoldedStructure> MoldedStructure for ParkedStructure<'_, S> {
     }
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
         self.fleet.layer_occupied_at(u, v, layer_elev) || self.inner.locked_at(u, v, layer_elev)
-    }
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        self.fleet.seat_backrest_cell(u, v, layer_elev).or_else(|| self.inner.seat_backrest_cell(u, v, layer_elev))
     }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         self.fleet.medium_at(u, v, layer_elev).or_else(|| self.inner.medium_at(u, v, layer_elev))
@@ -127,9 +121,6 @@ impl<S: MoldedStructure> MoldedStructure for RiggedStructure<'_, S> {
         self.rigs.layer_occupied_at(u, v, layer_elev) || self.inner.layer_occupied_at(u, v, layer_elev)
     }
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.inner.locked_at(u, v, layer_elev) }
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        self.rigs.seat_backrest_cell(u, v, layer_elev).or_else(|| self.inner.seat_backrest_cell(u, v, layer_elev))
-    }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         self.rigs.medium_at(u, v, layer_elev).or_else(|| self.inner.medium_at(u, v, layer_elev))
     }

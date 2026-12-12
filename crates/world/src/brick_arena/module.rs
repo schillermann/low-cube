@@ -10,20 +10,18 @@ pub enum MachineKind {
     AssemblyBench,     // 2×1×2 (Fabrikator)
     ElectrolysisPlant, // 2×2×3 (Elektrolyse-Raffinerie)
     AirlockChamber,    // 2×2×4 (Luftschleuse)
-    PilotSeat,         // 2×2×3 (Pilotensitz)
     PhosphorConsole,   // 2×2×2 (Phosphor-Flugkonsole)
     DockingRing,       // 2×2×1 (Andockring)
     CrewBerth,         // 2×4×2 (Spawn-Koje)
 }
 
 impl MachineKind {
-    pub const fn all() -> [Self; 8] {
+    pub const fn all() -> [Self; 7] {
         [
             Self::ArcFurnace,
             Self::AssemblyBench,
             Self::ElectrolysisPlant,
             Self::AirlockChamber,
-            Self::PilotSeat,
             Self::PhosphorConsole,
             Self::DockingRing,
             Self::CrewBerth,
@@ -37,7 +35,6 @@ impl MachineKind {
             Self::AssemblyBench => (2, 1, 2),
             Self::ElectrolysisPlant => (2, 2, 3),
             Self::AirlockChamber => (2, 2, 4),
-            Self::PilotSeat => (2, 2, 3),
             Self::PhosphorConsole => (2, 2, 2),
             Self::DockingRing => (2, 2, 1),
             Self::CrewBerth => (2, 4, 2),
@@ -59,7 +56,6 @@ impl MachineKind {
             Self::AssemblyBench => BlockMedium::AssemblyBench,
             Self::ElectrolysisPlant => BlockMedium::ElectrolysisPlant,
             Self::AirlockChamber => BlockMedium::AirlockChamber,
-            Self::PilotSeat => BlockMedium::PilotSeat,
             Self::PhosphorConsole => BlockMedium::PhosphorConsole,
             Self::DockingRing => BlockMedium::DockingRing,
             Self::CrewBerth => BlockMedium::CrewBerth,
@@ -72,7 +68,6 @@ impl MachineKind {
             Self::AssemblyBench => 130.0,
             Self::ElectrolysisPlant => 165.0,
             Self::AirlockChamber => 145.0,
-            Self::PilotSeat => 75.0,
             Self::PhosphorConsole => 90.0,
             Self::DockingRing => 210.0,
             Self::CrewBerth => 65.0,
@@ -137,7 +132,6 @@ impl SpaceModule {
             BlockMedium::AssemblyBench => Some(Self::Machine(MachineKind::AssemblyBench)),
             BlockMedium::ElectrolysisPlant => Some(Self::Machine(MachineKind::ElectrolysisPlant)),
             BlockMedium::AirlockChamber => Some(Self::Machine(MachineKind::AirlockChamber)),
-            BlockMedium::PilotSeat => Some(Self::Machine(MachineKind::PilotSeat)),
             BlockMedium::PhosphorConsole => Some(Self::Machine(MachineKind::PhosphorConsole)),
             BlockMedium::DockingRing => Some(Self::Machine(MachineKind::DockingRing)),
             BlockMedium::CrewBerth => Some(Self::Machine(MachineKind::CrewBerth)),
@@ -168,7 +162,6 @@ impl SpaceModule {
             Self::Machine(MachineKind::AssemblyBench) => 2,
             Self::Machine(MachineKind::ElectrolysisPlant) => 3,
             Self::Machine(MachineKind::AirlockChamber) => 4,
-            Self::Machine(MachineKind::PilotSeat) => 5,
             Self::Machine(MachineKind::PhosphorConsole) => 6,
             Self::Machine(MachineKind::DockingRing) => 7,
             Self::Machine(MachineKind::CrewBerth) => 8,
@@ -184,7 +177,6 @@ impl SpaceModule {
             2 => Some(Self::Machine(MachineKind::AssemblyBench)),
             3 => Some(Self::Machine(MachineKind::ElectrolysisPlant)),
             4 => Some(Self::Machine(MachineKind::AirlockChamber)),
-            5 => Some(Self::Machine(MachineKind::PilotSeat)),
             6 => Some(Self::Machine(MachineKind::PhosphorConsole)),
             7 => Some(Self::Machine(MachineKind::DockingRing)),
             8 => Some(Self::Machine(MachineKind::CrewBerth)),

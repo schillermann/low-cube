@@ -30,7 +30,7 @@ impl FaceContact {
         if (self.point - self.ground(0.0, world)).dot(face_up) > 4.5 {
             return true;
         }
-        (self.ground(0.9, world) - self.point).dot(face_up) > 1.15
+        (self.ground(0.9, world) - self.point).dot(face_up) > 1.05
     }
 }
 

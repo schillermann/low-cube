@@ -75,17 +75,14 @@ fn test_crane_object_requires_seat_to_sit_and_steering_wheel_to_leave_crane() {
     assert!(relief.stack_molded_cell(2, 1, 1.5, BlockMold::cube().in_medium(BlockMedium::CarWheel).atom_for(frame.tangent(), &frame)));
 
     let ray = SurfaceSightRay::new(frame.point_at(1.25, 0.25, 2.6), -frame.normal());
-    assert!(relief.board_vehicle_at(&frame, 2, 0, 1.75, ray, false).is_none(), "Without a seat, player must not be able to sit");
-    assert!(relief.board_vehicle_at(&frame, 2, 0, 1.75, ray, true).is_none(), "Without seat and steering wheel, object stays on crane");
-
-    assert!(relief.stack_molded_cell(2, -1, 1.5, BlockMold::cube().in_medium(BlockMedium::CabinSeat).atom_for(frame.bitangent(), &frame)));
-    let perch = relief.board_vehicle_at(&frame, 2, -1, 1.75, ray, false).expect("With a seat installed, player must be able to sit");
+    let perch = relief.board_vehicle_at(&frame, 2, 0, 1.75, ray, false).expect("Player must be able to sit on any block");
     assert!(!perch.drivable());
-    assert!(relief.board_vehicle_at(&frame, 2, 0, 1.75, ray, true).is_none(), "Without a steering wheel, object must stay on the crane");
+    assert!(relief.board_vehicle_at(&frame, 2, 0, 1.75, ray, true).is_none(), "Without a steering wheel, object stays on crane");
     assert!(relief.lower_rig_at(0, 0));
-    assert!(relief.board_vehicle_at(&frame, 2, -1, 0.45, ray, true).is_none(), "Even lowered, object without steering wheel stays on crane");
+    assert!(relief.board_vehicle_at(&frame, 2, 0, 0.45, ray, true).is_none(), "Even lowered, object without steering wheel stays on crane");
     assert!(relief.adjust_rig_at(0, 0, 2, false).0, "Crane must still hoist the steerable-less object back up");
     assert!(relief.layer_occupied_at(2, 0, 1.25));
+    assert!(relief.board_vehicle_at(&frame, 8, 8, -0.25, ray, false).is_some(), "Player must be able to sit on natural terrain");
 }
 
 #[test]
@@ -96,7 +93,7 @@ fn test_decorative_wheels_seat_and_helm_on_world_cube_house_remain_static_world(
 
     assert!(house.stack_molded_cell(4, 4, 0.0, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks).atom_for(frame.tangent(), &frame)));
     assert!(house.stack_molded_cell(4, 5, 0.0, BlockMold::cube().in_medium(BlockMedium::CarWheel).atom_for(frame.tangent(), &frame)));
-    assert!(house.stack_molded_cell(5, 4, 0.0, BlockMold::cube().in_medium(BlockMedium::CabinSeat).atom_for(frame.bitangent(), &frame)));
+    assert!(house.stack_molded_cell(5, 4, 0.0, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks).atom_for(frame.bitangent(), &frame)));
     assert!(house.stack_molded_cell(5, 5, 0.0, BlockMold::cube().in_medium(BlockMedium::SteeringWheel).atom_for(frame.bitangent(), &frame)));
 
     let ray = SurfaceSightRay::new(frame.point_at(2.75, 2.25, 1.5), frame.bitangent());
@@ -214,7 +211,7 @@ fn test_dirt_blocks_on_crane_and_parked_car_stay_bare_without_grass_blades() {
     assert!(!elevated_grass(&relief, 2, 0), "Dirt block on crane arm must never grow grass even when lowered");
 
     assert!(relief.stack_molded_cell(2, 1, 0.0, BlockMold::cube().in_medium(BlockMedium::CarWheel).atom_for(frame.tangent(), &frame)));
-    assert!(relief.stack_molded_cell(2, -1, 0.0, BlockMold::cube().in_medium(BlockMedium::CabinSeat).atom_for(frame.bitangent(), &frame)));
+    assert!(relief.stack_molded_cell(2, -1, 0.0, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks).atom_for(frame.bitangent(), &frame)));
     assert!(relief.stack_molded_cell(1, 0, 0.0, BlockMold::cube().in_medium(BlockMedium::SteeringWheel).atom_for(frame.bitangent(), &frame)));
 
     let ray = SurfaceSightRay::new(frame.point_at(0.75, 0.25, 1.5), -frame.normal());

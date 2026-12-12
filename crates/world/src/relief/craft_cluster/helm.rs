@@ -4,13 +4,13 @@ use crate::frame::SurfaceFrame;
 use super::super::sight_ray::SurfaceSightRay;
 
 /// Focused cockpit helm inspector distinguishing rocket consoles (`FlightConsole`/`PhosphorConsole`) from car wheels (`SteeringWheel`).
-pub(super) struct ClusterHelm<'a> {
+pub(in crate::relief) struct ClusterHelm<'a> {
     grid: &'a BrickStructure,
 }
 
 impl<'a> ClusterHelm<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(grid: &'a BrickStructure) -> Self {
+    pub(in crate::relief) const fn new(grid: &'a BrickStructure) -> Self {
         Self { grid }
     }
 
@@ -36,7 +36,7 @@ impl<'a> ClusterHelm<'a> {
         }
     }
 
-    pub(super) fn unit(&self) -> Option<(i32, i32, f32, WedgeHeading)> {
+    pub(in crate::relief) fn unit(&self) -> Option<(i32, i32, f32, WedgeHeading)> {
         let target_med = self.helm_medium()?;
         let datum = self.grid.datum();
         let mut found = None;
@@ -94,7 +94,7 @@ impl<'a> ClusterHelm<'a> {
     }
 
     pub(super) fn drivable(&self) -> bool {
-        let (mut seat, mut wheel, mut steering, mut console, mut nozzle) = (false, false, false, false, false);
+        let (mut wheel, mut steering, mut console, mut nozzle) = (false, false, false, false);
         self.grid.bricks().inner().visit_occupied_cells(|_, cell| {
             let med = match cell {
                 BrickCell::RawAtom(a) => Some(a.medium()),
@@ -102,7 +102,6 @@ impl<'a> ClusterHelm<'a> {
                 _ => None,
             };
             match med {
-                Some(BlockMedium::CabinSeat | BlockMedium::PilotSeat) => seat = true,
                 Some(BlockMedium::CarWheel) => wheel = true,
                 Some(BlockMedium::SteeringWheel) => steering = true,
                 Some(BlockMedium::FlightConsole | BlockMedium::PhosphorConsole) => console = true,
@@ -110,6 +109,6 @@ impl<'a> ClusterHelm<'a> {
                 _ => {}
             }
         });
-        if console { seat && nozzle } else { seat && steering && wheel }
+        if console { nozzle } else { steering && wheel }
     }
 }

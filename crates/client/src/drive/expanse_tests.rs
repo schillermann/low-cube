@@ -40,7 +40,7 @@ fn build_expanse_ship(world: &mut dyn PlanetaryWorld) -> f32 {
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av_pos,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     assert!(world.place_molded_surface_block(
         Vec3::new(1.25, g0 + 1.75, 1.25),
@@ -272,7 +272,7 @@ fn test_camera_less_rocket_keeps_cockpit_gaze_without_fallback() {
     }
     assert!(world.adjust_rig(Vec3::new(0.25, g0 + 1.5, 1.25), crane_dir, -1, false));
     assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 2.40, 0.25), Vec3::NEG_Y, av, BlockMold::cube().turn_clockwise().in_medium(BlockMedium::FlightConsole)));
-    assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 1.75, 0.75), Vec3::NEG_Z, av, BlockMold::cube().in_medium(BlockMedium::CabinSeat)));
+    assert!(world.place_molded_surface_block(Vec3::new(1.25, g0 + 1.75, 0.75), Vec3::NEG_Z, av, BlockMold::cube().in_medium(BlockMedium::TitaniumHull)));
     assert!(world.place_molded_surface_block(Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, av, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)));
     for top_y in [2.90, 3.40, 3.90] {
         assert!(world.place_molded_surface_block(Vec3::new(0.75, g0 + top_y, 0.75), Vec3::NEG_Y, av, BlockMold::cube().in_medium(BlockMedium::PlanedPlanks)));

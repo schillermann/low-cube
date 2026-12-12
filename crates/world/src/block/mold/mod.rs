@@ -52,9 +52,7 @@ impl BlockMold {
     pub const fn cube() -> Self { Self::new(MoldArchetype::FullCube, CardinalTurn::Forward) }
 
     pub const fn in_medium(self, medium: BlockMedium) -> Self {
-        let archetype = if matches!(medium, BlockMedium::CabinSeat) && !self.archetype.flat_square_top() {
-            MoldArchetype::FullCube
-        } else if matches!(medium, BlockMedium::FieldCamera) {
+        let archetype = if matches!(medium, BlockMedium::FieldCamera) {
             MoldArchetype::from_code(self.archetype.code() % 8)
         } else if matches!(medium, BlockMedium::RocketNozzle) {
             match self.archetype {
@@ -83,9 +81,7 @@ impl BlockMold {
     }
 
     pub const fn next_form(self) -> Self {
-        let next = if matches!(self.medium, BlockMedium::CabinSeat) {
-            self.archetype.next_flat_square_top()
-        } else if matches!(self.medium, BlockMedium::FieldCamera) {
+        let next = if matches!(self.medium, BlockMedium::FieldCamera) {
             self.archetype.next_camera_turn()
         } else if matches!(self.medium, BlockMedium::RocketNozzle) {
             self.archetype.next_nozzle_axis()
@@ -104,9 +100,7 @@ impl BlockMold {
     }
 
     pub const fn prev_form(self) -> Self {
-        let prev = if matches!(self.medium, BlockMedium::CabinSeat) {
-            self.archetype.next_flat_square_top()
-        } else if matches!(self.medium, BlockMedium::FieldCamera) {
+        let prev = if matches!(self.medium, BlockMedium::FieldCamera) {
             self.archetype.prev_camera_turn()
         } else if matches!(self.medium, BlockMedium::RocketNozzle) {
             self.archetype.prev_nozzle_axis()
@@ -185,16 +179,11 @@ impl BlockMold {
     }
 
     fn resolve_orientation(self, direction: Vec3, frame: &SurfaceFrame) -> (MoldArchetype, WedgeHeading, CornerHeading) {
-        let effective = if matches!(self.medium, BlockMedium::CabinSeat) && !self.archetype.flat_square_top() {
-            MoldArchetype::FullCube
-        } else {
-            self.archetype
-        };
         let (du, dv) = frame.decompose_vector(self.turn.orient_vector(direction, frame.normal()));
         let wedge = if dv.abs() >= du.abs() {
             if dv >= 0.0 { WedgeHeading::North } else { WedgeHeading::South }
         } else if du >= 0.0 { WedgeHeading::East } else { WedgeHeading::West };
-        (effective, wedge, Self::corner_for(wedge))
+        (self.archetype, wedge, Self::corner_for(wedge))
     }
 
     pub(crate) fn resolve_atom_orientation(self, direction: Vec3, frame: &SurfaceFrame) -> (MoldArchetype, WedgeHeading, CornerHeading) {

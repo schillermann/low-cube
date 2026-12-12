@@ -4,7 +4,6 @@ use crate::{MeshTarget, TurfMeshTarget};
 use super::super::aerospace_hull::AerospacePlating;
 use super::super::blueprint_block::BlueprintBlockMesh;
 use super::super::boarding_parts::{BoardingLadderMesh, CockpitHatchMesh};
-use super::super::cabin_seat::CabinSeatMesh;
 use super::super::cell::GridCell;
 use super::super::earth_clods::EarthClods;
 use super::super::field_camera::FieldCameraTripod;
@@ -121,9 +120,7 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
 
     #[allow(clippy::too_many_arguments)]
     fn emit_driven_part(&self, cell: GridCell, floor_elevation: f32, spin_angle: f32, steer_angle: f32, frame: &SurfaceFrame, top_color: Vec3, wall_color: Vec3, target: &mut dyn MeshTarget) {
-        if self.medium == BlockMedium::CabinSeat {
-            CabinSeatMesh::new(self.heading).emit(&self.inner, cell, floor_elevation, frame, target);
-        } else if self.medium == BlockMedium::VehicleBlueprint {
+        if self.medium == BlockMedium::VehicleBlueprint {
             BlueprintBlockMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::PedalCluster {
             PedalClusterMesh::mounted(self.heading).emit(cell, floor_elevation, frame, target);
@@ -172,7 +169,6 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             (med, false) if med.aerospace_hull() => {
                 AerospacePlating::new(med, self.cross_grain()).emit_shaped(&self.inner, cell, floor_elevation, frame, target);
             }
-            (BlockMedium::CabinSeat, _) => CabinSeatMesh::new(self.heading).emit(&self.inner, cell, floor_elevation, frame, target),
             (BlockMedium::VehicleBlueprint, _) => BlueprintBlockMesh::new(self.heading).emit(cell, floor_elevation, frame, target),
             (BlockMedium::PedalCluster, _) => PedalClusterMesh::mounted(self.heading).emit(cell, floor_elevation, frame, target),
             (BlockMedium::FieldCamera, _) => FieldCameraTripod::new(self.heading, self.archetype).emit(cell, floor_elevation, frame, target),

@@ -116,7 +116,7 @@ fn test_parked_vehicle_preserves_free_360_yaw_without_terrain_rebuilds_and_trans
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         far,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     assert!(world.place_molded_surface_block(
         Vec3::new(1.25, g0 + 1.75, -0.25),

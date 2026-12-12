@@ -80,7 +80,9 @@ impl ModuleArchetypeBank {
     pub fn assembled() -> Self {
         let mut bank = Self::new(Vec::with_capacity(640), Vec::with_capacity(960), [ArchetypeSlice::new(0, 0, 0); 11]);
         for idx in 0..11u8 {
-            let module = SpaceModule::from_code(idx + 1).expect("valid SpaceModule code 1..=11");
+            let Some(module) = SpaceModule::from_code(idx + 1) else {
+                continue;
+            };
             let v_base = bank.vertices.len() as i32;
             let i_start = bank.indices.len() as u32;
             bank.populate_archetype(module);
@@ -166,10 +168,6 @@ impl ModuleArchetypeBank {
                 self.push_box(base_v, [0.0, 0.92, 0.0], [1.0, 1.0, 1.0], cb, ti, 0.0);
                 self.push_box(base_v, [0.0, 0.08, 0.0], [0.12, 0.92, 1.0], ti, ti, 0.0);
                 self.push_box(base_v, [0.88, 0.08, 0.0], [1.0, 0.92, 1.0], ti, ti, 0.0);
-            }
-            SpaceModule::Machine(MachineKind::PilotSeat) => {
-                self.push_box(base_v, [0.14, 0.0, 0.14], [0.86, 0.34, 0.86], cb, ti, 0.0);
-                self.push_box(base_v, [0.16, 0.34, 0.72], [0.84, 0.94, 0.92], cb, cu, 0.0);
             }
             SpaceModule::Machine(MachineKind::PhosphorConsole) => {
                 self.push_box(base_v, [0.05, 0.0, 0.05], [0.95, 0.62, 0.95], cb, ti, 0.0);

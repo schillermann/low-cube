@@ -65,7 +65,7 @@ pub use celestial::{
 };
 pub use block::{
     AttitudeNozzleMesh, BellFinish, BlackBoxPodMesh, BlockMedium, BlockMold,
-    BlueprintBlockMesh, CabinSeatMesh, CardinalTurn, CoatedMeshTarget, ConsoleOrrery, CornerHeading, CuboidShape,
+    BlueprintBlockMesh, CardinalTurn, CoatedMeshTarget, ConsoleOrrery, CornerHeading, CuboidShape,
     DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FlushCornerPod, FootwellPlinth,
     FusionTorchMesh, GearFold, GentleRidge, GentleValley, GentleWedge, GridCell, LandingLegMesh,
     LaserBeaconMesh, MediumShape,

@@ -82,7 +82,7 @@ fn test_missing_side_steuerduese_produces_asymmetric_lever_moment() {
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
     let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
     let pose = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
-    let seat = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CabinSeat);
+    let seat = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::TitaniumHull);
     let console = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::FlightConsole);
     let left_pod = BlockMold::cube().next_form().in_medium(BlockMedium::RocketNozzle);
     let right_pod = BlockMold::cube().next_form().in_medium(BlockMedium::RocketNozzle);

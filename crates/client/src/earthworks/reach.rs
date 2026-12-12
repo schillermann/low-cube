@@ -141,14 +141,13 @@ impl SurfaceReach {
         }
         let active = attire.hand_pair(side).0;
         if !active.rig_tool() {
-            return (satchel, attire, dig, rhythm, false);
-        }
-        if dig.grip().pending_perch_on(side) && dig.untouched() {
-            if rhythm.cleave_surge(side) > 0.0 && rhythm.cleave_arc(side) < 0.0 {
-                return (satchel, attire, dig, rhythm, false);
+            if dig.grip().pending_perch_on(side)
+                && dig.untouched()
+                && !(rhythm.cleave_surge(side) > 0.0 && rhythm.cleave_arc(side) < 0.0)
+            {
+                return (satchel, attire, dig.with_grip(DigGrip::idle()), rhythm, false);
             }
-            let promoted = dig.promoted(dig.grip().promoted_to_dig(side));
-            return self.advance_beam(side, satchel.reconcile_attire(attire), attire, rhythm, promoted, world);
+            return (satchel, attire, dig, rhythm, false);
         }
         self.advance_beam(side, satchel.reconcile_attire(attire), attire, rhythm, dig, world)
     }
@@ -178,6 +177,13 @@ impl SurfaceReach {
         {
             return (reconciled, attire, dig.with_grip(DigGrip::idle()), Self::swing_rhythm(attire, rhythm, side), true);
         }
+        if active.rig_tool() {
+            let outcome = world.strike_timber(self.eye, self.view_dir);
+            if outcome.struck() {
+                let (ns, na) = if outcome.felled() { reconciled.collect_felled_timber(-side, attire) } else { (reconciled, attire) };
+                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side)), rhythm, true);
+            }
+        }
         if self.perch_eligible
             && !active.blocks_perch()
             && !dig.grip().held_on(side)
@@ -192,11 +198,6 @@ impl SurfaceReach {
             return (reconciled, attire, dig.with_grip(DigGrip::with_pending_place(side)), rhythm.pulse_side(side), false);
         }
         if active.rig_tool() {
-            let outcome = world.strike_timber(self.eye, self.view_dir);
-            if outcome.struck() {
-                let (ns, na) = if outcome.felled() { reconciled.collect_felled_timber(-side, attire) } else { (reconciled, attire) };
-                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side)), rhythm, true);
-            }
             return self.advance_beam(side, reconciled, attire, rhythm, dig, world);
         }
         (reconciled, attire, dig.with_grip(DigGrip::idle()), rhythm, false)

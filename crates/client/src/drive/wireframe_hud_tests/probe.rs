@@ -24,7 +24,7 @@ impl CraftFixture for QuadRcsCraft {
             BlockMold::atom_from_stamp([1, heading.code(), BlockMedium::RocketNozzle.code()])
         };
         let parts = vec![
-            VehiclePart::new((0, 0), 0.5, BlockMold::cube().in_medium(BlockMedium::CabinSeat).atom_for(Vec3::NEG_Z, &frame)),
+            VehiclePart::new((0, 0), 0.5, BlockMold::cube().in_medium(BlockMedium::TitaniumHull).atom_for(Vec3::NEG_Z, &frame)),
             VehiclePart::new((0, -1), 0.5, BlockMold::cube().in_medium(BlockMedium::FlightConsole).atom_for(Vec3::Z, &frame)),
             VehiclePart::new((0, 0), 0.0, BlockMold::cube().in_medium(BlockMedium::RocketNozzle).atom_for(Vec3::NEG_Z, &frame)),
             VehiclePart::new((-1, 0), 0.5, att(WedgeHeading::East)),

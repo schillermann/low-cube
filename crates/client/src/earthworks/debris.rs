@@ -110,10 +110,6 @@ impl DigOperation {
         Self::new(0, self.cadence, grip, DebrisSplash::Calm)
     }
 
-    pub const fn promoted(self, grip: DigGrip) -> Self {
-        Self::new(self.dig_ticks, self.cadence, grip, self.splash)
-    }
-
     pub const fn warming_tick(self, ticks: u32, stage_crossed: bool, grip: DigGrip, site: Vec3, medium: BlockMedium) -> Self {
         let next_cadence = if stage_crossed { self.cadence.wrapping_add(1) } else { self.cadence };
         Self::new(ticks, next_cadence, grip, DebrisSplash::Spraying { site, medium })

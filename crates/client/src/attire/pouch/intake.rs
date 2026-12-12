@@ -103,7 +103,6 @@ impl SatchelIntake {
                 (HeldRelic::AircraftEngine, 1),
                 (HeldRelic::SteeringWheel, 1),
                 (HeldRelic::CarWheel, 8),
-                (HeldRelic::CabinSeat, 2),
                 (HeldRelic::PedalCluster, 2),
             ] {
                 if self.resource_tally(part, attire) == 0 {

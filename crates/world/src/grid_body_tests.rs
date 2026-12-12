@@ -141,10 +141,6 @@ fn test_compact_crane_rocket_escapes_earth_while_heavy_capital_ship_requires_orb
     ));
     assert!(crane_rocket.place_module_at(
         CellCoord::new(0, 0, 5),
-        ModuleSpec::machine(MachineKind::PilotSeat, turn),
-    ));
-    assert!(crane_rocket.place_module_at(
-        CellCoord::new(0, 0, 8),
         ModuleSpec::machine(MachineKind::PhosphorConsole, turn),
     ));
     let rocket_body = free_body_from_grid(crane_rocket);
@@ -205,7 +201,7 @@ fn test_gimbal_trim_decorator_absorbs_small_offset_but_yields_to_extreme_lever()
 fn test_scalable_bell_stage_fires_in_vehicle_assembly_impulse_chain() {
     let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
     let mut parts = vec![
-        VehiclePart::new((0, 0), 1.0, RawAtom::full_cube(BlockMedium::CabinSeat)),
+        VehiclePart::new((0, 0), 1.0, RawAtom::full_cube(BlockMedium::TitaniumHull)),
         VehiclePart::new((0, 1), 1.0, RawAtom::full_cube(BlockMedium::FlightConsole)),
     ];
     for w in 0..2 {
@@ -225,7 +221,7 @@ fn test_scalable_bell_stage_fires_in_vehicle_assembly_impulse_chain() {
     assert!(dv.y > 12.0, "expected scalable 2x2x2 bell to lift off Earth, got dv.y={}", dv.y);
 
     let mut offset_parts = vec![
-        VehiclePart::new((0, 0), 0.5, RawAtom::full_cube(BlockMedium::CabinSeat)),
+        VehiclePart::new((0, 0), 0.5, RawAtom::full_cube(BlockMedium::TitaniumHull)),
         VehiclePart::new((0, 1), 0.5, RawAtom::full_cube(BlockMedium::FlightConsole)),
         VehiclePart::new((6, 0), 0.0, RawAtom::full_cube(BlockMedium::PropulsionBell)),
         VehiclePart::new((7, 0), 0.0, RawAtom::full_cube(BlockMedium::PropulsionBell)),

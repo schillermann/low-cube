@@ -72,13 +72,6 @@ impl DigGrip {
         Self { mask: b | (b << 6) }
     }
 
-    pub const fn promoted_to_dig(self, side: f32) -> Self {
-        let dig_bit = if side > 0.0 { RIGHT_DIG } else { LEFT_DIG };
-        Self {
-            mask: (self.mask & !ANY_PENDING) | dig_bit,
-        }
-    }
-
     pub const fn with_dig_on(side: f32) -> Self {
         let b = Self::hand_bit(side);
         let dig_bit = if side > 0.0 { RIGHT_DIG } else { LEFT_DIG };

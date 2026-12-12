@@ -47,7 +47,7 @@ fn build_fusion_torchship(world: &mut dyn PlanetaryWorld) -> Vec3 {
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     assert!(world.place_molded_surface_block(
         Vec3::new(1.25, g0 + 1.75, 1.25),
@@ -195,7 +195,7 @@ fn test_high_g_tunnel_vision_fusion_hum_and_end_to_end_earth_to_mars_brachistoch
     let right = ref_up.cross(launch_dir).normalize();
     let fwd = launch_dir.cross(right).normalize();
     let parts = vec![
-        world::VehiclePart::new((0, 0), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::CabinSeat.code()])),
+        world::VehiclePart::new((0, 0), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::TitaniumHull.code()])),
         world::VehiclePart::new((0, 1), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::FlightConsole.code()])),
         world::VehiclePart::new((0, -1), 0.0, BlockMold::atom_from_stamp([0, 0, BlockMedium::FlightConsole.code()])),
         world::VehiclePart::new((-1, 0), 0.0, BlockMold::atom_from_stamp([1, 0, BlockMedium::RocketNozzle.code()])),

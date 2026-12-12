@@ -51,30 +51,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     let (rig_mold, eng_mold, seat_mold) = (
         BlockMold::cube().in_medium(BlockMedium::CantileverRig),
         BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel),
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
-    );
-    let (bench_mold, stool_mold, throne_mold) = (
-        seat_mold.next_form(),
-        seat_mold.next_form().next_form(),
-        seat_mold.next_form().next_form().next_form(),
-    );
-    let mut seat_meshes = [
-        VertCollector(Vec::new()),
-        VertCollector(Vec::new()),
-        VertCollector(Vec::new()),
-        VertCollector(Vec::new()),
-    ];
-    for (i, sm) in [seat_mold, bench_mold, stool_mold, throne_mold].into_iter().enumerate() {
-        sm.atom_for(Vec3::NEG_Z, &frame)
-            .at_floor(0.0)
-            .with_shape(|s| s.emit_shape(world::GridCell::new(0, 0), 0.0, &frame, Vec3::ONE, &mut seat_meshes[i]));
-    }
-    assert!(
-        seat_meshes[0].0 != seat_meshes[1].0
-            && seat_meshes[2].0 == seat_meshes[0].0
-            && seat_meshes[3].0 == seat_meshes[1].0
-            && seat_meshes[0].0.iter().any(|v| v.z <= 0.05)
-            && seat_meshes[0].0.iter().filter(|v| v.y > 0.15).all(|v| v.z > 0.15)
+        BlockMold::cube().in_medium(BlockMedium::PlanedPlanks),
     );
     let (mut pedal_verts, mut wheel_verts) = (VertCollector(Vec::new()), VertCollector(Vec::new()));
     BlockMold::cube()
@@ -96,11 +73,11 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
         Vec3::new(0.25, g0, 1.75),
         |a: &PlanetaryAvatar| a.view_projection_matrix(1.0).inverse().project_point3(Vec3::ZERO),
     );
-    assert!(world.place_molded_surface_block(Vec3::new(2.25, g0 + 1.5, 1.25), Vec3::new(0.0, -0.8, -0.6).normalize(), av_pos, bench_mold));
+    assert!(world.place_molded_surface_block(Vec3::new(2.25, g0 + 1.5, 1.25), Vec3::new(0.0, -0.8, -0.6).normalize(), av_pos, seat_mold.next_form()));
     let mut world_sitter = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(2.25, 22.0, 1.25), 1.0));
     world_sitter.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
     world_sitter.rotate_degrees(0.0, 58.0);
-    assert!(!world_sitter.use_right_hand(&mut world) && world_sitter.release_hand(&mut world));
+    assert!(!world_sitter.use_left_hand(&mut world) && world_sitter.release_hand(&mut world));
     let sit_eye = cam_pos(&world_sitter);
     assert!(world_sitter.dispatch_trigger(InputTrigger::WheelClick) && (cam_pos(&world_sitter) - sit_eye).length() < 1e-4);
     let (mut step_d, mut step_a) = (KeyMotion::idle(), KeyMotion::idle());
@@ -108,13 +85,13 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     step_a.register_key(KeyCode::KeyA, true);
     world_sitter.step_motion(1.0 / 60.0, &step_d, &world);
     let stand_right = cam_pos(&world_sitter);
-    assert!(stand_right.x > 2.50 && stand_right.y < g0 + 2.0);
+    assert!(stand_right.x < 2.00 && stand_right.y < g0 + 2.0);
     world_sitter = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(2.25, 22.0, 1.25), 1.0));
     world_sitter.rotate_degrees(0.0, 58.0);
     assert!(!world_sitter.use_right_hand(&mut world) && world_sitter.release_hand(&mut world));
     world_sitter.step_motion(1.0 / 60.0, &step_a, &world);
     let stand_left = cam_pos(&world_sitter);
-    assert!(stand_left.x < 2.00 && stand_left.y < g0 + 2.0);
+    assert!(stand_left.x > 2.50 && stand_left.y < g0 + 2.0);
 
     let crane_dir = Vec3::new(0.0, -0.8, -0.6).normalize();
     assert!(world.place_molded_surface_block(Vec3::new(0.25, g0 + 1.5, 1.25), crane_dir, av_pos, rig_mold));
@@ -148,8 +125,8 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     assert!(
         world.place_molded_surface_block(Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, av_pos, wheel_mold)
             && world.place_molded_surface_block(
-                Vec3::new(1.25, g0 + 2.35, 0.75),
-                Vec3::NEG_Y,
+                Vec3::new(1.25, g0 + 1.75, 1.75),
+                Vec3::NEG_Z,
                 av_pos,
                 BlockMold::cube().in_medium(BlockMedium::PlanedPlanks),
             )
@@ -228,7 +205,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
 fn test_holding_mouse_button_dismantles_seat_while_short_click_perches() {
     let mut world = BiomedCubeWorld::beveled(32, 1.0);
     let g0 = world.constrain_to_surface(Vec3::new(2.25, 22.0, 0.25), 0.0).y;
-    let seat_mold = BlockMold::cube().in_medium(BlockMedium::CabinSeat);
+    let seat_mold = BlockMold::cube().in_medium(BlockMedium::PlanedPlanks);
     let aim = Vec3::new(0.0, -0.8, -0.6).normalize();
     let av_pos = Vec3::new(2.25, g0, 1.75);
     assert!(world.place_molded_surface_block(Vec3::new(2.25, g0 + 1.5, 1.25), aim, av_pos, seat_mold));
@@ -246,10 +223,37 @@ fn test_holding_mouse_button_dismantles_seat_while_short_click_perches() {
     assert!((world.constrain_to_surface(Vec3::new(2.25, 22.0, 0.25), 0.0).y - g0).abs() < 1e-4, "Held Multi-Tool must dismantle the seat");
 
     assert!(world.place_molded_surface_block(Vec3::new(2.25, g0 + 1.5, 1.25), aim, av_pos, seat_mold));
-    assert!(HandGesture::RightTap.perform(&mut miner, &mut world));
-    assert!(cam_pos(&miner).z < 0.6, "Short click must perch on the seat");
+    assert!(HandGesture::LeftTap.perform(&mut miner, &mut world));
+    assert!(cam_pos(&miner).z < 0.6, "Empty-hand short click must perch on any block");
     miner.rotate_degrees(0.0, 88.0);
     assert!(HandGesture::RightHold(190).perform(&mut miner, &mut world));
     miner.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
     assert!((world.constrain_to_surface(Vec3::new(2.25, 22.0, 0.25), 0.0).y - g0).abs() < 1e-4, "Holding Multi-Tool while seated must also dismantle the seat");
+}
+
+#[test]
+fn test_player_sits_on_natural_terrain_and_any_placed_block_without_seat_block() {
+    let mut world = BiomedCubeWorld::barren_beveled(32, 1.0);
+    let g0 = world.constrain_to_surface(Vec3::new(4.25, 22.0, 0.25), 0.0).y;
+    let cam_pos = |a: &PlanetaryAvatar| a.view_projection_matrix(1.0).inverse().project_point3(Vec3::ZERO);
+
+    let stand = world.constrain_to_surface(Vec3::new(4.25, 22.0, 1.25), 1.0);
+    let mut sitter = PlanetaryAvatar::at(stand);
+    sitter.rotate_degrees(0.0, 58.0);
+    assert!(HandGesture::RightTap.perform(&mut sitter, &mut world), "Empty-hand short click must sit on natural terrain");
+    let ground_sit = cam_pos(&sitter);
+    assert!(ground_sit.z < 1.0, "Avatar must perch directly on the aimed terrain cell");
+    let mut step_w = KeyMotion::idle();
+    step_w.register_key(KeyCode::KeyW, true);
+    sitter.step_motion(1.0 / 60.0, &step_w, &world);
+    let stood = cam_pos(&sitter);
+    assert!((stood.z - ground_sit.z).abs() > 0.2, "Pressing W must dismount from natural terrain");
+
+    let stone = BlockMold::cube().in_medium(BlockMedium::QuarriedStone);
+    let aim = Vec3::new(0.0, -0.8, -0.6).normalize();
+    assert!(world.place_molded_surface_block(Vec3::new(4.25, g0 + 1.5, 1.25), aim, Vec3::new(4.25, g0, 1.75), stone));
+    let mut block_sitter = PlanetaryAvatar::at(stand);
+    block_sitter.rotate_degrees(0.0, 58.0);
+    assert!(HandGesture::RightTap.perform(&mut block_sitter, &mut world), "Empty-hand short click must sit on any placed block");
+    assert!(cam_pos(&block_sitter).z < 0.6, "Avatar must perch directly on the placed stone block");
 }

@@ -216,16 +216,16 @@ impl CockpitBerth {
                 return Some(self.mount_with_momentum(assembly, momentum, sight_line, world));
             }
         }
-        if let Some(perch) = world.board_vehicle(eye, view_dir, false) {
+        if let Some((craft, local_seat, frame)) = world.board_passenger_seat(eye, view_dir) {
             self.console.reset();
-            return Some(self.mount_with_momentum(perch, (Vec3::ZERO, Vec3::ZERO), sight_line, world));
+            self.footing.reset();
+            let (pos, heading) = self.pilot.mount_passenger(craft, local_seat, frame);
+            sight_line.anchor_vehicle_heading(heading);
+            return Some(pos);
         }
-        let (craft, local_seat, frame) = world.board_passenger_seat(eye, view_dir)?;
+        let perch = world.board_vehicle(eye, view_dir, false)?;
         self.console.reset();
-        self.footing.reset();
-        let (pos, heading) = self.pilot.mount_passenger(craft, local_seat, frame);
-        sight_line.anchor_vehicle_heading(heading);
-        Some(pos)
+        Some(self.mount_with_momentum(perch, (Vec3::ZERO, Vec3::ZERO), sight_line, world))
     }
 
     pub(super) fn reconcile_helm(&mut self, sight_line: &mut AvatarSight, world: &mut dyn PlanetaryWorld) -> Option<Vec3> {

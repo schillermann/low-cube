@@ -261,9 +261,6 @@ impl MoldedStructure for RigRegistry {
         self.rigs.iter().any(|(&(mu, mv), r)| r.flange().is_some_and(|f| f.layer_occupied_at(mu, mv, u, v, layer_elev)))
     }
     fn locked_at(&self, _u: i32, _v: i32, _layer_elev: f32) -> bool { false }
-    fn seat_backrest_cell(&self, u: i32, v: i32, layer_elev: f32) -> Option<(i32, i32)> {
-        self.rigs.values().find_map(|r| r.structure().seat_backrest_cell(u, v, layer_elev))
-    }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         if let Some(med) = self.rigs.values().find_map(|r| r.structure().medium_at(u, v, layer_elev)) {
             return Some(med);
@@ -281,7 +278,10 @@ impl MoldedStructure for RigRegistry {
         self.rigs.iter().find_map(|(&(mu, mv), rig)| rig.flange()?.hit_boom_or_craft(mu, mv, (cu, cv), (u, v), ray_elev))
     }
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        self.rigs.values().find_map(|r| r.structure().perch_at(u, v, layer_elev, eu, ev, frame))
+        use crate::relief::{HelmOrientedPerch, SurfacePerch as _};
+        self.rigs
+            .values()
+            .find_map(|r| HelmOrientedPerch::new(r.structure(), frame).resolve(u, v, layer_elev, (eu, ev)))
     }
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
         self.rigs.values().find_map(|r| r.structure().tripod_hub(frame))

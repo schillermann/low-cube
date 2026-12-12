@@ -165,7 +165,19 @@ impl CraftBlueprint {
     }
 
     pub fn seat_floor_offset(&self) -> f32 {
-        let seat_off = self.parts.iter().find_map(VehiclePart::origin_seat_floor).unwrap_or(0.0);
+        let helm_floor = self.parts.iter().find_map(VehiclePart::helm_floor);
+        let seat_off = if let Some(hf) = helm_floor {
+            self.parts
+                .iter()
+                .filter_map(VehiclePart::origin_seat_floor)
+                .min_by(|a, b| (a - hf).abs().total_cmp(&(b - hf).abs()))
+                .unwrap_or(0.0)
+        } else {
+            self.parts
+                .iter()
+                .filter_map(VehiclePart::origin_seat_floor)
+                .fold(0.0f32, f32::max)
+        };
         seat_off + self.wheel_ground_lift()
     }
 

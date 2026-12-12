@@ -67,8 +67,7 @@ impl VehiclePart {
     }
 
     pub(in crate::relief) fn passenger_seat_slot(&self) -> Option<(i32, i32, f32)> {
-        (self.offset != (0, 0) && self.atom.medium() == BlockMedium::CabinSeat)
-            .then_some((self.offset.0, self.offset.1, self.floor_offset))
+        (self.offset != (0, 0)).then_some((self.offset.0, self.offset.1, self.floor_offset))
     }
 
     pub const fn block_medium(&self) -> BlockMedium { self.atom.medium() }
@@ -102,9 +101,8 @@ impl VehiclePart {
         )
     }
 
-    pub(in crate::relief) fn seat_slot(&self) -> Option<((i32, i32), f32, WedgeHeading)> {
-        (self.atom.medium() == BlockMedium::CabinSeat)
-            .then_some((self.offset, self.floor_offset, self.atom.heading()))
+    pub(in crate::relief) fn seat_slot(&self) -> ((i32, i32), f32, WedgeHeading) {
+        (self.offset, self.floor_offset, self.atom.heading())
     }
 
 
@@ -183,8 +181,9 @@ impl VehiclePart {
             && NozzleAxis::from_mold(MoldArchetype::from_code(self.atom.stamp()[0]), self.atom.heading()).attitude_pod()
     }
 
-    pub(in crate::relief) fn origin_seat_floor(&self) -> Option<f32> {
-        (self.offset == (0, 0) && self.atom.medium() == BlockMedium::CabinSeat).then_some(self.floor_offset)
+    pub(in crate::relief) fn origin_seat_floor(&self) -> Option<f32> { (self.offset == (0, 0)).then_some(self.floor_offset) }
+    pub(in crate::relief) fn helm_floor(&self) -> Option<f32> {
+        matches!(self.atom.medium(), BlockMedium::FlightConsole | BlockMedium::PhosphorConsole | BlockMedium::SteeringWheel).then_some(self.floor_offset)
     }
 
     pub(in crate::relief) fn wheel_floor_drop(&self) -> Option<f32> {

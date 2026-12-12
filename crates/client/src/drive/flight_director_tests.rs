@@ -63,7 +63,7 @@ fn build_test_ship(world: &mut dyn PlanetaryWorld) -> world::VehicleAssembly {
         Vec3::new(1.25, g0 + 1.75, 0.75),
         Vec3::NEG_Z,
         av,
-        BlockMold::cube().in_medium(BlockMedium::CabinSeat),
+        BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
     ));
     world
         .board_vehicle(
