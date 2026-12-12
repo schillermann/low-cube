@@ -20,6 +20,7 @@ impl RelicWorldBridge {
             HeldRelic::SteeringWheel => BlockMedium::SteeringWheel,
             HeldRelic::AircraftEngine => BlockMedium::AircraftEngine,
             HeldRelic::FlightConsole => BlockMedium::FlightConsole,
+            HeldRelic::CrashCouch => BlockMedium::CrashCouch,
             HeldRelic::FusionTorch => BlockMedium::FusionTorch,
             HeldRelic::RocketNozzle => BlockMedium::RocketNozzle,
             HeldRelic::RocketCamera => BlockMedium::RocketCamera,
@@ -50,6 +51,8 @@ impl RelicWorldBridge {
             HeldRelic::LandingLeg => BlockMedium::LandingLeg,
             HeldRelic::CockpitHatch => BlockMedium::CockpitHatch,
             HeldRelic::BoardingLadder => BlockMedium::BoardingLadder,
+            HeldRelic::CabinLight => BlockMedium::CabinLight,
+            HeldRelic::CabinPanel => BlockMedium::CabinPanel,
             _ => BlockMedium::TurfEarth,
         }
     }
@@ -65,6 +68,7 @@ impl RelicWorldBridge {
             BlockMedium::SteeringWheel => HeldRelic::SteeringWheel,
             BlockMedium::AircraftEngine => HeldRelic::AircraftEngine,
             BlockMedium::FlightConsole => HeldRelic::FlightConsole,
+            BlockMedium::CrashCouch => HeldRelic::CrashCouch,
             BlockMedium::RocketNozzle => HeldRelic::RocketNozzle,
             BlockMedium::RocketCamera => HeldRelic::RocketCamera,
             BlockMedium::CarWheel => HeldRelic::CarWheel,
@@ -95,6 +99,8 @@ impl RelicWorldBridge {
             BlockMedium::LandingLeg => HeldRelic::LandingLeg,
             BlockMedium::CockpitHatch => HeldRelic::CockpitHatch,
             BlockMedium::BoardingLadder => HeldRelic::BoardingLadder,
+            BlockMedium::CabinLight => HeldRelic::CabinLight,
+            BlockMedium::CabinPanel => HeldRelic::CabinPanel,
             BlockMedium::OriginStone => HeldRelic::EmptyPalm,
         }
     }

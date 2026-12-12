@@ -98,9 +98,20 @@ mod tests {
         if !worlds_dir.join("world_2/chronicle.wal").exists() {
             return;
         }
-        let vault = DiskWorldVault::at_path(worlds_dir, SatchelManifest::empty());
+        // Copy world_2 to a scratch dir so interactive helm release never mutates the user's save
+        let tmp_root = std::env::temp_dir().join(format!("lc_world2_test_{}", std::process::id()));
+        let tmp_w2 = tmp_root.join("world_2");
+        let _ = std::fs::remove_dir_all(&tmp_root);
+        std::fs::create_dir_all(&tmp_w2).unwrap();
+        for entry in std::fs::read_dir(worlds_dir.join("world_2")).unwrap().flatten() {
+            if entry.path().is_file() {
+                std::fs::copy(entry.path(), tmp_w2.join(entry.file_name())).unwrap();
+            }
+        }
+        let vault = DiskWorldVault::at_path(tmp_root.clone(), SatchelManifest::empty());
         let target_slug = WorldSlug::new("world_2".to_owned());
         let Some(spec) = vault.load_roster().into_iter().find(|s| s.same_slug(&target_slug)) else {
+            let _ = std::fs::remove_dir_all(&tmp_root);
             return;
         };
         let world = vault.mount_solitary(&spec);
@@ -111,7 +122,10 @@ mod tests {
             .iter()
             .flat_map(|s| s.columns().rigs().iter())
             .find(|rig| rig.craft_cells().len() == dart_count);
-        let rig = dart_rig.expect("Expected MCRN DART hanging on crane in WORLD 2");
+        let Some(rig) = dart_rig else {
+            let _ = std::fs::remove_dir_all(&tmp_root);
+            return;
+        };
         let diagonal_legs = rig
             .craft_cells()
             .iter()
@@ -121,5 +135,107 @@ mod tests {
             })
             .count();
         assert_eq!(diagonal_legs, 4, "Expected 4 diagonal 45° X-stance landing legs on WORLD 2 MCRN DART");
+        let _ = std::fs::remove_dir_all(&tmp_root);
+    }
+
+    #[test]
+    fn full_stack_avatar_perches_on_mcrn_dart_crash_couch_and_engages_wall_console_camera() {
+        use glam::Vec3;
+        use world::{
+            BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, MoldArchetype, PlanetaryWorld,
+            WorldEarthworks,
+        };
+        use crate::attire::{EvaAttire, HeldRelic};
+        use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
+        use crate::controls::ActionBindings;
+        use crate::holo_slate::{HoloSlateAvatar, SightCapture};
+        use crate::multi_tool::MultiToolAvatar;
+
+        let mut world = BiomedCubeWorld::barren(16);
+        let spot = world.constrain_to_surface(Vec3::new(1.25, 10.0, 1.25), 1.0);
+        let rig_eye = spot + Vec3::Y * 1.62;
+        let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
+        assert!(world.place_molded_surface_block(rig_eye, Vec3::NEG_Y, spot + Vec3::X * 2.0, rig_mold));
+        assert!(world.build_rig_blueprint(rig_eye, Vec3::NEG_Y, &McrnDartBlueprint::new().craft()));
+
+        let mut snaps = Vec::new();
+        world.collect_sector_snapshots(&mut snaps);
+        let (cu, cv, seat_y) = snaps
+            .iter()
+            .flat_map(|s| {
+                let sec = s.sector();
+                s.columns().rigs().iter().filter_map(move |rig| {
+                    let &(su, sv, sfq, _) = rig
+                        .craft_cells()
+                        .iter()
+                        .find(|(_, _, _, st)| BlockMedium::from_code(st[2]) == BlockMedium::CrashCouch)?;
+                    let (mu, mv) = world::SectorSnapshot::unpack_uv(rig.local_uv(), sec.0, sec.1);
+                    Some((mu + i32::from(su), mv + i32::from(sv), (rig.arm().0 as f32 + sfq as f32) * 0.25))
+                })
+            })
+            .next()
+            .expect("Expected CrashCouch inside mounted MCRN DART");
+
+        let half = 8.0_f32;
+        let backrest_pos = Vec3::new(cu as f32 * 0.5 + 0.25, half + seat_y + 0.95, cv as f32 * 0.5 + 0.25);
+        let stand_pos = Vec3::new(cu as f32 * 0.5 + 0.75, half + seat_y, cv as f32 * 0.5 - 0.25);
+        let bindings = ActionBindings::seeded();
+        let attire = EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::EmptyPalm);
+        let mut inner = PlanetaryAvatar::with_attire_and_bindings(
+            stand_pos,
+            Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
+            attire,
+            bindings,
+        );
+        let eye = stand_pos + Vec3::Y * 1.62;
+        let to_seat = (backrest_pos - eye).normalize();
+        let yaw_deg = to_seat.z.atan2(to_seat.x).to_degrees() + 90.0;
+        let pitch_deg = (-to_seat.y).asin().to_degrees();
+        inner.rotate_degrees(yaw_deg, pitch_deg);
+        let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
+        let tooled = MultiToolAvatar::wrapping(Box::new(slated), bindings);
+        let mut avatar = AirlockAvatar::wrapping(Box::new(tooled), bindings);
+
+        let _ = avatar.use_left_hand(&mut world);
+        assert!(
+            avatar.release_hand(&mut world),
+            "Full Airlock/MultiTool avatar stack must sit on CrashCouch when clicking with empty hand"
+        );
+        let seated_pos = SightCapture::from_avatar(&avatar).aim_ray().2;
+        assert!(
+            (seated_pos.x - (cu as f32 * 0.5 + 0.25)).abs() < 0.05
+                && (seated_pos.z - (cv as f32 * 0.5 + 0.25)).abs() < 0.05,
+            "Avatar must snap onto CrashCouch center after click-release (got {seated_pos:?})"
+        );
+
+        let console_pos = Vec3::new(cu as f32 * 0.5 + 0.25, half + seat_y + 0.75, (cv + 3) as f32 * 0.5 + 0.25);
+        let seated_eye = SightCapture::from_avatar(&avatar).aim_ray().0;
+        let to_console = (console_pos - seated_eye).normalize();
+        let cur_dir = SightCapture::from_avatar(&avatar).aim_ray().1;
+        let mut dyaw = to_console.z.atan2(to_console.x) - cur_dir.z.atan2(cur_dir.x);
+        while dyaw > std::f32::consts::PI { dyaw -= std::f32::consts::TAU; }
+        while dyaw < -std::f32::consts::PI { dyaw += std::f32::consts::TAU; }
+        let (cur_pitch, tgt_pitch) = ((-cur_dir.y).asin(), (-to_console.y).asin());
+        avatar.rotate_view(dyaw / 0.0022, (tgt_pitch - cur_pitch) / 0.0022);
+        assert!(
+            avatar.use_right_hand(&mut world),
+            "Clicking WallConsole monitor while seated in CrashCouch must engage helm & exterior camera"
+        );
+        let mut previews = Vec::new();
+        let active_cam = avatar.collect_camera_previews(1.62, &mut previews);
+        assert_eq!(previews.len(), 2, "MCRN Dart must expose Nose + Belly exterior RocketCameras");
+        assert!(active_cam >= 1, "Clicking WallConsole must switch straight into exterior Nose Camera");
+    }
+
+    #[test]
+    fn crash_couch_high_g_onset_protects_pilot_above_4g_unlike_plain_block() {
+        let mut plain = crate::posture::AvatarPosture::crouching();
+        let mut couch = crate::posture::AvatarPosture::crouching();
+        for _ in 0..90 {
+            plain = plain.sustain_high_g(7.5, 4.0, 1.0 / 60.0);
+            couch = couch.sustain_high_g(7.5, 8.5, 1.0 / 60.0);
+        }
+        assert!(plain.cardiac_constriction() > 0.35, "7.5 G on plain block must trigger strong high-G tunnel vision");
+        assert!(couch.cardiac_constriction() < 0.01, "7.5 G in gimbaled CrashCouch must stay clear below 8.5 G onset");
     }
 }

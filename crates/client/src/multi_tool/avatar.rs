@@ -6,8 +6,8 @@ use crate::holo_slate::SightCapture;
 use super::build_projection::{BuildBlockProjection, RisingBuildProjection, TintedProjection};
 use super::deck_hologram::StanceDeckStage;
 use super::impulse::{
-    CoatNozzleImpulse, EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse, OreWarningImpulse,
-    OriginImpulse, ToolHandImpulse,
+    CoatNozzleImpulse, CockpitPerchImpulse, EmptyHandGuardImpulse, HandImpulse, ModalGuardImpulse,
+    OreWarningImpulse, OriginImpulse, ToolHandImpulse,
 };
 use super::marker_mount::{
     BlueprintFirstMount, MarkerMount, PlannedBlockMount, PlannedSeed, SatchelDeductedMount,
@@ -190,8 +190,11 @@ impl MultiToolAvatar {
         seed: S,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        ModalGuardImpulse::new(EmptyHandGuardImpulse::new(CoatNozzleImpulse::new(
-            OreWarningImpulse::new(ToolHandImpulse::new(OriginImpulse::new(), stance, seed), stance),
+        ModalGuardImpulse::new(CockpitPerchImpulse::new(EmptyHandGuardImpulse::new(
+            CoatNozzleImpulse::new(OreWarningImpulse::new(
+                ToolHandImpulse::new(OriginImpulse::new(), stance, seed),
+                stance,
+            )),
         )))
         .act(side, self.origin.as_mut(), &mut self.deck, world)
     }

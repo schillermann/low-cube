@@ -33,6 +33,7 @@ pub enum HeldRelic {
     SteeringWheel,
     AircraftEngine,
     FlightConsole,
+    CrashCouch,
     CarWheel,
     FieldCamera,
     PedalCluster,
@@ -75,11 +76,13 @@ pub enum HeldRelic {
     BluePigment,
     GreenPigment,
     GreyPigment,
+    CabinLight,
+    CabinPanel,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 56;
-    pub const TRAY_ORDER: [Self; Self::COUNT - 3] = RelicLexicon::TRAY_ORDER;
+    pub const COUNT: usize = 58;
+    pub const TRAY_ORDER: [Self; Self::COUNT - 2] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
     pub fn next(self) -> Self {
@@ -100,6 +103,7 @@ impl HeldRelic {
             9 => Self::SteeringWheel,
             10 => Self::AircraftEngine,
             11 => Self::FlightConsole,
+            12 => Self::CrashCouch,
             13 => Self::CarWheel,
             14 => Self::FieldCamera,
             15 => Self::PedalCluster,
@@ -142,6 +146,8 @@ impl HeldRelic {
             53 => Self::BluePigment,
             54 => Self::GreenPigment,
             55 => Self::GreyPigment,
+            56 => Self::CabinLight,
+            57 => Self::CabinPanel,
             _ => Self::EmptyPalm,
         }
     }
@@ -160,6 +166,7 @@ impl HeldRelic {
             Self::SteeringWheel => 9,
             Self::AircraftEngine => 10,
             Self::FlightConsole => 11,
+            Self::CrashCouch => 12,
             Self::CarWheel => 13,
             Self::FieldCamera => 14,
             Self::PedalCluster => 15,
@@ -202,6 +209,8 @@ impl HeldRelic {
             Self::BluePigment => 53,
             Self::GreenPigment => 54,
             Self::GreyPigment => 55,
+            Self::CabinLight => 56,
+            Self::CabinPanel => 57,
         }
     }
 

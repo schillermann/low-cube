@@ -98,13 +98,14 @@ impl VehiclePart {
                 | BlockMedium::FusionTorch
                 | BlockMedium::LandingLeg
                 | BlockMedium::CockpitHatch
+                | BlockMedium::CrashCouch
+                | BlockMedium::CabinLight
         )
     }
 
     pub(in crate::relief) fn seat_slot(&self) -> ((i32, i32), f32, WedgeHeading) {
         (self.offset, self.floor_offset, self.atom.heading())
     }
-
 
     pub(in crate::relief) fn tripod_hub_at(&self, lift: f32, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
         let cell = GridCell::new(self.offset.0, self.offset.1);

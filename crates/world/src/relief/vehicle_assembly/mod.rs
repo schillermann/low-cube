@@ -104,6 +104,10 @@ impl VehicleAssembly {
         Self::from_blueprint(target.blueprint.clone(), self.pose.interpolated(target.pose, alpha))
     }
 
+    pub fn crash_couch_equipped(&self) -> bool {
+        self.blueprint.parts().iter().any(|p| p.block_medium() == crate::block::BlockMedium::CrashCouch)
+    }
+
     pub fn emit(&self, target: &mut dyn MeshTarget) {
         self.blueprint.emit_at(self.pose.with_motion(0.0, 0.0), target);
     }

@@ -45,8 +45,7 @@ fn test_mcrn_dart_uses_symmetric_45_deg_corner_rcs_rings_clear_of_ladder() {
     assert_eq!(rcs_parts.len(), 8, "MCRN Dart must mount 4 lower + 4 upper 45° corner RCS pods");
     for part in &rcs_parts {
         let (ox, oy, _, stamp) = part.canonical_key();
-        assert_eq!(ox.abs(), 2, "Corner RCS must sit on the 45° outer chamfer corner");
-        assert_eq!(oy.abs(), 2, "Corner RCS must never obstruct cardinal ladder/window/wing faces");
+        assert!(ox.abs() == oy.abs() && (ox.abs() == 2 || ox.abs() == 3), "Corner RCS must sit on a 45° outer corner");
         assert_eq!(
             MoldArchetype::from_code(stamp[0]),
             MoldArchetype::VerticalChamfer,

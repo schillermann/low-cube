@@ -72,7 +72,7 @@ impl<'a> ClusterHelm<'a> {
             return true;
         }
         let datum = self.grid.datum();
-        (1..=28).any(|step| {
+        (1..=36).any(|step| {
             let sample = ray.sample_point((step as f32) * 0.06);
             let (su, sv) = frame.decompose(sample);
             let (cu, cv) = GridCell::at_planar(su, sv).feed_coordinates(|gu, gv| (gu, gv));

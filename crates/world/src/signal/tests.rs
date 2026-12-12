@@ -35,7 +35,7 @@ fn integrated_inner_and_outer_airlock_jamb_panels_cycle_mcrn_dart_hatch() {
     // Aim at the widened right-hand exterior jamb panel
     let mut outer_panel = None;
     for y_step in 8..18 {
-        let probe_eye = spot + Vec3::new(0.62, (y_step as f32) * 0.5, -3.0);
+        let probe_eye = spot + Vec3::new(0.62, (y_step as f32) * 0.5, -3.5);
         if let Some(face) = world.aimed_surface_face(probe_eye, Vec3::Z) {
             if face.medium() == BlockMedium::CockpitHatch {
                 outer_panel = Some(face);
@@ -111,7 +111,7 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
 
     let mut panel_face = None;
     for y_step in 8..18 {
-        let probe_eye = spot + Vec3::new(0.62, (y_step as f32) * 0.5, -3.0);
+        let probe_eye = spot + Vec3::new(0.62, (y_step as f32) * 0.5, -3.5);
         if let Some(face) = world.aimed_surface_face(probe_eye, Vec3::Z) {
             if face.medium() == BlockMedium::CockpitHatch {
                 panel_face = Some(face);

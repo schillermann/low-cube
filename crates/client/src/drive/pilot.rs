@@ -46,6 +46,10 @@ impl VehiclePilot {
         self.driving_map(0, HelmedCraft::helm_optic_channel)
     }
 
+    pub fn high_g_onset(&self) -> f32 {
+        if self.driving_map(false, HelmedCraft::crash_couch_equipped) { 8.5 } else { 4.0 }
+    }
+
     fn driving_toggle(&mut self, action: impl FnOnce(&mut HelmedCraft) -> bool) -> bool {
         match self {
             Self::Driving(craft) => action(craft),

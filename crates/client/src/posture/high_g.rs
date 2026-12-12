@@ -22,10 +22,10 @@ impl HighGStrain {
         self.constriction
     }
 
-    pub fn sustain(self, proper_g: f32, dt: f32) -> Self {
+    pub fn sustain_with_onset(self, proper_g: f32, onset_g: f32, dt: f32) -> Self {
         let step = dt.max(0.0);
-        let (target, rate) = if proper_g > 4.0 {
-            (((proper_g - 4.0) / 5.0).clamp(0.0, 1.0) * 0.64, 1.65)
+        let (target, rate) = if proper_g > onset_g {
+            (((proper_g - onset_g) / 5.0).clamp(0.0, 1.0) * 0.64, 1.65)
         } else {
             (0.0, 2.40)
         };

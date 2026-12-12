@@ -12,7 +12,7 @@ pub struct RelicLexicon {
 }
 
 impl RelicLexicon {
-    pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 3] = [
+    pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 2] = [
         HeldRelic::RigWrench,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
@@ -44,6 +44,7 @@ impl RelicLexicon {
         HeldRelic::CarWheel,
         HeldRelic::SteeringWheel,
         HeldRelic::FlightConsole,
+        HeldRelic::CrashCouch,
         HeldRelic::FusionTorch,
         HeldRelic::RocketNozzle,
         HeldRelic::RocketCamera,
@@ -53,6 +54,8 @@ impl RelicLexicon {
         HeldRelic::LandingLeg,
         HeldRelic::CockpitHatch,
         HeldRelic::BoardingLadder,
+        HeldRelic::CabinLight,
+        HeldRelic::CabinPanel,
         HeldRelic::LaserBeacon,
         HeldRelic::BlackBoxPod,
         HeldRelic::AircraftEngine,
@@ -165,6 +168,9 @@ impl RelicLexicon {
             HeldRelic::LandingLeg => "LANDING LEG",
             HeldRelic::CockpitHatch => "COCKPIT HATCH",
             HeldRelic::BoardingLadder => "BOARDING LADDER",
+            HeldRelic::CrashCouch => "CRASH COUCH",
+            HeldRelic::CabinLight => "CABIN LIGHT",
+            HeldRelic::CabinPanel => "CABIN PANEL",
         }
     }
 

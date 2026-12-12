@@ -268,8 +268,8 @@ impl CockpitBerth {
                 sight_line.steer_vehicle(steer_px);
             }
             sight_line.reorient_cockpit(seat_up, dt);
-            let g_load = self.pilot.proper_g_load();
-            (posture.crouch_down(dt).sustain_high_g(g_load, dt), false)
+            let (g_load, onset_g) = (self.pilot.proper_g_load(), self.pilot.high_g_onset());
+            (posture.crouch_down(dt).sustain_high_g(g_load, onset_g, dt), false)
         };
         Some((next_span, next_posture, ground_flight))
     }

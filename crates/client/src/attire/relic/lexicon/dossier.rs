@@ -254,6 +254,21 @@ impl RelicDossier {
                 "Static 0.5m exterior climbing ladder segment.",
                 "Stack per block along hull; walk up to climb.",
             ),
+            HeldRelic::CrashCouch => Self::new(
+                "FLIGHT DECK",
+                "Gimbaled high-G Expanse acceleration crash couch.",
+                "Reclines under Epstein thrust; paintable per faction.",
+            ),
+            HeldRelic::CabinLight => Self::new(
+                "FLIGHT DECK",
+                "Recessed MCRN cockpit LED status light strip.",
+                "Shifts to crimson-amber alert during Epstein burns.",
+            ),
+            HeldRelic::CabinPanel => Self::new(
+                "FLIGHT DECK",
+                "Recessed MCRN life-support bulkhead & zero-G rail.",
+                "Mounts flush in hull walls without blocking aisles.",
+            ),
             HeldRelic::BlackPigment | HeldRelic::WhitePigment | HeldRelic::RedPigment | HeldRelic::OrangePigment
             | HeldRelic::YellowPigment | HeldRelic::BluePigment | HeldRelic::GreenPigment | HeldRelic::GreyPigment => Self::new(
                 "PIGMENT",

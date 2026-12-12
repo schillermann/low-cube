@@ -8,6 +8,22 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.184.0] - 2026-12-12
+
+### Added
+- Added sculpted Expanse-inspired gimbaled high-G `BlockMedium::CrashCouch` (`CrashCouchMesh`, `HeldRelic::CrashCouch`) via the Pure-OOP `CouchPart` decorator chain `ArmrestPods(GelCushions(ArmoredShell(GimbalPedestal)))` in `crates/world/src/block/crash_couch/`, reclining live from `14°` boarding posture to `64°` eyeballs-in posture under Epstein thrust and tintable via `SurfaceCoat`.
+- Added flush `0.125 m` Expanse MCRN cockpit bulkhead fixtures (`WallConsoleMesh`, `CabinLightMesh`, `CabinPanelMesh`, `BlockMedium::CabinLight`, `BlockMedium::CabinPanel`) composing the `BulkheadFixture` decorator chain over `ArmorBulkhead` (`crates/world/src/block/cockpit_bulkhead/`), including live Epstein-burn crimson-amber cabin lighting.
+- Added `CockpitPerchImpulse` (`HandImpulse` decorator in `crates/client/src/multi_tool/impulse.rs`) routing empty-hand clicks aimed at seats and cockpit helms through `MultiToolAvatar` without relaxing `EmptyHandGuardImpulse` against accidental pickup/mining.
+- Added high-G crash-couch acceleration tolerance (`8.5 G` onset vs. `4.0 G` on plain blocks via `VehiclePilot::high_g_onset` and `HighGStrain::sustain_with_onset`) and a deterministic full-stack playtest guard (`full_stack_avatar_perches_on_mcrn_dart_crash_couch_and_engages_wall_console_camera`).
+- Added Expanse rocket crash-couch design comparison sheet `expanse_rocket_seat_variants.jpg`.
+
+### Changed
+- Scaled `McrnDartBlueprint` proportionally to a full `r = 3` (`3.50 m`) lower booster and spacious `5 × 5` (`2.50 m × 2.50 m`) walkable MCRN cockpit with a horizontal 5-wide eye-level bridge console band, 4 recessed `CabinLight` strips, 4 diagonal `45°` landing legs, symmetric `45°` corner RCS rings, and dual switchable Nose + Belly `RocketCamera` optics within the `512`-part blueprint budget.
+- Refactored `ArmoredViewportMesh` (`crates/world/src/block/martian_parts.rs`) into a flush `0.125 m` `VisorBulkhead(ArmorBulkhead)` decorator eliminating the protruding interior cockpit beam, extended `CrashCouch` ray interception to full `1.25 m` backrest height, and extended `ClusterHelm::targets_helm` reach to `2.16 m`.
+
+### Fixed
+- Fixed GPU startup panic in `ModuleArchetypeGpu::upload` (`crates/engine/src/wgpu_backend/frame_belt.rs`) when skipping removed `SpaceModule` code `5`.
+
 ## [0.183.0] - 2026-12-12
 
 ### Added

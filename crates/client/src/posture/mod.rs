@@ -104,8 +104,13 @@ impl AvatarPosture {
         Self::with_components(self.elevation, LeapSpring::grounded(), self.vital.perish(), HighGStrain::relaxed())
     }
 
-    pub fn sustain_high_g(self, proper_g: f32, dt: f32) -> Self {
-        Self::with_components(self.elevation, self.leap, self.vital, self.high_g.sustain(proper_g, dt))
+    pub fn sustain_high_g(self, proper_g: f32, onset_g: f32, dt: f32) -> Self {
+        Self::with_components(
+            self.elevation,
+            self.leap,
+            self.vital,
+            self.high_g.sustain_with_onset(proper_g, onset_g, dt),
+        )
     }
 
     pub const fn perished(&self) -> bool {
@@ -155,7 +160,7 @@ impl AvatarPosture {
     }
 
     pub fn step_vital_recovery(self, dt: f32) -> Self {
-        let next_g = self.high_g.sustain(0.0, dt);
+        let next_g = self.high_g.sustain_with_onset(0.0, 4.0, dt);
         Self::with_components(self.elevation, self.leap, self.vital, next_g)
     }
 

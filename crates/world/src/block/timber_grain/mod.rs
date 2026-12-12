@@ -23,6 +23,7 @@ pub enum BlockMedium {
     SteeringWheel,
     AircraftEngine,
     FlightConsole,
+    CrashCouch,
     CarWheel,
     FieldCamera,
     PedalCluster,
@@ -54,6 +55,8 @@ pub enum BlockMedium {
     LandingLeg,
     CockpitHatch,
     BoardingLadder,
+    CabinLight,
+    CabinPanel,
 }
 
 impl BlockMedium {
@@ -70,6 +73,7 @@ impl BlockMedium {
             Self::SteeringWheel => 7,
             Self::AircraftEngine => 8,
             Self::FlightConsole => 9,
+            Self::CrashCouch => 10,
             Self::CarWheel => 11,
             Self::FieldCamera => 12,
             Self::PedalCluster => 13,
@@ -101,6 +105,8 @@ impl BlockMedium {
             Self::LandingLeg => 40,
             Self::CockpitHatch => 41,
             Self::BoardingLadder => 42,
+            Self::CabinLight => 43,
+            Self::CabinPanel => 44,
         }
     }
 
@@ -116,6 +122,7 @@ impl BlockMedium {
             7 => Self::SteeringWheel,
             8 => Self::AircraftEngine,
             9 => Self::FlightConsole,
+            10 => Self::CrashCouch,
             11 => Self::CarWheel,
             12 => Self::FieldCamera,
             13 => Self::PedalCluster,
@@ -147,6 +154,8 @@ impl BlockMedium {
             40 => Self::LandingLeg,
             41 => Self::CockpitHatch,
             42 => Self::BoardingLadder,
+            43 => Self::CabinLight,
+            44 => Self::CabinPanel,
             _ => Self::TurfEarth,
         }
     }
@@ -211,6 +220,9 @@ impl BlockMedium {
                     | Self::LandingLeg
                     | Self::CockpitHatch
                     | Self::BoardingLadder
+                    | Self::CrashCouch
+                    | Self::CabinLight
+                    | Self::CabinPanel
             )
     }
 

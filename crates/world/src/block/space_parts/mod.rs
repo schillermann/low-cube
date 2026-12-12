@@ -97,6 +97,10 @@ impl SpaceBlockMesh {
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         match self.medium {
+            BlockMedium::FlightConsole if self.archetype == MoldArchetype::HullPlate => {
+                super::WallConsoleMesh::with_guidance(self.heading, self.motion, true)
+                    .emit(cell, floor_elev, frame, target);
+            }
             BlockMedium::FlightConsole => {
                 FlightConsoleMesh::new(self.heading, self.motion).emit(cell, floor_elev, frame, target);
             }

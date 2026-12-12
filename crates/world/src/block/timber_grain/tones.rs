@@ -65,10 +65,10 @@ impl MediumPalette {
             BlockMedium::AirlockChamber | BlockMedium::DockingRing | BlockMedium::CrewBerth | BlockMedium::PhosphorConsole => {
                 (Vec3::new(0.66, 0.72, 0.80), Vec3::new(0.18, 0.94, 0.68))
             }
-            BlockMedium::LandingLeg | BlockMedium::BoardingLadder => {
+            BlockMedium::LandingLeg | BlockMedium::BoardingLadder | BlockMedium::CrashCouch => {
                 (Vec3::new(0.84, 0.28, 0.11), Vec3::new(0.12, 0.13, 0.15))
             }
-            BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch => {
+            BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch | BlockMedium::CabinLight | BlockMedium::CabinPanel => {
                 (Vec3::new(0.95, 0.56, 0.18), Vec3::new(0.14, 0.16, 0.19))
             }
         }

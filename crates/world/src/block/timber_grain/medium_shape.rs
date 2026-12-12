@@ -5,6 +5,8 @@ use super::super::aerospace_hull::AerospacePlating;
 use super::super::blueprint_block::BlueprintBlockMesh;
 use super::super::boarding_parts::{BoardingLadderMesh, CockpitHatchMesh};
 use super::super::cell::GridCell;
+use super::super::cockpit_bulkhead::{CabinLightMesh, CabinPanelMesh};
+use super::super::crash_couch::CrashCouchMesh;
 use super::super::earth_clods::EarthClods;
 use super::super::field_camera::FieldCameraTripod;
 use super::super::forensic_blocks::{BlackBoxPodMesh, LaserBeaconMesh, VitrifiedBasaltMesh};
@@ -148,6 +150,12 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             hatch.emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::BoardingLadder {
             BoardingLadderMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::CrashCouch {
+            CrashCouchMesh::parked(self.heading).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::CabinLight {
+            CabinLightMesh::new(self.heading, false).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::CabinPanel {
+            CabinPanelMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else {
             self.emit_terraced_shape(cell, floor_elevation, frame, top_color, wall_color, true, target);
         }
@@ -203,6 +211,15 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             }
             (BlockMedium::BoardingLadder, _) => {
                 BoardingLadderMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::CrashCouch, _) => {
+                CrashCouchMesh::parked(self.heading).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::CabinLight, _) => {
+                CabinLightMesh::new(self.heading, false).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::CabinPanel, _) => {
+                CabinPanelMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::TurfEarth, false) => {
                 EarthClods::new(cell, floor_elevation).emit_shaped(&self.inner, top_color, bare_top, frame, target);

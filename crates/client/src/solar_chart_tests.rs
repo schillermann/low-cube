@@ -171,7 +171,7 @@ fn test_high_g_tunnel_vision_fusion_hum_and_end_to_end_earth_to_mars_brachistoch
     let calm = AvatarPosture::crouching();
     let mut strained = calm;
     for _ in 0..90 {
-        strained = strained.sustain_high_g(7.2, 1.0 / 60.0);
+        strained = strained.sustain_high_g(7.2, 4.0, 1.0 / 60.0);
     }
     assert!(strained.cardiac_fov() < calm.cardiac_fov() - 0.08, "Sustained >4G burn must narrow FOV");
     let mut vig = VignetteCounter(0);

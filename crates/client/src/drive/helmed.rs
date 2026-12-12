@@ -56,6 +56,7 @@ impl HelmedCraft {
     }
     pub fn free_look(&self) -> bool { self.drive.free_look() }
     pub fn proper_g_load(&self) -> f32 { self.drive.proper_g_load() }
+    pub fn crash_couch_equipped(&self) -> bool { self.assembly.crash_couch_equipped() }
     pub fn sync_cargo_ballast(&mut self, cargo_mass: f32) { self.drive.sync_cargo_ballast(cargo_mass); }
     pub fn drain_flight_residue(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.drive.drain_flight_residue(world)

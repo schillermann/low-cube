@@ -133,7 +133,11 @@ impl AtomSurface {
     }
 
     pub fn intercepts(self, local_u: f32, local_v: f32, ray_elev: f32) -> bool {
-        let dh = self.elevation_at(local_u, local_v);
+        let dh = if self.atom.medium() == BlockMedium::CrashCouch {
+            1.25
+        } else {
+            self.elevation_at(local_u, local_v)
+        };
         dh > 0.0
             && ray_elev >= self.floor_elev - RAY_INTERCEPT_MARGIN
             && ray_elev <= self.floor_elev + dh + RAY_INTERCEPT_MARGIN

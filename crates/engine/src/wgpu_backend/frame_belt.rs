@@ -115,8 +115,9 @@ impl ModuleGpuBank {
 
         let mut slices = [ArchetypeSlice::new(0, 0, 0); 11];
         for (i, slot) in slices.iter_mut().enumerate() {
-            let m = world::SpaceModule::from_code((i as u8) + 1).expect("module 1..=11");
-            *slot = cpu.slice_for(m);
+            if let Some(m) = world::SpaceModule::from_code((i as u8) + 1) {
+                *slot = cpu.slice_for(m);
+            }
         }
         Self::new(vertex_buf, index_buf, slices)
     }

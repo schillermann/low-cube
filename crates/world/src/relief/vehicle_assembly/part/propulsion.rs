@@ -143,13 +143,25 @@ impl<'a> PartPropulsion<'a> {
         torque_demand: Vec3,
         out: &mut dyn MeshTarget,
     ) -> bool {
+        if self.shape.block_medium() == BlockMedium::CrashCouch {
+            let throttle = order.vertical_burn().max(0.0).clamp(0.0, 1.0);
+            crate::block::CrashCouchMesh::in_flight(self.shape.block_heading(), throttle)
+                .emit(self.cell, self.floor_elev, frame, out);
+            return true;
+        }
+        if self.shape.block_medium() == BlockMedium::CabinLight {
+            let burn_alert = order.vertical_burn() > 0.05;
+            crate::block::CabinLightMesh::new(self.shape.block_heading(), burn_alert)
+                .emit(self.cell, self.floor_elev, frame, out);
+            return true;
+        }
         if self.shape.block_medium() == BlockMedium::FlightConsole {
-            FlightConsoleMesh::with_guidance(
-                self.shape.block_heading(),
-                (order.vertical_burn(), order.console_stick()),
-                order.guidance_engaged(),
-            )
-            .emit(self.cell, self.floor_elev, frame, out);
+            let (h, m, g) = (self.shape.block_heading(), (order.vertical_burn(), order.console_stick()), order.guidance_engaged());
+            if MoldArchetype::from_code(self.shape.shape_stamp()[0]) == MoldArchetype::HullPlate {
+                crate::block::WallConsoleMesh::with_guidance(h, m, g).emit(self.cell, self.floor_elev, frame, out);
+            } else {
+                FlightConsoleMesh::with_guidance(h, m, g).emit(self.cell, self.floor_elev, frame, out);
+            }
             return true;
         }
         if self.shape.block_medium() == BlockMedium::FusionTorch {
