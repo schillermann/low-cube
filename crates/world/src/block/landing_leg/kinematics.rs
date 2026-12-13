@@ -163,6 +163,34 @@ impl StrutKinematics {
         );
         (hub, mid, foot)
     }
+
+    /// Emits the twin A-frame truss braces anchored inside the lower `StrutHousing` clevis.
+    pub(super) fn emit_truss_braces(
+        self,
+        cell: GridCell,
+        floor_elev: f32,
+        frame: &SurfaceFrame,
+        color: Vec3,
+        target: &mut dyn MeshTarget,
+    ) {
+        let t = self.fold.eased();
+        if t > 0.92 {
+            return;
+        }
+        let (uc, vc) = cell.center();
+        let ((du, dv), (lu, lv)) = (self.mount.planar_axis(), self.mount.lateral_axis());
+        let (_, _, foot) = self.joints(cell, floor_elev);
+        let (clevis_u, clevis_v, clevis_y) = (uc - du * 0.08, vc - dv * 0.08, floor_elev + 0.20);
+        let spread = 1.0 - t * 0.55;
+        for sign in [1.0_f32, -1.0_f32] {
+            StrutRod::new(
+                frame.point_at(clevis_u + lu * (0.105 * sign * spread), clevis_v + lv * (0.105 * sign * spread), clevis_y),
+                frame.point_at(foot.0 + lu * (0.06 * sign * spread), foot.1 + lv * (0.06 * sign * spread), foot.2 + 0.12),
+                0.032,
+                color,
+            ).emit(frame, target);
+        }
+    }
 }
 
 pub(super) struct StrutRod {

@@ -5,7 +5,11 @@ use crate::{
     PilotOrder, Quad, WedgeHeading,
 };
 use super::super::cell::GridCell;
-use super::{GearFold, LandingLegMesh, StrutMount, LANDING_LEG_DROP};
+use super::kinematics::StrutKinematics;
+use super::{
+    ClevisYoke, GearFold, LandingLegMesh, StrutAssembly, StrutHousing, StrutMount, TrussBraces,
+    LANDING_LEG_DROP,
+};
 
 struct QuadBounds {
     min_y: f32,
@@ -117,6 +121,89 @@ fn mcrn_dart_mounts_four_symmetric_45_deg_diagonal_landing_legs_on_corners() {
             MoldArchetype::from_code(stamp[0]),
             MoldArchetype::VerticalChamfer,
             "MCRN Dart landing legs must use 45° VerticalChamfer mounts"
+        );
+    }
+}
+
+struct NullStrut;
+
+impl StrutAssembly for NullStrut {
+    fn emit_gear(&self, _cell: GridCell, _floor_elev: f32, _frame: &SurfaceFrame, _target: &mut dyn MeshTarget) {}
+}
+
+struct HousingBounds {
+    min: Vec3,
+    max: Vec3,
+}
+
+impl HousingBounds {
+    const fn empty() -> Self {
+        Self { min: Vec3::splat(f32::INFINITY), max: Vec3::splat(f32::NEG_INFINITY) }
+    }
+
+    fn encloses(&self, point: Vec3, margin: f32) -> bool {
+        point.x >= self.min.x + margin
+            && point.x <= self.max.x - margin
+            && point.y >= self.min.y + margin
+            && point.y <= self.max.y - margin
+            && point.z >= self.min.z + margin
+            && point.z <= self.max.z - margin
+    }
+}
+
+impl MeshTarget for HousingBounds {
+    fn push_quad(&mut self, quad: Quad) {
+        quad.transfer(|v0, v1, v2, v3, _, _| {
+            for v in [v0, v1, v2, v3] {
+                self.min = self.min.min(v);
+                self.max = self.max.max(v);
+            }
+        });
+    }
+}
+
+struct BraceCrown {
+    upper_vertices: Vec<Vec3>,
+}
+
+impl BraceCrown {
+    const fn empty() -> Self {
+        Self { upper_vertices: Vec::new() }
+    }
+
+    fn all_enclosed_by(&self, bounds: &HousingBounds, margin: f32) -> bool {
+        !self.upper_vertices.is_empty()
+            && self.upper_vertices.iter().all(|&pt| bounds.encloses(pt, margin))
+    }
+}
+
+impl MeshTarget for BraceCrown {
+    fn push_quad(&mut self, quad: Quad) {
+        quad.transfer(|v0, v1, _, _, _, _| {
+            self.upper_vertices.push(v0);
+            self.upper_vertices.push(v1);
+        });
+    }
+}
+
+#[test]
+fn truss_braces_upper_crown_embeds_inside_clevis_yoke_and_strut_housing() {
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let cell = GridCell::at_planar(0.0, 0.0);
+    for mount in [
+        StrutMount::from_mold(MoldArchetype::VerticalChamfer, WedgeHeading::South),
+        StrutMount::from_mold(MoldArchetype::FullCube, WedgeHeading::East),
+    ] {
+        let mut housing = HousingBounds::empty();
+        ClevisYoke::new(StrutHousing::new(mount), mount).emit_gear(cell, 0.0, &frame, &mut housing);
+
+        let mut crown = BraceCrown::empty();
+        let kinematics = StrutKinematics::new(mount, GearFold::deployed());
+        TrussBraces::new(NullStrut, kinematics).emit_gear(cell, 0.0, &frame, &mut crown);
+
+        assert!(
+            crown.all_enclosed_by(&housing, 0.005),
+            "Every upper TrussBraces vertex must embed inside ClevisYoke(StrutHousing) for {mount:?}"
         );
     }
 }

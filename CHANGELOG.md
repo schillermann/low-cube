@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.185.1] - 2026-12-13
+
+### Fixed
+- Fixed landing-leg A-frame `TrussBraces` (`crates/world/src/block/landing_leg/`) terminating loosely outside the lower inner corner of `StrutHousing`; introduced the `ClevisYoke<S>` `StrutAssembly` decorator beneath `StrutHousing`, moved brace emission into Tell-Don't-Ask `StrutKinematics::emit_truss_braces` deeply embedded inside the lower housing clevis, and added an atomic enclosure test (`truss_braces_upper_crown_embeds_inside_clevis_yoke_and_strut_housing`).
+
 ## [0.185.0] - 2026-12-13
 
 ### Changed
