@@ -47,6 +47,11 @@ impl<'a> PartPropulsion<'a> {
 
     pub(super) fn part_mass(&self) -> f32 {
         match self.shape.block_medium() {
+            BlockMedium::FlightConsole
+                if MoldArchetype::from_code(self.shape.shape_stamp()[0]) == MoldArchetype::HullPlate =>
+            {
+                TITANIUM_KEEL_MASS
+            }
             BlockMedium::FlightConsole | BlockMedium::FusionTorch => CORE_MODULE_MASS,
             BlockMedium::BlackBoxPod | BlockMedium::LaserBeacon => BLACK_BOX_MASS,
             BlockMedium::RocketCamera => OUTBOARD_POD_MASS,
@@ -64,6 +69,8 @@ impl<'a> PartPropulsion<'a> {
             BlockMedium::TitaniumHull => TITANIUM_KEEL_MASS,
             BlockMedium::CarbonSilicate => CARBON_LACE_MASS,
             BlockMedium::ArmoredViewport
+            | BlockMedium::CabinLight
+            | BlockMedium::CabinPanel
             | BlockMedium::LandingLeg
             | BlockMedium::CockpitHatch
             | BlockMedium::BoardingLadder => TITANIUM_KEEL_MASS,

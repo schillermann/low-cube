@@ -187,7 +187,7 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     let mut hatch_hits = Vec::new();
     for y_step in 4..20 {
         for x_off in -6..=6 {
-            let probe = spot + Vec3::new((x_off as f32) * 0.5, (y_step as f32) * 0.5, -3.5);
+            let probe = spot + Vec3::new((x_off as f32) * 0.5, (y_step as f32) * 0.5, -3.0);
             if let Some(face) = world.aimed_surface_face(probe, Vec3::Z) {
                 if face.medium() == BlockMedium::CockpitHatch {
                     hatch_hits.push(face.transfer(|c, n, _, _| c - n * 0.25));

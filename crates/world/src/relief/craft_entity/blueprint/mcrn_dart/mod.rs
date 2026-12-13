@@ -1,0 +1,131 @@
+mod sections;
+
+use glam::Vec3;
+use crate::block::{BlockMedium, BlockMold, MoldArchetype, SurfaceCoat, WedgeHeading};
+use super::super::super::vehicle_assembly::VehiclePart;
+use super::CraftBlueprint;
+use self::sections::{DriveStage, PinchedWaist, PropulsionSkirt, StealthNose, TacticalCockpit};
+
+/// Focused 1-method contract for composable spacecraft hull section decorators.
+pub(super) trait HullSection {
+    fn assemble(&self, parts: &mut Vec<VehiclePart>);
+}
+
+/// Immutable single-layer octagonal hull ring geometry helper (`2` fields).
+#[derive(Clone, Copy)]
+pub(super) struct HullRing {
+    layer: i32,
+    radius: i32,
+}
+
+impl HullRing {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(layer: i32, radius: i32) -> Self {
+        Self { layer, radius }
+    }
+
+    pub(super) fn part(
+        ox: i32,
+        oy: i32,
+        layer: i32,
+        arch: MoldArchetype,
+        heading: WedgeHeading,
+        medium: BlockMedium,
+    ) -> VehiclePart {
+        let atom = BlockMold::atom_from_stamp([arch.code(), heading.code(), medium.code()]);
+        VehiclePart::new((ox, oy), (layer as f32) * 0.5, atom)
+    }
+
+    pub(super) fn painted(
+        ox: i32,
+        oy: i32,
+        layer: i32,
+        arch: MoldArchetype,
+        heading: WedgeHeading,
+        coat: SurfaceCoat,
+    ) -> VehiclePart {
+        let atom = BlockMold::atom_from_stamp([
+            arch.code(),
+            coat.pack_heading(heading),
+            BlockMedium::TitaniumHull.code(),
+        ]);
+        VehiclePart::new((ox, oy), (layer as f32) * 0.5, atom)
+    }
+
+    pub(super) fn push_chamfers(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
+        let (l, r) = (self.layer, self.radius);
+        parts.push(Self::painted(-r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::North, coat));
+        parts.push(Self::painted(r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::West, coat));
+        parts.push(Self::painted(r, r, l, MoldArchetype::VerticalChamfer, WedgeHeading::South, coat));
+        parts.push(Self::painted(-r, r, l, MoldArchetype::VerticalChamfer, WedgeHeading::East, coat));
+    }
+
+    pub(super) fn push_corner_rcs(self, parts: &mut Vec<VehiclePart>) {
+        let (l, r) = (self.layer, self.radius);
+        parts.push(Self::part(-r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::North, BlockMedium::RocketNozzle));
+        parts.push(Self::part(r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::RocketNozzle));
+        parts.push(Self::part(r, r, l, MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::RocketNozzle));
+        parts.push(Self::part(-r, r, l, MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::RocketNozzle));
+    }
+
+    pub(super) fn push_steep_corners(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
+        let (l, r) = (self.layer, self.radius);
+        parts.push(Self::painted(-r, -r, l, MoldArchetype::SteepCornerWedge, WedgeHeading::North, coat));
+        parts.push(Self::painted(r, -r, l, MoldArchetype::SteepCornerWedge, WedgeHeading::West, coat));
+        parts.push(Self::painted(r, r, l, MoldArchetype::SteepCornerWedge, WedgeHeading::South, coat));
+        parts.push(Self::painted(-r, r, l, MoldArchetype::SteepCornerWedge, WedgeHeading::East, coat));
+    }
+
+    pub(super) fn push_wedges(
+        self,
+        parts: &mut Vec<VehiclePart>,
+        arch: MoldArchetype,
+        flank_coat: SurfaceCoat,
+        front_coat: SurfaceCoat,
+    ) {
+        let (l, r, span) = (self.layer, self.radius, self.radius - 1);
+        for oy in -span..=span {
+            parts.push(Self::painted(-r, oy, l, arch, WedgeHeading::East, flank_coat));
+            parts.push(Self::painted(r, oy, l, arch, WedgeHeading::West, flank_coat));
+        }
+        for ox in -span..=span {
+            parts.push(Self::painted(ox, r, l, arch, WedgeHeading::South, front_coat));
+            parts.push(Self::painted(ox, -r, l, arch, WedgeHeading::North, flank_coat));
+        }
+    }
+
+    pub(super) fn push_hollow_r1(self, parts: &mut Vec<VehiclePart>, front_center: SurfaceCoat, camera: bool) {
+        let (l, ch) = (self.layer, SurfaceCoat::Charcoal);
+        if camera {
+            parts.push(Self::part(0, 1, l, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketCamera));
+        } else {
+            parts.push(Self::painted(0, 1, l, MoldArchetype::HullPlate, WedgeHeading::North, front_center));
+        }
+        parts.push(Self::painted(0, -1, l, MoldArchetype::HullPlate, WedgeHeading::South, ch));
+        parts.push(Self::painted(-1, 0, l, MoldArchetype::HullPlate, WedgeHeading::West, ch));
+        parts.push(Self::painted(1, 0, l, MoldArchetype::HullPlate, WedgeHeading::East, ch));
+        Self::new(l, 1).push_chamfers(parts, ch);
+    }
+}
+
+/// Built-in slender 11.6 m (3×3 cockpit, sideways CrashCouch) MCRN Martian Tactical Ascent Dart (Version B) blueprint (`0` fields).
+pub struct McrnDartBlueprint;
+
+impl McrnDartBlueprint {
+    pub const TITLE: &'static str = "MCRN DART";
+
+    /// Primary constructor initializing the MCRN Dart blueprint.
+    pub const fn new() -> Self {
+        Self
+    }
+
+    /// Composes the matte-black, 3×3-cockpit 22-layer (`11.63 m` standing) MCRN Dart via stacked `HullSection` decorators.
+    pub fn craft(&self) -> CraftBlueprint {
+        let mut parts = Vec::with_capacity(360);
+        StealthNose::new(TacticalCockpit::new(PinchedWaist::new(DriveStage::new(
+            PropulsionSkirt::new(),
+        ))))
+        .assemble(&mut parts);
+        CraftBlueprint::commission(Vec3::ZERO, parts)
+    }
+}

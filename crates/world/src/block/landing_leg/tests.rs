@@ -111,8 +111,8 @@ fn mcrn_dart_mounts_four_symmetric_45_deg_diagonal_landing_legs_on_corners() {
     assert_eq!(legs.len(), 4);
     for leg in legs {
         let (ox, oy, _, stamp) = leg.canonical_key();
-        assert_eq!(ox.abs(), 3, "MCRN Dart landing leg must mount on outer corner X");
-        assert_eq!(oy.abs(), 3, "MCRN Dart landing leg must mount on outer corner Y");
+        assert_eq!(ox.abs(), 2, "MCRN Dart landing leg must mount on outer corner X (r = 2)");
+        assert_eq!(oy.abs(), 2, "MCRN Dart landing leg must mount on outer corner Y (r = 2)");
         assert_eq!(
             MoldArchetype::from_code(stamp[0]),
             MoldArchetype::VerticalChamfer,

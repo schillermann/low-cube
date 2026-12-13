@@ -143,7 +143,7 @@ impl SurfaceCoat {
     pub fn shaded_rgb(self, luma: f32) -> Vec3 {
         match self {
             Self::Bare => Vec3::splat(luma),
-            Self::Charcoal => Vec3::new(0.075, 0.082, 0.096) + Vec3::new(0.115, 0.122, 0.136) * luma,
+            Self::Charcoal => Vec3::new(0.08, 0.088, 0.102) + Vec3::new(0.10, 0.108, 0.122) * luma,
             other => other.swatch_rgb() * (0.48 + 0.52 * luma),
         }
     }
@@ -164,6 +164,8 @@ impl SurfaceCoat {
     }
 }
 
+const EMISSIVE_ACCENT_THRESHOLD: f32 = 0.08;
+
 /// Pure-OOP `MeshTarget` decorator applying a `SurfaceCoat` pigment finish to emitted block quads (`2` fields).
 pub struct CoatedMeshTarget<'a> {
     origin: &'a mut dyn MeshTarget,
@@ -179,7 +181,8 @@ impl<'a> CoatedMeshTarget<'a> {
 
 impl MeshTarget for CoatedMeshTarget<'_> {
     fn push_quad(&mut self, quad: Quad) {
-        if !self.coat.painted() || quad.radiate(|g| g > 0.01) {
+        let glow = quad.radiate(|g| g);
+        if !self.coat.painted() || glow > EMISSIVE_ACCENT_THRESHOLD {
             self.origin.push_quad(quad);
             return;
         }
@@ -187,7 +190,7 @@ impl MeshTarget for CoatedMeshTarget<'_> {
         let coated = quad.transfer(|v0, v1, v2, v3, n, col| {
             let luma = (col.x * 0.299 + col.y * 0.587 + col.z * 0.114).clamp(0.0, 1.0);
             let shaded = coat.shaded_rgb(luma);
-            Quad::new(v0, v1, v2, v3, n, shaded)
+            Quad::glowing(v0, v1, v2, v3, n, shaded, glow)
         });
         self.origin.push_quad(coated);
     }

@@ -205,7 +205,7 @@ mod tests {
             "Avatar must snap onto CrashCouch center after click-release (got {seated_pos:?})"
         );
 
-        let console_pos = Vec3::new(cu as f32 * 0.5 + 0.25, half + seat_y + 0.75, (cv + 3) as f32 * 0.5 + 0.25);
+        let console_pos = Vec3::new((cu + 2) as f32 * 0.5 + 0.25, half + seat_y + 0.75, cv as f32 * 0.5 + 0.25);
         let seated_eye = SightCapture::from_avatar(&avatar).aim_ray().0;
         let to_console = (console_pos - seated_eye).normalize();
         let cur_dir = SightCapture::from_avatar(&avatar).aim_ray().1;

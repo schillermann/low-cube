@@ -43,6 +43,19 @@ fn coated_mesh_target_darkens_flat_quads_and_preserves_glowing_accents() {
     assert_eq!(probe.colors.len(), 2);
     assert!(probe.colors[0].x < 0.22 && probe.colors[0].y < 0.22 && probe.colors[0].z < 0.24);
     assert!((probe.colors[1] - Vec3::new(0.20, 0.95, 1.00)).length() < 1e-4);
+
+    // Shaped TitaniumHull plates emit subtle metallic sheen (glow = 0.03) and must still accept SurfaceCoat
+    use crate::block::{AerospacePlating, HullPlate};
+    use crate::{GridCell, SurfaceFrame};
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let mut black_plate = ColorProbe::empty();
+    let mut orange_plate = ColorProbe::empty();
+    let plating = AerospacePlating::new(BlockMedium::TitaniumHull, false);
+    plating.emit_shaped(&HullPlate::new(WedgeHeading::North), GridCell::new(0, 0), 0.0, &frame, &mut CoatedMeshTarget::new(&mut black_plate, SurfaceCoat::Charcoal));
+    plating.emit_shaped(&HullPlate::new(WedgeHeading::North), GridCell::new(0, 0), 0.0, &frame, &mut CoatedMeshTarget::new(&mut orange_plate, SurfaceCoat::SafetyOrange));
+    assert!(!black_plate.colors.is_empty());
+    assert!(black_plate.colors.iter().all(|c| c.x < 0.20 && c.y < 0.20 && c.z < 0.22), "Charcoal TitaniumHull plate must render matte black, got {:?}", black_plate.colors[0]);
+    assert!(orange_plate.colors.iter().all(|c| c.x > 0.55 && c.z < 0.12), "SafetyOrange TitaniumHull plate must render MCRN orange, got {:?}", orange_plate.colors[0]);
 }
 
 #[test]
@@ -199,4 +212,6 @@ fn wide_fusion_torch_emits_hull_width_epstein_bell_and_mcrn_dart_fits_blueprint_
     assert!(dart.part_count() <= 512, "MCRN Dart must stay within MAX_BLUEPRINT_PARTS (512), got {}", dart.part_count());
     let main_bells = dart.parts().iter().filter(|p| p.block_medium() == BlockMedium::FusionTorch).count();
     assert_eq!(main_bells, 1, "MCRN Dart must mount a single hull-width Epstein main drive bell");
+    let visors = dart.parts().iter().filter(|p| p.block_medium() == BlockMedium::ArmoredViewport).count();
+    assert_eq!(visors, 0, "MCRN Dart front stealth hull must omit glowing exterior visor");
 }

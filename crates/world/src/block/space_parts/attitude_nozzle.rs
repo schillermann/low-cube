@@ -79,7 +79,7 @@ impl BellFinish {
     /// Flush dark gunmetal Expanse cold-gas thruster port finish with white-cyan steam jets.
     pub const fn expanse_steam() -> Self {
         Self::new(
-            (Vec3::new(0.24, 0.27, 0.32), Vec3::new(0.05, 0.06, 0.08), Vec3::new(0.32, 0.36, 0.42)),
+            (Vec3::new(0.24, 0.27, 0.32), Vec3::new(0.02, 0.025, 0.03), Vec3::new(0.42, 0.46, 0.54)),
             (Vec3::new(0.95, 0.98, 1.00), Vec3::new(0.62, 0.88, 1.00), Vec3::new(0.28, 0.66, 0.96)),
             0.42,
         )
@@ -168,13 +168,13 @@ impl<S> FlushCornerPod<S> {
 impl<S: RcsSculpture> RcsSculpture for FlushCornerPod<S> {
     fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let corner = BlockMold::corner_for(self.heading);
-        let stealth_armor = Vec3::new(0.18, 0.20, 0.24);
+        let stealth_armor = Vec3::new(0.13, 0.14, 0.16);
         VerticalChamfer::new(corner).emit_shape(cell, floor_elev, frame, stealth_armor, target);
 
         let basis = RcsMount::Corner(self.heading).local_basis(cell, floor_elev, frame);
-        let bezel_frame = Vec3::new(0.26, 0.29, 0.34);
-        let recessed_plate = Vec3::new(0.11, 0.13, 0.16);
-        let seam_trim = Vec3::new(0.22, 0.24, 0.29);
+        let bezel_frame = Vec3::new(0.24, 0.27, 0.32);
+        let recessed_plate = Vec3::new(0.015, 0.018, 0.024);
+        let seam_trim = Vec3::new(0.14, 0.16, 0.20);
 
         OrientedPrism::new(basis, (0.185, 0.175), (-0.014, 0.004), (seam_trim, bezel_frame)).emit(target);
         OrientedPrism::new(basis, (0.155, 0.145), (0.002, 0.007), (recessed_plate, recessed_plate)).emit(target);

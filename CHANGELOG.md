@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.185.0] - 2026-12-13
+
+### Changed
+- Refactored `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart/`) into a Pure-OOP `HullSection` decorator chain (`StealthNose(TacticalCockpit(PinchedWaist(DriveStage(PropulsionSkirt))))`) restoring the slender `r = 2` (`2.50 m` wide, `~4.3:1`) MCRN Martian Tactical Ascent Dart silhouette with a compact `3 × 3` walkable cockpit, sideways `CrashCouch` (`WedgeHeading::East`) facing the flush East `WallConsole` band, closed matte-black stealth front (removing the glowing exterior visor), beveled `45°` booster shoulder, pinched `r = 1` hourglass waist, hull-width Epstein main drive bell, and unobstructed `45°` corner RCS rings on Layers `5` and `14`.
+- Balanced `PartPropulsion::part_mass` (`crates/world/src/relief/vehicle_assembly/part/propulsion.rs`) so flush `HullPlate` cockpit bulkheads (`FlightConsole`, `CabinPanel`, `CabinLight`) match `TITANIUM_KEEL_MASS`, keeping lateral CoM centered (`com.x == 0`) with zero yaw/roll cross-coupling during pure pitch burns.
+- Tuned `FlushCornerPod` and `BellFinish::expanse_steam` (`crates/world/src/block/space_parts/attitude_nozzle.rs`) to blend seamlessly into the matte-black `Charcoal` stealth hull while sharpening thruster port bezel contrast.
+
+### Fixed
+- Fixed `CoatedMeshTarget::push_quad` (`crates/world/src/block/coat.rs`) skipping all shaped `TitaniumHull` blocks (`HullPlate`, `FinPlate`, `FinWedge`, `SteepWedge`, `RampWedge`, `VerticalChamfer`) because `AerospacePlating::emit_shaped` emitted `glow = 0.03` above the `0.01` emissive threshold; raised `EMISSIVE_ACCENT_THRESHOLD` to `0.08` so matte-black `Charcoal` and `SafetyOrange` coats render faithfully while preserving glowing monitors and LEDs.
+
 ## [0.184.1] - 2026-12-13
 
 ### Added
