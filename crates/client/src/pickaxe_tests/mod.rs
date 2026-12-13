@@ -12,17 +12,17 @@ use crate::avatar::{
 };
 use crate::controls::KeyMotion;
 
-struct QuadCounter {
+struct QuadTally {
     count: usize,
 }
 
-impl QuadCounter {
+impl QuadTally {
     const fn empty() -> Self {
         Self { count: 0 }
     }
 }
 
-impl MeshTarget for QuadCounter {
+impl MeshTarget for QuadTally {
     fn push_quad(&mut self, _quad: Quad) {
         self.count += 1;
     }
@@ -152,8 +152,8 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     let decoded = EvaAttire::from_multiplayer_bytes(eva.multiplayer_bytes());
     assert_eq!(decoded.held_pair(), (HeldRelic::RigWrench, HeldRelic::SuitRadio));
 
-    let mut bare_quads = QuadCounter::empty();
-    let mut armed_quads = QuadCounter::empty();
+    let mut bare_quads = QuadTally::empty();
+    let mut armed_quads = QuadTally::empty();
     let mut avatar = PlanetaryAvatar::at(stand);
     avatar.emit_appearance(&mut bare_quads);
     avatar.apply_attire(eva);

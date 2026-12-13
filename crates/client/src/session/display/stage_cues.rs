@@ -3,7 +3,7 @@ use crate::attire::SightMode;
 use crate::avatar::Avatar;
 use crate::companion::CompanionFigure;
 use crate::surface::PlatformSurface;
-use super::scene_actors::SceneActors;
+use super::scene_actors::SceneFigures;
 
 /// Polymorphic viewing lens distinguishing live frame rendering from Polaroid sight captures.
 #[derive(Clone, Copy, Debug)]
@@ -42,7 +42,7 @@ pub(super) trait DynamicStage {
         surface: &dyn PlatformSurface,
         world: &dyn PlanetaryWorld,
         avatar: &dyn Avatar,
-        actors: &mut SceneActors,
+        actors: &mut SceneFigures,
     );
 }
 
@@ -64,7 +64,7 @@ impl DynamicStage for PhysicalFigureStage {
         surface: &dyn PlatformSurface,
         world: &dyn PlanetaryWorld,
         avatar: &dyn Avatar,
-        actors: &mut SceneActors,
+        actors: &mut SceneFigures,
     ) {
         let viewer = lens.sight_cone(avatar).observe_from(|eye| eye);
         actors.reset(viewer);
@@ -99,7 +99,7 @@ impl<S: DynamicStage> DynamicStage for HoloAuraStage<S> {
         surface: &dyn PlatformSurface,
         world: &dyn PlanetaryWorld,
         avatar: &dyn Avatar,
-        actors: &mut SceneActors,
+        actors: &mut SceneFigures,
     ) {
         self.origin.populate(lens, surface, world, avatar, actors);
         actors.emit_holo_aura(|holos| {
@@ -128,7 +128,7 @@ impl<S: DynamicStage> DynamicStage for CosmicCueStage<S> {
         surface: &dyn PlatformSurface,
         world: &dyn PlanetaryWorld,
         avatar: &dyn Avatar,
-        actors: &mut SceneActors,
+        actors: &mut SceneFigures,
     ) {
         self.origin.populate(lens, surface, world, avatar, actors);
         let cone = lens.sight_cone(avatar);
@@ -183,8 +183,8 @@ mod tests {
         fn draw_module_instances(&mut self, _: &[ModuleInstance]) {}
     }
 
-    fn empty_actors() -> SceneActors {
-        SceneActors::new(
+    fn empty_actors() -> SceneFigures {
+        SceneFigures::new(
             StreamingMesh::with_quad_capacity(1_024),
             StreamingMesh::with_quad_capacity(256),
             VesselStage::empty(),

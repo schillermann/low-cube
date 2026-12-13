@@ -8,11 +8,11 @@ use crate::menu::{
     ModalDirective, PausePanel, SavedControls, SavedWardrobe, ScreenPoint, SessionModal,
     SettingsPanel, VersionedView, WardrobePanel, WardrobeStudio,
 };
-use super::{MockSurface, QuadCapture};
+use super::{FakeSurface, QuadCapture};
 
 #[test]
 fn test_settings_submenu_groups_keybindings_and_log_and_resume_closes_menu() {
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let mut menu = EscapeMenu::closed();
 

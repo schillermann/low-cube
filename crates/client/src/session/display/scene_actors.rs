@@ -31,13 +31,13 @@ impl MeshTarget for PlumeSplitTarget<'_> {
 }
 
 /// Dynamic opaque figure, translucent plume, and through-walls X-ray overlay streams (`3` fields).
-struct ActorStreams {
+struct FigureStreams {
     figures: StreamingMesh,
     plumes: StreamingMesh,
     xray: StreamingMesh,
 }
 
-impl ActorStreams {
+impl FigureStreams {
     /// Primary constructor doing nothing except assigning arguments to fields.
     const fn new(figures: StreamingMesh, plumes: StreamingMesh, xray: StreamingMesh) -> Self {
         Self { figures, plumes, xray }
@@ -101,15 +101,15 @@ impl RadiantLights {
 }
 
 /// Combined dynamic actor streams, `VesselStage`, and dual `RadiantLights` (`3` fields).
-pub struct SceneActors {
-    streams: ActorStreams,
+pub struct SceneFigures {
+    streams: FigureStreams,
     vessels: VesselStage,
     lights: RadiantLights,
 }
 
-impl SceneActors {
+impl SceneFigures {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    fn from_parts(streams: ActorStreams, vessels: VesselStage, lights: RadiantLights) -> Self {
+    fn from_parts(streams: FigureStreams, vessels: VesselStage, lights: RadiantLights) -> Self {
         Self { streams, vessels, lights }
     }
 
@@ -121,7 +121,7 @@ impl SceneActors {
         vessels: VesselStage,
         lights: PointLightCluster,
     ) -> Self {
-        Self::from_parts(ActorStreams::new(figures, plumes, xray), vessels, RadiantLights::uniform(lights))
+        Self::from_parts(FigureStreams::new(figures, plumes, xray), vessels, RadiantLights::uniform(lights))
     }
 
     /// Secondary constructor initializing a 512-quad through-walls X-ray overlay stream.
@@ -191,7 +191,7 @@ impl SceneActors {
     }
 }
 
-impl Mesh for SceneActors {
+impl Mesh for SceneFigures {
     fn draw(&self, pass: &mut dyn FramePass) {
         self.vessels.draw(pass);
         self.streams.draw(pass);

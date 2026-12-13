@@ -153,13 +153,13 @@ fn test_nose_camera_marks_lunar_target_without_releasing_console_and_renders_fli
     let mut world = CelestialSystem::barren_authoritative(32, 1.0);
     let mut pilot = assemble_nose_rocket(world.as_mut());
 
-    struct DirectorHudProbe {
+    struct GuidanceHudProbe {
         compass_quads: usize,
         burn_gold_quads: usize,
         top_right_strip_quads: usize,
         total_quads: usize,
     }
-    impl MeshTarget for DirectorHudProbe {
+    impl MeshTarget for GuidanceHudProbe {
         fn push_quad(&mut self, quad: Quad) {
             self.total_quads += 1;
             quad.transfer(|v0, _, v2, _, _, col| {
@@ -179,7 +179,7 @@ fn test_nose_camera_marks_lunar_target_without_releasing_console_and_renders_fli
         }
     }
 
-    let mut uncharted_hud = DirectorHudProbe {
+    let mut uncharted_hud = GuidanceHudProbe {
         compass_quads: 0,
         burn_gold_quads: 0,
         top_right_strip_quads: 0,
@@ -206,7 +206,7 @@ fn test_nose_camera_marks_lunar_target_without_releasing_console_and_renders_fli
     assert!(pilot.use_left_hand(world.as_mut()), "Left-click in Nose Camera must mark lunar target");
     assert_eq!(pilot.collect_camera_previews(1.62, &mut Vec::new()), 1, "Left-click in Nose Camera must keep pilot at FlightConsole");
 
-    let mut charted_hud = DirectorHudProbe {
+    let mut charted_hud = GuidanceHudProbe {
         compass_quads: 0,
         burn_gold_quads: 0,
         top_right_strip_quads: 0,

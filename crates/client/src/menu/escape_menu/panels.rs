@@ -16,12 +16,12 @@ use crate::world_vault::{DiskWorldVault, WorldSlug, WorldSpec};
 use super::personal::PersonalPanels;
 use super::phase::ModalPhase;
 
-/// Tell-Don't-Ask collector converting `WorldPanel` events into a `ModalDirective` (`1` field).
-struct DirectiveCollector {
+/// Tell-Don't-Ask sink capturing a `WorldPanel` event as a `ModalDirective` (`1` field).
+struct PendingDirective {
     directive: ModalDirective,
 }
 
-impl DirectiveCollector {
+impl PendingDirective {
     /// Primary constructor doing nothing except assigning arguments to fields.
     const fn new(directive: ModalDirective) -> Self {
         Self { directive }
@@ -32,7 +32,7 @@ impl DirectiveCollector {
     }
 }
 
-impl WorldDirectiveSink for DirectiveCollector {
+impl WorldDirectiveSink for PendingDirective {
     fn create_and_enter(&mut self, draft: WorldSpec) -> WorldSpec {
         self.directive = ModalDirective::ActivateWorld(draft.clone());
         draft
@@ -154,13 +154,13 @@ impl StudioPanels {
     ) -> (ModalPhase, ModalDirective) {
         match phase {
             ModalPhase::WorldRoster | ModalPhase::WorldCreation => {
-                let mut collector = DirectiveCollector::idle();
+                let mut pending = PendingDirective::idle();
                 let dir = if matches!(phase, ModalPhase::WorldRoster) {
-                    self.worlds.press_roster(pointer, &mut collector)
+                    self.worlds.press_roster(pointer, &mut pending)
                 } else {
-                    self.worlds.press_creation(pointer, &mut collector)
+                    self.worlds.press_creation(pointer, &mut pending)
                 };
-                let (next, out) = self.resolve_world_step(phase, dir, collector.directive);
+                let (next, out) = self.resolve_world_step(phase, dir, pending.directive);
                 if matches!(next, ModalPhase::Gameplay) {
                     surface.capture_cursor();
                 }
@@ -191,9 +191,9 @@ impl StudioPanels {
                 (phase, ModalDirective::ContinueSession)
             }
             ModalPhase::WorldCreation => {
-                let mut collector = DirectiveCollector::idle();
-                let dir = self.worlds.handle_creation_key(code, ctrl_held, self.portal.clipboard(), &mut collector);
-                self.resolve_world_step(phase, dir, collector.directive)
+                let mut pending = PendingDirective::idle();
+                let dir = self.worlds.handle_creation_key(code, ctrl_held, self.portal.clipboard(), &mut pending);
+                self.resolve_world_step(phase, dir, pending.directive)
             }
             ModalPhase::PortalJoin => phase.apply_portal(self.portal.handle_key(code, ctrl_held)),
             ModalPhase::EscapePause | ModalPhase::MultiplayerHub if ctrl_held && code == KeyCode::KeyC => {

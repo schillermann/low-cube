@@ -125,15 +125,15 @@ fn test_outboard_cameras_orrery_and_flip_and_burn_maneuver() {
     assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
-    struct GlowCounter(usize);
-    impl MeshTarget for GlowCounter {
+    struct GlowTally(usize);
+    impl MeshTarget for GlowTally {
         fn push_quad(&mut self, quad: Quad) {
             if quad.radiate(|g| g > 0.84) {
                 self.0 += 1;
             }
         }
     }
-    let mut holo = GlowCounter(0);
+    let mut holo = GlowTally(0);
     pilot.emit_appearance(&mut holo);
     assert!(holo.0 > 60, "FlightConsole must project glowing 3D holographic Orrery wireframe, got {}", holo.0);
 

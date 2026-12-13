@@ -9,17 +9,17 @@ use crate::avatar::{Avatar as _, AvatarPresence as _, HandGesture, PlanetaryAvat
 use crate::controls::ActionBindings;
 use crate::flight::SurfaceFlight;
 
-struct GlowQuadCollector {
+struct GlowQuadLog {
     quads: Vec<Quad>,
 }
 
-impl GlowQuadCollector {
+impl GlowQuadLog {
     const fn empty() -> Self {
         Self { quads: Vec::new() }
     }
 }
 
-impl MeshTarget for GlowQuadCollector {
+impl MeshTarget for GlowQuadLog {
     fn push_quad(&mut self, quad: Quad) {
         self.quads.push(quad);
     }
@@ -66,7 +66,7 @@ fn test_hologram_preview_distinguishes_craft_rig_and_world_cube_domains_and_matc
     assert_eq!(rig_plan.domain(), MountDomain::CraftRig);
     assert_eq!(rig_plan.cell_coordinates(), (2, 0, 1.5));
 
-    let mut rig_holo = GlowQuadCollector::empty();
+    let mut rig_holo = GlowQuadLog::empty();
     builder.emit_placement_preview(&world, &mut rig_holo);
     assert!(rig_holo.quads.len() >= 30, "Hologram must emit sculpted shape plus 12 corner brackets");
     let cyan_glow = rig_holo.quads.iter().any(|q| {
@@ -86,7 +86,7 @@ fn test_hologram_preview_distinguishes_craft_rig_and_world_cube_domains_and_matc
     let cube_plan = builder.planned_mount(&world).expect("Ground aim must produce a WorldCube PlannedMount");
     assert_eq!(cube_plan.domain(), MountDomain::WorldCube);
 
-    let mut cube_holo = GlowQuadCollector::empty();
+    let mut cube_holo = GlowQuadLog::empty();
     builder.emit_placement_preview(&world, &mut cube_holo);
     let emerald_glow = cube_holo.quads.iter().any(|q| {
         let g = q.radiate(|v| v);
@@ -125,7 +125,7 @@ fn test_parked_vehicle_preserves_free_360_yaw_without_terrain_rebuilds_and_trans
         BlockMold::cube().in_medium(BlockMedium::CarWheel),
     ));
 
-    let mut sink = GlowQuadCollector::empty();
+    let mut sink = GlowQuadLog::empty();
     while world.drain_modified_patch(&mut sink).is_some() {}
     while world.drain_modified_slice(&mut sink).is_some() {}
 
@@ -145,9 +145,9 @@ fn test_parked_vehicle_preserves_free_360_yaw_without_terrain_rebuilds_and_trans
     let pose = car.pose().with_motion(0.4, -0.2);
     let model = pose.model_matrix();
     let (mut cpu_quads, mut local_quads, mut kin_quads) = (
-        GlowQuadCollector::empty(),
-        GlowQuadCollector::empty(),
-        GlowQuadCollector::empty(),
+        GlowQuadLog::empty(),
+        GlowQuadLog::empty(),
+        GlowQuadLog::empty(),
     );
     car.blueprint().emit_at(pose, &mut cpu_quads);
     car.blueprint().emit_local_hull(&mut local_quads);

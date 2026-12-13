@@ -1,6 +1,6 @@
 use glam::Vec3;
 use engine::{
-    DarkCavityField, OccludedEmitterField, PointLightCluster, RadianceAnchor, RadianceVolume,
+    DarkCavityField, OccludedLightField, PointLightCluster, RadianceAnchor, RadianceVolume,
     SkyColumnField, VoxelOcclusion,
 };
 use world::{MeadowRing, PlanetaryWorld};
@@ -72,7 +72,7 @@ impl SceneRadiance {
         lights: &PointLightCluster,
     ) -> RadianceAnchor {
         let occlusion = WorldOcclusion::new(world, viewer);
-        let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), lights);
+        let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), lights);
         self.volume.refresh(viewer, self.world_revision, &occlusion, &field);
         if self.volume.revision() != self.uploaded_revision {
             surface.upload_radiance_volume(self.volume.texels());
@@ -239,14 +239,14 @@ mod tests {
             "3D vertical step scroll (dh != 0) must match a fresh radiance bake"
         );
 
-        struct Counter(usize);
-        impl world::MeshTarget for Counter {
+        struct QuadTally(usize);
+        impl world::MeshTarget for QuadTally {
             fn push_quad(&mut self, _: Quad) { self.0 += 1; }
         }
         let dart = McrnDartBlueprint::new().craft();
         let pose = CraftPose::parked(Vec3::ZERO, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
         let mut stage = VesselStage::empty();
-        let mut streamed = Counter(0);
+        let mut streamed = QuadTally(0);
         stage.record_vessel(&surface, &dart, pose, &mut streamed);
         assert_eq!(streamed.0, 0, "Stationary MCRN Dart must stream zero CPU quads per frame");
     }

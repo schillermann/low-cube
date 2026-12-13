@@ -8,17 +8,17 @@ use crate::holo_slate::HoloSlateAvatar;
 use super::deck_hologram::DarkDeckTarget;
 use super::MultiToolAvatar;
 
-struct HoloQuadCounter {
+struct HoloQuadTally {
     glowing_quads: usize,
 }
 
-impl HoloQuadCounter {
+impl HoloQuadTally {
     const fn empty() -> Self {
         Self { glowing_quads: 0 }
     }
 }
 
-impl MeshTarget for HoloQuadCounter {
+impl MeshTarget for HoloQuadTally {
     fn push_quad(&mut self, quad: Quad) {
         let glow = quad.radiate(|g| g);
         if (0.60..0.78).contains(&glow) {
@@ -47,7 +47,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     let mut avatar = fresh_tool_avatar(&world);
 
     // Excavate mode projects the 2D amber pickaxe placard even with an empty satchel
-    let mut before = HoloQuadCounter::empty();
+    let mut before = HoloQuadTally::empty();
     avatar.emit_figure(&mut before);
     assert_eq!(before.glowing_quads, 36, "Excavate mode must project the 2D pickaxe warning sign atop the Multi-Tool");
 
@@ -67,7 +67,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
         "Excavated dirt block must enter the satchel"
     );
 
-    let mut after_dig = HoloQuadCounter::empty();
+    let mut after_dig = HoloQuadTally::empty();
     avatar.emit_figure(&mut after_dig);
     assert_eq!(
         after_dig.glowing_quads, 36,
@@ -77,7 +77,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
 
     // Switching to Construct mode projects the dirt holo block atop the emitter deck
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
-    let mut in_construct = HoloQuadCounter::empty();
+    let mut in_construct = HoloQuadTally::empty();
     avatar.emit_figure(&mut in_construct);
     assert!(
         in_construct.glowing_quads > 16,
@@ -88,7 +88,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     // Arming a Holo-Slate blueprint in Construct mode must replace (not duplicate) the satchel dirt hologram
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
-    let mut armed = HoloQuadCounter::empty();
+    let mut armed = HoloQuadTally::empty();
     avatar.emit_figure(&mut armed);
     assert!(
         armed.glowing_quads > 16 && armed.glowing_quads <= in_construct.glowing_quads + 24,
@@ -99,7 +99,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
 
     // Returning to Excavate mode replaces even the armed blueprint hologram with the 2D pickaxe sign
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
-    let mut back_in_excavate = HoloQuadCounter::empty();
+    let mut back_in_excavate = HoloQuadTally::empty();
     avatar.emit_figure(&mut back_in_excavate);
     assert_eq!(
         back_in_excavate.glowing_quads, 36,
@@ -182,12 +182,12 @@ fn test_tool_hologram_stays_anchored_to_holo_pad_across_custom_physiques() {
 
 #[test]
 fn test_dark_deck_target_decorator_strips_only_deck_hologram_quads() {
-    struct QuadCounter(usize);
-    impl MeshTarget for QuadCounter {
+    struct QuadTally(usize);
+    impl MeshTarget for QuadTally {
         fn push_quad(&mut self, _quad: Quad) { self.0 += 1; }
     }
 
-    let mut sink = QuadCounter(0);
+    let mut sink = QuadTally(0);
     let mut masked = DarkDeckTarget::new(&mut sink);
     masked.push_quad(Quad::new(Vec3::ZERO, Vec3::X, Vec3::ONE, Vec3::Y, Vec3::Z, Vec3::ONE));
     masked.push_quad(Quad::glowing(Vec3::ZERO, Vec3::X, Vec3::ONE, Vec3::Y, Vec3::Z, Vec3::ONE, ToolHologram::DECK_GLOW));
@@ -271,7 +271,7 @@ fn test_inventory_enter_projects_selected_item_as_multi_tool_hologram_without_ha
     assert!(avatar.stance().constructing_mode());
     assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::IronOre));
 
-    let mut ore_holo = HoloQuadCounter::empty();
+    let mut ore_holo = HoloQuadTally::empty();
     avatar.emit_figure(&mut ore_holo);
     assert!(
         ore_holo.glowing_quads > 8,
@@ -286,7 +286,7 @@ fn test_inventory_enter_projects_selected_item_as_multi_tool_hologram_without_ha
     assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::FieldCamera));
     assert_eq!(avatar.snapshot_manifest().held_codes().1, HeldRelic::EmptyPalm.code());
 
-    let mut cam_holo = HoloQuadCounter::empty();
+    let mut cam_holo = HoloQuadTally::empty();
     avatar.emit_figure(&mut cam_holo);
     assert!(
         cam_holo.glowing_quads > 8,

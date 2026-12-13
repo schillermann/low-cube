@@ -24,13 +24,13 @@ use super::{
     WardrobeStudio,
 };
 
-pub(super) struct MockSurface { captured: Cell<bool> }
-impl MockSurface {
+pub(super) struct FakeSurface { captured: Cell<bool> }
+impl FakeSurface {
     pub(super) fn active() -> Self { Self { captured: Cell::new(true) } }
     pub(super) fn cursor_captured(&self) -> bool { self.captured.get() }
 }
 
-impl PlatformSurface for MockSurface {
+impl PlatformSurface for FakeSurface {
     fn resize(&mut self, _w: u32, _h: u32) {}
     fn capture_cursor(&self) { self.captured.set(true); }
     fn release_cursor(&self) { self.captured.set(false); }
@@ -58,7 +58,7 @@ impl MeshTarget for QuadCapture {
 
 #[test]
 fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let mut menu = EscapeMenu::closed();
 
@@ -230,7 +230,7 @@ fn test_individual_body_part_size_and_thickness_and_skin_color_selection() {
 
 #[test]
 fn test_open_menu_displays_crate_version_in_bottom_right_corner() {
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let mut menu = EscapeMenu::closed();
 

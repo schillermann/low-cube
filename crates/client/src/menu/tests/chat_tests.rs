@@ -11,7 +11,7 @@ use crate::menu::{
     EscapeMenu, InspectionModal, ModalDirective, PortalInvite, ProximityChatModal, SessionModal,
     SystemClipboard,
 };
-use super::MockSurface;
+use super::FakeSurface;
 
 struct LoopbackChatWorld {
     origin: CubePlanet,
@@ -53,7 +53,7 @@ fn test_proximity_chat_modal_decorator_composes_submits_and_fades_feed() {
         SystemClipboard::new().detached(),
     ));
     let mut modal = ProximityChatModal::wrapping(base);
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let incoming = ProximityUtterance::named(4, Callsign::sanitized("Tom"), Vec3::ZERO, "Hi there")
         .expect("utterance");
@@ -92,7 +92,7 @@ fn test_proximity_chat_modal_decorator_composes_submits_and_fades_feed() {
 #[test]
 fn test_proximity_chat_ignores_enter_while_glass_slate_or_satchel_is_open() {
     use crate::avatar::{Avatar, SatchelPort};
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let base = InspectionModal::new(EscapeMenu::with_clipboard(
         PortalInvite::empty(),
         SystemClipboard::new().detached(),

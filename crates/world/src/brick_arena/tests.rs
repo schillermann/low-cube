@@ -9,8 +9,8 @@ use super::{
     RawAtom, ScalableKind, SpanHologram,
 };
 
-struct QuadCounter(usize);
-impl MeshTarget for QuadCounter {
+struct QuadTally(usize);
+impl MeshTarget for QuadTally {
     fn push_quad(&mut self, _quad: Quad) {
         self.0 += 1;
     }
@@ -87,7 +87,7 @@ fn test_scalable_modules_cross_brick_boundaries_emit_drag_hologram_and_dismantle
         assert_eq!(arena.resolve_module(far_proxy), Some((anchor, spec)));
 
         let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-        let (mut mesh_q, mut holo_q) = (QuadCounter(0), QuadCounter(0));
+        let (mut mesh_q, mut holo_q) = (QuadTally(0), QuadTally(0));
         ModuleSculpture::new(anchor, spec, 0.0).emit(&frame, &mut mesh_q);
         SpanHologram::new(anchor, spec, MountDomain::CraftRig).emit(0.0, &frame, false, &mut holo_q);
         assert!(mesh_q.0 >= 6 && holo_q.0 == 8 * 3 * 6, "Drag hologram must emit 12 corner docking brackets");

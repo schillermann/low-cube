@@ -13,8 +13,8 @@ use acoustics::{AcousticWave, EngineRumble, PalmScrape, RigStrike};
 use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
 use crate::posture::AvatarPosture;
 
-struct VertCollector(Vec<Vec3>);
-impl MeshTarget for VertCollector {
+struct VertLog(Vec<Vec3>);
+impl MeshTarget for VertLog {
     fn push_quad(&mut self, quad: Quad) {
         quad.transfer(|v0, v1, v2, v3, _, _| self.0.extend_from_slice(&[v0, v1, v2, v3]));
     }
@@ -53,7 +53,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
         BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel),
         BlockMold::cube().in_medium(BlockMedium::PlanedPlanks),
     );
-    let (mut pedal_verts, mut wheel_verts) = (VertCollector(Vec::new()), VertCollector(Vec::new()));
+    let (mut pedal_verts, mut wheel_verts) = (VertLog(Vec::new()), VertLog(Vec::new()));
     BlockMold::cube()
         .in_medium(BlockMedium::PedalCluster)
         .atom_for(Vec3::NEG_Z, &frame)
@@ -149,7 +149,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     let initial_dir = view_fwd(&driver);
     driver.rotate_degrees(240.0, 0.0);
     assert!(view_fwd(&driver).dot(initial_dir) > 0.10);
-    let (start_x, mut verts_t0, mut verts_t1) = (cam_pos(&driver).x, VertCollector(Vec::new()), VertCollector(Vec::new()));
+    let (start_x, mut verts_t0, mut verts_t1) = (cam_pos(&driver).x, VertLog(Vec::new()), VertLog(Vec::new()));
     driver.emit_appearance(&mut verts_t0);
     for _ in 0..20 {
         driver.step_motion(1.0 / 60.0, &gas, &world);
@@ -173,7 +173,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     assert!(view_fwd(&driver).dot(initial_dir) > 0.10);
     let parked_eye = cam_pos(&driver);
     assert!(parked_eye.y < g0 + 2.5 && parked_eye.y > g0 + 1.25);
-    let mut driven_verts = VertCollector(Vec::new());
+    let mut driven_verts = VertLog(Vec::new());
     for v in &verts_t1.0 {
         if v.y < g0 + 0.5 {
             driven_verts.0.push(*v);

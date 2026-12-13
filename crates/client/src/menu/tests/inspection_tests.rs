@@ -5,7 +5,7 @@ use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar as _, AvatarOptics as _, AvatarPresence as _, PlanetaryAvatar};
 use crate::menu::{EscapeMenu, InspectionModal, SessionModal};
 use crate::session::HeadlessSession;
-use super::{MockSurface, QuadCapture};
+use super::{FakeSurface, QuadCapture};
 
 #[test]
 fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
@@ -27,7 +27,7 @@ fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
     let mut closed_figure = QuadCapture::empty();
     avatar.emit_figure(&mut closed_figure);
 
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut modal = InspectionModal::new(EscapeMenu::closed());
     let mut crosshair_only = QuadCapture::empty();
     modal.emit_ui(&avatar, &mut crosshair_only);

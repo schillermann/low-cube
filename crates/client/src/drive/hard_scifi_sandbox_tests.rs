@@ -32,10 +32,10 @@ impl KeyboardControls for FullDiveBurn {
     }
 }
 
-struct QuadCounter {
+struct QuadTally {
     count: usize,
 }
-impl MeshTarget for QuadCounter {
+impl MeshTarget for QuadTally {
     fn push_quad(&mut self, _q: Quad) {
         self.count += 1;
     }
@@ -202,11 +202,11 @@ fn test_fusion_torch_vitrifies_launchpad_crash_deposits_blackbox_pod_and_hand_re
     assert!(explorer.use_right_hand(&mut salvage_world));
     let _ = explorer.release_hand(&mut salvage_world);
 
-    let mut before_hud = QuadCounter { count: 0 };
+    let mut before_hud = QuadTally { count: 0 };
     explorer.emit_reticle_for_aspect(16.0 / 9.0, &mut before_hud);
     assert!(explorer.dispatch_trigger(InputTrigger::WheelClick));
     assert!(explorer.black_box_populated());
-    let mut after_hud = QuadCounter { count: 0 };
+    let mut after_hud = QuadTally { count: 0 };
     explorer.emit_reticle_for_aspect(16.0 / 9.0, &mut after_hud);
     assert!(after_hud.count > before_hud.count + 40);
 

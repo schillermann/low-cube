@@ -9,8 +9,8 @@ use crate::flight::SurfaceFlight;
 use crate::menu::{StudioAnimation, TurntableStage};
 use crate::zero_g_flight::ZeroGFlight;
 
-struct MeshRecorder(Vec<Vec3>);
-impl MeshTarget for MeshRecorder {
+struct MeshTrace(Vec<Vec3>);
+impl MeshTarget for MeshTrace {
     fn push_quad(&mut self, quad: Quad) {
         quad.transfer(|v0, v1, v2, v3, _, _| self.0.extend_from_slice(&[v0, v1, v2, v3]));
     }
@@ -101,14 +101,14 @@ fn test_live_rocket_cockpit_and_character_studio_animate_stick_and_throttle() {
     assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
-    let mut idle_mesh = MeshRecorder(Vec::new());
+    let mut idle_mesh = MeshTrace(Vec::new());
     pilot.emit_appearance(&mut idle_mesh);
     let mut left_stick = KeyMotion::idle();
     left_stick.register_key(KeyCode::KeyA, true);
     for _ in 0..8 {
         pilot.step_motion(1.0 / 120.0, &left_stick, world.as_ref());
     }
-    let mut stick_mesh = MeshRecorder(Vec::new());
+    let mut stick_mesh = MeshTrace(Vec::new());
     pilot.emit_appearance(&mut stick_mesh);
     assert_ne!(idle_mesh.0, stick_mesh.0, "Deflecting 4-way stick without thrust must animate pilot arm");
 
@@ -117,7 +117,7 @@ fn test_live_rocket_cockpit_and_character_studio_animate_stick_and_throttle() {
     let mut phases = Vec::new();
     for step in 0..4 {
         let t = (step as f32) * 0.55 + 0.275;
-        let mut fig = MeshRecorder(Vec::new());
+        let mut fig = MeshTrace(Vec::new());
         StudioAnimation::RocketPilot.emit_figure(Vec3::new(0.0, 1.0, 0.0), 0.0, t, &attire, &mut fig);
         for v in &fig.0 {
             let clip = vp * v.extend(1.0);

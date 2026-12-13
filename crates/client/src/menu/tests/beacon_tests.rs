@@ -14,7 +14,7 @@ use crate::menu::{
 };
 use crate::server_satchel::ServerSatchel;
 use crate::session::HeadlessSession;
-use super::{MockSurface, QuadCapture};
+use super::{FakeSurface, QuadCapture};
 
 #[derive(Clone)]
 struct SharedClipboard {
@@ -40,7 +40,7 @@ impl TextClipboard for SharedClipboard {
 
 #[test]
 fn test_closing_menu_keeps_punch_beacon_hud_alive_and_explicit_cancel_aborts_dial() {
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let shared_clip = SharedClipboard::empty();
     let mut menu = EscapeMenu::with_clipboard(PortalInvite::empty(), Box::new(shared_clip.clone()));
@@ -76,7 +76,7 @@ fn test_closing_menu_keeps_punch_beacon_hud_alive_and_explicit_cancel_aborts_dia
 
 #[test]
 fn test_one_click_hub_paste_and_auto_punch_decorator_deduplicates_clipboard() {
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let shared_clip = SharedClipboard::empty();
     let host_code = PortalCode::new(std::net::Ipv4Addr::new(84, 152, 20, 44), 27815, 91);

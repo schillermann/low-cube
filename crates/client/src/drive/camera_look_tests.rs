@@ -109,13 +109,13 @@ fn test_rocket_camera_moves_within_small_radius_on_nose_and_belly_channels_witho
         for _ in 0..180 {
             pilot.step_motion(1.0 / 120.0, &burn, world.as_ref());
         }
-        struct PoseRecorder(Vec<u8>);
-        impl VesselSink for PoseRecorder {
+        struct PoseTrace(Vec<u8>);
+        impl VesselSink for PoseTrace {
             fn receive_vessel(&mut self, _blueprint: &CraftBlueprint, pose: CraftPose) {
                 pose.inscribe(&mut self.0);
             }
         }
-        let mut recorder = PoseRecorder(Vec::new());
+        let mut recorder = PoseTrace(Vec::new());
         pilot.present_vessel(&mut recorder);
         (
             avatar_pos(&pilot),

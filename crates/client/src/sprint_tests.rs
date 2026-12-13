@@ -7,14 +7,14 @@ use crate::controls::{
 use crate::gait::{LocomotionGait, SprintGait, WalkGait};
 use crate::lens::PerspectiveLens;
 
-struct MockLocomotionTarget {
+struct FakeLocomotionTarget {
     traveled: Option<Vec3>,
     jumped: bool,
     sneaked: bool,
     sprinted: bool,
 }
 
-impl MockLocomotionTarget {
+impl FakeLocomotionTarget {
     fn fresh() -> Self {
         Self {
             traveled: None,
@@ -25,7 +25,7 @@ impl MockLocomotionTarget {
     }
 }
 
-impl LocomotionTarget for MockLocomotionTarget {
+impl LocomotionTarget for FakeLocomotionTarget {
     fn travel(&mut self, direction: Vec3) {
         self.traveled = Some(direction);
     }
@@ -54,7 +54,7 @@ fn test_sprint_chord_and_target_decorator_composition() {
     let sustained = latched.transition(InputTrigger::Key(KeyCode::ControlLeft), false, &bindings);
     assert!(matches!(sustained, SprintChord::Latched(_)));
 
-    let mut plain = MockLocomotionTarget::fresh();
+    let mut plain = FakeLocomotionTarget::fresh();
     {
         let mut promoted = SprintTarget::new(&mut plain);
         promoted.travel(Vec3::Z);
@@ -66,7 +66,7 @@ fn test_sprint_chord_and_target_decorator_composition() {
     let mut momentary = KeyMotion::idle();
     momentary.register_key(KeyCode::ControlLeft, true);
     momentary.register_key(KeyCode::KeyW, true);
-    let mut raw_target = MockLocomotionTarget::fresh();
+    let mut raw_target = FakeLocomotionTarget::fresh();
     momentary.drive_locomotion(Vec3::Z, Vec3::X, &mut raw_target);
     assert_eq!(raw_target.traveled, Some(Vec3::Z));
     assert!(!raw_target.sprinted);
@@ -76,7 +76,7 @@ fn test_sprint_chord_and_target_decorator_composition() {
     sprint_ctrl.register_key(KeyCode::ControlLeft, true);
     sprint_ctrl.register_key(KeyCode::KeyW, true);
     let muted = MutedControls::new(Box::new(sprint_ctrl));
-    let mut muted_target = MockLocomotionTarget::fresh();
+    let mut muted_target = FakeLocomotionTarget::fresh();
     muted.drive_locomotion(Vec3::Z, Vec3::X, &mut muted_target);
     assert!(muted_target.traveled.is_none());
     assert!(!muted_target.sprinted);
@@ -108,7 +108,7 @@ fn test_sprint_gait_pacing_and_lens_expansion() {
 #[test]
 fn test_ctrl_w_latches_sprint_until_forward_released() {
     let mut motion = SprintControls::idle();
-    let mut target = MockLocomotionTarget::fresh();
+    let mut target = FakeLocomotionTarget::fresh();
 
     // Hold Ctrl + W + A -> starts diagonal forward sprint
     motion.register_key(KeyCode::ControlLeft, true);
@@ -121,20 +121,20 @@ fn test_ctrl_w_latches_sprint_until_forward_released() {
     // Releasing Ctrl and A while keeping W held keeps sprint latched
     motion.register_key(KeyCode::ControlLeft, false);
     motion.register_key(KeyCode::KeyA, false);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert_eq!(target.traveled, Some(Vec3::Z));
     assert!(target.sprinted);
 
     // Releasing W halts sprint
     motion.register_key(KeyCode::KeyW, false);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert!(!target.sprinted);
 
     // Next plain W press walks without sprinting
     motion.register_key(KeyCode::KeyW, true);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert_eq!(target.traveled, Some(Vec3::Z));
     assert!(!target.sprinted);
@@ -143,7 +143,7 @@ fn test_ctrl_w_latches_sprint_until_forward_released() {
 #[test]
 fn test_tapping_ctrl_while_walking_forward_latches_sprint_and_backward_or_sneak_cancels() {
     let mut motion = SprintControls::idle();
-    let mut target = MockLocomotionTarget::fresh();
+    let mut target = FakeLocomotionTarget::fresh();
 
     // Start walking forward with W, then tap and release Ctrl
     motion.register_key(KeyCode::KeyW, true);
@@ -152,14 +152,14 @@ fn test_tapping_ctrl_while_walking_forward_latches_sprint_and_backward_or_sneak_
 
     motion.register_key(KeyCode::ControlLeft, true);
     motion.register_key(KeyCode::ControlLeft, false);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert!(target.sprinted);
 
     // Tapping S (MoveBackward) cancels unheld sprint latch
     motion.register_key(KeyCode::KeyS, true);
     motion.register_key(KeyCode::KeyS, false);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert!(!target.sprinted);
 
@@ -168,7 +168,7 @@ fn test_tapping_ctrl_while_walking_forward_latches_sprint_and_backward_or_sneak_
     motion.register_key(KeyCode::ControlLeft, false);
     motion.register_key(KeyCode::ShiftLeft, true);
     motion.register_key(KeyCode::ShiftLeft, false);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert!(!target.sprinted);
 }
@@ -176,7 +176,7 @@ fn test_tapping_ctrl_while_walking_forward_latches_sprint_and_backward_or_sneak_
 #[test]
 fn test_double_tap_w_never_sprints_and_custom_sprint_binding_works() {
     let mut motion = SprintControls::idle();
-    let mut target = MockLocomotionTarget::fresh();
+    let mut target = FakeLocomotionTarget::fresh();
 
     // Tapping and releasing Ctrl before pressing W does not sprint
     motion.register_key(KeyCode::ControlLeft, true);
@@ -195,12 +195,12 @@ fn test_double_tap_w_never_sprints_and_custom_sprint_binding_works() {
     motion.apply_bindings(custom);
     motion.register_key(KeyCode::KeyW, true);
     motion.register_key(KeyCode::ControlLeft, true);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert!(!target.sprinted);
 
     motion.register_key(KeyCode::KeyR, true);
-    target = MockLocomotionTarget::fresh();
+    target = FakeLocomotionTarget::fresh();
     motion.drive_locomotion(Vec3::Z, Vec3::X, &mut target);
     assert!(target.sprinted);
 }

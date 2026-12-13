@@ -5,11 +5,11 @@ use crate::{
     WorldEarthworks, WorldFact, OFFWORLD_IDLE_TTL_SECS,
 };
 
-struct EmeraldCounter {
+struct EmeraldTally {
     emerald_quads: usize,
 }
 
-impl MeshTarget for EmeraldCounter {
+impl MeshTarget for EmeraldTally {
     fn push_quad(&mut self, quad: Quad) {
         let glowing = quad.radiate(|g| g > 0.9);
         if glowing {
@@ -94,7 +94,7 @@ fn test_singleplayer_laser_beacon_shines_from_orbit_above_horizon_and_hides_behi
     let beacon_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::LaserBeacon);
     assert!(helio.place_molded_surface_block(g + Vec3::Y * 1.5, Vec3::NEG_Y, g + Vec3::Z * 2.5, beacon_mold));
 
-    let mut orbit_above = EmeraldCounter { emerald_quads: 0 };
+    let mut orbit_above = EmeraldTally { emerald_quads: 0 };
     let cone_above = SightCone::from_view(Vec3::new(0.0, earth_half + 1_200.0, 0.0), Vec3::NEG_Y);
     helio.emit_cosmic_field(cone_above, &mut orbit_above);
     assert!(
@@ -102,7 +102,7 @@ fn test_singleplayer_laser_beacon_shines_from_orbit_above_horizon_and_hides_behi
         "Orbital viewer above Temperate must see the coherent emerald OpticalBeacon"
     );
 
-    let mut orbit_behind = EmeraldCounter { emerald_quads: 0 };
+    let mut orbit_behind = EmeraldTally { emerald_quads: 0 };
     let cone_behind = SightCone::from_view(Vec3::new(0.0, -(earth_half + 1_200.0), 0.0), Vec3::Y);
     helio.emit_cosmic_field(cone_behind, &mut orbit_behind);
     assert_eq!(

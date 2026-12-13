@@ -79,11 +79,11 @@ fn test_standing_tree_canopy_drag_and_cleared_plot_zero_drag() {
     assert_eq!(outside_drag, 0.0, "Outside crown must provide zero drag");
 
     // Strike and fell tree
-    struct MockDepository;
-    impl super::depository::TimberDepository for MockDepository {
+    struct FakeDepository;
+    impl super::depository::TimberDepository for FakeDepository {
         fn deposit_timber(&mut self, _yield_type: super::timber_yield::TimberYield, _quantity: u32) {}
     }
-    let mut dep = MockDepository;
+    let mut dep = FakeDepository;
     let felled = solid.strike(10, &mut dep);
     assert_eq!(
         felled.canopy_drag(0.5, 0.5, 3.0),

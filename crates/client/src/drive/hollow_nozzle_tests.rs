@@ -5,20 +5,20 @@ use world::{
     RocketNozzleMesh, SurfaceFrame, VehicleAxes, VehiclePart, WedgeHeading,
 };
 
-struct BellInspector {
+struct BellProbe {
     translucent_plumes: usize,
     incandescent: usize,
     inward_cavity: usize,
     outward_shell: usize,
 }
 
-impl BellInspector {
+impl BellProbe {
     const fn empty() -> Self {
         Self { translucent_plumes: 0, incandescent: 0, inward_cavity: 0, outward_shell: 0 }
     }
 }
 
-impl MeshTarget for BellInspector {
+impl MeshTarget for BellProbe {
     fn push_quad(&mut self, quad: Quad) {
         let g = quad.radiate(|v| v);
         if g < -1.5 {
@@ -47,7 +47,7 @@ fn test_thrusters_are_hollow_when_idle_and_emit_translucent_jet_only_on_active_h
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
     let cell = GridCell::new(0, 0);
 
-    let mut idle_bell = BellInspector::empty();
+    let mut idle_bell = BellProbe::empty();
     RocketNozzleMesh::new(NozzleAxis::Downward, 0.0).emit(cell, 0.0, &frame, &mut idle_bell);
     assert_eq!(idle_bell.translucent_plumes, 0, "Idle main nozzle must emit zero fire quads");
     assert_eq!(idle_bell.incandescent, 0, "Idle main nozzle throat must stay dark");
@@ -56,21 +56,21 @@ fn test_thrusters_are_hollow_when_idle_and_emit_translucent_jet_only_on_active_h
         "Main nozzle must have hollow inward cavity walls as well as outer shell"
     );
 
-    let mut lit_bell = BellInspector::empty();
+    let mut lit_bell = BellProbe::empty();
     RocketNozzleMesh::new(NozzleAxis::Downward, 1.0).emit(cell, 0.0, &frame, &mut lit_bell);
     assert_eq!(lit_bell.translucent_plumes, 24, "Active main nozzle must emit 3-layer translucent jet");
     assert!(lit_bell.incandescent > 0, "Active main nozzle deep throat injector must glow");
 
-    let mut idle_rcs = BellInspector::empty();
+    let mut idle_rcs = BellProbe::empty();
     AttitudeNozzleMesh::with_throttles(RcsMount::Side(WedgeHeading::North), [0.0; 5])
         .emit(cell, 0.0, &frame, &mut idle_rcs);
     assert_eq!(idle_rcs.translucent_plumes, 0, "Idle 5-horn RCS pod must emit zero fire quads");
     assert_eq!(idle_rcs.incandescent, 0, "Idle 5-horn RCS pod must remain unlit");
 
-    let mut one_horn = BellInspector::empty();
+    let mut one_horn = BellProbe::empty();
     AttitudeNozzleMesh::with_throttles(RcsMount::Side(WedgeHeading::North), [0.0, 0.0, 1.0, 0.0, 0.0])
         .emit(cell, 0.0, &frame, &mut one_horn);
-    let mut two_horns = BellInspector::empty();
+    let mut two_horns = BellProbe::empty();
     AttitudeNozzleMesh::with_throttles(RcsMount::Corner(WedgeHeading::North), [1.0, 0.0, 1.0, 0.0, 0.0])
         .emit(cell, 0.0, &frame, &mut two_horns);
     assert_eq!(one_horn.translucent_plumes, 18, "Single active RCS horn must emit 18 translucent plume quads");

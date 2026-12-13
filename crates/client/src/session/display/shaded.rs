@@ -14,14 +14,14 @@ use super::radiance::{LocalRadianceRing, SceneRadiance};
 use super::stage_cues::{
     CosmicCueStage, DynamicStage, HoloAuraStage, PhysicalFigureStage, StageLens,
 };
-use super::scene_actors::SceneActors;
+use super::scene_actors::SceneFigures;
 use super::vessel_stage::VesselStage;
 
 /// Primary `wgpu` diurnal scene pass using `8-Byte` `PackedQuad`s, `16×16` sector grids, `VesselStage`, and `32³` radiance (`4` fields).
 pub struct ShadedScenePass {
     pipeline: Box<dyn GraphicPipeline>,
     mesh: PlanetaryMesh,
-    actors: SceneActors,
+    actors: SceneFigures,
     horizon: LocalRadianceRing,
 }
 
@@ -30,7 +30,7 @@ impl ShadedScenePass {
     pub fn with_stage(
         pipeline: Box<dyn GraphicPipeline>,
         mesh: PlanetaryMesh,
-        actors: SceneActors,
+        actors: SceneFigures,
         horizon: LocalRadianceRing,
     ) -> Self {
         Self { pipeline, mesh, actors, horizon }
@@ -42,7 +42,7 @@ impl ShadedScenePass {
         figures: StreamingMesh,
         meadow_ring: MeadowRing,
     ) -> Self {
-        let actors = SceneActors::new(
+        let actors = SceneFigures::new(
             figures,
             StreamingMesh::with_quad_capacity(1_024),
             VesselStage::empty(),

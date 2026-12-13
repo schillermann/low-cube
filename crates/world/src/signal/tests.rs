@@ -5,17 +5,17 @@ use crate::{
 };
 use super::AirlockDrive;
 
-struct QuadCollector {
+struct QuadLog {
     quads: Vec<Quad>,
 }
 
-impl QuadCollector {
+impl QuadLog {
     const fn empty() -> Self {
         Self { quads: Vec::new() }
     }
 }
 
-impl MeshTarget for QuadCollector {
+impl MeshTarget for QuadLog {
     fn push_quad(&mut self, quad: Quad) {
         self.quads.push(quad);
     }
@@ -100,7 +100,7 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
     let dart = crate::McrnDartBlueprint::new().craft();
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &dart));
 
-    let mut drain = QuadCollector::empty();
+    let mut drain = QuadLog::empty();
     while world.drain_modified_patch(&mut drain).is_some() {}
     while world.drain_modified_slice(&mut drain).is_some() {}
     assert!(!world.pending_slices(), "Terrain slices must be clean before operating rocket hatch");
@@ -138,7 +138,7 @@ fn mcrn_dart_split_bakes_ladders_into_gpu_hull_and_parked_queries_stay_consisten
     let axes = VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
     let parked = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
 
-    let (mut cpu, mut local, mut kin) = (QuadCollector::empty(), QuadCollector::empty(), QuadCollector::empty());
+    let (mut cpu, mut local, mut kin) = (QuadLog::empty(), QuadLog::empty(), QuadLog::empty());
     dart.emit_at(parked, &mut cpu);
     dart.emit_local_hull(&mut local);
     dart.emit_kinematic_parts(parked, &mut kin);

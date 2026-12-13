@@ -168,11 +168,11 @@ fn test_world_fact_and_companion_presence_binary_roundtrip_and_zero_knowledge_en
 
     // Ensure MineralSeam emits geometry without protruding outward.
     let frame = ClimateZone::Temperate.surface_frame(16.0);
-    struct Counter(usize);
-    impl crate::MeshTarget for Counter {
+    struct QuadTally(usize);
+    impl crate::MeshTarget for QuadTally {
         fn push_quad(&mut self, _quad: crate::Quad) { self.0 += 1; }
     }
-    let mut c = Counter(0);
+    let mut c = QuadTally(0);
     crate::MineralSeam::new(BlockMedium::GoldOre).emit_ore_cube(GridCell::new(0, 0), 0.0, &frame, &mut c);
     assert!(c.0 > 20);
 }

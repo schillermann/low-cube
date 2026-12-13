@@ -5,13 +5,13 @@ use crate::controls::{
     KeyMotion, LocomotionTarget,
 };
 
-struct MockLocomotionTarget {
+struct FakeLocomotionTarget {
     traveled: Option<Vec3>,
     jumped: bool,
     sneaked: bool,
 }
 
-impl LocomotionTarget for MockLocomotionTarget {
+impl LocomotionTarget for FakeLocomotionTarget {
     fn travel(&mut self, direction: Vec3) {
         self.traveled = Some(direction);
     }
@@ -30,7 +30,7 @@ impl LocomotionTarget for MockLocomotionTarget {
 #[test]
 fn test_unified_locomotion_messaging() {
     let mut motion = KeyMotion::idle();
-    let mut target = MockLocomotionTarget {
+    let mut target = FakeLocomotionTarget {
         traveled: None,
         jumped: false,
         sneaked: false,
@@ -109,7 +109,7 @@ fn test_unified_locomotion_messaging() {
 fn test_locomotion_and_control_decorators() {
     use crate::controls::{DampedLocomotionTarget, GroundedLocomotionTarget, MutedControls, TallyLocomotionTarget};
 
-    let mut base_target = MockLocomotionTarget {
+    let mut base_target = FakeLocomotionTarget {
         traveled: None,
         jumped: false,
         sneaked: false,

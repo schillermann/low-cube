@@ -115,11 +115,11 @@ fn test_decorative_wheels_seat_and_helm_on_world_cube_house_remain_static_world(
     assert!(with_cam.count() >= three_dirt.count() + 30);
 }
 
-struct QuadCollector {
+struct QuadLog {
     quads: Vec<Quad>,
 }
 
-impl MeshTarget for QuadCollector {
+impl MeshTarget for QuadLog {
     fn push_quad(&mut self, quad: Quad) {
         self.quads.push(quad);
     }
@@ -133,7 +133,7 @@ fn test_crane_arm_advances_to_remaining_dirt_block_and_pedestal_fills_ground_cel
 
     assert!(relief.stack_molded_cell(0, 0, 0.0, RawAtom::cube_of(BlockMedium::CantileverRig)));
 
-    let mut base_collector = QuadCollector { quads: Vec::new() };
+    let mut base_collector = QuadLog { quads: Vec::new() };
     ReliefStrata::new().emit_cell(GridCell::new(0, 0), &frame, &relief, &palette, 64, &mut base_collector);
     let full_pedestal = base_collector.quads.iter().any(|q| {
         q.transfer(|v0, v1, v2, v3, _, _| {
@@ -156,7 +156,7 @@ fn test_crane_arm_advances_to_remaining_dirt_block_and_pedestal_fills_ground_cel
     assert!(full_pedestal, "Crane ground pedestal must cover the full 0.5m x 0.5m block cell footprint");
 
     let max_arm_u = |rel: &TerracedRelief| -> f32 {
-        let mut col = QuadCollector { quads: Vec::new() };
+        let mut col = QuadLog { quads: Vec::new() };
         ReliefStrata::new().emit_cell(GridCell::new(0, 0), &frame, rel, &palette, 64, &mut col);
         col.quads.iter().fold(f32::MIN, |acc, q| {
             q.transfer(|v0, v1, v2, v3, _, _| [v0, v1, v2, v3].into_iter().fold(acc, |m, pt| m.max(frame.decompose(pt).0)))
@@ -194,7 +194,7 @@ fn test_dirt_blocks_on_crane_and_parked_car_stay_bare_without_grass_blades() {
     assert!(!relief.bare_dirt_at(2, 0), "Mounting dirt on crane must leave meadow ground underneath unscarred");
 
     let elevated_grass = |rel: &TerracedRelief, cell_u: i32, cell_v: i32| -> bool {
-        let mut col = QuadCollector { quads: Vec::new() };
+        let mut col = QuadLog { quads: Vec::new() };
         ReliefStrata::new().emit_cell(GridCell::new(cell_u, cell_v), &frame, rel, &palette, 64, &mut col);
         col.quads.iter().any(|q| {
             let glow = q.radiate(|g| g);
@@ -247,7 +247,7 @@ fn test_dismantled_crane_adopts_bare_dirt_and_smothered_meadow_renders_loam() {
     assert!(relief.ground_bare_at(2, 0), "Ground beneath verdant block must stay bare");
 
     assert_eq!(relief.harvest_layer(2, 0, 0.25), Some(BlockMedium::TurfEarth));
-    let mut col = QuadCollector { quads: Vec::new() };
+    let mut col = QuadLog { quads: Vec::new() };
     ReliefStrata::new().emit_cell(GridCell::new(2, 0), &frame, &relief, &palette, 64, &mut col);
     assert!(!col.quads.iter().any(|q| q.radiate(|g| g > 0.01)), "Vacated smothered meadow must render bare loam without grass glow");
 }

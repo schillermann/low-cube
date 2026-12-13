@@ -6,7 +6,7 @@ mod scan;
 mod tests;
 
 use glam::Vec3;
-pub use decorators::{DarkCavityField, OccludedEmitterField, SkyColumnField};
+pub use decorators::{DarkCavityField, OccludedLightField, SkyColumnField};
 pub use probe::{AirNeighborhoodProbe, RadianceProbe, VoxelProbe};
 pub use scan::ColumnScan;
 

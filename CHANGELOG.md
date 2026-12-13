@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.186.3] - 2026-12-13
+
+### Changed
+- Refactored remaining `-er`/`-or` agent type names across the workspace to declarative Elegant Objects nouns: `OccludedEmitterField` → `OccludedLightField` (`crates/engine/src/radiance_volume/`), `KernelOwner` / `OwnerDraft` → `HostSurvivor` / `SurvivorDraft` (`crates/sanctuary/src/sim_kernel/ledger.rs`), `DirectiveCollector` → `PendingDirective` (`crates/client/src/menu/escape_menu/panels.rs`), and `SceneActors` / `ActorStreams` → `SceneFigures` / `FigureStreams` (`crates/client/src/session/display/scene_actors.rs`).
+- Replaced `-er`/`-or` and `Mock`/`Stub` test-double struct names across `world`, `sanctuary`, and `client` with declarative Fake Objects and domain nouns (`QuadTally`, `QuadLog`, `VertLog`, `GlowQuadLog`, `EmeraldTally`, `VignetteTally`, `HoloQuadTally`, `GlowTally`, `PoseTrace`, `MeshTrace`, `BellProbe`, `GuidanceHudProbe`, `FakeDepository`, `FakeLocomotionTarget`, `GroundedFloor`, `FakeTrial`, `FakeSurface`), leaving zero naming violations across all 1,898 workspace types.
+
 ## [0.186.2] - 2026-12-13
 
 ### Changed

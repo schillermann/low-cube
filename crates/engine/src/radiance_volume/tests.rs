@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::lighting::{PointLightCluster, PointLightEntry};
 use super::{
-    DarkCavityField, OccludedEmitterField, RadianceVolume, SkyColumnField, VoxelOcclusion,
+    DarkCavityField, OccludedLightField, RadianceVolume, SkyColumnField, VoxelOcclusion,
 };
 
 struct SealedChamber {
@@ -85,7 +85,7 @@ impl VoxelOcclusion for PartitionedRooms {
 #[test]
 fn test_sealed_underground_chamber_is_completely_pitch_black() {
     let lights = PointLightCluster::centered_on(Vec3::ZERO);
-    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+    let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
     let mut vol = RadianceVolume::dormant();
     vol.refresh(Vec3::new(0.0, -2.0, 0.0), 1, &SealedChamber::sealed(Vec3::Y), &field);
 
@@ -100,7 +100,7 @@ fn test_sealed_underground_chamber_is_completely_pitch_black() {
 #[test]
 fn test_open_roof_shaft_admits_full_sky_visibility() {
     let lights = PointLightCluster::centered_on(Vec3::ZERO);
-    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+    let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
     let mut vol = RadianceVolume::dormant();
     vol.refresh(Vec3::new(0.0, -2.0, 0.0), 1, &SealedChamber::roof_opening(Vec3::Y), &field);
 
@@ -111,7 +111,7 @@ fn test_open_roof_shaft_admits_full_sky_visibility() {
 #[test]
 fn test_sealed_chamber_on_lateral_cube_face_is_pitch_black() {
     let lights = PointLightCluster::centered_on(Vec3::ZERO);
-    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+    let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
     let mut vol = RadianceVolume::dormant();
     vol.refresh(Vec3::new(-2.0, 0.0, 0.0), 1, &SealedChamber::vacuum_sealed(Vec3::X), &field);
 
@@ -128,7 +128,7 @@ fn test_solid_wall_completely_blocks_point_light_bleed() {
         Vec3::new(1.0, 0.7, 0.3),
         1.2,
     ));
-    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+    let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
     let mut vol = RadianceVolume::dormant();
     vol.refresh(Vec3::new(0.0, 0.5, 0.0), 1, &PartitionedRooms, &field);
 
@@ -145,7 +145,7 @@ fn test_solid_wall_completely_blocks_point_light_bleed() {
 #[test]
 fn test_radiance_volume_skips_rebake_when_signature_unchanged() {
     let lights = PointLightCluster::centered_on(Vec3::ZERO);
-    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+    let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
     let mut vol = RadianceVolume::dormant();
     let chamber = SealedChamber::sealed(Vec3::Y);
     vol.refresh(Vec3::new(0.1, -2.0, 0.1), 5, &chamber, &field);
@@ -171,7 +171,7 @@ fn test_moving_emitter_within_deadzone_reuses_geometry_scan_without_world_querie
         Vec3::new(1.0, 0.9, 0.8),
         1.2,
     ));
-    let field_a = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights_a);
+    let field_a = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights_a);
     vol.refresh(viewer, 1, &chamber, &field_a);
     assert_eq!(chamber.column_scans(), 32 * 32, "Initial bake must scan 32x32 columns once");
     assert!(vol.sample_voxel(Vec3::new(-0.25, -2.25, 0.25))[0] > 100);
@@ -183,7 +183,7 @@ fn test_moving_emitter_within_deadzone_reuses_geometry_scan_without_world_querie
         Vec3::new(1.0, 0.9, 0.8),
         1.2,
     ));
-    let field_b = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights_b);
+    let field_b = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights_b);
     vol.refresh(viewer + Vec3::new(0.5, 0.0, 0.0), 1, &chamber, &field_b);
     assert_eq!(
         chamber.column_scans(),
@@ -246,7 +246,7 @@ impl VoxelOcclusion for PillarField {
 fn test_horizontal_walk_scroll_scans_only_border_columns_and_matches_fresh_bake() {
     let world = CountingOcclusion::new(PillarField);
     let lights = PointLightCluster::centered_on(Vec3::ZERO);
-    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+    let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
 
     let mut scrolled = RadianceVolume::dormant();
     scrolled.refresh(Vec3::new(0.0, 1.0, 0.0), 1, &world, &field);
@@ -271,7 +271,7 @@ fn test_horizontal_walk_scroll_scans_only_border_columns_and_matches_fresh_bake(
 #[test]
 fn test_air_neighborhood_probe_ignores_solid_slope_voxel_while_keeping_caves_dark() {
     let lights = PointLightCluster::centered_on(Vec3::ZERO);
-    let field = OccludedEmitterField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
+    let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), &lights);
 
     let mut valley = RadianceVolume::dormant();
     valley.refresh(Vec3::new(2.25, 2.75, 0.25), 1, &PillarField, &field);

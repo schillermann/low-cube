@@ -154,13 +154,13 @@ impl<F: RadianceField> RadianceField for SkyColumnField<F> {
     }
 }
 
-/// Yegor `RadianceField` decorator flooding wall-occluded RGB light from physical `PointLightCluster` emitters (`2` fields).
-pub struct OccludedEmitterField<'a, F> {
+/// Yegor `RadianceField` decorator flooding wall-occluded RGB light from physical `PointLightCluster` lamps (`2` fields).
+pub struct OccludedLightField<'a, F> {
     origin: F,
     lights: &'a PointLightCluster,
 }
 
-impl<'a, F> OccludedEmitterField<'a, F> {
+impl<'a, F> OccludedLightField<'a, F> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(origin: F, lights: &'a PointLightCluster) -> Self {
         Self { origin, lights }
@@ -187,7 +187,7 @@ impl<'a, F> OccludedEmitterField<'a, F> {
     }
 }
 
-impl<F: RadianceField> RadianceField for OccludedEmitterField<'_, F> {
+impl<F: RadianceField> RadianceField for OccludedLightField<'_, F> {
     fn bake_sky(
         &self,
         occlusion: &dyn VoxelOcclusion,

@@ -6,8 +6,8 @@ use world::{
 };
 use crate::{HostedPlanet, JoinTarget, RemotePlanet, SanctuaryHost};
 
-struct QuadCounter(usize);
-impl MeshTarget for QuadCounter {
+struct QuadTally(usize);
+impl MeshTarget for QuadTally {
     fn push_quad(&mut self, _quad: Quad) {
         self.0 += 1;
     }
@@ -164,7 +164,7 @@ fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
         host_world.blend_companions(0.5 * dt);
 
         if tick == 18 {
-            let mut quads = QuadCounter(0);
+            let mut quads = QuadTally(0);
             host_world.emit_active_crafts(&mut quads);
             assert!(quads.0 > 10, "BlueprintCatalog must render 80-byte DrivenCraft poses");
             let mut active = Vec::new();

@@ -12,13 +12,13 @@ use crate::snapshot_chronicle::SnapshottedChronicle;
 use crate::survivor_ledger::{DiskVaultSurvivors, MemorySurvivors};
 use super::bus::{KernelBus, RingBus};
 use super::clock::SimClock;
-use super::ledger::{KernelLedger, KernelOwner, OwnerDraft};
+use super::ledger::{KernelLedger, HostSurvivor, SurvivorDraft};
 use super::SimKernel;
 
 /// Zero-difference solitary `PlanetaryWorld` decorator routed through the unified `120 Hz` `SimKernel` + `RingBus` (`4` fields).
 pub struct LoopbackPlanet {
     kernel: SimKernel,
-    owner: KernelOwner,
+    owner: HostSurvivor,
     piloted: PilotCraft,
     beacons: SpawnBeacons,
 }
@@ -27,7 +27,7 @@ impl LoopbackPlanet {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub fn new(
         kernel: SimKernel,
-        owner: KernelOwner,
+        owner: HostSurvivor,
         piloted: PilotCraft,
         beacons: SpawnBeacons,
     ) -> Self {
@@ -68,7 +68,7 @@ impl LoopbackPlanet {
         let mut beacons = SpawnBeacons::empty();
         beacons.refresh_from(world.as_ref());
         let kernel = SimKernel::new(world, ledger, Box::new(RingBus::local_loopback()), SimClock::fixed_120hz());
-        let owner = KernelOwner::new(keys.public_bytes(), callsign, welcome, OwnerDraft::Settled);
+        let owner = HostSurvivor::new(keys.public_bytes(), callsign, welcome, SurvivorDraft::Settled);
         Ok(Self::new(kernel, owner, PilotCraft::Pedestrian, beacons))
     }
 
@@ -89,7 +89,7 @@ impl LoopbackPlanet {
         let mut beacons = SpawnBeacons::empty();
         beacons.refresh_from(world.as_ref());
         let kernel = SimKernel::new(world, ledger, bus, SimClock::fixed_120hz());
-        let owner = KernelOwner::new(pubkey, callsign, welcome, OwnerDraft::Settled);
+        let owner = HostSurvivor::new(pubkey, callsign, welcome, SurvivorDraft::Settled);
         Self::new(kernel, owner, PilotCraft::Pedestrian, beacons)
     }
 
@@ -124,7 +124,7 @@ impl LoopbackPlanet {
         out
     }
 
-    pub(super) fn owner(&self) -> &KernelOwner {
+    pub(super) fn owner(&self) -> &HostSurvivor {
         &self.owner
     }
 

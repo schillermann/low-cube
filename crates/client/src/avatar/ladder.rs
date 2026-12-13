@@ -215,8 +215,8 @@ mod tests {
     use crate::order::LocomotionOrder;
     use super::{MotionStep, PedestrianMotion, RungMotion, EYE_SUPPORT_HEIGHT};
 
-    struct GroundedStub;
-    impl PedestrianMotion for GroundedStub {
+    struct GroundedFloor;
+    impl PedestrianMotion for GroundedFloor {
         fn ground_flight(&mut self) {}
         fn advance(&mut self, origin: Vec3, _: &LocomotionOrder, _: Vec3, _: Vec3, _: f32, _: &dyn PlanetaryWorld) -> MotionStep {
             MotionStep::OnTerrain(origin)
@@ -234,7 +234,7 @@ mod tests {
 
         let mut forward = LocomotionOrder::idle();
         forward.travel(Vec3::NEG_Z);
-        let mut rung = RungMotion::new(GroundedStub);
+        let mut rung = RungMotion::new(GroundedFloor);
 
         let far_pos = ground + Vec3::new(0.0, EYE_SUPPORT_HEIGHT, 1.5);
         assert!(matches!(rung.advance(far_pos, &forward, Vec3::NEG_Z, Vec3::Y, 0.05, &world), MotionStep::OnTerrain(_)));
@@ -257,7 +257,7 @@ mod tests {
 
         let mut backward = LocomotionOrder::idle();
         backward.travel(Vec3::Z);
-        let mut rung = RungMotion::new(GroundedStub);
+        let mut rung = RungMotion::new(GroundedFloor);
 
         let at_ground = ground + Vec3::new(0.0, EYE_SUPPORT_HEIGHT, 0.45);
         assert!(matches!(rung.advance(at_ground, &backward, Vec3::NEG_Z, Vec3::Y, 0.05, &world), MotionStep::OnTerrain(_)));
@@ -276,7 +276,7 @@ mod tests {
 
         let mid_ladder = ground + Vec3::new(0.0, EYE_SUPPORT_HEIGHT + 1.0, 0.45);
         let idle = LocomotionOrder::idle();
-        let mut rung = RungMotion::new(GroundedStub);
+        let mut rung = RungMotion::new(GroundedFloor);
         for look in [Vec3::X, Vec3::NEG_X, Vec3::new(-1.0, 0.0, -1.0).normalize(), Vec3::Z] {
             let MotionStep::OnRung(held) = rung.advance(mid_ladder, &idle, look, Vec3::Y, 0.05, &world) else {
                 panic!("Must hold onto ladder rungs at any 360° camera angle");

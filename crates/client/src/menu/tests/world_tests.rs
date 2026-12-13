@@ -14,7 +14,7 @@ use crate::world_vault::{
     DiskWorldVault, RealmPort, ScaleTier, SeedPhrase, WallEpoch, WorldArchive, WorldSpec,
     WorldTitle,
 };
-use super::{MockSurface, QuadCapture};
+use super::{FakeSurface, QuadCapture};
 
 fn temp_worlds_dir(tag: &str) -> PathBuf {
     let nanos = WallEpoch::new().nanos();
@@ -29,7 +29,7 @@ fn sample_spec(name: &str, factor: u32, seed_raw: &str) -> WorldSpec {
 
 #[test]
 fn test_lobby_gate_decorator_guards_startup_and_create_world_configures_name_size_and_seed() {
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     surface.release_cursor();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let mut menu = LobbyGateModal::guarding(EscapeMenu::opened_on_worlds(Box::new(WorldStudio::empty())));
@@ -92,7 +92,7 @@ fn test_saved_world_studio_decorator_persists_roster_and_relocks_lobby_gate_on_a
     let alpha = vault.persist_world(&sample_spec("ALPHA", 1, "111"));
     let beta = vault.persist_world(&sample_spec("BETA", 2, "222"));
 
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let studio = SavedWorldStudio::live(vault.clone());
     let mut menu = LobbyGateModal::guarding(EscapeMenu::opened_on_worlds(Box::new(studio)));

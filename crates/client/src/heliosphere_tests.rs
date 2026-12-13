@@ -250,13 +250,13 @@ fn test_nose_cam_sees_3d_moon_across_entire_flight_and_compass_tracks_true_scale
     assert_ne!((mask >> 6) & 0x3F, 0, "Approaching within 240m must enable lunar slice mask bits 6..11");
     assert!(world.pending_slices());
     let mut drained_slices = Vec::new();
-    struct QuadCounter(usize);
-    impl MeshTarget for QuadCounter {
+    struct QuadTally(usize);
+    impl MeshTarget for QuadTally {
         fn push_quad(&mut self, _: Quad) {
             self.0 += 1;
         }
     }
-    let mut lunar_quads = QuadCounter(0);
+    let mut lunar_quads = QuadTally(0);
     while let Some(slice_idx) = world.drain_modified_slice(&mut lunar_quads) {
         drained_slices.push(slice_idx);
     }

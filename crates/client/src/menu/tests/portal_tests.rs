@@ -7,11 +7,11 @@ use crate::menu::{
     EscapeMenu, MemoryClipboard, ModalDirective, PausePanel, PortalBounds, PortalInvite,
     PortalNotice, PortalStudio, ScratchClipboard, ScreenPoint, SessionModal,
 };
-use super::{MockSurface, QuadCapture};
+use super::{FakeSurface, QuadCapture};
 
 #[test]
 fn test_in_game_menu_supports_twelve_char_code_fritzbox_punch_clipboard_paste_and_server_join() {
-    let surface = MockSurface::active();
+    let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let addr: SocketAddr = "127.0.0.1:27777".parse().expect("addr");
     let sample_ticket = PortalTicket::new([9u8; 32], addr);

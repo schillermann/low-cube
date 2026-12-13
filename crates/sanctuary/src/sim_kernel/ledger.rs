@@ -10,7 +10,7 @@ use crate::survivor_ledger::SurvivorStore;
 
 /// Polymorphic local checkpoint state eliminating nullable `Option<(CosmicFrame, Vec3, SatchelManifest)>`.
 #[derive(Clone, Copy, Debug)]
-pub enum OwnerDraft {
+pub enum SurvivorDraft {
     Settled,
     Pending {
         frame: CosmicFrame,
@@ -19,21 +19,21 @@ pub enum OwnerDraft {
     },
 }
 
-/// Authoritative owner survivor checkpoint persisted through `SurvivorStore` (`4` fields).
-pub struct KernelOwner {
+/// Authoritative host survivor checkpoint persisted through `SurvivorStore` (`4` fields).
+pub struct HostSurvivor {
     pubkey: [u8; 32],
     callsign: Callsign,
     welcome: SurvivorWelcome,
-    draft: OwnerDraft,
+    draft: SurvivorDraft,
 }
 
-impl KernelOwner {
+impl HostSurvivor {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
         pubkey: [u8; 32],
         callsign: Callsign,
         welcome: SurvivorWelcome,
-        draft: OwnerDraft,
+        draft: SurvivorDraft,
     ) -> Self {
         Self { pubkey, callsign, welcome, draft }
     }
@@ -43,15 +43,15 @@ impl KernelOwner {
     }
 
     pub fn stage(&mut self, frame: CosmicFrame, position: Vec3, manifest: SatchelManifest) {
-        self.draft = OwnerDraft::Pending { frame, position, manifest };
+        self.draft = SurvivorDraft::Pending { frame, position, manifest };
     }
 
     pub fn commit(&mut self, survivors: &mut dyn SurvivorStore, final_checkpoint: bool) {
-        if let OwnerDraft::Pending { frame, position, manifest } = self.draft {
+        if let SurvivorDraft::Pending { frame, position, manifest } = self.draft {
             let record = SurvivorRecord::with_callsign(frame, position, manifest, self.callsign);
             survivors.commit(self.pubkey, record, final_checkpoint);
             self.welcome = SurvivorWelcome::Restored(record);
-            self.draft = OwnerDraft::Settled;
+            self.draft = SurvivorDraft::Settled;
         }
     }
 }
