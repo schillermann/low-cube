@@ -9,7 +9,7 @@ use crate::brick_arena::RawAtom;
 use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use super::super::craft_cluster::CraftCluster;
-use super::super::craft_entity::{ExhaustJet, HullSolid, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS};
+use super::super::craft_entity::{ExhaustJet, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS};
 use super::super::natural_strata::NaturalStrata;
 use super::super::shaft_excavation::ShaftExcavation;
 use super::impulse::{CockpitAxes, PilotOrder, RigidImpulse};
@@ -245,8 +245,8 @@ impl VehiclePart {
     pub(in crate::relief) fn attitude_burn(&self, lift: f32, frame: &SurfaceFrame, com: Vec3, lin: Vec3, torq: Vec3, imp: RigidImpulse) -> RigidImpulse {
         self.with_prop(lift, |p| p.attitude_burn(frame, com, lin, torq, imp))
     }
-    pub(in crate::relief) fn push_hull_solid(&self, lift: f32, out: &mut Vec<HullSolid>) {
-        self.with_prop(lift, |p| p.push_hull_solid(out));
+    pub(in crate::relief) fn structural_bounds(&self, lift: f32) -> Option<((f32, f32), (f32, f32), (f32, f32))> {
+        self.with_prop(lift, |p| p.structural_bounds())
     }
 
     #[allow(clippy::too_many_arguments)]

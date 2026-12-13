@@ -1,13 +1,13 @@
 mod blueprint;
 mod deck;
 mod identity;
+mod perch;
 mod pose;
 mod spatial;
 
 use glam::Vec3;
 use crate::MeshTarget;
 use crate::presence::DrivenCraft;
-pub(in crate::relief) use self::blueprint::HullSolid;
 pub use self::blueprint::{
     BlueprintScreen, CellRole, CockpitScreen, CraftBlueprint, ExhaustJet, HullOptic, HullWireframe,
     JetTone, McrnDartBlueprint, OpticMount, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS,

@@ -221,9 +221,9 @@ impl HelmTrim {
     ) {
         self.flags.2 = self.flags.2.advanced(dt);
         self.order_ballast.0 = order;
-        let wireframe = assembly.sample_wireframe(&order);
+        let jets = assembly.sample_thruster_jets(&order);
         let flip_capable = assembly.attitude_capable() && self.flags.0.engaged();
-        self.pulse.advance(&wireframe, flipping, flip_capable, dt);
+        self.pulse.advance(&jets, flipping, flip_capable, dt);
     }
 }
 

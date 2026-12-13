@@ -1,6 +1,6 @@
 [package]
 name = "client"
-version = "0.186.1"
+version = "0.186.2"
 edition = "2021"
 
 [dependencies]

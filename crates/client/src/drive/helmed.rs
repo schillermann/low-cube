@@ -155,13 +155,20 @@ impl HelmedCraft {
             return HelmRelease::FreeDeck { craft, world_pos, local_pos };
         }
         let mut shell = self.assembly.perch_shell();
+        let spacefaring = self.assembly.spacefaring();
+        let seat_off = self.assembly.seat_floor_offset();
+        let face_up = ClimateZone::dominant(world.surface_up_at(raw_origin)).normal();
+        let terrain_base = FaceContact::new(raw_origin).ground(0.0, world);
         let _ = world.park_vehicle(self.assembly);
         if in_orbit {
             return HelmRelease::Perched(Self::boarded_in(shell, world));
         }
-        let face_up = ClimateZone::dominant(world.surface_up_at(raw_origin)).normal();
-        let base_ground = FaceContact::new(raw_origin).ground(0.0, world) - face_up * 0.5;
-        shell.relocate(base_ground, face_up);
+        let target_seat = if spacefaring {
+            terrain_base + face_up * seat_off
+        } else {
+            FaceContact::new(raw_origin).ground(0.0, world) - face_up * 0.5
+        };
+        shell.relocate(target_seat, face_up);
         HelmRelease::Perched(Self::boarded_in(shell, world))
     }
 

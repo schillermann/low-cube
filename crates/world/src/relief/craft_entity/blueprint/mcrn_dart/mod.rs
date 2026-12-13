@@ -94,13 +94,9 @@ impl HullRing {
         }
     }
 
-    pub(super) fn push_hollow_r1(self, parts: &mut Vec<VehiclePart>, front_center: SurfaceCoat, camera: bool) {
+    pub(super) fn push_hollow_r1(self, parts: &mut Vec<VehiclePart>, front_center: SurfaceCoat) {
         let (l, ch) = (self.layer, SurfaceCoat::Charcoal);
-        if camera {
-            parts.push(Self::part(0, 1, l, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketCamera));
-        } else {
-            parts.push(Self::painted(0, 1, l, MoldArchetype::HullPlate, WedgeHeading::North, front_center));
-        }
+        parts.push(Self::painted(0, 1, l, MoldArchetype::HullPlate, WedgeHeading::North, front_center));
         parts.push(Self::painted(0, -1, l, MoldArchetype::HullPlate, WedgeHeading::South, ch));
         parts.push(Self::painted(-1, 0, l, MoldArchetype::HullPlate, WedgeHeading::West, ch));
         parts.push(Self::painted(1, 0, l, MoldArchetype::HullPlate, WedgeHeading::East, ch));

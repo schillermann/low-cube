@@ -6,7 +6,7 @@ use crate::block::{
 use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use crate::relief::craft_entity::{
-    CellRole, ExhaustJet, HullSolid, JetTone, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS,
+    CellRole, ExhaustJet, JetTone, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS,
 };
 use super::super::impulse::{CockpitAxes, PilotOrder, RigidImpulse};
 
@@ -193,10 +193,11 @@ impl<'a> PartPropulsion<'a> {
         false
     }
 
-    pub(in crate::relief) fn push_hull_solid(&self, out: &mut Vec<HullSolid>) {
-        if let Some(solid) = HullSolid::from_stamp(self.cell, self.floor_elev, self.shape.shape_stamp()) {
-            out.push(solid);
-        }
+    pub(in crate::relief) fn structural_bounds(&self) -> Option<((f32, f32), (f32, f32), (f32, f32))> {
+        let (med, arch) = (self.shape.block_medium(), MoldArchetype::from_code(self.shape.shape_stamp()[0]));
+        let skip = matches!(med, BlockMedium::FusionTorch | BlockMedium::CarWheel | BlockMedium::LandingLeg | BlockMedium::BoardingLadder)
+            || (med == BlockMedium::RocketNozzle && arch != MoldArchetype::VerticalChamfer);
+        (!skip).then(|| (self.cell.u_bounds(), self.cell.v_bounds(), (self.floor_elev, self.floor_elev + 0.5)))
     }
 
     pub(in crate::relief) fn collect_wireframe(

@@ -238,6 +238,28 @@ mod tests {
         assert_eq!(previews.len(), 2, "MCRN Dart must expose Nose + Belly exterior RocketCameras");
         assert!(active_cam >= 1, "Clicking Flatscreen/WallConsole must switch straight into exterior Nose Camera");
         assert!(avatar.cockpit_screen().is_none(), "Fullscreen exterior Nose Camera must skip 3D cockpit flatscreen pass");
+
+        assert!(avatar.use_right_hand(&mut world), "Releasing helm must return pilot to perched CrashCouch");
+        let after_release = SightCapture::from_avatar(&avatar).aim_ray().2;
+        assert!(
+            (after_release.y - seated_pos.y).abs() < 1.25,
+            "Releasing helm must keep pilot on CrashCouch inside cockpit (was {}, now {}) instead of nose tip",
+            seated_pos.y,
+            after_release.y
+        );
+
+        // Standing in front of the flatscreen on a parked MCRN Dart and clicking the flatscreen routes cleanly onto CrashCouch inside the cockpit
+        let standing_eye = Vec3::new(cu as f32 * 0.5 + 0.75, half + seat_y + 1.62, cv as f32 * 0.5 + 0.25);
+        let wall_dir = (center - standing_eye).normalize();
+        let routed = world
+            .board_vehicle(standing_eye, wall_dir, false)
+            .expect("Clicking flatscreen while standing must route cleanly onto CrashCouch");
+        assert!(
+            (routed.origin().y - (half + seat_y)).abs() < 0.75,
+            "Routed CrashCouch seat must sit inside cockpit near {}, got {}",
+            half + seat_y,
+            routed.origin().y
+        );
     }
 
     #[test]

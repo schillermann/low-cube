@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::relief::vehicle_assembly::{CockpitAxes, PilotOrder};
 use super::super::pose::CraftPose;
-use super::contour::HullContour;
+use super::silhouette::HullSilhouette;
 use super::wire_primitives::{
     CellRole, ExhaustJet, JetTone, WireframeCell, WireframeEdge, MAX_EXHAUST_JETS,
     MAX_WIRE_CELLS, MAX_WIRE_EDGES,
@@ -66,19 +66,17 @@ impl HullWireframe {
         let com = blueprint.mass_center(lift, &car_frame);
         let demands = blueprint.rcs_demands(order, pose, &car_frame);
 
-        let mut solids = Vec::with_capacity(blueprint.parts().len());
         let mut all_min = Vec3::splat(f32::INFINITY);
         let mut all_max = Vec3::splat(f32::NEG_INFINITY);
 
         for part in blueprint.parts() {
-            part.push_hull_solid(lift, &mut solids);
             let p = axes.to_local(part.world_mass_center(lift, &car_frame));
             all_min = all_min.min(p - Vec3::splat(0.25));
             all_max = all_max.max(p + Vec3::splat(0.25));
         }
 
-        let contour = HullContour::from_solids(&solids);
-        contour.visit_segments(|a, b| {
+        let silhouette = HullSilhouette::from_parts(blueprint.parts(), lift);
+        silhouette.visit_segments(|a, b| {
             for q in [a, b] {
                 let p = axes.to_local(car_frame.point_at(q.x, q.z, q.y));
                 all_min = all_min.min(p);
@@ -91,7 +89,7 @@ impl HullWireframe {
         let inv_span = 1.0 / max_span;
 
         let mut edge_buf = ([WireframeEdge::vacant(); MAX_WIRE_EDGES], 0usize);
-        contour.visit_segments(|a, b| {
+        silhouette.visit_segments(|a, b| {
             if edge_buf.1 < MAX_WIRE_EDGES {
                 let al = axes.to_local(car_frame.point_at(a.x, a.z, a.y)) - hull_mid;
                 let bl = axes.to_local(car_frame.point_at(b.x, b.z, b.y)) - hull_mid;
@@ -100,18 +98,11 @@ impl HullWireframe {
             }
         });
 
-        let mut cell_buf = ([WireframeCell::vacant(); MAX_WIRE_CELLS], 0usize);
-        let mut jet_buf = ([ExhaustJet::vacant(); MAX_EXHAUST_JETS], 0usize);
-        for part in blueprint.parts() {
-            part.collect_wireframe(
-                lift,
-                &car_frame,
-                axes,
-                (com, hull_mid, inv_span),
-                (order, demands.0, demands.1),
-                (&mut cell_buf, &mut jet_buf),
-            );
-        }
+        let (cell_buf, jet_buf) = Self::collect_propulsion(
+            blueprint,
+            order,
+            (lift, &car_frame, axes, com, hull_mid, inv_span, demands),
+        );
 
         let imp = blueprint.sample_impulse(order, pose);
         let lin_dv = if blueprint.fusion_equipped() {
@@ -155,6 +146,55 @@ impl HullWireframe {
             (edge_buf.1 as u8, cell_buf.1 as u8, jet_buf.1 as u8),
         );
         Self::new(edge_buf.0, cell_buf.0, jet_buf.0, cue)
+    }
+
+    /// Lightweight thruster-only sampler for acoustics, skipping silhouette and impulse passes.
+    pub(super) fn sample_jets(blueprint: &CraftBlueprint, order: &PilotOrder, pose: CraftPose) -> Self {
+        if !blueprint.spacefaring() || blueprint.parts().is_empty() {
+            return Self::silent();
+        }
+        let car_frame = pose.surface_frame();
+        let lift = blueprint.wheel_ground_lift();
+        let axes = CockpitAxes::from_pose(pose);
+        let com = blueprint.mass_center(lift, &car_frame);
+        let demands = blueprint.rcs_demands(order, pose, &car_frame);
+        let mut all_min = Vec3::splat(f32::INFINITY);
+        let mut all_max = Vec3::splat(f32::NEG_INFINITY);
+        for part in blueprint.parts() {
+            let p = axes.to_local(part.world_mass_center(lift, &car_frame));
+            all_min = all_min.min(p - Vec3::splat(0.25));
+            all_max = all_max.max(p + Vec3::splat(0.25));
+        }
+        let hull_mid = (all_min + all_max) * 0.5;
+        let inv_span = 1.0 / ((all_max - all_min).max_element() * 0.5).max(0.60);
+        let (cell_buf, jet_buf) = Self::collect_propulsion(
+            blueprint,
+            order,
+            (lift, &car_frame, axes, com, hull_mid, inv_span, demands),
+        );
+        let cue = SteerCue::new(axes, Vec3::ZERO, (0, cell_buf.1 as u8, jet_buf.1 as u8));
+        Self::new([WireframeEdge::vacant(); MAX_WIRE_EDGES], cell_buf.0, jet_buf.0, cue)
+    }
+
+    fn collect_propulsion(
+        blueprint: &CraftBlueprint,
+        order: &PilotOrder,
+        ctx: (f32, &crate::frame::SurfaceFrame, CockpitAxes, Vec3, Vec3, f32, (Vec3, Vec3)),
+    ) -> (([WireframeCell; MAX_WIRE_CELLS], usize), ([ExhaustJet; MAX_EXHAUST_JETS], usize)) {
+        let (lift, car_frame, axes, com, hull_mid, inv_span, demands) = ctx;
+        let mut cell_buf = ([WireframeCell::vacant(); MAX_WIRE_CELLS], 0usize);
+        let mut jet_buf = ([ExhaustJet::vacant(); MAX_EXHAUST_JETS], 0usize);
+        for part in blueprint.parts() {
+            part.collect_wireframe(
+                lift,
+                car_frame,
+                axes,
+                (com, hull_mid, inv_span),
+                (order, demands.0, demands.1),
+                (&mut cell_buf, &mut jet_buf),
+            );
+        }
+        (cell_buf, jet_buf)
     }
 
     pub fn visit_edges(&self, mut visitor: impl FnMut(Vec3, Vec3)) {

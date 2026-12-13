@@ -105,6 +105,7 @@ impl VehicleAssembly {
         self.blueprint.sample_loaded_impulse(order, self.pose, cargo_mass)
     }
     pub fn sample_wireframe(&self, order: &PilotOrder) -> HullWireframe { self.blueprint.sample_wireframe(order, self.pose) }
+    pub fn sample_thruster_jets(&self, order: &PilotOrder) -> HullWireframe { self.blueprint.sample_thruster_jets(order, self.pose) }
     pub fn seat_floor_offset(&self) -> f32 { self.blueprint.seat_floor_offset() }
     pub fn wheel_radius(&self) -> f32 { self.blueprint.wheel_radius() }
     pub fn hull_envelope(&self) -> (f32, f32) { self.blueprint.hull_envelope() }

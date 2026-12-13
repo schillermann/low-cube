@@ -150,9 +150,17 @@ impl<'a> PosedHull<'a> {
     }
 
     pub(crate) fn perch_at(self, hit_world: Vec3) -> Option<VehicleAssembly> {
-        self.medium_at_world(hit_world)?;
-        let (_, seat_world, _) = self.nearest_seat_to(hit_world)?;
-        Some(VehicleAssembly::new(seat_world, self.pose.axes(), self.pose.heading(), Vec::new()))
+        use super::perch::{ClearanceHullPerch, DedicatedSeatPerch, HullPerch, NearestHullPerch};
+        ClearanceHullPerch::new(
+            DedicatedSeatPerch::new(
+                NearestHullPerch::new(self.blueprint, self.pose),
+                self.blueprint,
+                self.pose,
+            ),
+            self.blueprint,
+            self.pose,
+        )
+        .resolve(hit_world)
     }
 
     pub(crate) fn nearest_seat_to(self, eye_world: Vec3) -> Option<((i32, i32), Vec3, f32)> {

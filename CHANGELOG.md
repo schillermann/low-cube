@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.186.2] - 2026-12-13
+
+### Changed
+- Replaced the per-frame `O(N³)` CSG `HullContour` crease extraction (`contour.rs`, `hull_solid.rs`, `hull_facet.rs`) with zero-allocation `O(N)` `HullSilhouette` (`crates/world/src/relief/craft_entity/blueprint/silhouette.rs`) and decoupled propulsion acoustics (`HelmTrim::advance_burn`) onto `VehicleAssembly::sample_thruster_jets` (`HullWireframe::sample_jets`), eliminating Nose-Camera frame stalls on the ~360-part `MCRN DART`.
+- Relocated the `MCRN DART` nose `RocketCamera` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart/sections.rs`) from buried layer 17 onto the visible rocket apex at `(0, 0, layer 21)`.
+
+### Fixed
+- Fixed `HelmedCraft::release_wheel` (`crates/client/src/drive/helmed.rs`) sampling terrain height *before* `park_vehicle` so exiting the helm on enclosed spacecraft keeps the pilot seated on the cockpit `CrashCouch` instead of climbing through the hull roof onto the nose tip.
+- Added the `ClearanceHullPerch(DedicatedSeatPerch(NearestHullPerch))` Pure-OOP `HullPerch` decorator chain (`crates/world/src/relief/craft_entity/perch.rs`) rejecting wall blocks without headroom and routing standing flatscreen/console clicks directly onto the cockpit `CrashCouch` (`PosedHull::perch_at`).
+
 ## [0.186.1] - 2026-12-13
 
 ### Fixed

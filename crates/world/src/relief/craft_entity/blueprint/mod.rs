@@ -1,11 +1,9 @@
-mod contour;
 mod digest;
-mod hull_facet;
-mod hull_solid;
 mod mcrn_dart;
 mod mount;
 mod optics;
 mod screen;
+mod silhouette;
 mod wire_primitives;
 mod wireframe;
 use glam::Vec3;
@@ -20,7 +18,6 @@ use super::super::vehicle_assembly::{
 use super::identity::CraftIdentity;
 use super::pose::CraftPose;
 use self::digest::HullDigest;
-pub(in crate::relief) use self::hull_solid::HullSolid;
 pub use self::mcrn_dart::McrnDartBlueprint;
 pub use self::mount::{HullOptic, OpticMount};
 use self::optics::BlueprintOptics;
@@ -153,6 +150,10 @@ impl CraftBlueprint {
 
     pub fn sample_wireframe(&self, order: &PilotOrder, pose: CraftPose) -> HullWireframe {
         HullWireframe::sample(self, order, pose)
+    }
+
+    pub fn sample_thruster_jets(&self, order: &PilotOrder, pose: CraftPose) -> HullWireframe {
+        HullWireframe::sample_jets(self, order, pose)
     }
 
     pub fn parts(&self) -> &[VehiclePart] { &self.parts }

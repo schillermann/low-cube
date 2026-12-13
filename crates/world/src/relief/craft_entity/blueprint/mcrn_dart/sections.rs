@@ -71,7 +71,7 @@ impl<S: HullSection> HullSection for DriveStage<S> {
         let shoulder = HullRing::new(6, 2);
         shoulder.push_wedges(parts, MoldArchetype::RampWedge, ch, ch);
         shoulder.push_steep_corners(parts, ch);
-        HullRing::new(6, 1).push_hollow_r1(parts, ch, false);
+        HullRing::new(6, 1).push_hollow_r1(parts, ch);
 
         parts.push(HullRing::painted(0, 3, 1, MoldArchetype::InvertedFinWedge, WedgeHeading::South, ch));
         parts.push(HullRing::painted(0, 3, 2, MoldArchetype::FinPlate, WedgeHeading::South, ch));
@@ -109,8 +109,8 @@ impl<S: HullSection> HullSection for PinchedWaist<S> {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
         self.origin.assemble(parts);
         let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
-        HullRing::new(7, 1).push_hollow_r1(parts, or, false);
-        HullRing::new(8, 1).push_hollow_r1(parts, ch, false);
+        HullRing::new(7, 1).push_hollow_r1(parts, or);
+        HullRing::new(8, 1).push_hollow_r1(parts, ch);
         for ox in -1..=1 {
             for oy in -1..=1 {
                 parts.push(HullRing::painted(ox, oy, 9, MoldArchetype::FullCube, WedgeHeading::North, sl));
@@ -202,8 +202,8 @@ impl<S: HullSection> HullSection for StealthNose<S> {
         lower_cap.push_steep_corners(parts, ch);
 
         HullRing::new(16, 2).push_wedges(parts, MoldArchetype::SteepUpperWedge, ch, ch);
-        HullRing::new(16, 1).push_hollow_r1(parts, ch, false);
-        HullRing::new(17, 1).push_hollow_r1(parts, ch, true);
+        HullRing::new(16, 1).push_hollow_r1(parts, ch);
+        HullRing::new(17, 1).push_hollow_r1(parts, ch);
 
         for (layer, arch) in [
             (18, MoldArchetype::SteepLowerWedge),
@@ -219,6 +219,6 @@ impl<S: HullSection> HullSection for StealthNose<S> {
             }
         }
         parts.push(HullRing::painted(0, 0, 20, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        parts.push(HullRing::painted(0, 0, 21, MoldArchetype::HalfSlab, WedgeHeading::North, ch));
+        parts.push(HullRing::part(0, 0, 21, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketCamera));
     }
 }
