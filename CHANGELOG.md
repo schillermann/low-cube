@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.186.1] - 2026-12-13
+
+### Fixed
+- Restored seating on off-grid parked spacecraft (`CrashCouch`) via continuous local-frame `FleetSight::perch_along` (`crates/world/src/grid_body/sight.rs`), eliminating the `settled_bodies()` getter on `ReliefElevation` in favor of Tell-Don't-Ask `strike_sight` / `solid_at_world` and unifying `ReliefDomain` (`crates/world/src/relief/face/blueprints.rs`) interactions (`board_vehicle`, `coat_surface`, `aimed_surface_coat`, `capture_blueprint`, `surface_yields_to`) through `aimed_cell` without procedural fleet branching.
+
 ## [0.186.0] - 2026-12-13
 
 ### Added

@@ -290,4 +290,10 @@ fn test_parked_mcrn_dart_ladder_climbs_from_ground_level() {
         "Player standing at ground {:?} must climb parked MCRN Dart ladder (got {:?}, lad={lad:?})",
         ground, sink.0
     );
+    let cabin_eye = spot + Vec3::new(0.45, 7.1, -0.35);
+    let couch_pos = spot + Vec3::new(0.0, 6.2, 0.0);
+    let perched = world
+        .board_vehicle(cabin_eye, (couch_pos - cabin_eye).normalize(), false)
+        .expect("Clicking CrashCouch inside off-grid parked MCRN Dart must perch player in seat");
+    assert!(perched.cockpit_screen_feed().is_some(), "Perched CrashCouch must retain live cockpit flatscreen feed");
 }

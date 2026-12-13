@@ -139,6 +139,36 @@ impl<'a> BlueprintSite<'a> {
         seat.with_perched_optic(optic)
     }
 
+    pub(super) fn strike_sight(
+        &self,
+        frame: &SurfaceFrame,
+        relief: &dyn super::super::ReliefElevation,
+        half: i32,
+        ray: SurfaceSightRay,
+        reach: f32,
+    ) -> Option<crate::AimedFace> {
+        use crate::grid_body::{CrustSight, FleetSight, NearestSight, SightBody};
+        let half_size = frame.step_elevation(half);
+        NearestSight::new(CrustSight::new(frame, relief, half, half_size), FleetSight::new(self.fleet.bodies()))
+            .strike(ray, reach)
+            .map(|(_, face)| face)
+    }
+
+    pub(super) fn solid_at_world(
+        &self,
+        frame: &SurfaceFrame,
+        relief: &dyn super::super::ReliefElevation,
+        point: glam::Vec3,
+    ) -> bool {
+        use crate::grid_body::{CrustSight, FleetSight, NearestSight, SightBody};
+        NearestSight::new(CrustSight::for_opacity(frame, relief), FleetSight::new(self.fleet.bodies()))
+            .solid_at(point)
+    }
+
+    pub(super) fn perch_along(&self, ray: SurfaceSightRay, reach: f32) -> Option<VehicleAssembly> {
+        crate::grid_body::FleetSight::new(self.fleet.bodies()).perch_along(ray, reach)
+    }
+
     pub(super) fn aimed_empty_rig(
         &self,
         (u, v): (i32, i32),

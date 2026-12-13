@@ -113,7 +113,13 @@ pub trait ReliefElevation: Send + Sync {
 
     /// Material medium occupying `layer_elev` within `(u, v)`.
     fn layer_medium_at(&self, _u: i32, _v: i32, _layer_elev: f32) -> BlockMedium { BlockMedium::TurfEarth }
-    fn settled_bodies(&self) -> &[crate::grid_body::GridBody] { &[] }
+    fn strike_sight(&self, _frame: &SurfaceFrame, _half: i32, _ray: SurfaceSightRay, _reach: f32) -> Option<crate::AimedFace> { None }
+    fn solid_at_world(&self, frame: &SurfaceFrame, point: Vec3) -> bool {
+        let (u, v) = frame.decompose(point);
+        let elev = frame.elevation_of(point);
+        let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|cu, cv| (cu, cv));
+        elev <= (self.crust_floor_at(cu, cv) as f32) * GridCell::SPAN || self.hit_top_at(u, v, elev).is_some()
+    }
 
     /// Excavates a specific vertical block layer within (u, v).
     fn excavate_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> bool {

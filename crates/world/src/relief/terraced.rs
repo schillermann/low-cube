@@ -152,10 +152,9 @@ impl ReliefElevation for TerracedRelief {
             .yields_to(edge)
     }
 
-    fn layer_medium_at(&self, u: i32, v: i32, layer_elev: f32) -> BlockMedium {
-        self.molds.layer_medium_at(&self.strata, &self.shafts, u, v, layer_elev)
-    }
-    fn settled_bodies(&self) -> &[crate::grid_body::GridBody] { self.molds.fleet_bodies() }
+    fn layer_medium_at(&self, u: i32, v: i32, layer_elev: f32) -> BlockMedium { self.molds.layer_medium_at(&self.strata, &self.shafts, u, v, layer_elev) }
+    fn strike_sight(&self, frame: &SurfaceFrame, half: i32, ray: SurfaceSightRay, reach: f32) -> Option<crate::AimedFace> { self.molds.strike_sight(frame, self, half, ray, reach) }
+    fn solid_at_world(&self, frame: &SurfaceFrame, point: Vec3) -> bool { self.molds.solid_at_world(frame, self, point) }
 
     fn harvest_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
         if self.molds.car_locked_at(u, v, layer_elev) {

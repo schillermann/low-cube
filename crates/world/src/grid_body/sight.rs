@@ -2,7 +2,10 @@ use glam::Vec3;
 use crate::block::{BlockMedium, GridCell};
 use crate::frame::SurfaceFrame;
 use crate::relief::MoldedStructure;
-use crate::relief::{AimedFace, BlueprintScreen, CockpitScreen, ReliefElevation, SurfaceSightRay};
+use crate::relief::{
+    AimedFace, BlueprintScreen, CockpitScreen, PerchedOptic, ReliefElevation, SurfaceSightRay,
+    VehicleAssembly,
+};
 use super::GridBody;
 
 const LOCAL_RAY_STEP: f32 = 0.03;
@@ -157,6 +160,24 @@ impl<'a> FleetSight<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(bodies: &'a [GridBody]) -> Self {
         Self { bodies }
+    }
+
+    /// Resolves a continuous local-frame seat perch on the nearest struck `GridBody` without planet-grid snapping.
+    pub fn perch_along(&self, ray: SurfaceSightRay, reach: f32) -> Option<VehicleAssembly> {
+        let mut best: Option<(f32, &GridBody, Vec3)> = None;
+        for body in self.bodies {
+            if let Some((t, _)) = PosedGridBody::new(body).strike(ray, reach) {
+                if best.is_none_or(|(bt, _, _)| t < bt) {
+                    best = Some((t, body, ray.sample_point(t)));
+                }
+            }
+        }
+        let (_, body, hit_world) = best?;
+        let seat = body.posed_hull().perch_at(hit_world)?;
+        let optic = BlueprintScreen::new(body.blueprint())
+            .resolve_feed(body.pose())
+            .map_or(PerchedOptic::Absent, |(s, r)| PerchedOptic::Mounted(s, r));
+        Some(seat.with_perched_optic(optic))
     }
 }
 

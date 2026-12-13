@@ -63,7 +63,8 @@ impl OverhangMolds {
     }
 
     pub fn empty(&self) -> bool { self.decorated().vacant() }
-    pub fn fleet_bodies(&self) -> &[crate::grid_body::GridBody] { self.fleet.bodies() }
+    pub fn strike_sight(&self, frame: &SurfaceFrame, relief: &dyn super::ReliefElevation, half: i32, ray: SurfaceSightRay, reach: f32) -> Option<crate::AimedFace> { BlueprintSite::new(&self.rigs, &self.fleet).strike_sight(frame, relief, half, ray, reach) }
+    pub fn solid_at_world(&self, frame: &SurfaceFrame, relief: &dyn super::ReliefElevation, point: Vec3) -> bool { BlueprintSite::new(&self.rigs, &self.fleet).solid_at_world(frame, relief, point) }
     pub fn present_at(&self, u: i32, v: i32) -> bool { self.decorated().present_at(u, v) }
     pub fn bare_dirt_at(&self, u: i32, v: i32) -> bool { self.crust_body.bare_surface_at(u, v, self.scars.bare_at(u, v)) }
     pub fn ground_bare_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
@@ -241,6 +242,9 @@ impl OverhangMolds {
         engage_engine: bool,
     ) -> (Option<VehicleAssembly>, bool) {
         if !engage_engine {
+            if let Some(seated) = BlueprintSite::new(&self.rigs, &self.fleet).perch_along(ray, 4.5) {
+                return (Some(seated), false);
+            }
             let molds = self.decorated();
             let perch = super::MoldedPerch::over_terrain(strata, shafts, &molds, frame);
             let seated = super::SurfacePerch::resolve(&perch, u, v, layer_elev, frame.decompose(ray.sample_point(0.0)))
@@ -251,18 +255,10 @@ impl OverhangMolds {
             .embark(strata, shafts, frame, (u, v, layer_elev), ray)
     }
 
-    pub fn park_vehicle(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, frame: &SurfaceFrame, assembly: VehicleAssembly) -> (i32, i32) {
-        self.fleet.park_settled(strata, shafts, frame, assembly)
-    }
-
-    pub fn capture_blueprint(&self, frame: &SurfaceFrame, u: i32, v: i32, layer_elev: f32, ray: SurfaceSightRay) -> Option<CraftBlueprint> {
-        BlueprintSite::new(&self.rigs, &self.fleet).capture(frame, u, v, layer_elev, ray)
-    }
-
+    pub fn park_vehicle(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, frame: &SurfaceFrame, assembly: VehicleAssembly) -> (i32, i32) { self.fleet.park_settled(strata, shafts, frame, assembly) }
+    pub fn capture_blueprint(&self, frame: &SurfaceFrame, u: i32, v: i32, layer_elev: f32, ray: SurfaceSightRay) -> Option<CraftBlueprint> { BlueprintSite::new(&self.rigs, &self.fleet).capture(frame, u, v, layer_elev, ray) }
     #[allow(clippy::too_many_arguments)]
-    pub fn aimed_empty_rig(&self, u: i32, v: i32, ground_top: f32, sub: bool, raw_floor: f32, ray: SurfaceSightRay, frame: &SurfaceFrame) -> bool {
-        BlueprintSite::new(&self.rigs, &self.fleet).aimed_empty_rig((u, v), (ground_top, raw_floor), sub, ray, frame)
-    }
+    pub fn aimed_empty_rig(&self, u: i32, v: i32, ground_top: f32, sub: bool, raw_floor: f32, ray: SurfaceSightRay, frame: &SurfaceFrame) -> bool { BlueprintSite::new(&self.rigs, &self.fleet).aimed_empty_rig((u, v), (ground_top, raw_floor), sub, ray, frame) }
 
     #[allow(clippy::too_many_arguments)]
     pub fn build_rig_blueprint(
