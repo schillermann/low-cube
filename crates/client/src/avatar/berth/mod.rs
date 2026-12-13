@@ -273,4 +273,11 @@ impl CockpitBerth {
         };
         Some((next_span, next_posture, ground_flight))
     }
+
+    pub(super) fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
+        if self.pilot.driving() {
+            let _ = self.pilot.release_wheel(world);
+            self.console.reset();
+        }
+    }
 }

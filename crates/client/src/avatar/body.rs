@@ -240,6 +240,10 @@ impl AvatarBody {
         self.posture = leaped.step_vital_recovery(dt);
     }
 
+    pub fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
+        self.berth.park_helmed_craft(world);
+    }
+
     pub fn step_ship_deck(
         &mut self,
         order: &LocomotionOrder,

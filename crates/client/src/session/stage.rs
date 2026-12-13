@@ -259,6 +259,7 @@ impl SessionStage {
 
 impl Drop for SessionStage {
     fn drop(&mut self) {
+        self.avatar.park_helmed_craft(self.world.as_mut());
         self.avatar.sync_world_presence(self.world.as_mut());
     }
 }

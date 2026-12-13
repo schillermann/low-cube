@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.184.1] - 2026-12-13
+
+### Added
+- Added Pure-OOP `FleetReplayWorld` (`WorldEarthworks` decorator in `crates/sanctuary/src/fleet_replay.rs`) uniting `PlanetaryWorld` and `FleetLedger` during cold-boot WAL replay so `CraftCommissioned` and `HelmReleased` reconstruct parked spacecraft into the world fleet instead of hitting silent no-op defaults.
+- Added transactional `FactStream` trait, `DirectFactStream`, `SettledFactStream<F>` decorator, `HelmFactLease`, `FleetHistoryFold`, and Tell-Don't-Ask `FoldedChronicle` (`crates/sanctuary/src/settled_stream.rs`) buffering uncommitted `HelmClaimed` leases in memory until `HelmReleased` commits to disk.
+- Added atomic fleet WAL persistence tests (`crates/sanctuary/src/tests/fleet_wal_persistence.rs`) verifying orphaned `HelmClaimed` recovery, crash-safe uncommitted claims, and committed crane-takeoff-to-park reboots without duplication.
+
+### Fixed
+- Fixed spacecraft vanishing from cranes (including `McrnDartBlueprint` in `world_2`) when an orphaned `HelmClaimed` WAL frame replayed without a subsequent `HelmReleased`, automatically purging orphaned claims on cold boot while preserving live multiplayer `HelmClaimed` broadcasts.
+- Fixed clean session shutdown (`SessionStage::drop` via `AvatarPresence::park_helmed_craft`) to release and park any actively helmed vehicle before committing the final survivor checkpoint.
+- Restored fail-fast assertion in `world_2_spawns_with_mcrn_dart_hanging_on_crane_when_present` (`crates/client/src/blueprint/bundled.rs`).
+
 ## [0.184.0] - 2026-12-12
 
 ### Added

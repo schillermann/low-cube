@@ -1,0 +1,173 @@
+use glam::Vec3;
+use world::{
+    AimedFace, BlockMedium, BlockMold, BodyId, CleaveOutcome, CraftBlueprint, CraftIdentity,
+    CraftPose, ExposedStratum, MiningEdge, ModuleSpec, PlanetaryWorld, SectorSnapshot,
+    SignalCommand, SurfaceCoat, SurfaceFind, VehicleAssembly, WorldEarthworks, WorldFact,
+};
+use crate::fleet_ledger::FleetLedger;
+
+/// `WorldEarthworks` decorator uniting `PlanetaryWorld` and `FleetLedger` during cold-boot WAL replay (`2` fields).
+pub(crate) struct FleetReplayWorld<'a> {
+    origin: &'a mut dyn PlanetaryWorld,
+    fleet: &'a mut FleetLedger,
+}
+
+impl<'a> FleetReplayWorld<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) fn new(origin: &'a mut dyn PlanetaryWorld, fleet: &'a mut FleetLedger) -> Self {
+        Self { origin, fleet }
+    }
+}
+
+impl WorldEarthworks for FleetReplayWorld<'_> {
+    fn harvest_surface(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.origin.harvest_surface(eye, direction)
+    }
+
+    fn loosen_surface(&mut self, eye: Vec3, direction: Vec3, stage: u8) -> Option<BlockMedium> {
+        self.origin.loosen_surface(eye, direction, stage)
+    }
+
+    fn surface_yields_to(&self, eye: Vec3, direction: Vec3, edge: MiningEdge) -> bool {
+        self.origin.surface_yields_to(eye, direction, edge)
+    }
+
+    fn aimed_surface_medium(&self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.origin.aimed_surface_medium(eye, direction)
+    }
+
+    fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<AimedFace> {
+        self.origin.aimed_surface_face(eye, direction)
+    }
+
+    fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<SurfaceCoat> {
+        self.origin.aimed_surface_coat(eye, direction)
+    }
+
+    fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
+        self.origin.strike_timber(eye, direction)
+    }
+
+    fn forage_surface(&mut self, eye: Vec3, direction: Vec3) -> SurfaceFind {
+        self.origin.forage_surface(eye, direction)
+    }
+
+    fn cast_surface_find(&mut self, eye: Vec3, direction: Vec3, find: SurfaceFind) -> bool {
+        self.origin.cast_surface_find(eye, direction, find)
+    }
+
+    fn place_molded_surface_block(
+        &mut self,
+        eye: Vec3,
+        direction: Vec3,
+        avatar_pos: Vec3,
+        mold: BlockMold,
+    ) -> bool {
+        self.origin.place_molded_surface_block(eye, direction, avatar_pos, mold)
+    }
+
+    fn place_scaled_surface_module(
+        &mut self,
+        eye: Vec3,
+        direction: Vec3,
+        avatar_pos: Vec3,
+        spec: ModuleSpec,
+    ) -> bool {
+        self.origin.place_scaled_surface_module(eye, direction, avatar_pos, spec)
+    }
+
+    fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: SurfaceCoat) -> bool {
+        self.origin.coat_surface(eye, direction, coat)
+    }
+
+    fn apply_signal_at(&mut self, world_pos: Vec3, command: SignalCommand) -> Option<bool> {
+        self.origin.apply_signal_at(world_pos, command)
+    }
+
+    fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
+        self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter)
+    }
+
+    fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
+        self.origin.lower_rig(eye, direction)
+    }
+
+    fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {
+        self.origin.board_vehicle(eye, direction, holding_block)
+    }
+
+    fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
+        self.origin.park_vehicle(assembly)
+    }
+
+    fn park_moving_vehicle(
+        &mut self,
+        assembly: VehicleAssembly,
+        linear_vel: Vec3,
+        angular_vel: Vec3,
+        proper_accel: Vec3,
+    ) -> bool {
+        self.origin.park_moving_vehicle(assembly, linear_vel, angular_vel, proper_accel)
+    }
+
+    fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
+        self.origin.build_rig_blueprint(eye, direction, blueprint)
+    }
+
+    fn register_craft_blueprint(&mut self, blueprint: CraftBlueprint) -> bool {
+        self.fleet.register_blueprint(blueprint)
+    }
+
+    fn claim_vehicle_helm(&mut self, _craft: CraftIdentity, _pilot_slot: u32, eye: Vec3, direction: Vec3) -> bool {
+        self.origin.board_vehicle(eye, direction, true).is_some()
+    }
+
+    fn park_craft_by_id(&mut self, craft: CraftIdentity, pose: CraftPose) -> bool {
+        self.fleet.park_by_id(craft, pose, self.origin)
+    }
+
+    fn disclose_stratum(&mut self, face_index: usize, stratum: ExposedStratum) {
+        self.origin.disclose_stratum(face_index, stratum);
+    }
+
+    fn offworld_frame(&self, probe: Vec3) -> Option<(BodyId, Vec3)> {
+        self.origin.offworld_frame(probe)
+    }
+
+    fn body_center(&self, body: BodyId) -> Option<Vec3> {
+        self.origin.body_center(body)
+    }
+
+    fn enact_offworld(&mut self, body: BodyId, fact: &WorldFact) -> bool {
+        match fact {
+            WorldFact::CraftCommissioned { blueprint } => self.fleet.register_blueprint(blueprint.clone()),
+            WorldFact::HelmReleased { craft, pose } => {
+                let Some(center) = self.origin.body_center(body) else {
+                    return false;
+                };
+                self.fleet.park_by_id(*craft, pose.with_origin(pose.origin() + center), self.origin)
+            }
+            _ => self.origin.enact_offworld(body, fact),
+        }
+    }
+
+    fn capture_sector_snapshot(&self, face: u8, gsu: i32, gsv: i32) -> SectorSnapshot {
+        self.origin.capture_sector_snapshot(face, gsu, gsv)
+    }
+
+    fn apply_sector_snapshot(&mut self, snapshot: &SectorSnapshot) -> bool {
+        self.origin.apply_sector_snapshot(snapshot)
+    }
+
+    fn collect_sector_snapshots(&self, out: &mut Vec<SectorSnapshot>) {
+        self.origin.collect_sector_snapshots(out);
+    }
+
+    fn capture_offworld_snapshot(&mut self, body: BodyId, face: u8, gsu: i32, gsv: i32) -> SectorSnapshot {
+        self.origin.capture_offworld_snapshot(body, face, gsu, gsv)
+    }
+
+    fn collect_offworld_snapshots(&mut self, out: &mut Vec<(BodyId, SectorSnapshot)>) {
+        self.origin.collect_offworld_snapshots(out);
+    }
+}

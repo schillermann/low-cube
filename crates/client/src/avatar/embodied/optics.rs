@@ -169,6 +169,10 @@ impl AvatarPresence for EmbodiedAvatar {
         world.commit_local_survivor(world.cosmic_frame(), self.body.position(), self.gear.survivor_manifest());
     }
 
+    fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
+        self.body.park_helmed_craft(world);
+    }
+
     fn report_presence(&self, sink: &mut dyn crate::black_box::PresenceSink) {
         sink.receive_presence(self.current_presence());
     }

@@ -1,6 +1,7 @@
 mod belt_persistence;
 mod conduit;
 mod driving;
+mod fleet_wal_persistence;
 mod horizon_isolation;
 mod massive;
 mod multi_crew;

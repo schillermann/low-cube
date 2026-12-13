@@ -1,7 +1,8 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use world::{CraftIdentity, PlanetaryWorld, WorldFact};
 use crate::chronicle_log::ChronicleStore;
+use crate::settled_stream::{DirectFactStream, FactStream, FleetHistoryFold, SettledFactStream};
 pub use crate::vault_stream::{CleanHeaderTape, FactTape, Lz4VaultTape, VaultJournal, VaultStream, VaultTape};
 
 /// `ChronicleStore` decorator deduplicating idempotent stratum disclosures and vehicle blueprint commissions.
@@ -77,17 +78,27 @@ impl<S: ChronicleStore> ChronicleStore for CompactedChronicle<S> {
 pub struct DiskVaultChronicle<S> {
     origin: S,
     journal_path: PathBuf,
-    stream: VaultStream,
+    stream: Box<dyn FactStream>,
     dirty: bool,
 }
 
 impl<S> DiskVaultChronicle<S> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_stream(origin: S, journal_path: PathBuf, stream: VaultStream, dirty: bool) -> Self {
+    pub(crate) fn with_fact_stream(
+        origin: S,
+        journal_path: PathBuf,
+        stream: Box<dyn FactStream>,
+        dirty: bool,
+    ) -> Self {
         Self { origin, journal_path, stream, dirty }
     }
 
-    pub const fn new(origin: S, journal_path: PathBuf) -> Self {
+    pub fn with_stream(origin: S, journal_path: PathBuf, stream: VaultStream, dirty: bool) -> Self {
+        let settled = SettledFactStream::wrapping(DirectFactStream::new(stream));
+        Self::with_fact_stream(origin, journal_path, Box::new(settled), dirty)
+    }
+
+    pub fn new(origin: S, journal_path: PathBuf) -> Self {
         Self::with_stream(origin, journal_path, VaultStream::Dormant, false)
     }
 }
@@ -112,92 +123,12 @@ impl<S: ChronicleStore> DiskVaultChronicle<S> {
         ));
         let decoded = tape.read_facts()?;
         if !decoded.is_empty() {
-            let folded = Self::fold_fleet_history(decoded);
-            let foldable_count = folded.iter().filter(|f| f.snapshot_foldable()).count();
-            for fact in &folded {
-                let _ = fact.enact_on(world);
-            }
-            let mut stale_disc = Vec::new();
-            world.drain_disclosures(&mut stale_disc);
-            if foldable_count >= 8 {
-                let compacted = Self::build_snapshot_log(folded, world);
-                tape.rewrite_facts(&compacted)?;
-                for fact in compacted {
-                    origin.record(fact);
-                }
-            } else {
-                for fact in folded {
-                    origin.record(fact);
-                }
-            }
+            FleetHistoryFold::new()
+                .fold(decoded)
+                .replay_into(world, &tape, &mut origin)?;
         }
         let stream = tape.open_stream()?;
         Ok(Self::with_stream(origin, journal_path, stream, false))
-    }
-
-    fn build_snapshot_log(folded: Vec<WorldFact>, world: &mut dyn PlanetaryWorld) -> Vec<WorldFact> {
-        let mut out = Vec::new();
-        for fact in folded {
-            if let WorldFact::RigBlueprintBuilt { ref blueprint, .. } = fact {
-                if blueprint.identity().assigned() {
-                    out.push(WorldFact::CraftCommissioned { blueprint: blueprint.clone() });
-                }
-            } else if let WorldFact::OffWorld { ref fact, .. } = fact {
-                if let WorldFact::RigBlueprintBuilt { ref blueprint, .. } = **fact {
-                    if blueprint.identity().assigned() {
-                        out.push(WorldFact::CraftCommissioned { blueprint: blueprint.clone() });
-                    }
-                }
-            }
-            if !fact.snapshot_foldable() {
-                out.push(fact);
-            }
-        }
-        let mut earth_snaps = Vec::new();
-        world.collect_sector_snapshots(&mut earth_snaps);
-        for snapshot in earth_snaps {
-            out.push(WorldFact::SectorSnapshot { snapshot });
-        }
-        let mut off_snaps = Vec::new();
-        world.collect_offworld_snapshots(&mut off_snaps);
-        for (body, snapshot) in off_snaps {
-            out.push(WorldFact::OffWorld { body, fact: Box::new(WorldFact::SectorSnapshot { snapshot }) });
-        }
-        out
-    }
-
-    fn fold_fleet_history(facts: Vec<WorldFact>) -> Vec<WorldFact> {
-        let mut last_park_idx = HashMap::<CraftIdentity, usize>::new();
-        for (idx, fact) in facts.iter().enumerate() {
-            match fact {
-                WorldFact::HelmReleased { craft, .. } if craft.assigned() => {
-                    last_park_idx.insert(*craft, idx);
-                }
-                WorldFact::OffWorld { fact: inner, .. } => {
-                    if let WorldFact::HelmReleased { craft, .. } = **inner {
-                        if craft.assigned() {
-                            last_park_idx.insert(craft, idx);
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-        facts
-            .into_iter()
-            .enumerate()
-            .filter(|(idx, fact)| match fact {
-                WorldFact::HelmClaimed { craft, .. } if last_park_idx.get(craft).is_some_and(|&p| p > *idx) => false,
-                WorldFact::HelmReleased { craft, .. } if last_park_idx.get(craft).is_some_and(|&p| p != *idx) => false,
-                WorldFact::OffWorld { fact: inner, .. } => match **inner {
-                    WorldFact::HelmClaimed { craft, .. } if last_park_idx.get(&craft).is_some_and(|&p| p > *idx) => false,
-                    WorldFact::HelmReleased { craft, .. } if last_park_idx.get(&craft).is_some_and(|&p| p != *idx) => false,
-                    _ => true,
-                },
-                _ => true,
-            })
-            .map(|(_, f)| f)
-            .collect()
     }
 }
 
@@ -210,9 +141,7 @@ impl<S: ChronicleStore> ChronicleStore for DiskVaultChronicle<S> {
         let before = self.origin.total();
         self.origin.record(fact.clone());
         if self.origin.total() > before {
-            let mut payload = Vec::with_capacity(64);
-            fact.inscribe(&mut payload);
-            self.stream.write_frame(&self.journal_path, &payload);
+            self.stream.write_fact(&self.journal_path, &fact);
             self.dirty = true;
         }
     }

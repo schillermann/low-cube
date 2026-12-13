@@ -122,10 +122,7 @@ mod tests {
             .iter()
             .flat_map(|s| s.columns().rigs().iter())
             .find(|rig| rig.craft_cells().len() == dart_count);
-        let Some(rig) = dart_rig else {
-            let _ = std::fs::remove_dir_all(&tmp_root);
-            return;
-        };
+        let rig = dart_rig.expect("Expected MCRN DART hanging on crane in WORLD 2");
         let diagonal_legs = rig
             .craft_cells()
             .iter()
