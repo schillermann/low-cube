@@ -71,6 +71,27 @@ impl<'a> ClusterHelm<'a> {
         if direct == Some(target_med) || direct == Some(BlockMedium::CockpitHatch) {
             return true;
         }
+        if target_med == BlockMedium::FlightConsole {
+            if let Some((eu, ev, efloor, ehead)) = self.unit() {
+                let on_screen = |cu: i32, cv: i32, elev: f32| {
+                    let aligned = match ehead {
+                        WedgeHeading::East | WedgeHeading::West => cu == eu && (cv - ev).abs() <= 1,
+                        WedgeHeading::North | WedgeHeading::South => cv == ev && (cu - eu).abs() <= 1,
+                    };
+                    aligned && elev >= efloor - 0.15 && elev <= efloor + 1.55
+                };
+                if on_screen(u, v, layer_elev)
+                    || (1..=36).any(|step| {
+                        let sample = ray.sample_point((step as f32) * 0.06);
+                        let (su, sv) = frame.decompose(sample);
+                        let (cu, cv) = GridCell::at_planar(su, sv).feed_coordinates(|gu, gv| (gu, gv));
+                        on_screen(cu, cv, frame.elevation_of(sample))
+                    })
+                {
+                    return true;
+                }
+            }
+        }
         let datum = self.grid.datum();
         (1..=36).any(|step| {
             let sample = ray.sample_point((step as f32) * 0.06);

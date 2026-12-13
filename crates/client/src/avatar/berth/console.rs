@@ -68,6 +68,17 @@ impl CockpitConsole {
         self.optics.push_preview_rays(&pilot.collected_views(), out)
     }
 
+    pub(super) fn cockpit_screen_feed(
+        &self,
+        pilot: &VehiclePilot,
+    ) -> Option<(world::CockpitScreen, (Vec3, Vec3, Vec3, f32))> {
+        if !self.optics.cockpit_view() {
+            return None;
+        }
+        let (screen, ray) = pilot.cockpit_screen_feed()?;
+        Some((screen, (ray.0, ray.1, ray.2, 1.0)))
+    }
+
     pub(super) fn intercom_gimbal(&self, pilot: &VehiclePilot) -> Option<Option<(f32, f32)>> {
         let views = pilot.collected_views();
         (!views.is_empty()).then(|| self.optics.gimbal_head_angles())
@@ -162,8 +173,13 @@ impl CockpitConsole {
             let mut views = Vec::new();
             pilot.camera_views(&mut views);
             if !views.is_empty() {
-                let total = (views.len() + 1) as u8;
-                self.optics.cycle(total, bindings.matches(ControlAction::MoldRight, trigger));
+                let forward = bindings.matches(ControlAction::MoldRight, trigger);
+                if pilot.cockpit_screen_feed().is_some() {
+                    let count = views.len().min(u8::MAX as usize) as u8;
+                    self.optics.cycle_cameras_only(count, forward);
+                } else {
+                    self.optics.cycle((views.len() + 1) as u8, forward);
+                }
                 return true;
             }
         }

@@ -1,18 +1,20 @@
 use std::cell::RefCell;
 use std::sync::Arc;
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use winit::window::Window;
 
 use engine::{
     AdaptedVisor, CameraAnchor, CameraRelativePass, GraphicPipeline, Mesh, PassDraft,
     PointLightCluster, QuadBatch, RadianceAnchor, WgpuStage,
 };
+use world::PerchedOptic;
 use crate::attire::SightMode;
 use crate::aurora_cadence::AuroraCadence;
 use crate::aurora_canopy::AuroraCanopy;
 use crate::avatar::Avatar;
 use crate::celestial::CelestialCadence;
 use crate::diurnal_pipeline::{DiurnalStageAssembly, WgpuDiurnalStage};
+use crate::lens::{PerspectiveLens, ProjectionLens};
 use crate::menu::{PreviewStripLayout, ScreenPoint, SessionModal, SystemClipboard, TextClipboard};
 use crate::photo_plate::PhotoPlate;
 use crate::preview_strip::PreviewAtlas;
@@ -42,7 +44,7 @@ pub trait PlatformSurface {
         &self,
         pipeline: &dyn GraphicPipeline,
         scenes: (&dyn Mesh, &dyn Mesh),
-        lighting: (&PointLightCluster, RadianceAnchor),
+        lighting: (&PointLightCluster, RadianceAnchor, PerchedOptic),
         avatar: &dyn Avatar,
         modal: &dyn SessionModal,
     );
@@ -153,7 +155,6 @@ impl PlatformSurface for WgpuPlatformSurface {
     fn upload_radiance_volume(&self, texels: &[u8]) {
         self.state.borrow().0.stage.upload_radiance_volume(texels);
     }
-
     fn assemble_diurnal_pipeline(
         &self,
         cadence: Box<dyn CelestialCadence>,
@@ -167,7 +168,7 @@ impl PlatformSurface for WgpuPlatformSurface {
         &self,
         pipeline: &dyn GraphicPipeline,
         (mesh, coarse_mesh): (&dyn Mesh, &dyn Mesh),
-        (lights, radiance): (&PointLightCluster, RadianceAnchor),
+        (lights, radiance, stage_optic): (&PointLightCluster, RadianceAnchor, PerchedOptic),
         avatar: &dyn Avatar,
         modal: &dyn SessionModal,
     ) {
@@ -212,18 +213,38 @@ impl PlatformSurface for WgpuPlatformSurface {
         if !modal.open() {
             let mut views = Vec::new();
             let active_slot = avatar.collect_camera_previews(PreviewStripLayout::TILE_ASPECT, &mut views);
-            let mut intercom_batch = QuadBatch::empty();
-            let intercom = avatar
-                .emit_intercom_bust(PreviewStripLayout::TILE_ASPECT, &mut intercom_batch)
-                .map(|vp| (vp, &intercom_batch));
-            monitors.render_and_blit(
-                &swap.stage,
-                &target_view,
-                pipeline,
-                coarse_mesh,
-                (&views, active_slot, (viewer, up)),
-                (intercom, lights, (size.width, size.height)),
-            );
+            let screen_feed = (active_slot == 0).then(|| {
+                avatar.cockpit_screen().or_else(|| match stage_optic {
+                    PerchedOptic::Mounted(s, (e, f, u)) => {
+                        let vp = PerspectiveLens::human_eye().projection_matrix(s.aspect()) * Mat4::look_to_rh(e, f, u);
+                        Some((s, vp))
+                    }
+                    PerchedOptic::Absent => None,
+                })
+            }).flatten();
+            if let Some((screen, feed_vp)) = screen_feed {
+                monitors.draw_cockpit_screen(
+                    &swap.stage,
+                    &target_view,
+                    pipeline,
+                    coarse_mesh,
+                    (anchor, view_proj, up),
+                    (screen, feed_vp, lights),
+                );
+            } else {
+                let mut intercom_batch = QuadBatch::empty();
+                let intercom = avatar
+                    .emit_intercom_bust(PreviewStripLayout::TILE_ASPECT, &mut intercom_batch)
+                    .map(|vp| (vp, &intercom_batch));
+                monitors.render_and_blit(
+                    &swap.stage,
+                    &target_view,
+                    pipeline,
+                    coarse_mesh,
+                    (&views, active_slot, (viewer, up), false),
+                    (intercom, lights, (size.width, size.height)),
+                );
+            }
         }
 
         draft.reset();

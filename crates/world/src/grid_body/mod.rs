@@ -11,6 +11,7 @@ mod hull_edit;
 mod molded;
 mod motion;
 mod propulsion;
+mod sight;
 
 use glam::Vec3;
 use crate::block::GridCell;
@@ -40,6 +41,7 @@ pub use self::propulsion::{
     AtmosphericNozzle, BellProfile, CoastingHull, GimbalTrimDrive, NozzleBurn, NozzleOutput,
     PropulsionDrive, PropulsionWrench, ScalableBellArray, VacuumNozzle,
 };
+pub use self::sight::{CrustSight, FleetSight, NearestSight, SightBody};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 

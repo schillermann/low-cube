@@ -41,6 +41,15 @@ impl AvatarOptics for EmbodiedAvatar {
         active_slot
     }
 
+    fn cockpit_screen(&self) -> Option<(world::CockpitScreen, Mat4)> {
+        if !matches!(self.bearing.sight(), SightMode::FirstPersonSight) {
+            return None;
+        }
+        let (screen, lens) = self.body.cockpit_screen_feed()?;
+        let feed_vp = self.sight_line.project_zoomed_lens(screen.aspect(), lens);
+        Some((screen, feed_vp))
+    }
+
     fn emit_intercom_bust(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<Mat4> {
         let gimbal_angles = self.body.intercom_gimbal()?;
         let angles = gimbal_angles.unwrap_or_else(|| {

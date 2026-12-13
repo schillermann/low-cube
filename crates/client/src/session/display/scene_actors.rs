@@ -136,8 +136,12 @@ impl SceneActors {
 
     pub(super) fn reset(&mut self, viewer: Vec3) {
         self.streams.clear();
-        self.vessels.clear_frame();
+        self.vessels.clear_frame(viewer);
         self.lights.reset(viewer);
+    }
+
+    pub(super) const fn cockpit_screen(&self) -> world::PerchedOptic {
+        self.vessels.cockpit_screen()
     }
 
     pub(super) const fn lights(&self) -> &PointLightCluster {

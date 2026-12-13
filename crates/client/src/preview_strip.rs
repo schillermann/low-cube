@@ -69,20 +69,49 @@ impl RoundRobinGate {
     }
 }
 
-/// `wgpu` diegetic `240 × 160` phosphor flight monitor strip (`NoseFlightHud`, `BellyFlightHud`, Docking-Cam, `2` fields).
+/// `wgpu` diegetic `240 × 160` phosphor monitor strip + `480 × 270` 3D cockpit flatscreen cadence (`3` fields).
 pub struct PreviewAtlas {
     gate: RoundRobinGate,
     draft: PassDraft,
+    cockpit_cadence: (bool, bool),
 }
 
 impl PreviewAtlas {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(gate: RoundRobinGate, draft: PassDraft) -> Self {
-        Self { gate, draft }
+    pub const fn new(gate: RoundRobinGate, draft: PassDraft, cockpit_cadence: (bool, bool)) -> Self {
+        Self { gate, draft, cockpit_cadence }
     }
 
     pub fn dormant() -> Self {
-        Self::new(RoundRobinGate::dormant(), PassDraft::empty())
+        Self::new(RoundRobinGate::dormant(), PassDraft::empty(), (false, false))
+    }
+
+    /// Updates the `480 × 270` 3D cockpit flatscreen at `30 Hz` (first frame immediate) and draws it at full FPS (`true` if offscreen pass ran).
+    pub fn draw_cockpit_screen(
+        &mut self,
+        stage: &WgpuStage,
+        target_view: &wgpu::TextureView,
+        pipeline: &dyn GraphicPipeline,
+        coarse_mesh: &dyn Mesh,
+        (anchor, view_proj, up): (CameraAnchor, Mat4, Vec3),
+        (screen, nose_vp, lights): (world::CockpitScreen, Mat4, &PointLightCluster),
+    ) -> bool {
+        let should_render = !self.cockpit_cadence.0 || !self.cockpit_cadence.1;
+        self.cockpit_cadence.0 = true;
+        self.cockpit_cadence.1 = !self.cockpit_cadence.1;
+        if should_render {
+            let rel_lights = anchor.recenter_lights(lights);
+            self.draft.reset();
+            {
+                let mut rel_pass = CameraRelativePass::new(&mut self.draft, anchor);
+                pipeline.render(&mut rel_pass, coarse_mesh, &nose_vp);
+            }
+            stage.submit_cockpit_screen(&mut self.draft, (Vec3::ZERO, up), &rel_lights);
+        }
+        let rel_vp = anchor.recenter_view_proj(view_proj);
+        let rel_corners = screen.corners().map(|p| anchor.relative_from_f32(p));
+        stage.draw_cockpit_screen(target_view, rel_vp, rel_corners);
+        should_render
     }
 
     pub fn render_and_blit(
@@ -91,7 +120,7 @@ impl PreviewAtlas {
         target_view: &wgpu::TextureView,
         pipeline: &dyn GraphicPipeline,
         coarse_mesh: &dyn Mesh,
-        (cam_views, active_slot, viewer_up): (&[Mat4], u8, (Vec3, Vec3)),
+        (cam_views, active_slot, viewer_up, skip_offscreen): (&[Mat4], u8, (Vec3, Vec3), bool),
         (intercom, lights, viewport): (Option<(Mat4, &QuadBatch)>, &PointLightCluster, (u32, u32)),
     ) {
         let cam_count = cam_views.len().min(PreviewStripLayout::MAX_CAMERAS as usize) as u8;
@@ -104,15 +133,17 @@ impl PreviewAtlas {
         let layout = PreviewStripLayout::new(cam_count + 1, aspect);
 
         // Strict `max. 1 Monitor pro Frame` (`240 x 160`, shadow-free):
-        if let Some(cam_idx) = self.gate.step_one(cam_count, active_slot) {
-            let anchor = CameraAnchor::from_eye_f32(viewer_up.0);
-            let rel_lights = anchor.recenter_lights(lights);
-            self.draft.reset();
-            {
-                let mut rel_pass = CameraRelativePass::new(&mut self.draft, anchor);
-                pipeline.render(&mut rel_pass, coarse_mesh, &cam_views[cam_idx as usize]);
+        if !skip_offscreen {
+            if let Some(cam_idx) = self.gate.step_one(cam_count, active_slot) {
+                let anchor = CameraAnchor::from_eye_f32(viewer_up.0);
+                let rel_lights = anchor.recenter_lights(lights);
+                self.draft.reset();
+                {
+                    let mut rel_pass = CameraRelativePass::new(&mut self.draft, anchor);
+                    pipeline.render(&mut rel_pass, coarse_mesh, &cam_views[cam_idx as usize]);
+                }
+                stage.submit_monitor_tile(u32::from(cam_idx), &mut self.draft, (Vec3::ZERO, viewer_up.1), &rel_lights);
             }
-            stage.submit_monitor_tile(u32::from(cam_idx), &mut self.draft, (Vec3::ZERO, viewer_up.1), &rel_lights);
         }
 
         let inv_slots = 1.0 / (MONITOR_SLOTS as f32);

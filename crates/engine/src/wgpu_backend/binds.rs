@@ -2,7 +2,9 @@ use std::num::NonZeroU64;
 use crate::vram_ledger::{StrictVramGuard, VramAccount, VramLedger};
 use super::layouts::SceneBindLayouts;
 use super::targets::{WgpuTargets, MONITOR_ATLAS_SLOTS};
-use super::uniforms::{AlignedMonitorUniform, FirmamentUniform, SceneUniformBlock};
+use super::uniforms::{
+    AlignedMonitorUniform, CockpitScreenUniform, FirmamentUniform, SceneUniformBlock,
+};
 
 /// Encapsulated `wgpu` device, queue, surface format/clock, and strict `< 250 MB` `VramLedger` (`4` strictly private fields).
 pub struct WgpuDeviceQueue {
@@ -37,7 +39,7 @@ impl WgpuDeviceQueue {
 pub struct WgpuBindGroups {
     scene: (wgpu::Buffer, wgpu::BindGroup, wgpu::BindGroup),
     firmament: (wgpu::Buffer, wgpu::BindGroup),
-    monitor: (wgpu::Buffer, wgpu::BindGroup),
+    monitor: ((wgpu::Buffer, wgpu::BindGroup), (wgpu::Buffer, wgpu::BindGroup)),
     layouts: SceneBindLayouts,
 }
 
@@ -46,7 +48,7 @@ impl WgpuBindGroups {
     pub const fn new(
         scene: (wgpu::Buffer, wgpu::BindGroup, wgpu::BindGroup),
         firmament: (wgpu::Buffer, wgpu::BindGroup),
-        monitor: (wgpu::Buffer, wgpu::BindGroup),
+        monitor: ((wgpu::Buffer, wgpu::BindGroup), (wgpu::Buffer, wgpu::BindGroup)),
         layouts: SceneBindLayouts,
     ) -> Self {
         Self { scene, firmament, monitor, layouts }
@@ -56,10 +58,12 @@ impl WgpuBindGroups {
     pub const fn scene_bg(&self) -> &wgpu::BindGroup { &self.scene.1 }
     pub const fn scene_shadow_bg(&self) -> &wgpu::BindGroup { &self.scene.2 }
     pub const fn firmament_bg(&self) -> &wgpu::BindGroup { &self.firmament.1 }
-    pub const fn monitor_bg(&self) -> &wgpu::BindGroup { &self.monitor.1 }
+    pub const fn monitor_bg(&self) -> &wgpu::BindGroup { &(self.monitor.0).1 }
+    pub const fn cockpit_screen_bg(&self) -> &wgpu::BindGroup { &(self.monitor.1).1 }
     pub fn write_scene(&self, queue: &wgpu::Queue, bytes: &[u8]) { queue.write_buffer(&self.scene.0, 0, bytes); }
     pub fn write_firmament(&self, queue: &wgpu::Queue, bytes: &[u8]) { queue.write_buffer(&self.firmament.0, 0, bytes); }
-    pub fn write_monitors(&self, queue: &wgpu::Queue, bytes: &[u8]) { queue.write_buffer(&self.monitor.0, 0, bytes); }
+    pub fn write_monitors(&self, queue: &wgpu::Queue, bytes: &[u8]) { queue.write_buffer(&(self.monitor.0).0, 0, bytes); }
+    pub fn write_cockpit_screen(&self, queue: &wgpu::Queue, bytes: &[u8]) { queue.write_buffer(&(self.monitor.1).0, 0, bytes); }
 
     pub fn allocate(
         device: &wgpu::Device,
@@ -70,7 +74,8 @@ impl WgpuBindGroups {
         let sc_sz = core::mem::size_of::<SceneUniformBlock>() as u64;
         let fi_sz = core::mem::size_of::<FirmamentUniform>() as u64;
         let mo_sz = (MONITOR_ATLAS_SLOTS as u64) * (core::mem::size_of::<AlignedMonitorUniform>() as u64);
-        vram.credit_allocation(sc_sz + fi_sz + mo_sz);
+        let cs_sz = core::mem::size_of::<CockpitScreenUniform>() as u64;
+        vram.credit_allocation(sc_sz + fi_sz + mo_sz + cs_sz);
 
         let sc_buf = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("scene_globals_ub"),
@@ -138,7 +143,22 @@ impl WgpuBindGroups {
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(targets.linear_sampler()) },
             ],
         });
-        Self::new((sc_buf, sc_bg, sc_shadow_bg), (fi_buf, fi_bg), (mo_buf, mo_bg), layouts)
+        let cs_buf = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("cockpit_screen_ub"),
+            size: cs_sz,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let cs_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("cockpit_screen_bg"),
+            layout: layouts.cockpit_screen(),
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: cs_buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(targets.monitors().cockpit().color_view()) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(targets.linear_sampler()) },
+            ],
+        });
+        Self::new((sc_buf, sc_bg, sc_shadow_bg), (fi_buf, fi_bg), ((mo_buf, mo_bg), (cs_buf, cs_bg)), layouts)
     }
 }
 

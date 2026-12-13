@@ -57,21 +57,10 @@ impl VehiclePilot {
         }
     }
 
-    pub fn toggle_retro_flip(&mut self) -> bool {
-        self.driving_toggle(HelmedCraft::toggle_retro_flip)
-    }
-
-    pub fn toggle_flight_guidance(&mut self) -> bool {
-        self.driving_toggle(HelmedCraft::toggle_flight_guidance)
-    }
-
-    pub fn toggle_landing_gear(&mut self) -> bool {
-        self.driving_toggle(HelmedCraft::toggle_landing_gear)
-    }
-
-    pub fn toggle_boarding_ladder(&mut self) -> bool {
-        self.driving_toggle(HelmedCraft::toggle_boarding_ladder)
-    }
+    pub fn toggle_retro_flip(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_retro_flip) }
+    pub fn toggle_flight_guidance(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_flight_guidance) }
+    pub fn toggle_landing_gear(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_landing_gear) }
+    pub fn toggle_boarding_ladder(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_boarding_ladder) }
 
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout {
         self.driving_map(crate::menu::GuidanceReadout::Absent, HelmedCraft::guidance_readout)
@@ -163,6 +152,9 @@ impl VehiclePilot {
         let mut views = Vec::new();
         self.camera_views(&mut views);
         views
+    }
+    pub fn cockpit_screen_feed(&self) -> Option<(world::CockpitScreen, (Vec3, Vec3, Vec3))> {
+        match self { Self::Driving(c) | Self::Perch(c) => c.cockpit_screen_feed(), _ => None }
     }
 
     pub fn mount_with_momentum(

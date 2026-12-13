@@ -118,14 +118,14 @@ pub use survivor::{
     RelicCatalog, SatchelManifest, SurvivorRecord, SurvivorWelcome, RELIC_SLOT_COUNT,
 };
 pub use relief::{
-    AimedFace, AttitudeGuidance, BlueprintCatalog, CellRole, ClipmapLod, CockpitAxes, CraftBlueprint,
-    CraftIdentity, CraftPose, CrustVault, DeckFrame, ExposedStratum, FacetedReliefFace, HelmLocks,
-    HollowVeins, HullOptic, HullWireframe, JetTone, LivingVeins, McrnDartBlueprint, MeadowRing,
-    MeadowStamp, MountBearing, MountDomain, MountSite, OpticMount, PilotOrder, PlanetHeightClipmap,
-    PlannedMount,
-    ReliefElevation, ReliefFacet, ReliefPalette, RigidImpulse, SeatOccupancy, SubterraneanVeins,
-    SurfaceSightRay, TerracedRelief, VehicleAssembly, VehicleAxes, VehiclePart, VesselSink,
-    MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
+    AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,
+    CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CrustVault, DeckFrame,
+    ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullOptic, HullWireframe, JetTone,
+    LivingVeins, McrnDartBlueprint, MeadowRing, MeadowStamp, MountBearing, MountDomain, MountSite,
+    OpticMount, PerchedOptic, PilotOrder, PlanetHeightClipmap, PlannedMount, ReliefElevation,
+    ReliefFacet, ReliefPalette, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
+    TerracedRelief, VehicleAssembly, VehicleAxes, VehiclePart, VesselSink, MAX_EXHAUST_JETS,
+    MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
 };
 pub use topology::{
     BevelTransition, BeveledBoundary, ClimateZone, CoordinateFold, CubicBoundary, FacePerimeter,

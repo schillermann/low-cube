@@ -219,11 +219,12 @@ impl Face for FacetedReliefFace {
     }
 
     fn opaque_at(&self, point: Vec3) -> bool {
-        let (u, v) = self.domain.frame.decompose(point);
-        let elev = self.domain.frame.elevation_of(point);
-        let (cu, cv) = crate::block::GridCell::at_planar(u, v).feed_coordinates(|cu, cv| (cu, cv));
-        let core_top = (self.domain.relief.crust_floor_at(cu, cv) as f32) * crate::block::GridCell::SPAN;
-        elev <= core_top || self.domain.relief.hit_top_at(u, v, elev).is_some()
+        use crate::grid_body::{CrustSight, FleetSight, NearestSight, SightBody};
+        NearestSight::new(
+            CrustSight::for_opacity(&self.domain.frame, self.domain.relief.as_ref()),
+            FleetSight::new(self.domain.relief.settled_bodies()),
+        )
+        .solid_at(point)
     }
 
     fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {

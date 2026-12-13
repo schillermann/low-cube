@@ -91,27 +91,6 @@ impl<'a> PosedHull<'a> {
         }
     }
 
-    pub(crate) fn hit_ceiling_at(self, world_pt: Vec3) -> Option<Vec3> {
-        let local = self.pose.local_point_of(world_pt);
-        let (car_u, car_v, car_elev) = (local.x + 0.25, local.z + 0.25, local.y);
-        let (cu, cv) = GridCell::at_planar(car_u, car_v).feed_coordinates(|gu, gv| (gu, gv));
-        let lift = self.blueprint.wheel_ground_lift();
-        let mut best: Option<f32> = None;
-        for part in self.blueprint.parts() {
-            if let Some((floor_h, ceil_h)) = part.cell_top_at(cu, cv, lift) {
-                if car_elev >= floor_h - 0.02 && car_elev <= ceil_h + 0.02 {
-                    best = Some(best.map_or(ceil_h, |cur| cur.max(ceil_h)));
-                }
-            } else if let Some(ceil_h) = part.hatch_hit_top_at(car_u, car_v, car_elev, lift) {
-                best = Some(best.map_or(ceil_h, |cur| cur.max(ceil_h)));
-            }
-        }
-        let ceil = best?;
-        let car_frame = self.pose.surface_frame();
-        let shift = self.pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
-        Some(shift + car_frame.point_at(car_u, car_v, ceil))
-    }
-
     pub(crate) fn medium_at_world(self, world_pt: Vec3) -> Option<BlockMedium> {
         let local = self.pose.local_point_of(world_pt);
         let (car_u, car_v, car_elev) = (local.x + 0.25, local.z + 0.25, local.y);
@@ -150,6 +129,13 @@ impl<'a> PosedHull<'a> {
         let direct = self.medium_at_world(hit_world);
         if direct == Some(target_med) || direct == Some(BlockMedium::CockpitHatch) {
             return true;
+        }
+        if let Some(screen) = super::blueprint::BlueprintScreen::new(self.blueprint).resolve(self.pose) {
+            let eye = ray.sample_point(0.0);
+            let dir = (ray.sample_point(1.0) - eye).normalize_or_zero();
+            if screen.ray_hits(eye, dir, 3.2) {
+                return true;
+            }
         }
         let lift = self.blueprint.wheel_ground_lift();
         (1..=28).any(|step| {

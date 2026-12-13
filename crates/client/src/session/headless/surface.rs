@@ -95,7 +95,7 @@ impl PlatformSurface for HeadlessSurface {
         &self,
         _pipeline: &dyn GraphicPipeline,
         _scenes: (&dyn Mesh, &dyn Mesh),
-        _lighting: (&PointLightCluster, RadianceAnchor),
+        _lighting: (&PointLightCluster, RadianceAnchor, world::PerchedOptic),
         avatar: &dyn Avatar,
         modal: &dyn SessionModal,
     ) {

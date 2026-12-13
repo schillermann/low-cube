@@ -1,9 +1,10 @@
 use crate::instanced_module::{ModuleInstance, ModuleVertex};
 use crate::wgsl::{
     EmbeddedWgsl, FlatGlowWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL,
-    FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, PACKED_QUAD_WGSL,
 };
 use super::layouts::SceneBindLayouts;
+use super::monitor_pipelines::MonitorPipelines;
 
 /// Color-pass vertex-pulled quad pipelines (`4` private fields).
 pub struct QuadPipelines {
@@ -55,7 +56,7 @@ pub struct StagePipelines {
     quads: QuadPipelines,
     shadows: ShadowPipelines,
     module_opaque: wgpu::RenderPipeline,
-    firmament_monitor: (wgpu::RenderPipeline, wgpu::RenderPipeline),
+    firmament_monitor: (wgpu::RenderPipeline, MonitorPipelines),
 }
 
 impl StagePipelines {
@@ -64,7 +65,7 @@ impl StagePipelines {
         quads: QuadPipelines,
         shadows: ShadowPipelines,
         module_opaque: wgpu::RenderPipeline,
-        firmament_monitor: (wgpu::RenderPipeline, wgpu::RenderPipeline),
+        firmament_monitor: (wgpu::RenderPipeline, MonitorPipelines),
     ) -> Self {
         Self { quads, shadows, module_opaque, firmament_monitor }
     }
@@ -92,10 +93,6 @@ impl StagePipelines {
             label: Some("firmament_lut_wgsl"),
             source: wgpu::ShaderSource::Wgsl(FIRMAMENT_LUT_WGSL.into()),
         });
-        let sh_mon = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("monitor_blit_wgsl"),
-            source: wgpu::ShaderSource::Wgsl(MONITOR_BLIT_WGSL.into()),
-        });
 
         let quad_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("quad_pl"),
@@ -120,11 +117,6 @@ impl StagePipelines {
         let firm_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("firm_pl"),
             bind_group_layouts: &[layouts.firmament()],
-            push_constant_ranges: &[],
-        });
-        let mon_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("mon_pl"),
-            bind_group_layouts: &[layouts.monitor()],
             push_constant_ranges: &[],
         });
 
@@ -256,22 +248,7 @@ impl StagePipelines {
             cache: None,
         });
 
-        let mon_rp = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("monitor_blit_rp"),
-            layout: Some(&mon_layout),
-            vertex: wgpu::VertexState { module: &sh_mon, entry_point: Some("vs_main"), compilation_options: Default::default(), buffers: &[] },
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &sh_mon,
-                entry_point: Some("fs_main"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState { format: color_fmt, blend: None, write_mask: wgpu::ColorWrites::ALL })],
-            }),
-            multiview: None,
-            cache: None,
-        });
+        let monitors = MonitorPipelines::assembled(device, layouts, color_fmt, depth_opaque.clone());
 
         Self::new(
             QuadPipelines::new(
@@ -286,7 +263,7 @@ impl StagePipelines {
                 mk_shadow(&module_shadow_layout, &sh_module, &mod_vbuf),
             ),
             module_opaque,
-            (firm_rp, mon_rp),
+            (firm_rp, monitors),
         )
     }
 
@@ -294,5 +271,6 @@ impl StagePipelines {
     pub const fn shadows(&self) -> &ShadowPipelines { &self.shadows }
     pub const fn module_opaque(&self) -> &wgpu::RenderPipeline { &self.module_opaque }
     pub const fn firmament(&self) -> &wgpu::RenderPipeline { &self.firmament_monitor.0 }
-    pub const fn monitor_blit(&self) -> &wgpu::RenderPipeline { &self.firmament_monitor.1 }
+    pub const fn monitor_blit(&self) -> &wgpu::RenderPipeline { self.firmament_monitor.1.strip() }
+    pub const fn cockpit_screen(&self) -> &wgpu::RenderPipeline { self.firmament_monitor.1.cockpit_3d() }
 }

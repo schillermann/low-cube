@@ -1,12 +1,15 @@
 use std::num::NonZeroU64;
-use super::uniforms::{AlignedMonitorUniform, FirmamentUniform, PatchFrameUniform, SceneUniformBlock};
+use super::uniforms::{
+    AlignedMonitorUniform, CockpitScreenUniform, FirmamentUniform, PatchFrameUniform,
+    SceneUniformBlock,
+};
 
-/// Shared `wgpu::BindGroupLayout` set across `PackedQuad`, `FreeQuad`, `ModuleInstance`, `FirmamentLut`, and `MonitorBlit` (`4` fields).
+/// Shared `wgpu::BindGroupLayout` set across `PackedQuad`, `FreeQuad`, `ModuleInstance`, `FirmamentLut`, and monitors (`4` fields).
 pub struct SceneBindLayouts {
     scene: (wgpu::BindGroupLayout, wgpu::BindGroupLayout),
     patch: wgpu::BindGroupLayout,
     firmament: wgpu::BindGroupLayout,
-    monitor: wgpu::BindGroupLayout,
+    monitor: (wgpu::BindGroupLayout, wgpu::BindGroupLayout),
 }
 
 impl SceneBindLayouts {
@@ -15,7 +18,7 @@ impl SceneBindLayouts {
         scene: (wgpu::BindGroupLayout, wgpu::BindGroupLayout),
         patch: wgpu::BindGroupLayout,
         firmament: wgpu::BindGroupLayout,
-        monitor: wgpu::BindGroupLayout,
+        monitor: (wgpu::BindGroupLayout, wgpu::BindGroupLayout),
     ) -> Self {
         Self { scene, patch, firmament, monitor }
     }
@@ -204,13 +207,45 @@ impl SceneBindLayouts {
                 },
             ],
         });
+        let cockpit_screen = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("cockpit_screen_bgl"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: NonZeroU64::new(core::mem::size_of::<CockpitScreenUniform>() as u64),
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
         let _ = (core::mem::size_of::<PatchFrameUniform>(), core::mem::size_of::<AlignedMonitorUniform>());
-        Self::new((scene, scene_shadow), patch, firmament, monitor)
+        Self::new((scene, scene_shadow), patch, firmament, (monitor, cockpit_screen))
     }
 
     pub const fn scene(&self) -> &wgpu::BindGroupLayout { &self.scene.0 }
     pub const fn scene_shadow(&self) -> &wgpu::BindGroupLayout { &self.scene.1 }
     pub const fn patch(&self) -> &wgpu::BindGroupLayout { &self.patch }
     pub const fn firmament(&self) -> &wgpu::BindGroupLayout { &self.firmament }
-    pub const fn monitor(&self) -> &wgpu::BindGroupLayout { &self.monitor }
+    pub const fn monitor(&self) -> &wgpu::BindGroupLayout { &self.monitor.0 }
+    pub const fn cockpit_screen(&self) -> &wgpu::BindGroupLayout { &self.monitor.1 }
 }

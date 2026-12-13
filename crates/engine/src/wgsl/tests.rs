@@ -1,6 +1,6 @@
 use super::{
-    EmbeddedWgsl, FlatGlowWgsl, RadianceOpticsWgsl, WgslProgram, FIRMAMENT_LUT_WGSL,
-    FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
+    EmbeddedWgsl, FlatGlowWgsl, RadianceOpticsWgsl, WgslProgram, COCKPIT_SCREEN_WGSL,
+    FIRMAMENT_LUT_WGSL, FREE_QUAD_WGSL, MODULE_INSTANCE_WGSL, MONITOR_BLIT_WGSL, PACKED_QUAD_WGSL,
 };
 
 struct WgslInspection<'a> {
@@ -55,8 +55,9 @@ fn test_all_five_wgsl_pipelines_pass_naga_full_validation() {
     for (label, body) in [
         ("firmament_lut.wgsl", FIRMAMENT_LUT_WGSL),
         ("monitor_blit.wgsl", MONITOR_BLIT_WGSL),
+        ("cockpit_screen.wgsl", COCKPIT_SCREEN_WGSL),
     ] {
-        WgslInspection::new(label, EmbeddedWgsl::new(body).assemble()).verify();
+        WgslInspection::new(label, EmbeddedWgsl::new(body).assemble()).verify_early_z_preserved();
     }
 }
 

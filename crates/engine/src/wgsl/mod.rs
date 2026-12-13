@@ -1,3 +1,4 @@
+pub const COCKPIT_SCREEN_WGSL: &str = include_str!("cockpit_screen.wgsl");
 pub const FIRMAMENT_LUT_WGSL: &str = include_str!("firmament_lut.wgsl");
 pub const FREE_QUAD_WGSL: &str = include_str!("free_quad.wgsl");
 pub const MODULE_INSTANCE_WGSL: &str = include_str!("module_instance.wgsl");

@@ -115,6 +115,12 @@ impl HelmedCraft {
         }
     }
 
+    pub fn cockpit_screen_feed(&self) -> Option<(world::CockpitScreen, (Vec3, Vec3, Vec3))> {
+        let visual_shift = self.visual_pose().origin() - self.assembly.origin();
+        let (screen, (eye, fwd, up)) = self.assembly.cockpit_screen_feed()?;
+        Some((screen.shifted(visual_shift), (eye + visual_shift, fwd, up)))
+    }
+
     pub fn pilot_craft(&self) -> world::PilotCraft {
         world::PilotCraft::Driving(world::DrivenCraft::new(0, self.assembly.identity(), self.visual_pose()))
     }

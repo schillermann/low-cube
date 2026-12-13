@@ -60,13 +60,9 @@ impl<'a> SurfaceFleetView<'a> {
     pub(super) fn body_occupies_layer(body: &GridBody, u: i32, v: i32, layer_elev: f32) -> bool {
         let BodyMooring::SurfaceSettled(ff) = body.mooring() else { return false };
         let (uc, vc) = GridCell::new(u, v).center();
-        [(0.0, 0.0), (0.14, 0.14), (-0.14, 0.14), (0.14, -0.14), (-0.14, -0.14)]
-            .into_iter()
-            .any(|(du, dv)| {
-                let pt = ff.point_at(uc + du, vc + dv, layer_elev);
-                let (cu, cv) = Self::local_cell_at(body, pt);
-                body.structure().present_at(cu, cv) && body.posed_hull().medium_at_world(pt).is_some()
-            })
+        let pt = ff.point_at(uc, vc, layer_elev);
+        let (cu, cv) = Self::local_cell_at(body, pt);
+        body.structure().present_at(cu, cv) && body.posed_hull().medium_at_world(pt).is_some()
     }
 
     pub(super) fn blocks_placement_at(&self, u: i32, v: i32, floor_elev: f32) -> bool {
@@ -138,16 +134,8 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         self.bodies.iter().find_map(|b| b.surface_coat_at(u, v, layer_elev))
     }
 
-    fn hit_top_at(&self, _cu: i32, _cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
-        self.bodies.iter().find_map(|b| {
-            let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return None };
-            let pt = ff.point_at(u, v, ray_elev);
-            let (cu, cv) = Self::local_cell_at(b, pt);
-            if !b.structure().present_at(cu, cv) {
-                return None;
-            }
-            b.posed_hull().hit_ceiling_at(pt).map(|top| ff.elevation_of(top))
-        })
+    fn hit_top_at(&self, _cu: i32, _cv: i32, _u: f32, _v: f32, _ray_elev: f32) -> Option<f32> {
+        None
     }
 
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, _eu: f32, _ev: f32, _frame: &SurfaceFrame) -> Option<VehicleAssembly> {

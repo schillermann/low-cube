@@ -63,10 +63,9 @@ impl OverhangMolds {
     }
 
     pub fn empty(&self) -> bool { self.decorated().vacant() }
+    pub fn fleet_bodies(&self) -> &[crate::grid_body::GridBody] { self.fleet.bodies() }
     pub fn present_at(&self, u: i32, v: i32) -> bool { self.decorated().present_at(u, v) }
-    pub fn bare_dirt_at(&self, u: i32, v: i32) -> bool {
-        self.crust_body.bare_surface_at(u, v, self.scars.bare_at(u, v))
-    }
+    pub fn bare_dirt_at(&self, u: i32, v: i32) -> bool { self.crust_body.bare_surface_at(u, v, self.scars.bare_at(u, v)) }
     pub fn ground_bare_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
         self.scars.bare_at(u, v) || self.crust_body.covers_ground_at(u, v, ground_top)
     }
@@ -242,10 +241,11 @@ impl OverhangMolds {
         engage_engine: bool,
     ) -> (Option<VehicleAssembly>, bool) {
         if !engage_engine {
-            let eye_uv = frame.decompose(ray.sample_point(0.0));
             let molds = self.decorated();
             let perch = super::MoldedPerch::over_terrain(strata, shafts, &molds, frame);
-            return (super::SurfacePerch::resolve(&perch, u, v, layer_elev, eye_uv), false);
+            let seated = super::SurfacePerch::resolve(&perch, u, v, layer_elev, frame.decompose(ray.sample_point(0.0)))
+                .map(|s| BlueprintSite::new(&self.rigs, &self.fleet).attach_perched_optic(frame, (u, v, layer_elev), ray, s));
+            return (seated, false);
         }
         VehicleEmbarkation::new(&mut self.rigs, &mut self.fleet)
             .embark(strata, shafts, frame, (u, v, layer_elev), ray)

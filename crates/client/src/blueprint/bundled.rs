@@ -204,24 +204,40 @@ mod tests {
                 && (seated_pos.z - (cv as f32 * 0.5 + 0.25)).abs() < 0.05,
             "Avatar must snap onto CrashCouch center after click-release (got {seated_pos:?})"
         );
-
-        let console_pos = Vec3::new((cu + 2) as f32 * 0.5 + 0.25, half + seat_y + 0.75, cv as f32 * 0.5 + 0.25);
+        let (screen, _) = avatar
+            .cockpit_screen()
+            .expect("Seated pilot in World 2 MCRN Dart CrashCouch must see wall-to-wall cockpit flatscreen");
         let seated_eye = SightCapture::from_avatar(&avatar).aim_ray().0;
-        let to_console = (console_pos - seated_eye).normalize();
+        let corners = screen.corners();
+        let center = (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25;
+        assert!((screen.width() - 1.45).abs() < 0.03, "expected ~1.45m cockpit flatscreen width, got {}", screen.width());
+        assert!((screen.height() - 0.92).abs() < 0.03, "expected ~0.92m landscape cockpit flatscreen height, got {}", screen.height());
+        assert!(
+            (center.z - seated_eye.z).abs() < 0.05 && center.x > seated_eye.x + 0.85 && center.x < seated_eye.x + 1.15,
+            "Flatscreen center {center:?} must sit directly in front of seated_eye {seated_eye:?}"
+        );
+        assert!(
+            corners[0].y < seated_eye.y && corners[2].y > seated_eye.y + 0.35,
+            "Flatscreen vertical span {:?}..{:?} must cover seated head height {}",
+            corners[0].y, corners[2].y, seated_eye.y
+        );
+
+        let to_screen = (center - seated_eye).normalize();
         let cur_dir = SightCapture::from_avatar(&avatar).aim_ray().1;
-        let mut dyaw = to_console.z.atan2(to_console.x) - cur_dir.z.atan2(cur_dir.x);
+        let mut dyaw = to_screen.z.atan2(to_screen.x) - cur_dir.z.atan2(cur_dir.x);
         while dyaw > std::f32::consts::PI { dyaw -= std::f32::consts::TAU; }
         while dyaw < -std::f32::consts::PI { dyaw += std::f32::consts::TAU; }
-        let (cur_pitch, tgt_pitch) = ((-cur_dir.y).asin(), (-to_console.y).asin());
+        let (cur_pitch, tgt_pitch) = ((-cur_dir.y).asin(), (-to_screen.y).asin());
         avatar.rotate_view(dyaw / 0.0022, (tgt_pitch - cur_pitch) / 0.0022);
         assert!(
             avatar.use_right_hand(&mut world),
-            "Clicking WallConsole monitor while seated in CrashCouch must engage helm & exterior camera"
+            "Clicking center of Cockpit Flatscreen while seated in CrashCouch must engage helm & switch into Nose Camera"
         );
         let mut previews = Vec::new();
         let active_cam = avatar.collect_camera_previews(1.62, &mut previews);
         assert_eq!(previews.len(), 2, "MCRN Dart must expose Nose + Belly exterior RocketCameras");
-        assert!(active_cam >= 1, "Clicking WallConsole must switch straight into exterior Nose Camera");
+        assert!(active_cam >= 1, "Clicking Flatscreen/WallConsole must switch straight into exterior Nose Camera");
+        assert!(avatar.cockpit_screen().is_none(), "Fullscreen exterior Nose Camera must skip 3D cockpit flatscreen pass");
     }
 
     #[test]

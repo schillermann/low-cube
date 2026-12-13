@@ -11,7 +11,7 @@ use super::canvas::PassDraft;
 use super::pipelines::StagePipelines;
 use super::storage_arena::WgpuBufferArena;
 use super::targets::{WgpuTargets, MONITOR_ATLAS_SLOTS, MONITOR_TILE_H, MONITOR_TILE_W};
-use super::uniforms::{AlignedMonitorUniform, SceneUniformBlock};
+use super::uniforms::{AlignedMonitorUniform, CockpitScreenUniform, SceneUniformBlock};
 
 /// Per-frame GPU pass dispatch binding uniforms, shadow maps, and color passes (`4` private fields).
 pub(super) struct StageDispatch<'a> {
@@ -138,6 +138,66 @@ impl<'a> StageDispatch<'a> {
             },
             wgpu::Extent3d { width: MONITOR_TILE_W, height: MONITOR_TILE_H, depth_or_array_layers: 1 },
         );
+        queue.submit(core::iter::once(enc.finish()));
+    }
+
+    pub fn submit_cockpit_screen(&self, draft: &mut PassDraft, viewer_up: (Vec3, Vec3), lights: &PointLightCluster) {
+        self.upload_lut_if_present(draft);
+        let (vp, sun_dir) = draft.state_mut().camera();
+        let globals = SceneUniformBlock::composed(
+            (vp, Mat4::IDENTITY),
+            (sun_dir, 0.0),
+            (viewer_up.0, viewer_up.1, 0.0),
+            [0.0; 4],
+            (SpotlightBeam::extinguished(), VisorExposure::cockpit(), self.core.elapsed_secs()),
+            lights,
+        );
+        let queue = self.core.queue();
+        let binds = &self.arena_binds.1;
+        binds.write_scene(queue, globals.raw_bytes());
+        binds.write_firmament(queue, draft.state_mut().firmament().raw_bytes());
+        draft.flush_streams(queue, &self.arena_binds.0);
+
+        let screen = self.targets.monitors().cockpit();
+        let mut enc = self.core.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("cockpit_screen_enc") });
+        draft.execute_color_pass(
+            &mut enc,
+            (screen.color_view(), screen.depth_view()),
+            (false, None),
+            self.pipelines,
+            (binds.scene_bg(), binds.firmament_bg()),
+            &self.arena_binds.0,
+        );
+        queue.submit(core::iter::once(enc.finish()));
+    }
+
+    pub fn draw_cockpit_screen(&self, target_view: &wgpu::TextureView, view_proj: Mat4, corners: [Vec3; 4]) {
+        let uniform = CockpitScreenUniform::from_quad(view_proj, corners);
+        let queue = self.core.queue();
+        let binds = &self.arena_binds.1;
+        binds.write_cockpit_screen(queue, uniform.raw_bytes());
+
+        let mut enc = self.core.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("cockpit_draw_enc") });
+        {
+            let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("cockpit_screen_pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target_view,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: self.targets.main_depth(),
+                    depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }),
+                    stencil_ops: None,
+                }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+            });
+            rp.set_pipeline(self.pipelines.cockpit_screen());
+            rp.set_bind_group(0, binds.cockpit_screen_bg(), &[]);
+            rp.draw(0..6, 0..1);
+        }
         queue.submit(core::iter::once(enc.finish()));
     }
 

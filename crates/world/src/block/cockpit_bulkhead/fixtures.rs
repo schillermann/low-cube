@@ -14,7 +14,7 @@ const SCREEN_CYAN: Vec3 = Vec3::new(0.16, 0.88, 0.80);
 const SCREEN_AMBER: Vec3 = Vec3::new(0.95, 0.48, 0.14);
 const HORIZON_GOLD: Vec3 = Vec3::new(0.98, 0.84, 0.28);
 const ATMOS_GREEN: Vec3 = Vec3::new(0.22, 0.94, 0.56);
-const LIGHT_ICE: Vec3 = Vec3::new(0.76, 0.92, 1.00);
+const LIGHT_ICE: Vec3 = Vec3::new(0.08, 0.62, 1.00);
 const LIGHT_ALERT: Vec3 = Vec3::new(0.98, 0.30, 0.10);
 
 struct WallDisplayBezel<P> {
@@ -96,12 +96,14 @@ impl<P> LightStripFixture<P> {
 impl<P: BulkheadFixture> BulkheadFixture for LightStripFixture<P> {
     fn emit(&self, wall: &BulkheadFrame, target: &mut dyn MeshTarget) {
         self.origin.emit(wall, target);
-        // Low-profile anodized light bar housing recessed against the bulkhead wall
-        wall.emit_prism([-0.23, 0.065, 0.185], [0.23, 0.125, 0.315], GUNMETAL, target);
-        wall.emit_prism([-0.24, 0.055, 0.195], [-0.195, 0.125, 0.305], MCRN_ORANGE, target);
-        wall.emit_prism([0.195, 0.055, 0.195], [0.24, 0.125, 0.305], MCRN_ORANGE, target);
-        let (col, glow) = if self.burn_alert { (LIGHT_ALERT, 1.00) } else { (LIGHT_ICE, 0.94) };
-        wall.emit_inward_glow(-0.185, 0.185, 0.065, 0.215, 0.285, col, glow, target);
+        // Twin recessed MCRN combat-blue horizontal LED slats flush against the dark bulkhead
+        let (col, glow) = if self.burn_alert { (LIGHT_ALERT, 1.00) } else { (LIGHT_ICE, 0.98) };
+        for (z0, z1) in [(0.07, 0.21), (0.29, 0.43)] {
+            wall.emit_prism([-0.23, 0.065, z0], [0.23, 0.125, z1], GUNMETAL, target);
+            wall.emit_prism([-0.24, 0.058, z0 + 0.01], [-0.205, 0.125, z1 - 0.01], CHARCOAL, target);
+            wall.emit_prism([0.205, 0.058, z0 + 0.01], [0.24, 0.125, z1 - 0.01], CHARCOAL, target);
+            wall.emit_inward_glow(-0.195, 0.195, 0.065, z0 + 0.025, z1 - 0.025, col, glow, target);
+        }
     }
 }
 

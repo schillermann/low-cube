@@ -217,7 +217,9 @@ impl<I: HandImpulse> HandImpulse for CockpitPerchImpulse<I> {
                         | world::BlockMedium::PhosphorConsole
                         | world::BlockMedium::SteeringWheel
                 )
-            );
+            ) || origin
+                .cockpit_screen()
+                .is_some_and(|(screen, _)| screen.ray_hits(eye, forward, 3.2));
             if !pickup
                 && (helm
                     || world.board_vehicle(eye, forward, false).is_some()

@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.186.0] - 2026-12-13
+
+### Added
+- Added a landscape `1.45 m × 0.92 m` 3D cockpit flatscreen (`CockpitScreen` / `BlueprintScreen` in `crates/world/src/relief/craft_entity/blueprint/screen.rs`, `CockpitScreenTarget` `480 × 270` in `crates/engine/src/wgpu_backend/monitor_target.rs`, `MonitorPipelines` in `crates/engine/src/wgpu_backend/monitor_pipelines.rs`, and `cockpit_screen.wgsl` with Reverse-Z depth occlusion and Expanse-style MCRN combat-blue multi-panel framing) mounted at seated eye height across the cockpit front wall, always visible inside the cockpit (standing or seated via `VesselStage` and `PerchedOptic`) and switching straight into the exterior `RocketNose` camera on click while skipping the cockpit slot when cycling exterior cameras (`HelmOptics::cycle_cameras_only`).
+- Added Pure-OOP `SightBody` continuous local-space raycasting (`PosedGridBody`, `FlatscreenBody<B>`, `NearestSight<A, B>`, `FleetSight`, and `CrustSight` in `crates/world/src/grid_body/sight.rs`) so off-grid parked `GridBody` spacecraft resolve ladders, hatches, and cockpit flatscreens directly in their own local frame without snapping to the `0.5 m` planetary voxel grid.
+
+### Changed
+- Shifted `CabinLightMesh` (`crates/world/src/block/cockpit_bulkhead/fixtures.rs`) to twin recessed MCRN combat-blue horizontal LED slats (`(0.08, 0.62, 1.00)`) while preserving red-orange Epstein burn alerts.
+- Paced `CockpitScreenTarget` offscreen updates to `30 Hz` in `PreviewAtlas::draw_cockpit_screen` while rendering the cached flatscreen at full frame rate (`0 %` cost outside the cockpit or in exterior cameras).
+
+### Fixed
+- Fixed off-grid parked `MCRN DART` `BoardingLadder` climbing (`test_parked_mcrn_dart_ladder_climbs_from_ground_level`) by replacing snapped planetary-grid fleet raycasts with `NearestSight(CrustSight, FleetSight)` and deleting dead `PosedHull::hit_ceiling_at`.
+
 ## [0.185.1] - 2026-12-13
 
 ### Fixed

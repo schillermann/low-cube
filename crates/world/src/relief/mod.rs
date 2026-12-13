@@ -57,7 +57,8 @@ pub(crate) use turf_scars::TurfScars;
 pub(crate) use vessel_roster::{AlteredDomain, DomainAlteration, FleetVessels, RiggedVessels, VesselRoster};
 pub use craft_entity::{
     BlueprintCatalog, CellRole, CraftBlueprint, CraftIdentity, CraftPose, DeckFrame, HelmLocks,
-    HullOptic, HullWireframe, JetTone, McrnDartBlueprint, OpticMount, SeatOccupancy, VesselSink,
+    BlueprintScreen, CockpitScreen, HullOptic, HullWireframe, JetTone, McrnDartBlueprint,
+    OpticMount, SeatOccupancy, VesselSink,
     MAX_EXHAUST_JETS, MAX_WIRE_EDGES,
 };
 pub use crust_vault::CrustVault;
@@ -72,8 +73,8 @@ pub use planned_mount::{MountBearing, MountDomain, MountSite, PlannedMount};
 pub use sight_ray::SurfaceSightRay;
 pub use terraced::TerracedRelief;
 pub use vehicle_assembly::{
-    AttitudeGuidance, CockpitAxes, PilotOrder, RigidImpulse, VehicleAssembly, VehicleAxes,
-    VehiclePart,
+    AttitudeGuidance, CockpitAxes, PerchedOptic, PilotOrder, RigidImpulse, VehicleAssembly,
+    VehicleAxes, VehiclePart,
 };
 #[cfg(test)]
 pub use elevation::ZonedRelief;

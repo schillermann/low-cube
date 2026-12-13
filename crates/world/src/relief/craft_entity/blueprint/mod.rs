@@ -5,9 +5,9 @@ mod hull_solid;
 mod mcrn_dart;
 mod mount;
 mod optics;
+mod screen;
 mod wire_primitives;
 mod wireframe;
-
 use glam::Vec3;
 use crate::block::{BlockMedium, ConsoleOrrery};
 use crate::frame::SurfaceFrame;
@@ -25,11 +25,11 @@ pub use self::mcrn_dart::McrnDartBlueprint;
 pub use self::mount::{HullOptic, OpticMount};
 use self::optics::BlueprintOptics;
 pub(in crate::relief::craft_entity) use self::optics::ShiftedMeshTarget;
+pub use self::screen::{BlueprintScreen, CockpitScreen};
 pub use self::wire_primitives::{
     CellRole, ExhaustJet, JetTone, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS, MAX_WIRE_EDGES,
 };
 pub use self::wireframe::HullWireframe;
-
 const MAX_BLUEPRINT_PARTS: usize = 512;
 
 /// Immutable structural block layout of a vehicle registered once per `CraftIdentity` (`3` fields).

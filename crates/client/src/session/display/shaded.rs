@@ -270,7 +270,7 @@ impl ScenePass for ShadedScenePass {
         surface.render_frame(
             self.pipeline.as_ref(),
             (&composed, &coarse_composed),
-            (self.actors.lights(), radiance),
+            (self.actors.lights(), radiance, self.actors.cockpit_screen()),
             avatar,
             modal,
         );

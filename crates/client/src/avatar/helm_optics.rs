@@ -129,6 +129,16 @@ impl HelmOptics {
         self.select_channel(next);
     }
 
+    /// Cycles strictly across exterior hull camera channels `1..=count`, skipping fullscreen cockpit slot `0`.
+    pub(super) fn cycle_cameras_only(&mut self, count: u8, forward: bool) {
+        if count == 0 {
+            return;
+        }
+        let cur = self.channel.saturating_sub(1) % count;
+        let next = if forward { (cur + 1) % count } else { (cur + count - 1) % count };
+        self.select_channel(next + 1);
+    }
+
     pub(super) fn rotate(&mut self, dx: f32, dy: f32) {
         let s = 1.0 / self.zoom.factor();
         self.gimbal.rotate(dx * s, dy * s);

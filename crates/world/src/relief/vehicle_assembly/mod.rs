@@ -4,7 +4,10 @@ mod part;
 
 use glam::{Quat, Vec3};
 use crate::MeshTarget;
-use super::craft_entity::{CraftBlueprint, CraftIdentity, CraftPose, HullOptic, HullWireframe, PosedHull};
+use super::craft_entity::{
+    BlueprintScreen, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, HullOptic,
+    HullWireframe, OpticMount, PosedHull,
+};
 pub use self::axes::VehicleAxes;
 pub(in crate::relief) use self::impulse::{
     CargoBallast, ConsoleGyroStage, FusionTorchStage, HullBallast, ImpulseStage, MainBellStage,
@@ -13,17 +16,29 @@ pub(in crate::relief) use self::impulse::{
 pub use self::impulse::{AttitudeGuidance, CockpitAxes, PilotOrder, RigidImpulse};
 pub use self::part::VehiclePart;
 
-/// Drivable multi-block vehicle assembly uniting its immutable `CraftBlueprint` and live `CraftPose`.
+/// Polymorphic mounted cockpit flatscreen feed preserved when perched on a stationary docked seat (`0` Option fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PerchedOptic {
+    Absent,
+    Mounted(CockpitScreen, (Vec3, Vec3, Vec3)),
+}
+
+/// Drivable multi-block vehicle assembly uniting its immutable `CraftBlueprint`, live `CraftPose`, and `PerchedOptic` (`3` fields).
 #[derive(Clone, Debug, PartialEq)]
 pub struct VehicleAssembly {
     blueprint: CraftBlueprint,
     pose: CraftPose,
+    perched_optic: PerchedOptic,
 }
 
 impl VehicleAssembly {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn from_parts(blueprint: CraftBlueprint, pose: CraftPose, perched_optic: PerchedOptic) -> Self {
+        Self { blueprint, pose, perched_optic }
+    }
+
     pub const fn from_blueprint(blueprint: CraftBlueprint, pose: CraftPose) -> Self {
-        Self { blueprint, pose }
+        Self::from_parts(blueprint, pose, PerchedOptic::Absent)
     }
 
     /// Secondary constructor commissioning a vehicle assembly from components and initial orientation.
@@ -62,6 +77,26 @@ impl VehicleAssembly {
     pub fn thermal_shielded(&self) -> bool { self.blueprint.thermal_shielded() }
     pub fn camera_equipped(&self) -> bool { self.blueprint.camera_equipped() }
     pub fn push_camera_views(&self, out: &mut Vec<HullOptic>) { self.blueprint.push_camera_views(self.pose, out); }
+    pub fn cockpit_screen(&self) -> Option<CockpitScreen> { BlueprintScreen::new(&self.blueprint).resolve(self.pose) }
+
+    pub fn cockpit_screen_feed(&self) -> Option<(CockpitScreen, (Vec3, Vec3, Vec3))> {
+        if let Some(screen) = self.cockpit_screen() {
+            let mut views = Vec::new();
+            self.push_camera_views(&mut views);
+            let nose = views
+                .into_iter()
+                .find(|v| matches!(v.transfer(|_, _, _, m| m), OpticMount::RocketNose))?;
+            return Some((screen, nose.transfer(|eye, fwd, up, _| (eye, fwd, up))));
+        }
+        match self.perched_optic {
+            PerchedOptic::Mounted(screen, ray) => Some((screen, ray)),
+            PerchedOptic::Absent => None,
+        }
+    }
+
+    pub fn with_perched_optic(self, perched_optic: PerchedOptic) -> Self {
+        Self::from_parts(self.blueprint, self.pose, perched_optic)
+    }
     pub fn visit_hull_soles(&self, pose: CraftPose, visitor: impl FnMut(Vec3)) {
         PosedHull::new(&self.blueprint, pose).visit_soles(visitor);
     }
@@ -75,6 +110,9 @@ impl VehicleAssembly {
     pub fn hull_envelope(&self) -> (f32, f32) { self.blueprint.hull_envelope() }
 
     pub fn perch_shell(&self) -> Self {
+        let optic = self
+            .cockpit_screen_feed()
+            .map_or(PerchedOptic::Absent, |(s, r)| PerchedOptic::Mounted(s, r));
         let seat_off = self.seat_floor_offset();
         Self::new(
             self.pose.origin() + self.pose.normal() * seat_off,
@@ -82,6 +120,7 @@ impl VehicleAssembly {
             self.pose.heading(),
             Vec::new(),
         )
+        .with_perched_optic(optic)
     }
 
     pub fn steer(&mut self, delta_yaw: f32) {

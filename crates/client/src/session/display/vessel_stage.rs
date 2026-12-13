@@ -1,7 +1,9 @@
 use std::collections::HashMap;
-use glam::Mat4;
+use glam::{Mat4, Vec3};
 use engine::{FramePass, Mesh, QuadBatch};
-use world::{CraftBlueprint, CraftIdentity, CraftPose, MeshTarget, VesselSink};
+use world::{
+    BlueprintScreen, CraftBlueprint, CraftIdentity, CraftPose, MeshTarget, PerchedOptic, VesselSink,
+};
 use crate::surface::PlatformSurface;
 
 /// Immutable GPU hull cache signature pairing structural fingerprint with stationary baking mode (`2` fields).
@@ -18,11 +20,12 @@ impl HullSignature {
     }
 }
 
-/// GPU-cached local-space vehicle hull registry transforming hulls via `FramePass::apply_model` (`3` fields).
+/// GPU-cached local-space vehicle hull registry transforming hulls via `FramePass::apply_model` (`4` fields).
 pub struct VesselStage {
     hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
     instances: Vec<(CraftIdentity, Mat4)>,
     scratch: QuadBatch,
+    screen: (Vec3, PerchedOptic),
 }
 
 impl VesselStage {
@@ -31,16 +34,27 @@ impl VesselStage {
         hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
         instances: Vec<(CraftIdentity, Mat4)>,
         scratch: QuadBatch,
+        screen: (Vec3, PerchedOptic),
     ) -> Self {
-        Self { hulls, instances, scratch }
+        Self { hulls, instances, scratch, screen }
     }
 
     pub fn empty() -> Self {
-        Self::new(HashMap::new(), Vec::with_capacity(16), QuadBatch::with_quad_capacity(1_024))
+        Self::new(
+            HashMap::new(),
+            Vec::with_capacity(16),
+            QuadBatch::with_quad_capacity(1_024),
+            (Vec3::ZERO, PerchedOptic::Absent),
+        )
     }
 
-    pub fn clear_frame(&mut self) {
+    pub fn clear_frame(&mut self, viewer: Vec3) {
         self.instances.clear();
+        self.screen = (viewer, PerchedOptic::Absent);
+    }
+
+    pub const fn cockpit_screen(&self) -> PerchedOptic {
+        self.screen.1
     }
 
     pub fn record_vessel(
@@ -50,6 +64,14 @@ impl VesselStage {
         pose: CraftPose,
         kinematic_out: &mut dyn MeshTarget,
     ) {
+        if matches!(self.screen.1, PerchedOptic::Absent) {
+            if let Some((screen, ray)) = BlueprintScreen::new(blueprint).resolve_feed(pose) {
+                let to_eye = self.screen.0 - screen.center();
+                if to_eye.length_squared() < 16.0 && to_eye.dot(screen.inward_normal()) > 0.0 {
+                    self.screen.1 = PerchedOptic::Mounted(screen, ray);
+                }
+            }
+        }
         let id = blueprint.identity();
         if id.assigned() {
             let stationary = pose.stationary();

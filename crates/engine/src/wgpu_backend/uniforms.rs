@@ -132,3 +132,39 @@ impl AlignedMonitorUniform {
         Self::new([dst_rect, [uv_span[0], uv_span[1], phosphor_mix, 0.0]], [[0.0; 4]; 14])
     }
 }
+
+/// `128-Byte` uniform carrying camera-relative `view_proj` and 4 world corners for the 3D cockpit flatscreen (`2` fields).
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct CockpitScreenUniform {
+    view_proj: [[f32; 4]; 4],
+    corners: [[f32; 4]; 4],
+}
+
+impl CockpitScreenUniform {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(view_proj: [[f32; 4]; 4], corners: [[f32; 4]; 4]) -> Self {
+        Self { view_proj, corners }
+    }
+
+    pub fn from_quad(view_proj: Mat4, corners: [Vec3; 4]) -> Self {
+        Self::new(
+            view_proj.to_cols_array_2d(),
+            [
+                [corners[0].x, corners[0].y, corners[0].z, 1.0],
+                [corners[1].x, corners[1].y, corners[1].z, 1.0],
+                [corners[2].x, corners[2].y, corners[2].z, 1.0],
+                [corners[3].x, corners[3].y, corners[3].z, 1.0],
+            ],
+        )
+    }
+
+    pub fn raw_bytes(&self) -> &[u8] {
+        unsafe {
+            core::slice::from_raw_parts(
+                (self as *const Self).cast::<u8>(),
+                core::mem::size_of::<Self>(),
+            )
+        }
+    }
+}

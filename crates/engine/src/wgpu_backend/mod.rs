@@ -3,6 +3,7 @@ mod camera_span;
 mod canvas;
 mod frame_belt;
 mod layouts;
+mod monitor_pipelines;
 mod monitor_target;
 mod pipelines;
 mod scratch;
@@ -11,7 +12,7 @@ mod storage_arena;
 mod targets;
 mod uniforms;
 
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use crate::exposure::ExposureAperture;
 use crate::glyph_atlas::{GlyphAtlas, TrueTypeSdfAtlas, ATLAS_BYTES};
 use crate::lighting::{PointLightCluster, SpotlightBeam};
@@ -163,6 +164,16 @@ impl WgpuStage {
     /// Renders AT MOST ONE `240 × 160` shadow-free phosphor monitor tile (`tile_idx`) and copies it into the atlas.
     pub fn submit_monitor_tile(&self, tile_idx: u32, draft: &mut PassDraft, viewer_up: (Vec3, Vec3), lights: &PointLightCluster) {
         self.dispatch().submit_monitor_tile(tile_idx, draft, viewer_up, lights);
+    }
+
+    /// Renders the `512 × 512` shadow-free live feed for the 3D cockpit flatscreen monitor.
+    pub fn submit_cockpit_screen(&self, draft: &mut PassDraft, viewer_up: (Vec3, Vec3), lights: &PointLightCluster) {
+        self.dispatch().submit_cockpit_screen(draft, viewer_up, lights);
+    }
+
+    /// Projects the `512 × 512` cockpit flatscreen onto a 3D world-space quad with Reverse-Z depth occlusion.
+    pub fn draw_cockpit_screen(&self, target_view: &wgpu::TextureView, view_proj: Mat4, corners: [Vec3; 4]) {
+        self.dispatch().draw_cockpit_screen(target_view, view_proj, corners);
     }
 
     /// Blits active `240 × 160` phosphor monitor tiles onto `target_view`.

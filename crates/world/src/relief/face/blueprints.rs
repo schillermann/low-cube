@@ -205,21 +205,17 @@ impl ReliefDomain {
     }
 
     pub(super) fn aimed_surface_medium(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
-        let half_size = self.frame.step_elevation(half);
-        let (cu, cv, layer) = SurfaceSightRay::new(eye, direction)
-            .target_layer(&self.frame, self.relief.as_ref(), half, half_size)?;
-        Some(self.relief.layer_medium_at(cu, cv, layer))
+        self.aimed_surface_face(half, eye, direction).map(crate::AimedFace::medium)
     }
 
     pub(super) fn aimed_surface_face(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<crate::AimedFace> {
+        use crate::grid_body::{CrustSight, FleetSight, NearestSight, SightBody};
         let half_size = self.frame.step_elevation(half);
-        SurfaceSightRay::new(eye, direction).aimed_face(
-            &self.frame,
-            self.relief.as_ref(),
-            half,
-            half_size,
-            |cu, cv, layer| self.relief.layer_medium_at(cu, cv, layer),
-        )
+        let sight = NearestSight::new(
+            CrustSight::new(&self.frame, self.relief.as_ref(), half, half_size),
+            FleetSight::new(self.relief.settled_bodies()),
+        );
+        sight.strike(SurfaceSightRay::new(eye, direction), 6.0).map(|(_, face)| face)
     }
 
     pub(super) fn aimed_surface_coat(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {

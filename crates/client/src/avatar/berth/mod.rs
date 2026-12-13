@@ -73,6 +73,10 @@ impl CockpitBerth {
         self.console.push_hull_camera_rays(&self.pilot, out)
     }
 
+    pub(super) fn cockpit_screen_feed(&self) -> Option<(world::CockpitScreen, (Vec3, Vec3, Vec3, f32))> {
+        self.console.cockpit_screen_feed(&self.pilot)
+    }
+
     pub(super) fn intercom_gimbal(&self) -> Option<Option<(f32, f32)>> {
         self.console.intercom_gimbal(&self.pilot)
     }

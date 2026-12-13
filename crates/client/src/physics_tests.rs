@@ -238,3 +238,56 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
         }
     }
 }
+
+#[test]
+fn test_parked_mcrn_dart_ladder_climbs_from_ground_level() {
+    use winit::keyboard::KeyCode;
+    use world::{
+        BiomedCubeWorld, BlockMedium, McrnDartBlueprint, VehicleAssembly, VehicleAxes,
+        WorldEarthworks,
+    };
+    use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
+    use crate::black_box::PresenceSink;
+    use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
+
+    struct PosSink(Vec3);
+    impl PresenceSink for PosSink {
+        fn receive_presence(&mut self, presence: world::CompanionPresence) {
+            self.0 = presence.transfer(|_, k, _, _| k.transfer(|pos, _, _, _, _| pos));
+        }
+    }
+
+    let mut world = BiomedCubeWorld::barren(32);
+    let spot = world.constrain_to_surface(Vec3::new(3.07, 40.0, 3.21), 0.0);
+    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let dart = McrnDartBlueprint::new().craft();
+    let assembly = VehicleAssembly::from_blueprint(dart, world::CraftPose::parked(spot, axes, Vec3::X));
+    assert!(world.park_vehicle(assembly));
+
+    let mut ladder_hit = None;
+    for y_step in 0..8 {
+        let probe = spot + Vec3::new(0.0, 0.25 + (y_step as f32) * 0.5, -3.0);
+        if let Some(face) = world.aimed_surface_face(probe, Vec3::Z) {
+            if face.medium() == BlockMedium::BoardingLadder {
+                ladder_hit = Some(face.transfer(|c, _, _, _| c));
+                break;
+            }
+        }
+    }
+    let lad = ladder_hit.expect("Parked MCRN Dart must expose climbable BoardingLadder rungs");
+    let ground = world.constrain_to_surface(Vec3::new(lad.x, spot.y + 4.0, lad.z - 0.55), 1.0);
+    let mut player = PlanetaryAvatar::at(ground);
+    player.rotate_view(std::f32::consts::PI / 0.001, 0.0);
+    let mut forward = KeyMotion::idle();
+    forward.register_trigger(InputTrigger::Key(KeyCode::KeyW), true);
+    for _ in 0..90 {
+        player.step_motion(1.0 / 60.0, &forward, &world);
+    }
+    let mut sink = PosSink(Vec3::ZERO);
+    player.report_presence(&mut sink);
+    assert!(
+        sink.0.y > ground.y + 1.5,
+        "Player standing at ground {:?} must climb parked MCRN Dart ladder (got {:?}, lad={lad:?})",
+        ground, sink.0
+    );
+}
