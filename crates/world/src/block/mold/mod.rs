@@ -73,7 +73,7 @@ impl BlockMold {
         } else if matches!(medium, BlockMedium::BoardingLadder | BlockMedium::CrashCouch) {
             MoldArchetype::FullCube
         } else if matches!(medium, BlockMedium::RocketCamera) {
-            MoldArchetype::from_code(self.archetype.code() % 3)
+            MoldArchetype::from_code(self.archetype.code() % 6)
         } else {
             self.archetype
         };
@@ -132,7 +132,7 @@ impl BlockMold {
     }
     pub const fn mounted_on_underside(self) -> Self {
         if matches!(self.medium, BlockMedium::RocketCamera) && (self.archetype.code() % 3 == 0) {
-            Self::with_medium(MoldArchetype::HalfSlab, self.turn, self.medium)
+            Self::with_medium(MoldArchetype::from_code(self.archetype.code() + 1), self.turn, self.medium)
         } else {
             self
         }

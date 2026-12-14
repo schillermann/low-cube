@@ -105,7 +105,7 @@ impl SpaceBlockMesh {
                 FlightConsoleMesh::new(self.heading, self.motion).emit(cell, floor_elev, frame, target);
             }
             BlockMedium::RocketCamera => {
-                RocketCameraMesh::new(SensorPodAxis::from_mold(self.archetype, self.heading))
+                RocketCameraMesh::for_archetype(self.archetype, self.heading)
                     .emit(cell, floor_elev, frame, target);
             }
             BlockMedium::FusionTorch => {

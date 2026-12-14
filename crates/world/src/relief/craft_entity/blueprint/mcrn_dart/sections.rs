@@ -18,7 +18,7 @@ impl HullSection for PropulsionSkirt {
         parts.push(HullRing::part(2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::LandingLeg));
         parts.push(HullRing::part(2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::LandingLeg));
         parts.push(HullRing::part(-2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::LandingLeg));
-        parts.push(HullRing::part(0, 1, 1, MoldArchetype::HalfSlab, WedgeHeading::North, BlockMedium::RocketCamera));
+        parts.push(HullRing::part(0, 3, 0, MoldArchetype::PyramidApex, WedgeHeading::North, BlockMedium::RocketCamera));
         for layer in 0..=9 {
             parts.push(HullRing::part(0, -3, layer, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::BoardingLadder));
         }
@@ -42,9 +42,6 @@ impl<S: HullSection> HullSection for DriveStage<S> {
         let (ch, or) = (SurfaceCoat::Charcoal, SurfaceCoat::SafetyOrange);
         for ox in -1..=1 {
             for oy in -1..=1 {
-                if ox == 0 && oy == 1 {
-                    continue;
-                }
                 parts.push(HullRing::part(ox, oy, 1, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CarbonSilicate));
             }
         }
@@ -73,11 +70,11 @@ impl<S: HullSection> HullSection for DriveStage<S> {
         shoulder.push_steep_corners(parts, ch);
         HullRing::new(6, 1).push_hollow_r1(parts, ch);
 
-        parts.push(HullRing::painted(0, 3, 1, MoldArchetype::InvertedFinWedge, WedgeHeading::South, ch));
-        parts.push(HullRing::painted(0, 3, 2, MoldArchetype::FinPlate, WedgeHeading::South, ch));
-        parts.push(HullRing::painted(0, 3, 3, MoldArchetype::FinPlate, WedgeHeading::South, or));
-        parts.push(HullRing::painted(0, 3, 4, MoldArchetype::FinPlate, WedgeHeading::South, ch));
-        parts.push(HullRing::painted(0, 3, 5, MoldArchetype::FinWedge, WedgeHeading::South, ch));
+        parts.push(HullRing::painted(0, 3, 1, MoldArchetype::FullCube, WedgeHeading::South, ch));
+        parts.push(HullRing::painted(0, 3, 2, MoldArchetype::FullCube, WedgeHeading::South, ch));
+        parts.push(HullRing::painted(0, 3, 3, MoldArchetype::FullCube, WedgeHeading::South, or));
+        parts.push(HullRing::painted(0, 3, 4, MoldArchetype::FullCube, WedgeHeading::South, ch));
+        parts.push(HullRing::painted(0, 3, 5, MoldArchetype::RampWedge, WedgeHeading::South, ch));
 
         for &(sign, dir) in &[(-1, WedgeHeading::East), (1, WedgeHeading::West)] {
             parts.push(HullRing::painted(sign * 3, 0, 1, MoldArchetype::FinPlate, dir, ch));
@@ -218,7 +215,6 @@ impl<S: HullSection> HullSection for StealthNose<S> {
                 HullRing::new(layer, 1).push_steep_corners(parts, ch);
             }
         }
-        parts.push(HullRing::painted(0, 0, 20, MoldArchetype::FullCube, WedgeHeading::North, ch));
-        parts.push(HullRing::part(0, 0, 21, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketCamera));
+        parts.push(HullRing::part(0, 0, 20, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera));
     }
 }

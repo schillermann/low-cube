@@ -102,6 +102,69 @@ fn test_rocket_camera_cycles_three_aerospace_modes_and_rejects_compact_field_cam
     let mold0 = BlockMold::cube().in_medium(BlockMedium::RocketCamera);
     let mold1 = mold0.next_form();
     let mold2 = mold1.next_form();
-    assert_eq!(mold2.next_form(), mold0);
+    let mold3 = mold2.next_form();
+    let mold4 = mold3.next_form();
+    let mold5 = mold4.next_form();
+    assert_eq!(mold5.next_form(), mold0);
     assert!(!mold0.wall_mounted_pod() && !mold1.wall_mounted_pod() && mold2.wall_mounted_pod());
+    assert!(!mold3.wall_mounted_pod() && !mold4.wall_mounted_pod() && mold5.wall_mounted_pod());
+    assert_eq!(mold3.mounted_on_underside(), mold4);
+}
+
+#[test]
+fn test_rocket_without_rocket_camera_blocks_cam_views_and_single_nose_cam_omits_belly_view() {
+    for with_nose_cam in [false, true] {
+        let mut world = CelestialSystem::barren_authoritative(32, 1.0);
+        let g0 = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 0.0).y;
+        let (av, crane_dir) = (Vec3::new(0.25, g0, 1.75), Vec3::new(0.0, -0.8, -0.6).normalize());
+        for med in [BlockMedium::CantileverRig, BlockMedium::RocketNozzle] {
+            assert!(world.place_molded_surface_block(Vec3::new(0.25, g0 + 1.5, 1.25), crane_dir, av, BlockMold::cube().in_medium(med)));
+        }
+        assert!(world.adjust_rig(Vec3::new(0.25, g0 + 1.5, 1.25), crane_dir, -1, false));
+        assert!(world.place_molded_surface_block(
+            Vec3::new(1.25, g0 + 2.40, 0.25),
+            Vec3::NEG_Y,
+            av,
+            BlockMold::cube().turn_clockwise().in_medium(BlockMedium::FlightConsole),
+        ));
+        assert!(world.place_molded_surface_block(
+            Vec3::new(1.25, g0 + 1.75, 0.75),
+            Vec3::NEG_Z,
+            av,
+            BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
+        ));
+        if with_nose_cam {
+            assert!(world.place_molded_surface_block(
+                Vec3::new(1.25, g0 + 1.75, 1.25),
+                Vec3::NEG_Z,
+                av,
+                BlockMold::cube().in_medium(BlockMedium::RocketCamera),
+            ));
+        }
+        let spawn = world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
+        let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
+            spawn,
+            Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
+            EvaAttire::astronaut(),
+            ActionBindings::seeded(),
+        );
+        pilot.rotate_degrees(-90.0, 10.0);
+        assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+        assert!(pilot.use_right_hand(world.as_mut()));
+
+        let mut previews = Vec::new();
+        let active = pilot.collect_camera_previews(1.62, &mut previews);
+        if with_nose_cam {
+            assert_eq!(active, 1, "Rocket with 1 NoseCone RocketCamera must engage CAM 1");
+            assert_eq!(previews.len(), 1, "Single NoseCone RocketCamera must not synthesize a phantom Belly cam");
+        } else {
+            assert_eq!(active, 0, "Rocket without RocketCamera must remain in cockpit view");
+            assert!(previews.is_empty(), "Rocket without RocketCamera must expose 0 camera views");
+            let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::WheelDown);
+            let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::WheelUp);
+            previews.clear();
+            assert_eq!(pilot.collect_camera_previews(1.62, &mut previews), 0, "Scrolling without RocketCamera must stay in cockpit view");
+            assert!(previews.is_empty() && pilot.cockpit_screen().is_none());
+        }
+    }
 }

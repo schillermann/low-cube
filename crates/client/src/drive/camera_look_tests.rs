@@ -46,12 +46,12 @@ fn build_rocket(world: &mut dyn PlanetaryWorld, with_hull_camera: bool) -> f32 {
         BlockMold::cube().next_form().in_medium(BlockMedium::RocketNozzle),
     ));
     if with_hull_camera {
-        assert!(world.place_molded_surface_block(
-            Vec3::new(1.25, g0 + 1.75, 1.75),
-            Vec3::NEG_Z,
-            av,
-            BlockMold::cube().in_medium(BlockMedium::RocketCamera),
-        ));
+        for (pos, dir, mold) in [
+            (Vec3::new(1.25, g0 + 1.75, 1.75), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::RocketCamera)),
+            (Vec3::new(1.25, g0 + 0.90, 0.75), Vec3::Y, BlockMold::cube().next_form().in_medium(BlockMedium::RocketCamera)),
+        ] {
+            assert!(world.place_molded_surface_block(pos, dir, av, mold));
+        }
     }
     g0
 }

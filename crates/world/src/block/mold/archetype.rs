@@ -189,8 +189,8 @@ impl MoldArchetype {
             _ => Self::FullCube,
         }
     }
-    pub const fn next_pod_axis(self) -> Self { Self::from_code((self.code() + 1) % 3) }
-    pub const fn prev_pod_axis(self) -> Self { Self::from_code((self.code() + 2) % 3) }
+    pub const fn next_pod_axis(self) -> Self { Self::from_code((self.code() + 1) % 6) }
+    pub const fn prev_pod_axis(self) -> Self { Self::from_code((self.code() + 5) % 6) }
 
     pub const fn placed_camera_yaw(self) -> f32 {
         match self.code() % 8 {

@@ -1,6 +1,5 @@
 use glam::Vec3;
 use crate::block::{GridCell, SensorPodAxis};
-use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
 use super::mount::{HullOptic, OpticMount};
 use super::CraftBlueprint;
@@ -52,8 +51,6 @@ impl<'a> BlueprintOptics<'a> {
         if bp.spacefaring() {
             let mut pods: Vec<_> = bp.parts().iter().filter_map(|p| p.rocket_pod_at(lift)).collect();
             pods.sort_by(|a, b| b.0.channel_rank().cmp(&a.0.channel_rank()).then_with(|| b.2.total_cmp(&a.2)));
-            let dedicated_belly = pods.iter().any(|(axis, _, _)| matches!(axis, SensorPodAxis::BellyPod));
-            let mut ventral_emitted = false;
             for (axis, (ox, oy), part_floor) in &pods {
                 let (col_bottom, col_top) = self.column_span(*ox, *oy, *part_floor, lift);
                 let (local_eye, fwd, up) =
@@ -64,12 +61,6 @@ impl<'a> BlueprintOptics<'a> {
                     SensorPodAxis::SideFairing(_) => OpticMount::rocket_side(fwd, ship_fwd, ship_up),
                 };
                 out.push(HullOptic::new(shift + local_eye, fwd, up, mount));
-                if matches!(axis, SensorPodAxis::NoseCone) && !dedicated_belly && !ventral_emitted {
-                    let (belly_eye, bfwd, bup) =
-                        self.synthetic_ventral_ray((*ox, *oy), col_bottom, lift, ship_fwd, &car_frame);
-                    out.push(HullOptic::new(shift + belly_eye, bfwd, bup, OpticMount::RocketBelly));
-                    ventral_emitted = true;
-                }
             }
             return;
         }
@@ -87,34 +78,5 @@ impl<'a> BlueprintOptics<'a> {
             .iter()
             .filter_map(|p| p.cell_top_at(ox, oy, lift))
             .fold((part_floor, part_floor + 0.5), |(lo, hi), (f, c)| (lo.min(f), hi.max(c)))
-    }
-
-    fn synthetic_ventral_ray(
-        &self,
-        cell: (i32, i32),
-        col_bottom: f32,
-        lift: f32,
-        ship_fwd: Vec3,
-        frame: &SurfaceFrame,
-    ) -> (Vec3, Vec3, Vec3) {
-        let ship_up = frame.normal().normalize_or_zero();
-        if col_bottom >= 0.45 {
-            let (uc, vc) = GridCell::new(cell.0, cell.1).center();
-            return (frame.point_at(uc, vc, (col_bottom - 0.25).max(0.20)), -ship_up, ship_fwd);
-        }
-        for (nx, ny) in [(cell.0, cell.1 + 1), (cell.0, cell.1 - 1), (cell.0 + 1, cell.1), (cell.0 - 1, cell.1)] {
-            let clear = self
-                .blueprint
-                .parts()
-                .iter()
-                .filter_map(|p| p.cell_top_at(nx, ny, lift))
-                .all(|(f, _)| f >= 0.45);
-            if clear {
-                let (uc, vc) = GridCell::new(nx, ny).center();
-                return (frame.point_at(uc, vc, 0.20), -ship_up, ship_fwd);
-            }
-        }
-        let (uc, vc) = GridCell::new(cell.0, cell.1).center();
-        (frame.point_at(uc, vc, 0.20) + ship_fwd * 0.32, -ship_up, ship_fwd)
     }
 }

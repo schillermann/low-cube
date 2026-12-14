@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.187.0] - 2026-12-14
+
+### Added
+- Added V2 stealth-faceted `RocketCamera` profile (`StealthApexPod`) matching the `MCRN DART` matte-Charcoal hull and Safety-Orange trim with a uniform `0.25 m` half-block height and flush `0.50 m × 0.50 m` base across `NoseCone`, `BellyPod`, and `SideFairing` mounts (`crates/world/src/block/space_parts/rocket_camera/`), composed via the Pure-OOP `TallyLampPod<P: SensorPod>` decorator over `DomePod` and `StealthApexPod`.
+- Extended `BlockMold` / `MoldArchetype::next_pod_axis` (`crates/world/src/block/mold/`) to cycle all 6 `RocketCamera` forms (3× V1 dome + 3× V2 stealth) while preserving V1/V2 selection on automatic underside inversion.
+
+### Changed
+- Removed synthetic ventral belly camera fabrication (`BlueprintOptics::push_views`, `crates/world/src/relief/craft_entity/blueprint/optics.rs`) so spacecraft exterior camera channels strictly match physically mounted `RocketCamera` blocks 1:1 and spacecraft without a `RocketCamera` cannot switch into camera views.
+- Updated `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart/sections.rs`) with full-width (`0.50 m`) forward keel fin blocks at `(0, 3)` (layers `1..=5`), relocated the landing `BellyPod` V2 `RocketCamera` underneath the keel fin at `(0, 3, layer 0)` clear of the `1.08 m` Epstein drive bell, sealed the `(0, 1, layer 1)` thermal bulkhead, and seated the nose V2 `RocketCamera` directly on `(0, 0, layer 20)`.
+
 ## [0.186.3] - 2026-12-13
 
 ### Changed
