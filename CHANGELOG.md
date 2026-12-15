@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.189.2] - 2026-12-15
+
+### Fixed
+- Fixed closed `CockpitHatch` doors on parked `McrnDartBlueprint` spacecraft letting eye-height sight rays pass into the cockpit (`VehiclePart::hit_medium_at`, `PosedHull::medium_at_world`, `PosedGridBody::present_near`) and prevented rejected doorway/hull perches from falling through onto terrain underneath the ship.
+
+### Changed
+- Composed surface perching in `OverhangMolds::board_vehicle` and `CraftCluster::perch_at` as a pure `SurfacePerch` decorator chain (`FleetInterceptPerch(OpticSurfacePerch(DoorwayGuardedSurfacePerch(MoldedPerch)))` with Tell-Don't-Ask `FleetSight::perch_or_else`), removing legacy `CraftCluster::perch_seat`, `VehiclePart::hatch_hit_top_at`, and `BlueprintSite::perch_along`.
+
 ## [0.189.1] - 2026-12-15
 
 ### Changed

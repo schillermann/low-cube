@@ -165,3 +165,63 @@ impl SurfacePerch for HelmOrientedPerch<'_> {
         Some(PerchSite::new((u, v), floor, self.frame).facing_direction(heading))
     }
 }
+
+/// `SurfacePerch` decorator refusing to seat onto any bulkhead doorway cell (`2` fields).
+pub(crate) struct DoorwayGuardedSurfacePerch<'a, P> {
+    origin: P,
+    molds: &'a dyn MoldedStructure,
+}
+
+impl<'a, P> DoorwayGuardedSurfacePerch<'a, P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) const fn new(origin: P, molds: &'a dyn MoldedStructure) -> Self {
+        Self { origin, molds }
+    }
+}
+
+impl<'a> DoorwayGuardedSurfacePerch<'a, MoldedPerch<'a, ClearancePerch<'a, TerrainPerch<'a>>>> {
+    /// Secondary constructor composing `DoorwayGuardedSurfacePerch(MoldedPerch(ClearancePerch(TerrainPerch)))`.
+    pub(crate) const fn over_terrain(
+        strata: &'a NaturalStrata,
+        shafts: &'a ShaftExcavation,
+        molds: &'a dyn MoldedStructure,
+        frame: &'a SurfaceFrame,
+    ) -> Self {
+        Self::new(MoldedPerch::over_terrain(strata, shafts, molds, frame), molds)
+    }
+}
+
+impl<P: SurfacePerch> SurfacePerch for DoorwayGuardedSurfacePerch<'_, P> {
+    fn resolve(&self, u: i32, v: i32, layer_elev: f32, eye_uv: (f32, f32)) -> Option<VehicleAssembly> {
+        if self.molds.medium_at(u, v, layer_elev).is_some_and(crate::block::BlockMedium::boarding_access) {
+            return None;
+        }
+        self.origin.resolve(u, v, layer_elev, eye_uv)
+    }
+}
+
+/// `SurfacePerch` decorator intercepting rays that strike a settled `GridBody` before delegating to surface terrain (`3` fields).
+pub(crate) struct FleetInterceptPerch<'a, P> {
+    origin: P,
+    fleet: &'a crate::grid_body::GridFleet,
+    ray: super::SurfaceSightRay,
+}
+
+impl<'a, P> FleetInterceptPerch<'a, P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) const fn new(
+        origin: P,
+        fleet: &'a crate::grid_body::GridFleet,
+        ray: super::SurfaceSightRay,
+    ) -> Self {
+        Self { origin, fleet, ray }
+    }
+}
+
+impl<P: SurfacePerch> SurfacePerch for FleetInterceptPerch<'_, P> {
+    fn resolve(&self, u: i32, v: i32, layer_elev: f32, eye_uv: (f32, f32)) -> Option<VehicleAssembly> {
+        crate::grid_body::FleetSight::new(self.fleet.bodies()).perch_or_else(self.ray, 4.5, || {
+            self.origin.resolve(u, v, layer_elev, eye_uv)
+        })
+    }
+}

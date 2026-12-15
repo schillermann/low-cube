@@ -242,17 +242,11 @@ impl OverhangMolds {
         engage_engine: bool,
     ) -> (Option<VehicleAssembly>, bool) {
         if !engage_engine {
-            if self.decorated().medium_at(u, v, layer_elev).is_some_and(BlockMedium::boarding_access) {
-                return (None, false);
-            }
-            if let Some(seated) = BlueprintSite::new(&self.rigs, &self.fleet).perch_along(ray, 4.5) {
-                return (Some(seated), false);
-            }
             let molds = self.decorated();
-            let perch = super::MoldedPerch::over_terrain(strata, shafts, &molds, frame);
-            let seated = super::SurfacePerch::resolve(&perch, u, v, layer_elev, frame.decompose(ray.sample_point(0.0)))
-                .map(|s| BlueprintSite::new(&self.rigs, &self.fleet).attach_perched_optic(frame, (u, v, layer_elev), ray, s));
-            return (seated, false);
+            let base = super::DoorwayGuardedSurfacePerch::over_terrain(strata, shafts, &molds, frame);
+            let with_optic = BlueprintSite::new(&self.rigs, &self.fleet).with_optic(base, frame, ray);
+            let perch = super::FleetInterceptPerch::new(with_optic, &self.fleet, ray);
+            return (super::SurfacePerch::resolve(&perch, u, v, layer_elev, frame.decompose(ray.sample_point(0.0))), false);
         }
         VehicleEmbarkation::new(&mut self.rigs, &mut self.fleet)
             .embark(strata, shafts, frame, (u, v, layer_elev), ray)

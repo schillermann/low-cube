@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod tests;
+
 use glam::Vec3;
 use crate::block::{BlockMedium, GridCell};
 use crate::frame::SurfaceFrame;
@@ -25,6 +28,13 @@ impl<'a> PosedGridBody<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(body: &'a GridBody) -> Self {
         Self { body }
+    }
+
+    fn present_near(&self, cu: i32, cv: i32) -> bool {
+        let grid = self.body.structure();
+        [(cu, cv), (cu - 1, cv), (cu + 1, cv), (cu, cv - 1), (cu, cv + 1)]
+            .into_iter()
+            .any(|(u, v)| grid.present_at(u, v))
     }
 
     fn face_for_hit(&self, hit_world: Vec3, prev_world: Vec3, medium: BlockMedium) -> AimedFace {
@@ -68,7 +78,7 @@ impl SightBody for PosedGridBody<'_> {
             let pt = ray.sample_point(t);
             let local = self.body.pose().local_point_of(pt);
             let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
-            if self.body.structure().present_at(cu, cv) {
+            if self.present_near(cu, cv) {
                 if let Some(med) = hull.medium_at_world(pt) {
                     return Some((t, self.face_for_hit(pt, prev, med)));
                 }
@@ -81,7 +91,7 @@ impl SightBody for PosedGridBody<'_> {
     fn solid_at(&self, world_point: Vec3) -> bool {
         let local = self.body.pose().local_point_of(world_point);
         let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
-        self.body.structure().present_at(cu, cv) && self.body.posed_hull().medium_at_world(world_point).is_some()
+        self.present_near(cu, cv) && self.body.posed_hull().medium_at_world(world_point).is_some()
     }
 }
 
@@ -162,8 +172,13 @@ impl<'a> FleetSight<'a> {
         Self { bodies }
     }
 
-    /// Resolves a continuous local-frame seat perch on the nearest struck `GridBody` without planet-grid snapping.
-    pub fn perch_along(&self, ray: SurfaceSightRay, reach: f32) -> Option<VehicleAssembly> {
+    /// Resolves a continuous local-frame seat perch on the nearest struck `GridBody`, delegating to `fallback` only on miss.
+    pub fn perch_or_else(
+        &self,
+        ray: SurfaceSightRay,
+        reach: f32,
+        fallback: impl FnOnce() -> Option<VehicleAssembly>,
+    ) -> Option<VehicleAssembly> {
         let mut best: Option<(f32, &GridBody, Vec3)> = None;
         for body in self.bodies {
             if let Some((t, _)) = PosedGridBody::new(body).strike(ray, reach) {
@@ -172,7 +187,9 @@ impl<'a> FleetSight<'a> {
                 }
             }
         }
-        let (_, body, hit_world) = best?;
+        let Some((_, body, hit_world)) = best else {
+            return fallback();
+        };
         let seat = body.posed_hull().perch_at(hit_world)?;
         let optic = BlueprintScreen::new(body.blueprint())
             .resolve_feed(body.pose())
@@ -244,55 +261,5 @@ impl SightBody for CrustSight<'_> {
         let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|gu, gv| (gu, gv));
         let core_top = (self.relief.crust_floor_at(cu, cv) as f32) * GridCell::SPAN;
         elev <= core_top || self.relief.hit_top_at(u, v, elev).is_some()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use glam::Vec3;
-    use crate::block::BlockMedium;
-    use crate::relief::{AimedFace, CockpitScreen, SurfaceSightRay};
-    use super::{FlatscreenBody, NearestSight, SightBody};
-
-    struct FixedStrike {
-        dist: f32,
-        medium: BlockMedium,
-        solid: bool,
-    }
-
-    impl SightBody for FixedStrike {
-        fn strike(&self, _ray: SurfaceSightRay, reach: f32) -> Option<(f32, AimedFace)> {
-            (self.dist <= reach).then(|| {
-                (self.dist, AimedFace::new(Vec3::ZERO, Vec3::NEG_X, (Vec3::Z, Vec3::Y), self.medium))
-            })
-        }
-
-        fn solid_at(&self, _world_point: Vec3) -> bool {
-            self.solid
-        }
-    }
-
-    #[test]
-    fn flatscreen_body_decorator_intercepts_front_strike_as_flight_console() {
-        let origin = FixedStrike { dist: 2.0, medium: BlockMedium::TitaniumHull, solid: true };
-        let screen = CockpitScreen::new(Vec3::new(1.0, -0.5, -0.5), Vec3::Z, Vec3::Y, 1.0);
-        let body = FlatscreenBody::new(origin, screen);
-        let (t, face) = body
-            .strike(SurfaceSightRay::new(Vec3::ZERO, Vec3::X), 4.0)
-            .expect("Front ray must strike flatscreen decorator");
-        assert!((t - 1.0).abs() < 1e-3);
-        assert_eq!(face.medium(), BlockMedium::FlightConsole);
-        assert!(body.solid_at(Vec3::ZERO));
-    }
-
-    #[test]
-    fn nearest_sight_decorator_picks_closer_body_and_unions_solidity() {
-        let far = FixedStrike { dist: 3.2, medium: BlockMedium::TurfEarth, solid: false };
-        let near = FixedStrike { dist: 1.4, medium: BlockMedium::BoardingLadder, solid: true };
-        let composed = NearestSight::new(far, near);
-        let (t, face) = composed.strike(SurfaceSightRay::new(Vec3::ZERO, Vec3::X), 5.0).unwrap();
-        assert!((t - 1.4).abs() < 1e-4);
-        assert_eq!(face.medium(), BlockMedium::BoardingLadder);
-        assert!(composed.solid_at(Vec3::ZERO));
     }
 }

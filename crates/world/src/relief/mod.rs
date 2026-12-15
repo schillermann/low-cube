@@ -50,7 +50,9 @@ pub(crate) use corner::NaturalCrown;
 pub(crate) use craft_cluster::CraftCluster;
 pub(crate) use craft_entity::PosedHull;
 pub(crate) use molded_structure::{MoldedStructure, SanctuaryPlinth, SectorCanvas, SectorVault};
-pub(crate) use perch::{HelmOrientedPerch, MoldedPerch, PerchSite, SurfacePerch};
+pub(crate) use perch::{
+    DoorwayGuardedSurfacePerch, FleetInterceptPerch, HelmOrientedPerch, PerchSite, SurfacePerch,
+};
 pub(crate) use natural_strata::NaturalStrata;
 pub(crate) use shaft_excavation::ShaftExcavation;
 pub(crate) use turf_habitat::{CanopyHabitat, NaturalHabitat, TurfHabitat};

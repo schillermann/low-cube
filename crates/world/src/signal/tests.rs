@@ -219,3 +219,58 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
     );
     assert_eq!(drive.active_count(), 1);
 }
+
+#[test]
+fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
+    use crate::{CraftPose, VehicleAssembly, VehicleAxes};
+
+    let mut world = BiomedCubeWorld::barren(32);
+    let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
+    let dart = crate::McrnDartBlueprint::new().craft();
+    let lift = dart.wheel_ground_lift();
+    let pose = CraftPose::parked(spot, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::X);
+    world.park_vehicle(VehicleAssembly::from_blueprint(dart, pose));
+
+    let mut drive = AirlockDrive::empty();
+    for layer in 10..=14 {
+        let y = spot.y + (layer as f32) * 0.5 + lift + 0.25;
+        for (label, x_off) in [("center leaf", 0.0_f32), ("right jamb", -0.55_f32)] {
+            let eye = Vec3::new(spot.x + x_off, y, spot.z - 2.2);
+            let face = world
+                .aimed_surface_face(eye, Vec3::Z)
+                .unwrap_or_else(|| panic!("Parked Dart {label} at layer {layer} must be aimable"));
+            assert_eq!(
+                face.medium(),
+                BlockMedium::CockpitHatch,
+                "Parked Dart {label} at layer {layer} must intercept ray as CockpitHatch, not interior"
+            );
+            assert!(
+                !drive.cycle_at(face, &mut world),
+                "Clicking parked Dart {label} at layer {layer} must NOT cycle the hatch"
+            );
+            assert!(
+                world.board_vehicle(eye, Vec3::Z, false).is_none(),
+                "Right-clicking parked Dart {label} at layer {layer} must NOT seat player inside rocket"
+            );
+            assert!(
+                world.board_vehicle(eye, Vec3::Z, true).is_none(),
+                "Helm-clicking parked Dart {label} at layer {layer} must NOT embark inside rocket"
+            );
+        }
+    }
+
+    let panel_eye = Vec3::new(spot.x + 0.55, spot.y + 12.0 * 0.5 + lift + 0.25, spot.z - 2.2);
+    let panel_face = world
+        .aimed_surface_face(panel_eye, Vec3::Z)
+        .expect("Parked Dart left control panel must be aimable");
+    assert_eq!(panel_face.medium(), BlockMedium::CockpitHatch);
+    assert!(
+        world.board_vehicle(panel_eye, Vec3::Z, false).is_none(),
+        "Control panel must never seat player"
+    );
+    assert!(
+        drive.cycle_at(panel_face, &mut world),
+        "Clicking left control panel on parked Dart must open the hatch"
+    );
+    assert_eq!(drive.active_count(), 1);
+}

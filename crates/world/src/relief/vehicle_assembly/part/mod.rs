@@ -1,3 +1,4 @@
+mod dock;
 mod propulsion;
 mod wire;
 
@@ -10,8 +11,6 @@ use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use super::super::craft_cluster::CraftCluster;
 use super::super::craft_entity::{ExhaustJet, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS};
-use super::super::natural_strata::NaturalStrata;
-use super::super::shaft_excavation::ShaftExcavation;
 use super::impulse::{CockpitAxes, PilotOrder, RigidImpulse};
 use self::propulsion::PartPropulsion;
 use self::wire::PartWire;
@@ -142,9 +141,14 @@ impl VehiclePart {
         (self.offset == (cu, cv)).then_some((self.floor_offset + lift, self.floor_offset + lift + BLOCK_STEP))
     }
 
-    pub(in crate::relief) fn hatch_hit_top_at(&self, u: f32, v: f32, elev: f32, lift: f32) -> Option<f32> {
-        crate::block::PlacedHatch::from_atom(self.offset, self.floor_offset + lift, self.atom)?
-            .ray_layer_top(u, v, elev)
+    pub(in crate::relief) fn hit_medium_at(
+        &self, planar: (f32, f32), cell: (i32, i32), elev: f32, lift: f32,
+    ) -> Option<BlockMedium> {
+        if let Some(hatch) = crate::block::PlacedHatch::from_atom(self.offset, self.floor_offset + lift, self.atom) {
+            return hatch.ray_layer_top(planar.0, planar.1, elev).map(|_| self.atom.medium());
+        }
+        let (floor_h, ceil_h) = self.cell_top_at(cell.0, cell.1, lift)?;
+        (elev >= floor_h - 0.02 && elev <= ceil_h + 0.02).then(|| self.atom.medium())
     }
 
     pub(in crate::relief) fn any_ceiling(&self, lift: f32) -> Option<(f32, f32)> {
@@ -269,31 +273,5 @@ impl VehiclePart {
         let floor = self.floor_offset + lift;
         let mut coated = crate::block::CoatedMeshTarget::new(out, self.atom.coat());
         self.atom.at_floor(floor).with_shape(|s| s.emit_driven_part(cell, floor, spin, turn, frame, top, wall, &mut coated));
-    }
-
-    pub(crate) fn park_into(
-        mut self, seat: (i32, i32), basis: (i32, i32, i32, i32), lift: f32,
-        craft: &mut CraftCluster, strata: &NaturalStrata, shafts: &ShaftExcavation,
-    ) {
-        let ((rxx, rxy, ryx, ryy), (ox, oy)) = (basis, self.offset);
-        let (hx, hy) = match self.atom.heading() {
-            WedgeHeading::East => (1, 0),
-            WedgeHeading::North => (0, 1),
-            WedgeHeading::West => (-1, 0),
-            WedgeHeading::South => (0, -1),
-        };
-        let target = match (hx * rxx + hy * ryx, hx * rxy + hy * ryy) {
-            (1, 0) => WedgeHeading::East,
-            (0, 1) => WedgeHeading::North,
-            (-1, 0) => WedgeHeading::West,
-            _ => WedgeHeading::South,
-        };
-        for _ in 0..4 {
-            if self.atom.heading() == target { break; }
-            self.atom = self.atom.rotated_quarter();
-        }
-        let (bu, bv) = (seat.0 + ox * rxx + oy * ryx, seat.1 + ox * rxy + oy * ryy);
-        let ground_top = (shafts.elevation_at(strata, bu, bv) as f32) * BLOCK_STEP;
-        craft.insert(bu, bv, ground_top + lift + self.floor_offset, self.atom);
     }
 }

@@ -96,13 +96,11 @@ impl<'a> PosedHull<'a> {
         let (car_u, car_v, car_elev) = (local.x + 0.25, local.z + 0.25, local.y);
         let (cu, cv) = GridCell::at_planar(car_u, car_v).feed_coordinates(|gu, gv| (gu, gv));
         let lift = self.blueprint.wheel_ground_lift();
-        self.blueprint.parts().iter().rev().find_map(|part| {
-            if let Some((floor_h, ceil_h)) = part.cell_top_at(cu, cv, lift) {
-                (car_elev >= floor_h - 0.02 && car_elev <= ceil_h + 0.02).then(|| part.block_medium())
-            } else {
-                part.hatch_hit_top_at(car_u, car_v, car_elev, lift).map(|_| BlockMedium::CockpitHatch)
-            }
-        })
+        self.blueprint
+            .parts()
+            .iter()
+            .rev()
+            .find_map(|part| part.hit_medium_at((car_u, car_v), (cu, cv), car_elev, lift))
     }
 
     pub(crate) fn touches_world_floor(self, cell_floor_world: Vec3) -> bool {

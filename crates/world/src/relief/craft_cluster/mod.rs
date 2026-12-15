@@ -13,7 +13,7 @@ use super::natural_strata::NaturalStrata;
 use super::shaft_excavation::ShaftExcavation;
 use super::sight_ray::SurfaceSightRay;
 use super::turf_scars::TurfScars;
-use super::vehicle_assembly::{VehicleAssembly, VehicleAxes};
+use super::vehicle_assembly::VehicleAssembly;
 use self::commission::PadCommission;
 pub(in crate::relief) use self::helm::ClusterHelm;
 
@@ -187,23 +187,6 @@ impl CraftCluster {
         Some((moved_floors, frame.point_at(cx, cy, seat_floor + dz), eng_heading.forward_vector(frame)))
     }
 
-    pub fn perch_seat(&self, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        let (su, sv, seat_floor, seat_heading) = self.nearest_perch(eu, ev)?;
-        let heading = self.steering_unit().map_or_else(
-            || seat_heading.forward_vector(frame),
-            |(eng_u, eng_v, _, eng_h)| {
-                if (eng_u, eng_v) != (su, sv) {
-                    (frame.tangent() * ((eng_u - su) as f32) + frame.bitangent() * ((eng_v - sv) as f32)).normalize_or_zero()
-                } else {
-                    eng_h.forward_vector(frame)
-                }
-            },
-        );
-        let axes = VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
-        let (cx, cy) = GridCell::new(su, sv).center();
-        Some(VehicleAssembly::new(frame.point_at(cx, cy, seat_floor), axes, heading, Vec::new()))
-    }
-
     pub fn targets_steering(&self, u: i32, v: i32, layer_elev: f32, ray: SurfaceSightRay, frame: &SurfaceFrame) -> bool {
         ClusterHelm::new(&self.grid).targets_helm(u, v, layer_elev, ray, frame)
     }
@@ -256,10 +239,8 @@ impl MoldedStructure for CraftCluster {
     fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> { self.grid.surface_coat_at(u, v, layer_elev) }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> { self.grid.hit_top_at(cu, cv, u, v, ray_elev) }
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        if self.medium_at(u, v, layer_elev)? == BlockMedium::CockpitHatch {
-            return self.perch_seat(eu, ev, frame);
-        }
-        super::SurfacePerch::resolve(&super::HelmOrientedPerch::new(&self.grid, frame), u, v, layer_elev, (eu, ev))
+        let perch = super::DoorwayGuardedSurfacePerch::new(super::HelmOrientedPerch::new(&self.grid, frame), &self.grid);
+        super::SurfacePerch::resolve(&perch, u, v, layer_elev, (eu, ev))
     }
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> { self.grid.tripod_hub(frame) }
     fn emit_at(&self, cell: GridCell, frame: &SurfaceFrame, colors: (Vec3, Vec3), scars: &TurfScars, target: &mut dyn MeshTarget) -> bool {

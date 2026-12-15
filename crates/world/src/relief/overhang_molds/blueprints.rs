@@ -165,8 +165,13 @@ impl<'a> BlueprintSite<'a> {
             .solid_at(point)
     }
 
-    pub(super) fn perch_along(&self, ray: SurfaceSightRay, reach: f32) -> Option<VehicleAssembly> {
-        crate::grid_body::FleetSight::new(self.fleet.bodies()).perch_along(ray, reach)
+    pub(super) fn with_optic<P>(
+        &self,
+        origin: P,
+        frame: &'a SurfaceFrame,
+        ray: SurfaceSightRay,
+    ) -> OpticSurfacePerch<'a, P> {
+        OpticSurfacePerch::new(origin, BlueprintSite::new(self.rigs, self.fleet), frame, ray)
     }
 
     pub(super) fn aimed_empty_rig(
@@ -178,6 +183,34 @@ impl<'a> BlueprintSite<'a> {
         frame: &SurfaceFrame,
     ) -> bool {
         self.rigs.resolve_empty_rig((u, v), (ground_top, raw_floor), sub, ray, frame).is_some()
+    }
+}
+
+/// `SurfacePerch` decorator attaching a cockpit flatscreen feed to resolved rig or surface perches (`4` fields).
+pub(super) struct OpticSurfacePerch<'a, P> {
+    origin: P,
+    site: BlueprintSite<'a>,
+    frame: &'a SurfaceFrame,
+    ray: SurfaceSightRay,
+}
+
+impl<'a, P> OpticSurfacePerch<'a, P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(
+        origin: P,
+        site: BlueprintSite<'a>,
+        frame: &'a SurfaceFrame,
+        ray: SurfaceSightRay,
+    ) -> Self {
+        Self { origin, site, frame, ray }
+    }
+}
+
+impl<P: super::super::SurfacePerch> super::super::SurfacePerch for OpticSurfacePerch<'_, P> {
+    fn resolve(&self, u: i32, v: i32, layer_elev: f32, eye_uv: (f32, f32)) -> Option<VehicleAssembly> {
+        self.origin
+            .resolve(u, v, layer_elev, eye_uv)
+            .map(|seat| self.site.attach_perched_optic(self.frame, (u, v, layer_elev), self.ray, seat))
     }
 }
 
