@@ -262,9 +262,9 @@ impl VehiclePart {
     pub(in crate::relief) fn emit_space_kinematic(
         &self, lift: f32, frame: &SurfaceFrame, com: Vec3, order: &PilotOrder, lin: Vec3, torq: Vec3, out: &mut dyn MeshTarget,
     ) -> bool {
-        self.with_prop(lift, |p| p.emit_space_part(frame, com, order, lin, torq, out))
+        let mut coated = crate::block::CoatedMeshTarget::new(out, self.atom.coat());
+        self.with_prop(lift, |p| p.emit_space_part(frame, com, order, lin, torq, &mut coated))
     }
-
     pub(in crate::relief) fn emit_driven(&self, lift: f32, spin: f32, turn: f32, frame: &SurfaceFrame, top: Vec3, wall: Vec3, out: &mut dyn MeshTarget) {
         let cell = GridCell::new(self.offset.0, self.offset.1);
         let floor = self.floor_offset + lift;

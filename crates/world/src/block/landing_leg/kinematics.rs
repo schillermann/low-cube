@@ -148,29 +148,25 @@ impl StrutKinematics {
         self.fold
     }
 
-    pub(super) fn joints(self, cell: GridCell, floor_elev: f32) -> ((f32, f32, f32), (f32, f32, f32), (f32, f32, f32)) {
+    pub(super) fn joints(self, cell: GridCell, floor_elev: f32) -> ((f32, f32, f32), (f32, f32, f32)) {
         let ((uc, vc), top) = (cell.center(), floor_elev + GridCell::SPAN);
         let (du, dv) = self.mount.planar_axis();
         let t = self.fold.eased();
         let reach = 0.78 * (1.0 - t) + 0.08 * t;
         let pad_y = (floor_elev - LANDING_LEG_DROP) * (1.0 - t) + floor_elev * t;
-        let hub = (uc - du * 0.04, vc - dv * 0.04, top + 0.18);
+        let hub = (uc - du * 0.04, vc - dv * 0.04, top + 0.28);
         let foot = (uc + du * reach, vc + dv * reach, pad_y);
-        let mid = (
-            hub.0 * 0.45 + foot.0 * 0.55,
-            hub.1 * 0.45 + foot.1 * 0.55,
-            (top + 0.16) * 0.48 + (pad_y + 0.10) * 0.52,
-        );
-        (hub, mid, foot)
+        (hub, foot)
     }
 
-    /// Emits the twin A-frame truss braces anchored inside the lower `StrutHousing` clevis.
+    /// Emits the twin telescoping A-frame hydraulic struts anchored inside the lower `StrutHousing` clevis.
     pub(super) fn emit_truss_braces(
         self,
         cell: GridCell,
         floor_elev: f32,
         frame: &SurfaceFrame,
-        color: Vec3,
+        barrel_color: Vec3,
+        steel_color: Vec3,
         target: &mut dyn MeshTarget,
     ) {
         let t = self.fold.eased();
@@ -179,20 +175,81 @@ impl StrutKinematics {
         }
         let (uc, vc) = cell.center();
         let ((du, dv), (lu, lv)) = (self.mount.planar_axis(), self.mount.lateral_axis());
-        let (_, _, foot) = self.joints(cell, floor_elev);
+        let (_, foot) = self.joints(cell, floor_elev);
         let (clevis_u, clevis_v, clevis_y) = (uc - du * 0.08, vc - dv * 0.08, floor_elev + 0.20);
         let spread = 1.0 - t * 0.55;
         for sign in [1.0_f32, -1.0_f32] {
-            StrutRod::new(
-                frame.point_at(clevis_u + lu * (0.105 * sign * spread), clevis_v + lv * (0.105 * sign * spread), clevis_y),
-                frame.point_at(foot.0 + lu * (0.06 * sign * spread), foot.1 + lv * (0.06 * sign * spread), foot.2 + 0.12),
-                0.032,
-                color,
-            ).emit(frame, target);
+            let anchor = frame.point_at(
+                clevis_u + lu * (0.095 * sign * spread),
+                clevis_v + lv * (0.095 * sign * spread),
+                clevis_y,
+            );
+            let tip = frame.point_at(
+                foot.0 + lu * (0.06 * sign * spread),
+                foot.1 + lv * (0.06 * sign * spread),
+                foot.2 + 0.12,
+            );
+            TelescopingPiston::around(
+                StrutRod::barrel(anchor, tip, 0.56, 0.040, barrel_color),
+                (anchor, tip),
+                (0.024, 0.56),
+                steel_color,
+            )
+            .emit_prism(frame, target);
         }
     }
 }
 
+/// Focused 1-method contract for composable hydraulic strut prism decorators.
+pub(super) trait StrutPrism {
+    fn emit_prism(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget);
+}
+
+/// Pure-OOP `MeshTarget` decorator marking emitted quads as bare unpainted steel (`1` field).
+struct BareSteelTarget<'a> {
+    origin: &'a mut dyn MeshTarget,
+}
+
+impl<'a> BareSteelTarget<'a> {
+    const fn new(origin: &'a mut dyn MeshTarget) -> Self {
+        Self { origin }
+    }
+}
+
+impl MeshTarget for BareSteelTarget<'_> {
+    fn push_quad(&mut self, quad: Quad) {
+        self.origin.push_quad(quad.as_uncoated());
+    }
+}
+
+/// `StrutPrism` decorator telescoping a thinner bare-steel lower piston out of an upper `barrel` (`4` fields).
+pub(super) struct TelescopingPiston<B> {
+    barrel: B,
+    span: (Vec3, Vec3),
+    clearance: (f32, f32),
+    steel_color: Vec3,
+}
+
+impl<B> TelescopingPiston<B> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn around(barrel: B, span: (Vec3, Vec3), clearance: (f32, f32), steel_color: Vec3) -> Self {
+        Self { barrel, span, clearance, steel_color }
+    }
+}
+
+impl<B: StrutPrism> StrutPrism for TelescopingPiston<B> {
+    fn emit_prism(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+        self.barrel.emit_prism(frame, target);
+        let (anchor, tip) = self.span;
+        let (piston_radius, barrel_len) = self.clearance;
+        if (tip - anchor).length() > barrel_len + 0.01 {
+            let mut bare_steel = BareSteelTarget::new(target);
+            StrutRod::new(anchor, tip, piston_radius, self.steel_color).emit_prism(frame, &mut bare_steel);
+        }
+    }
+}
+
+/// Origin `StrutPrism` emitting a single four-sided strut rod (`4` fields).
 pub(super) struct StrutRod {
     a: Vec3,
     b: Vec3,
@@ -205,7 +262,20 @@ impl StrutRod {
         Self { a, b, radius, color }
     }
 
-    pub(super) fn emit(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+    /// Secondary constructor clamping an upper cylinder barrel to `barrel_len` along `anchor -> tip`.
+    pub(super) fn barrel(anchor: Vec3, tip: Vec3, barrel_len: f32, radius: f32, color: Vec3) -> Self {
+        let span = tip - anchor;
+        let len = span.length();
+        let end = if len < 1e-4 { anchor } else { anchor + (span / len) * barrel_len.min(len) };
+        Self::new(anchor, end, radius, color)
+    }
+}
+
+impl StrutPrism for StrutRod {
+    fn emit_prism(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+        if (self.b - self.a).length_squared() < 1e-8 {
+            return;
+        }
         let axis = (self.b - self.a).normalize_or_zero();
         let ref_up = if axis.dot(frame.tangent()).abs() < 0.85 { frame.tangent() } else { frame.bitangent() };
         let side_a = axis.cross(ref_up).normalize_or_zero() * self.radius;

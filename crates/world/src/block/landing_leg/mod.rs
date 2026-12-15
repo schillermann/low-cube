@@ -8,7 +8,7 @@ use crate::MeshTarget;
 use super::cell::GridCell;
 use super::mold::MoldArchetype;
 use super::wedge::WedgeHeading;
-use self::kinematics::{StrutKinematics, StrutRod};
+use self::kinematics::{StrutKinematics, StrutPrism, StrutRod, TelescopingPiston};
 
 pub use self::kinematics::{GearFold, StrutMount, LANDING_LEG_DROP};
 
@@ -90,25 +90,20 @@ impl<S: StrutAssembly> TelescopicPiston<S> {
 impl<S: StrutAssembly> StrutAssembly for TelescopicPiston<S> {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         self.inner.emit_gear(cell, floor_elev, frame, target);
-        let (hub, mid, foot) = self.kinematics.joints(cell, floor_elev);
-        let t = self.kinematics.fold().eased();
-        let upper_r = 0.082 * (1.0 - t) + 0.064 * t;
-        StrutRod::new(
-            frame.point_at(hub.0, hub.1, hub.2),
-            frame.point_at(mid.0, mid.1, mid.2),
-            upper_r,
-            GUNMETAL,
-        ).emit(frame, target);
-        StrutRod::new(
-            frame.point_at(mid.0, mid.1, mid.2 + 0.05 * (1.0 - t)),
-            frame.point_at(foot.0, foot.1, foot.2 + 0.07),
-            0.052 * (1.0 - t) + 0.058 * t,
-            if self.kinematics.fold().stowed_flush() { GUNMETAL } else { STEEL_ROD },
-        ).emit(frame, target);
+        let (hub, foot) = self.kinematics.joints(cell, floor_elev);
+        let anchor = frame.point_at(hub.0, hub.1, hub.2);
+        let tip = frame.point_at(foot.0, foot.1, foot.2 + 0.07);
+        TelescopingPiston::around(
+            StrutRod::barrel(anchor, tip, 0.74, 0.084, CHARCOAL),
+            (anchor, tip),
+            (0.050, 0.74),
+            STEEL_ROD,
+        )
+        .emit_prism(frame, target);
     }
 }
 
-/// `StrutAssembly` decorator emitting twin A-frame truss struts folding flush during ascent (`2` fields).
+/// `StrutAssembly` decorator emitting twin telescoping hydraulic struts folding flush during ascent (`2` fields).
 struct TrussBraces<S> {
     inner: S,
     kinematics: StrutKinematics,
@@ -123,7 +118,7 @@ impl<S: StrutAssembly> TrussBraces<S> {
 impl<S: StrutAssembly> StrutAssembly for TrussBraces<S> {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         self.inner.emit_gear(cell, floor_elev, frame, target);
-        self.kinematics.emit_truss_braces(cell, floor_elev, frame, STEEL_ROD, target);
+        self.kinematics.emit_truss_braces(cell, floor_elev, frame, CHARCOAL, STEEL_ROD, target);
     }
 }
 
@@ -142,7 +137,7 @@ impl<S: StrutAssembly> LandingFootpad<S> {
 impl<S: StrutAssembly> StrutAssembly for LandingFootpad<S> {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         self.inner.emit_gear(cell, floor_elev, frame, target);
-        let (_, _, foot) = self.kinematics.joints(cell, floor_elev);
+        let (_, foot) = self.kinematics.joints(cell, floor_elev);
         let t = self.kinematics.fold().eased();
         let pad_half = 0.19 * (1.0 - t) + 0.14 * t;
         self.kinematics.mount().emit_oriented_box(

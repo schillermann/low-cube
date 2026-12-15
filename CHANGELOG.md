@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.188.0] - 2026-12-15
+
+### Added
+- Added 2-stage telescoping hydraulic struts for `LandingLeg` (`crates/world/src/block/landing_leg/kinematics.rs`, `mod.rs`) composed via the Pure-OOP `TelescopingPiston<B: StrutPrism>` decorator over `StrutRod` and the `BareSteelTarget` `MeshTarget` decorator: thicker matte-black (`CHARCOAL`) paintable upper cylinder barrels (`0.084 m` main, `0.040 m` twin lateral struts) with thinner bare-steel lower pistons (`0.050 m` / `0.024 m`) immune to `SurfaceCoat` that retract completely inside the upper barrels during ascent.
+- Added Tell-Don't-Ask `Quad::as_uncoated` and `Quad::tinted` (`crates/world/src/quad.rs`) encapsulating bare-metal paint immunity and emissive/translucent plume preservation directly inside `QuadShading`.
+
+### Fixed
+- Enabled `SurfaceCoat` painting on `FusionTorch`, `LandingLeg`, and `RocketNozzle` blocks both in flight (`VehiclePart::emit_space_kinematic`, `crates/world/src/relief/vehicle_assembly/part/mod.rs`) and on surface-settled parked spacecraft via `SettledCell` local-frame projection and blueprint syncing (`crates/world/src/grid_body/fleet_surface.rs`, `mod.rs`), while keeping glowing magnetic coils and translucent exhaust plumes (`glow.abs() > 0.08`) untinted.
+
 ## [0.187.0] - 2026-12-14
 
 ### Added

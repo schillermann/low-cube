@@ -181,16 +181,14 @@ impl<'a> CoatedMeshTarget<'a> {
 
 impl MeshTarget for CoatedMeshTarget<'_> {
     fn push_quad(&mut self, quad: Quad) {
-        let glow = quad.radiate(|g| g);
-        if !self.coat.painted() || glow > EMISSIVE_ACCENT_THRESHOLD {
+        if !self.coat.painted() {
             self.origin.push_quad(quad);
             return;
         }
         let coat = self.coat;
-        let coated = quad.transfer(|v0, v1, v2, v3, n, col| {
+        let coated = quad.tinted(EMISSIVE_ACCENT_THRESHOLD, |col| {
             let luma = (col.x * 0.299 + col.y * 0.587 + col.z * 0.114).clamp(0.0, 1.0);
-            let shaded = coat.shaded_rgb(luma);
-            Quad::glowing(v0, v1, v2, v3, n, shaded, glow)
+            coat.shaded_rgb(luma)
         });
         self.origin.push_quad(coated);
     }

@@ -207,3 +207,46 @@ fn truss_braces_upper_crown_embeds_inside_clevis_yoke_and_strut_housing() {
         );
     }
 }
+
+struct FinishProbe {
+    painted_red: usize,
+    bare_steel: usize,
+}
+
+impl FinishProbe {
+    const fn empty() -> Self {
+        Self { painted_red: 0, bare_steel: 0 }
+    }
+}
+
+impl MeshTarget for FinishProbe {
+    fn push_quad(&mut self, quad: Quad) {
+        quad.transfer(|_, _, _, _, _, col| {
+            if col.x > 0.30 && col.z < 0.15 {
+                self.painted_red += 1;
+            }
+            if (col - super::STEEL_ROD).length() < 1e-4 {
+                self.bare_steel += 1;
+            }
+        });
+    }
+}
+
+#[test]
+fn hydraulic_struts_keep_lower_steel_piston_unpainted_and_retract_into_upper_barrel() {
+    use crate::{CoatedMeshTarget, SurfaceCoat};
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let cell = GridCell::at_planar(0.0, 0.0);
+    let mount = StrutMount::from_mold(MoldArchetype::VerticalChamfer, WedgeHeading::South);
+
+    let mut deployed = FinishProbe::empty();
+    LandingLegMesh::with_fold(mount, GearFold::deployed())
+        .emit(cell, 0.0, &frame, &mut CoatedMeshTarget::new(&mut deployed, SurfaceCoat::SignalRed));
+    assert!(deployed.painted_red > 10, "Upper hydraulic barrels & housing must accept SignalRed coat");
+    assert_eq!(deployed.bare_steel, 12, "Main + 2 twin lower pistons (3 × 4 quads) must remain bare steel under SignalRed coat");
+
+    let mut stowed = FinishProbe::empty();
+    LandingLegMesh::with_fold(mount, GearFold::stowed())
+        .emit(cell, 0.0, &frame, &mut CoatedMeshTarget::new(&mut stowed, SurfaceCoat::SignalRed));
+    assert_eq!(stowed.bare_steel, 0, "Stowed gear must retract all lower steel pistons inside upper barrels");
+}

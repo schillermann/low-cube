@@ -40,6 +40,40 @@ impl<'a, S: MoldedStructure> PosedDeck<'a, S> {
     }
 }
 
+/// World-surface cell projected into a surface-settled `GridBody`'s local hull frame (`2` fields).
+#[derive(Clone, Copy)]
+struct SettledCell {
+    uv: (i32, i32),
+    layer: f32,
+}
+
+impl SettledCell {
+    fn of(body: &GridBody, u: i32, v: i32, layer_elev: f32) -> Option<Self> {
+        let BodyMooring::SurfaceSettled(ff) = body.mooring() else { return None };
+        let (uc, vc) = GridCell::new(u, v).center();
+        let world_pt = ff.point_at(uc, vc, layer_elev + BLOCK_STEP * 0.5);
+        let local = body.pose().local_point_of(world_pt);
+        let uv = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
+        let lift = body.blueprint().wheel_ground_lift();
+        let layer = ((local.y - lift) / BLOCK_STEP).floor() * BLOCK_STEP;
+        Some(Self { uv, layer })
+    }
+
+    fn surface_coat_in(self, body: &GridBody) -> Option<crate::SurfaceCoat> {
+        body.surface_coat_at(self.uv.0, self.uv.1, self.layer)
+            .or_else(|| body.surface_coat_at(self.uv.0, self.uv.1, self.layer + BLOCK_STEP))
+    }
+
+    fn coat_in(self, body: &mut GridBody, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+        let target_layer = if body.surface_coat_at(self.uv.0, self.uv.1, self.layer).is_some() {
+            self.layer
+        } else {
+            self.layer + BLOCK_STEP
+        };
+        body.coat_at(self.uv.0, self.uv.1, target_layer, coat)
+    }
+}
+
 /// `MoldedStructure` view over surface-settled `GridBody`s inside a `GridFleet` (`1` field).
 #[derive(Clone, Copy)]
 pub struct SurfaceFleetView<'a> {
@@ -131,7 +165,7 @@ impl MoldedStructure for SurfaceFleetView<'_> {
     }
 
     fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> {
-        self.bodies.iter().find_map(|b| b.surface_coat_at(u, v, layer_elev))
+        self.bodies.iter().find_map(|b| SettledCell::of(b, u, v, layer_elev)?.surface_coat_in(b))
     }
 
     fn hit_top_at(&self, _cu: i32, _cv: i32, _u: f32, _v: f32, _ray_elev: f32) -> Option<f32> {
@@ -166,7 +200,8 @@ impl<'a> FleetSurfaceOps<'a> {
     }
 
     pub fn coat_at(self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
-        self.fleet.mutate_first_body(|body| body.coat_at(u, v, layer_elev, coat))
+        self.fleet
+            .mutate_first_body(|body| SettledCell::of(body, u, v, layer_elev)?.coat_in(body, coat))
     }
 
     pub fn apply_signal_at(self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {

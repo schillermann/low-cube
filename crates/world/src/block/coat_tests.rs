@@ -215,3 +215,62 @@ fn wide_fusion_torch_emits_hull_width_epstein_bell_and_mcrn_dart_fits_blueprint_
     let visors = dart.parts().iter().filter(|p| p.block_medium() == BlockMedium::ArmoredViewport).count();
     assert_eq!(visors, 0, "MCRN Dart front stealth hull must omit glowing exterior visor");
 }
+
+#[test]
+fn fusion_torch_and_rocket_nozzle_accept_surface_coat_while_preserving_plumes() {
+    use crate::block::{FusionTorchMesh, NozzleAxis, RocketNozzleMesh};
+    use crate::{GridCell, SurfaceFrame};
+
+    struct ThrusterProbe {
+        painted_red: usize,
+        preserved_plumes: usize,
+    }
+    impl MeshTarget for ThrusterProbe {
+        fn push_quad(&mut self, quad: Quad) {
+            let glow = quad.radiate(|g| g);
+            quad.transfer(|_, _, _, _, _, col| {
+                if glow < -1.5 {
+                    self.preserved_plumes += usize::from(col.z > 0.25 || col.y > 0.45);
+                } else if glow.abs() <= 0.08 && col.x > 0.30 && col.z < 0.15 {
+                    self.painted_red += 1;
+                }
+            });
+        }
+    }
+
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let cell = GridCell::new(0, 0);
+
+    let mut torch = ThrusterProbe { painted_red: 0, preserved_plumes: 0 };
+    FusionTorchMesh::new(1.0).emit(cell, 0.0, &frame, &mut CoatedMeshTarget::new(&mut torch, SurfaceCoat::SignalRed));
+    assert!(torch.painted_red > 10, "FusionTorch outer bell/drum must accept SignalRed coat");
+    assert!(torch.preserved_plumes > 10, "FusionTorch plasma plume must remain untinted");
+
+    let mut nozzle = ThrusterProbe { painted_red: 0, preserved_plumes: 0 };
+    RocketNozzleMesh::new(NozzleAxis::Downward, 1.0)
+        .emit(cell, 0.0, &frame, &mut CoatedMeshTarget::new(&mut nozzle, SurfaceCoat::SignalRed));
+    assert!(nozzle.painted_red > 10, "RocketNozzle outer collars/bell must accept SignalRed coat");
+    assert!(nozzle.preserved_plumes > 10, "RocketNozzle exhaust flame must remain untinted");
+}
+
+#[test]
+fn placed_fusion_torch_landing_leg_and_rocket_nozzle_are_paintable_in_world() {
+    let mut world = BiomedCubeWorld::barren(16);
+    for (idx, medium) in [
+        BlockMedium::FusionTorch,
+        BlockMedium::LandingLeg,
+        BlockMedium::RocketNozzle,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let x = -2.25 + (idx as f32) * 2.0;
+        let spot = world.constrain_to_surface(Vec3::new(x, 22.0, 1.25), 1.0);
+        let eye = spot + Vec3::Y * 1.6;
+        let avatar_pos = spot + Vec3::Z * 2.5;
+        let mold = BlockMold::cube().in_medium(medium);
+        assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar_pos, mold));
+        assert!(world.coat_surface(eye, Vec3::NEG_Y, SurfaceCoat::SignalRed), "{medium:?} must be paintable");
+        assert_eq!(world.aimed_surface_coat(eye, Vec3::NEG_Y), Some(SurfaceCoat::SignalRed));
+    }
+}

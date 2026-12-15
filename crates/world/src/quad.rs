@@ -10,12 +10,13 @@ struct QuadCorners {
     v3: Vec3,
 }
 
-/// Surface normal, diffuse albedo, and self-emitted radiance of a quad.
+/// Surface normal, diffuse albedo, self-emitted radiance, and paint-immunity flag of a quad.
 #[derive(Clone, Copy, Debug)]
 struct QuadShading {
     normal: Vec3,
     color: Vec3,
     glow: f32,
+    uncoated: bool,
 }
 
 /// Encapsulated geometric quad entity composed of corner vertices and surface shading.
@@ -30,13 +31,27 @@ impl Quad {
     pub fn glowing(v0: Vec3, v1: Vec3, v2: Vec3, v3: Vec3, normal: Vec3, color: Vec3, glow: f32) -> Self {
         Self {
             corners: QuadCorners { v0, v1, v2, v3 },
-            shading: QuadShading { normal, color, glow },
+            shading: QuadShading { normal, color, glow, uncoated: false },
         }
     }
 
     /// Secondary constructor for a matte, purely sun-lit quad.
     pub fn new(v0: Vec3, v1: Vec3, v2: Vec3, v3: Vec3, normal: Vec3, color: Vec3) -> Self {
         Self::glowing(v0, v1, v2, v3, normal, color, 0.0)
+    }
+
+    /// Returns an immutable copy marked as bare metal immune to `SurfaceCoat` overlays.
+    pub const fn as_uncoated(mut self) -> Self {
+        self.shading.uncoated = true;
+        self
+    }
+
+    /// Tell-Don't-Ask pigment tinting: recolors only matte paintable quads below `emissive_limit`.
+    pub fn tinted(mut self, emissive_limit: f32, recolor: impl FnOnce(Vec3) -> Vec3) -> Self {
+        if !self.shading.uncoated && self.shading.glow.abs() <= emissive_limit {
+            self.shading.color = recolor(self.shading.color);
+        }
+        self
     }
 
     /// Produces a translated copy of this quad without exposing corner fields.

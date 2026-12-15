@@ -267,7 +267,7 @@ impl GridBody {
     }
     pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
         let out = self.grid.coat_at(u, v, layer_elev, coat)?;
-        if matches!(self.mooring, BodyMooring::MagneticFlange(_)) {
+        if matches!(self.mooring, BodyMooring::MagneticFlange(_) | BodyMooring::SurfaceSettled(_)) {
             self.hull_mason().sync_blueprint();
         }
         Some(out)
