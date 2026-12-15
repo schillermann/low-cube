@@ -61,6 +61,7 @@ impl RelicTokenLexicon for RelicLexicon {
             "crashcouch" | "couch" | "pilotseat" | "raketenstuhl" => Some(HeldRelic::CrashCouch),
             "cabinlight" | "lightstrip" | "kabinenlicht" => Some(HeldRelic::CabinLight),
             "cabinpanel" | "wallpanel" | "kabinenpanel" => Some(HeldRelic::CabinPanel),
+            "cargopod" | "cargo" | "crate" | "fracht" | "frachtkiste" => Some(HeldRelic::CargoPod),
             "blackpigment" | "schwarzfarbe" | "matteblack" => Some(HeldRelic::BlackPigment),
             "whitepigment" | "weissfarbe" | "ceramicwhite" => Some(HeldRelic::WhitePigment),
             "redpigment" | "rotfarbe" | "signalred" => Some(HeldRelic::RedPigment),

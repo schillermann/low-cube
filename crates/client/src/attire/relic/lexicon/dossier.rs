@@ -14,11 +14,7 @@ pub struct RelicDossier {
 
 impl RelicDossier {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(
-        classification: &'static str,
-        nature: &'static str,
-        purpose: &'static str,
-    ) -> Self {
+    pub const fn new(classification: &'static str, nature: &'static str, purpose: &'static str) -> Self {
         Self { classification, nature, purpose }
     }
 
@@ -269,6 +265,11 @@ impl RelicDossier {
                 "Recessed MCRN life-support bulkhead & zero-G rail.",
                 "Mounts flush in hull walls without blocking aisles.",
             ),
+            HeldRelic::CargoPod => Self::new(
+                "LOGISTICS",
+                "Ribbed Expanse zero-G cargo crate with mag-lock puck.",
+                "Press [F] to stow or retrieve satchel cargo.",
+            ),
             HeldRelic::BlackPigment | HeldRelic::WhitePigment | HeldRelic::RedPigment | HeldRelic::OrangePigment
             | HeldRelic::YellowPigment | HeldRelic::BluePigment | HeldRelic::GreenPigment | HeldRelic::GreyPigment => Self::new(
                 "PIGMENT",
@@ -294,7 +295,5 @@ impl RelicDossier {
     }
 
     #[cfg(test)]
-    pub(crate) fn audit<T>(&self, inspector: impl FnOnce(&str, &str, &str) -> T) -> T {
-        inspector(self.classification, self.nature, self.purpose)
-    }
+    pub(crate) fn audit<T>(&self, inspector: impl FnOnce(&str, &str, &str) -> T) -> T { inspector(self.classification, self.nature, self.purpose) }
 }

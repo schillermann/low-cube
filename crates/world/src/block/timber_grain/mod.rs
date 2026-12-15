@@ -57,6 +57,7 @@ pub enum BlockMedium {
     BoardingLadder,
     CabinLight,
     CabinPanel,
+    CargoPod,
 }
 
 impl BlockMedium {
@@ -107,6 +108,7 @@ impl BlockMedium {
             Self::BoardingLadder => 42,
             Self::CabinLight => 43,
             Self::CabinPanel => 44,
+            Self::CargoPod => 45,
         }
     }
 
@@ -156,6 +158,7 @@ impl BlockMedium {
             42 => Self::BoardingLadder,
             43 => Self::CabinLight,
             44 => Self::CabinPanel,
+            45 => Self::CargoPod,
             _ => Self::TurfEarth,
         }
     }
@@ -223,6 +226,7 @@ impl BlockMedium {
                     | Self::CrashCouch
                     | Self::CabinLight
                     | Self::CabinPanel
+                    | Self::CargoPod
             )
     }
 

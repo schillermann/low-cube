@@ -56,6 +56,7 @@ impl RelicLexicon {
         HeldRelic::BoardingLadder,
         HeldRelic::CabinLight,
         HeldRelic::CabinPanel,
+        HeldRelic::CargoPod,
         HeldRelic::LaserBeacon,
         HeldRelic::BlackBoxPod,
         HeldRelic::AircraftEngine,
@@ -171,6 +172,7 @@ impl RelicLexicon {
             HeldRelic::CrashCouch => "CRASH COUCH",
             HeldRelic::CabinLight => "CABIN LIGHT",
             HeldRelic::CabinPanel => "CABIN PANEL",
+            HeldRelic::CargoPod => "CARGO POD",
         }
     }
 

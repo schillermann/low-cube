@@ -81,6 +81,9 @@ impl ModuleSculpture {
                 BlockMedium::emit_box(u0 + 0.04, u1 - 0.04, v0 + 0.04, v1 - 0.04, h0, h0 + 0.34, frame, titanium, Vec3::new(0.84, 0.88, 0.94), true, target);
                 BlockMedium::emit_box(u0 + 0.04, u1 - 0.04, v1 - 0.22, v1 - 0.04, h0 + 0.34, h1 - 0.12, frame, carbon, cyan, false, target);
             }
+            SpaceModule::Machine(MachineKind::CargoPod) => {
+                crate::block::SpanCargoPod::new([u0, u1, v0, v1, h0, h1]).emit(frame, target);
+            }
             SpaceModule::Scalable(ScalableKind::PropulsionBell) => {
                 let inset_u = b_span * 0.22;
                 let inset_v = t_span * 0.22;

@@ -11,8 +11,8 @@ use crate::celestial::CelestialCadence;
 use crate::controls::{BindingProfile, FileBindings, SprintControls};
 use crate::host_env::{HostEnvironment, WgpuHostEnvironment};
 use crate::menu::{
-    AutoPunchModal, EscapeMenu, InspectionModal, LobbyGateModal, PortalInvite, ProximityChatModal,
-    SessionModal, SolarChartModal,
+    AutoPunchModal, CargoPodModal, EscapeMenu, InspectionModal, LobbyGateModal, PortalInvite,
+    ProximityChatModal, SessionModal, SolarChartModal,
 };
 use crate::physics::PlanetaryPhysics;
 use crate::portal_config::PortalConfig;
@@ -169,6 +169,7 @@ impl SessionAssembly for SessionLaunch {
         );
 
         let controls = Box::new(SprintControls::with_bindings(bindings));
+        let cargo_path = std::path::PathBuf::from("worlds/cargo.toml");
         let modal: Box<dyn SessionModal> = if title_launch {
             let escape_menu = EscapeMenu::startup_worlds(
                 vault.clone(),
@@ -177,14 +178,18 @@ impl SessionAssembly for SessionLaunch {
                 surface.attach_clipboard(),
             );
             let guarded = LobbyGateModal::guarding(escape_menu);
-            Box::new(ProximityChatModal::wrapping(SolarChartModal::with_bindings(
-                AutoPunchModal::wrapping(
-                    InspectionModal::new(guarded),
-                    initial_invite,
-                    surface.attach_clipboard(),
-                ),
+            Box::new(CargoPodModal::at_path(
+                ProximityChatModal::wrapping(SolarChartModal::with_bindings(
+                    AutoPunchModal::wrapping(
+                        InspectionModal::new(guarded),
+                        initial_invite,
+                        surface.attach_clipboard(),
+                    ),
+                    bindings,
+                )),
                 bindings,
-            )))
+                cargo_path,
+            ))
         } else {
             let escape_menu = EscapeMenu::with_vault_and_clipboards(
                 vault.clone(),
@@ -192,14 +197,18 @@ impl SessionAssembly for SessionLaunch {
                 surface.attach_clipboard(),
                 surface.attach_clipboard(),
             );
-            Box::new(ProximityChatModal::wrapping(SolarChartModal::with_bindings(
-                AutoPunchModal::wrapping(
-                    InspectionModal::new(escape_menu),
-                    initial_invite,
-                    surface.attach_clipboard(),
-                ),
+            Box::new(CargoPodModal::at_path(
+                ProximityChatModal::wrapping(SolarChartModal::with_bindings(
+                    AutoPunchModal::wrapping(
+                        InspectionModal::new(escape_menu),
+                        initial_invite,
+                        surface.attach_clipboard(),
+                    ),
+                    bindings,
+                )),
                 bindings,
-            )))
+                cargo_path,
+            ))
         };
         let shaded_pass = PolaroidScenePass::new(ShadedScenePass::new(
             primary_pipeline,

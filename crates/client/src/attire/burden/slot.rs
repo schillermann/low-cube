@@ -93,7 +93,8 @@ impl SlotBurden {
             | HeldRelic::BoardingLadder
             | HeldRelic::CrashCouch
             | HeldRelic::CabinLight
-            | HeldRelic::CabinPanel => WeightGrade::Moderate,
+            | HeldRelic::CabinPanel
+            | HeldRelic::CargoPod => WeightGrade::Moderate,
             HeldRelic::QuarriedStone
             | HeldRelic::VitrifiedBasalt
             | HeldRelic::CarWheel

@@ -183,6 +183,17 @@ impl ModuleArchetypeBank {
                 self.push_box(base_v, [0.04, 0.0, 0.04], [0.96, 0.36, 0.96], ti, Vec3::new(0.84, 0.88, 0.94), 0.0);
                 self.push_box(base_v, [0.04, 0.36, 0.84], [0.96, 0.88, 0.98], cb, cy, 0.20);
             }
+            SpaceModule::Machine(MachineKind::CargoPod) => {
+                let dark = Vec3::new(0.11, 0.12, 0.14);
+                let strap = Vec3::new(0.58, 0.54, 0.42);
+                self.push_box(base_v, [0.05, 0.02, 0.05], [0.95, 0.92, 0.95], dark, dark, 0.0);
+                self.push_box(base_v, [0.02, 0.45, 0.02], [0.98, 0.54, 0.98], ti, ti, 0.0);
+                self.push_box(base_v, [0.02, 0.92, 0.10], [0.98, 1.0, 0.24], cb, cb, 0.0);
+                self.push_box(base_v, [0.02, 0.92, 0.76], [0.98, 1.0, 0.90], cb, cb, 0.0);
+                self.push_box(base_v, [0.22, 0.04, 0.01], [0.28, 0.93, 0.99], strap, strap, 0.0);
+                self.push_box(base_v, [0.72, 0.04, 0.01], [0.78, 0.93, 0.99], strap, strap, 0.0);
+                self.push_quad(base_v, [[0.44, 0.20, 0.005], [0.44, 0.34, 0.005], [0.56, 0.34, 0.005], [0.56, 0.20, 0.005]], [0.0, 0.0, -1.0], Vec3::new(0.98, 0.18, 0.28), 1.1);
+            }
             SpaceModule::Scalable(ScalableKind::PropulsionBell) => {
                 self.push_box(base_v, [0.22, 0.55, 0.22], [0.78, 1.0, 0.78], ti, cu, 0.0);
                 self.push_box(base_v, [0.06, 0.0, 0.06], [0.94, 0.55, 0.94], cb, ti, 0.0);

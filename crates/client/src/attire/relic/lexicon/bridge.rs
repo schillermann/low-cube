@@ -53,6 +53,7 @@ impl RelicWorldBridge {
             HeldRelic::BoardingLadder => BlockMedium::BoardingLadder,
             HeldRelic::CabinLight => BlockMedium::CabinLight,
             HeldRelic::CabinPanel => BlockMedium::CabinPanel,
+            HeldRelic::CargoPod => BlockMedium::CargoPod,
             _ => BlockMedium::TurfEarth,
         }
     }
@@ -101,6 +102,7 @@ impl RelicWorldBridge {
             BlockMedium::BoardingLadder => HeldRelic::BoardingLadder,
             BlockMedium::CabinLight => HeldRelic::CabinLight,
             BlockMedium::CabinPanel => HeldRelic::CabinPanel,
+            BlockMedium::CargoPod => HeldRelic::CargoPod,
             BlockMedium::OriginStone => HeldRelic::EmptyPalm,
         }
     }

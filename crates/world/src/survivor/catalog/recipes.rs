@@ -56,6 +56,7 @@ impl RecipeLedger {
             42 => Some((53, 16, [(16, 1), (1, 1)])),
             43 => Some((54, 16, [(16, 1), (5, 1)])),
             44 => Some((55, 16, [(17, 1), (1, 1)])),
+            45 => Some((58, 1, [(4, 4), (0, 0)])),
             103 => Some((29, 2, [(7, 1), (17, 1)])),
             _ => None,
         }
@@ -118,6 +119,7 @@ impl RecipeLedger {
             "whitepigment" | "weissfarbe" | "ceramicwhite" => Some(49),
             "redpigment" | "rotfarbe" | "signalred" => Some(50),
             "orangepigment" | "orangefarbe" | "safetyorange" => Some(51),
+            "cargopod" | "cargo" | "crate" | "fracht" | "frachtkiste" => Some(58),
             "yellowpigment" | "gelbfarbe" | "hazardyellow" => Some(52),
             "bluepigment" | "blaufarbe" | "cobaltblue" => Some(53),
             "greenpigment" | "gruenfarbe" | "oxidegreen" => Some(54),

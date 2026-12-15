@@ -10,6 +10,7 @@ use crate::world_vault::{WorldSlug, WorldSpec};
 
 mod archetype;
 mod black_box_panel;
+mod cargo_pod;
 mod chat_modal;
 mod clipboard;
 mod controls_slab;
@@ -75,6 +76,7 @@ pub use settings::{ControlLayout, ControlPanel, ControlStudio, SavedControls};
 pub use settings_panel::SettingsPanel;
 #[cfg(test)]
 pub use solar_chart::{ChartSelection, ChartViewport};
+pub use cargo_pod::CargoPodModal;
 pub use solar_chart::SolarChartModal;
 #[cfg(test)]
 pub use stage::{StudioAnimation, TurntableStage};

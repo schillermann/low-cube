@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.192.0] - 2026-12-15
+
+### Added
+- Added Expanse-inspired `3×2×2` (`1.5 m × 1.0 m × 1.0 m`) multi-block `CargoPod` (`BlockMedium::CargoPod`, `MachineKind::CargoPod`, `HeldRelic::CargoPod`, recipe `45`: `4× Earth → 1× CargoPod`) composed via `CrateSculpture` decorators (`MagLockTransponder(ZeroGWebbing(SteelCinchBand(RibbedShell)))`) on `CrateFrame` (`crates/world/src/block/cargo_pod/mod.rs`, `frame.rs`, `crates/world/src/brick_arena/module.rs`, `module_mesh.rs`, `crates/engine/src/instanced_module/archetypes.rs`).
+- Added persistent `CargoLedger` / `MemoryCargoLedger` / generic `DiskCargoLedger<L>` decorator (`worlds/cargo.toml`) and `CargoPodModal<M>` `SessionModal` decorator (`crates/client/src/menu/cargo_pod/mod.rs`, `ledger.rs`, `transfer.rs`, `panel.rs`) rendering dual-column satchel ↔ pod transfers on the unified Expanse handheld crystal glass tablet via composable `GlassSlab` decorators (`CargoActionBarSlab(CargoColumnSlab(CargoColumnSlab(CargoHeaderSlab(FooterBandSlab(HeaderBandSlab(SmokyWellSlab(HandheldGlassSlab)))))))`) with `[F]` open/close, WASD + Enter + `[1]` Stow Cargo / `[2]` Stow All / `[3]` Take All, and pointer click support.
+
 ## [0.191.1] - 2026-12-15
 
 ### Fixed
