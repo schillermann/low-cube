@@ -242,13 +242,16 @@ impl RawAtom {
     }
 
     pub fn step_camera_turn(&mut self, delta: i32) -> bool {
-        let modulo = match self.medium {
-            BlockMedium::FieldCamera => 8,
-            BlockMedium::CockpitHatch | BlockMedium::LaserBeacon => 2,
+        let AtomKind::Molded { archetype, heading, corner } = self.kind else { return false };
+        let next_arch = match self.medium {
+            BlockMedium::FieldCamera => MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(8) as u8),
+            BlockMedium::LaserBeacon => MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(2) as u8),
+            BlockMedium::CockpitHatch => {
+                let pose = crate::block::HatchPose::from_code(archetype.code());
+                if delta.rem_euclid(2) == 1 { pose.toggled().archetype() } else { archetype }
+            }
             _ => return false,
         };
-        let AtomKind::Molded { archetype, heading, corner } = self.kind else { return false };
-        let next_arch = MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(modulo) as u8);
         self.kind = AtomKind::Molded { archetype: next_arch, heading, corner };
         true
     }

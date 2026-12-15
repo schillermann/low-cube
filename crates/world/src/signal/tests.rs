@@ -160,3 +160,62 @@ fn mcrn_dart_split_bakes_ladders_into_gpu_hull_and_parked_queries_stay_consisten
         let _ = world.plan_molded_block(eye, dir, eye - Vec3::Y, BlockMold::cube());
     }
 }
+
+#[test]
+fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
+    let mut world = BiomedCubeWorld::barren(32);
+    let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
+    let eye = spot + Vec3::Y * 1.6;
+    let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
+    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot + Vec3::Z * 3.0, rig_mold));
+    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &crate::McrnDartBlueprint::new().craft()));
+
+    let mut leaf_face = None;
+    let mut opposite_jamb_face = None;
+    let mut panel_face = None;
+    for y_step in 8..18 {
+        let y = (y_step as f32) * 0.5;
+        if leaf_face.is_none() {
+            if let Some(f) = world.aimed_surface_face(spot + Vec3::new(0.0, y, -3.0), Vec3::Z) {
+                if f.medium() == BlockMedium::CockpitHatch { leaf_face = Some(f); }
+            }
+        }
+        if opposite_jamb_face.is_none() {
+            if let Some(f) = world.aimed_surface_face(spot + Vec3::new(-0.62, y, -3.0), Vec3::Z) {
+                if f.medium() == BlockMedium::CockpitHatch { opposite_jamb_face = Some(f); }
+            }
+        }
+        if panel_face.is_none() {
+            if let Some(f) = world.aimed_surface_face(spot + Vec3::new(0.62, y, -3.0), Vec3::Z) {
+                if f.medium() == BlockMedium::CockpitHatch { panel_face = Some(f); }
+            }
+        }
+    }
+
+    let mut drive = AirlockDrive::empty();
+    let leaf_face = leaf_face.expect("Center door leaf must be aimable");
+    assert!(
+        !drive.cycle_at(leaf_face, &mut world),
+        "Clicking the door leaf itself must NOT open the hatch"
+    );
+    let leaf_pos = leaf_face.transfer(|c, _, _, _| c);
+    let outside_eye = Vec3::new(leaf_pos.x, leaf_pos.y, leaf_pos.z - 1.2);
+    assert!(
+        world.board_vehicle(outside_eye, Vec3::Z, true).is_none(),
+        "Right-clicking closed door leaf must NOT teleport player into cockpit helm"
+    );
+    assert!(
+        world.board_vehicle(outside_eye, Vec3::Z, false).is_none(),
+        "Left-clicking closed door leaf must NOT teleport player onto cockpit CrashCouch"
+    );
+    assert!(
+        !drive.cycle_at(opposite_jamb_face.expect("Opposite jamb must be aimable"), &mut world),
+        "Clicking the non-panel jamb must NOT open the hatch"
+    );
+    assert_eq!(drive.active_count(), 0);
+    assert!(
+        drive.cycle_at(panel_face.expect("Control panel jamb must be aimable"), &mut world),
+        "Clicking the control panel beside the door must open the hatch"
+    );
+    assert_eq!(drive.active_count(), 1);
+}

@@ -155,7 +155,13 @@ impl BrickStructure {
     pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
         let coord = self
             .hit_coord_in_column(u, v, layer_elev)
-            .or_else(|| super::atom_signal::HatchAnchorScan::new(self.bricks.inner(), self.datum).anchor_at_layer(u, v, layer_elev))?;
+            .filter(|&c| {
+                !matches!(self.bricks.cell_at(c), BrickCell::RawAtom(a) if a.medium().boarding_access())
+            })
+            .or_else(|| {
+                super::atom_signal::HatchAnchorScan::new(self.bricks.inner(), self.datum)
+                    .panel_anchor_at_layer(u, v, layer_elev)
+            })?;
         let BrickCell::RawAtom(mut atom) = self.bricks.cell_at(coord) else { return None };
         let active = super::atom_signal::AtomSignal::new(&mut atom).apply(command)?;
         let _ = self.bricks.place_atom(coord, atom);

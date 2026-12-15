@@ -150,6 +150,32 @@ impl<P: HullPerch> HullPerch for ClearanceHullPerch<'_, P> {
     }
 }
 
+/// `HullPerch` decorator refusing to resolve a seat when the ray strikes a bulkhead doorway (`3` fields).
+pub(crate) struct DoorwayGuardedPerch<'a, P> {
+    origin: P,
+    blueprint: &'a CraftBlueprint,
+    pose: CraftPose,
+}
+
+impl<'a, P> DoorwayGuardedPerch<'a, P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) const fn new(origin: P, blueprint: &'a CraftBlueprint, pose: CraftPose) -> Self {
+        Self { origin, blueprint, pose }
+    }
+}
+
+impl<P: HullPerch> HullPerch for DoorwayGuardedPerch<'_, P> {
+    fn resolve(&self, hit_world: Vec3) -> Option<VehicleAssembly> {
+        let on_doorway = PosedHull::new(self.blueprint, self.pose)
+            .medium_at_world(hit_world)
+            .is_some_and(BlockMedium::boarding_access);
+        if on_doorway {
+            return None;
+        }
+        self.origin.resolve(hit_world)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::relief::vehicle_assembly::VehicleAxes;
@@ -194,5 +220,31 @@ mod tests {
             (screen_center.y - seated.origin().y).abs() < 2.0,
             "CrashCouch must sit directly beneath the cockpit flatscreen"
         );
+    }
+
+    #[test]
+    fn doorway_guarded_perch_rejects_closed_cockpit_hatch() {
+        let bp = McrnDartBlueprint::new().craft();
+        let pose = CraftPose::parked(
+            Vec3::new(0.25, 8.0, 0.25),
+            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            Vec3::X,
+        );
+        let car_frame = pose.surface_frame();
+        let shift = pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
+        let (hu, hv) = GridCell::new(0, -2).center();
+        let lift = bp.wheel_ground_lift();
+        let hatch_hit = shift + car_frame.point_at(hu, hv, 10.0 * 0.5 + lift + 0.25);
+
+        let guarded = DoorwayGuardedPerch::new(
+            ClearanceHullPerch::new(
+                DedicatedSeatPerch::new(NearestHullPerch::new(&bp, pose), &bp, pose),
+                &bp,
+                pose,
+            ),
+            &bp,
+            pose,
+        );
+        assert!(guarded.resolve(hatch_hit).is_none(), "DoorwayGuardedPerch must reject CockpitHatch hits");
     }
 }

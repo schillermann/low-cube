@@ -215,7 +215,8 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
 
     // Open hatch to stage 8 -> all crew builds climb the ladder (even over raised terrain where in_deep_shaft is false)
     // and walk cleanly through into the cabin without top-of-ladder jitter
-    assert!(world.apply_signal_at(hatch_center, SignalCommand::HatchStage(8)).is_some());
+    assert!(world.apply_signal_at(hatch_center, SignalCommand::HatchStage(8)).is_none());
+    assert!(world.apply_signal_at(hatch_center + Vec3::X * 0.5, SignalCommand::HatchStage(8)).is_some());
     let plinth_eye = Vec3::new(hatch_center.x, sill_y - 1.0, hatch_center.z - 0.90);
     let _ = world.place_molded_surface_block(plinth_eye, Vec3::NEG_Y, avatar, BlockMold::cube());
     for start_dz in [-1.15, -0.95, -0.85] {

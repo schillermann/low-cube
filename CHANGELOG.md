@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.189.0] - 2026-12-15
+
+### Added
+- Added `HatchForm::FloorPocket` and `HatchPose` (`crates/world/src/block/boarding_parts/form.rs`), selectable as a `CockpitHatch` block form via `BlockMold::next_form` / `prev_form`, with Pure-OOP `HatchAssembly` decorators `FloorPocketSlot`, `FloorPocketLeaf`, and `SealBeacon` (`crates/world/src/block/boarding_parts/assembly.rs`, `aperture.rs`, `mod.rs`): retracts the rigid full-size pressure leaf straight inward (`0.14 m`) and sinks it smoothly into the floor deck slot with zero hull protrusion (leaving codes `18..=25` free for future wider bi-parting doors).
+- Added the `DoorwayGuardedPerch<P: HullPerch>` decorator (`crates/world/src/relief/craft_entity/perch.rs`, `spatial.rs`) refusing seat perches when striking a `boarding_access()` bulkhead doorway.
+
+### Changed
+- Updated `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart/sections.rs`) to mount `HatchForm::FloorPocket` on its aft cockpit bulkhead.
+- Restricted `CockpitHatch` actuation strictly to its exterior and interior control-panel jamb (`HatchAperture::panel_cell`, `HatchAnchorScan::panel_anchor_at_layer`, `BrickStructure::apply_signal_at`) so clicking the door leaf itself or the passive opposite jamb no longer cycles the hatch.
+
+### Fixed
+- Removed legacy `CockpitHatch` helm-targeting shortcuts and occluded cockpit flatscreen ray checks by first-hit distance (`PosedHull::targets_helm`, `CraftHelm::targets_helm`, `OverhangMolds::board_vehicle`) so clicking a closed hatch door never teleports the player into the cockpit.
+- Projected world-space signal coordinates into local hull cells (`SettledCell::of`) and synced blueprints on `SurfaceSettled` parked spacecraft (`FleetSurfaceOps::apply_signal_at`, `GridBody::apply_signal_at`) so parked rocket airlock panels actuate reliably.
+
 ## [0.188.0] - 2026-12-15
 
 ### Added

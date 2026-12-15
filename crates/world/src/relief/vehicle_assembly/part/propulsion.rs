@@ -292,7 +292,7 @@ impl PartHatchHit {
         if self.atom.medium() != BlockMedium::CockpitHatch {
             return None;
         }
-        let open = self.atom.stamp()[0] == 1 || self.atom.stamp()[0] >= 6;
+        let open = crate::block::HatchPose::from_code(self.atom.stamp()[0]).passable();
         let cell = GridCell::new(self.offset.0, self.offset.1);
         crate::block::HatchAperture::around(cell, self.floor, self.atom.heading())
             .ray_layer_top(u, v, elev, open)

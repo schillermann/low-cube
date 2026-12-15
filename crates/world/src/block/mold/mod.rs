@@ -4,6 +4,7 @@ mod palms;
 use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
+use super::boarding_parts::{HatchForm, HatchPose};
 use super::cell::GridCell;
 use super::corner::CornerHeading;
 use super::cuboid::CuboidShape;
@@ -64,7 +65,7 @@ impl BlockMold {
                 },
             }
         } else if matches!(medium, BlockMedium::CockpitHatch) {
-            MoldArchetype::from_code(self.archetype.code() % 2)
+            HatchPose::from_code(self.archetype.code()).form().sealed_archetype()
         } else if matches!(medium, BlockMedium::LandingLeg) {
             match self.archetype {
                 MoldArchetype::VerticalChamfer => MoldArchetype::VerticalChamfer,
@@ -86,7 +87,7 @@ impl BlockMold {
         } else if matches!(self.medium, BlockMedium::RocketNozzle) {
             self.archetype.next_nozzle_axis()
         } else if matches!(self.medium, BlockMedium::CockpitHatch) {
-            self.archetype.next_flat_square_top()
+            HatchForm::from_code(self.archetype.code()).next().sealed_archetype()
         } else if matches!(self.medium, BlockMedium::LandingLeg) {
             self.archetype.next_strut_mount()
         } else if matches!(self.medium, BlockMedium::BoardingLadder | BlockMedium::CrashCouch) {
@@ -105,7 +106,7 @@ impl BlockMold {
         } else if matches!(self.medium, BlockMedium::RocketNozzle) {
             self.archetype.prev_nozzle_axis()
         } else if matches!(self.medium, BlockMedium::CockpitHatch) {
-            self.archetype.next_flat_square_top()
+            HatchForm::from_code(self.archetype.code()).prev().sealed_archetype()
         } else if matches!(self.medium, BlockMedium::LandingLeg) {
             self.archetype.next_strut_mount()
         } else if matches!(self.medium, BlockMedium::BoardingLadder | BlockMedium::CrashCouch) {

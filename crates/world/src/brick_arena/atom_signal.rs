@@ -1,4 +1,4 @@
-use crate::block::{BlockMedium, GridCell, HatchAperture, MoldArchetype};
+use crate::block::{BlockMedium, GridCell, HatchAperture, HatchPose, MoldArchetype};
 use crate::signal::SignalCommand;
 use super::{BrickArena, BrickCell, CellCoord, RawAtom};
 
@@ -28,35 +28,27 @@ impl<'a> AtomSignal<'a> {
             if !medium.switchable_target() {
                 return None;
             }
+            if medium == BlockMedium::CockpitHatch {
+                let pose = HatchPose::from_code(archetype.code());
+                let next = target.unwrap_or(!pose.passable());
+                resolved = Some(next);
+                return Some(pose.with_open(next).archetype());
+            }
             let inverted = medium == BlockMedium::LaserBeacon;
-            let current = if medium == BlockMedium::CockpitHatch {
-                archetype.code() == 1 || archetype.code() >= 6
-            } else {
-                (archetype.code() % 2 == 1) ^ inverted
-            };
+            let current = (archetype.code() % 2 == 1) ^ inverted;
             let next = target.unwrap_or(!current);
             resolved = Some(next);
-            let code = if medium == BlockMedium::CockpitHatch {
-                if next { 8 } else { 0 }
-            } else {
-                u8::from(next ^ inverted)
-            };
-            Some(MoldArchetype::from_code(code))
+            Some(MoldArchetype::from_code(u8::from(next ^ inverted)))
         });
         resolved
     }
 
     fn advance_hatch_stage(&mut self, stage: u8) -> bool {
-        self.atom.map_molded_archetype(|medium, _| {
+        self.atom.map_molded_archetype(|medium, archetype| {
             if medium != BlockMedium::CockpitHatch {
                 return None;
             }
-            let code = match stage {
-                0 => 0,
-                1..=7 => stage + 1,
-                _ => 8,
-            };
-            Some(MoldArchetype::from_code(code))
+            Some(HatchPose::from_code(archetype.code()).at_stage(stage).archetype())
         })
     }
 }
@@ -84,7 +76,7 @@ impl<'a> HatchAnchorScan<'a> {
                     return None;
                 }
                 let floor = coord.floor_elev(self.datum);
-                let open = atom.stamp()[0] == 1 || atom.stamp()[0] >= 6;
+                let open = HatchPose::from_code(atom.stamp()[0]).passable();
                 HatchAperture::around(GridCell::new(nu, nv), floor, atom.heading())
                     .ray_layer_top(u, v, ray_elev, open)
             }) {
@@ -95,6 +87,16 @@ impl<'a> HatchAnchorScan<'a> {
     }
 
     pub(super) fn anchor_at_layer(&self, cu: i32, cv: i32, layer_elev: f32) -> Option<CellCoord> {
+        self.scan_anchor(cu, cv, |aperture, anchor| aperture.covers_cell(anchor, (cu, cv), layer_elev))
+    }
+
+    pub(super) fn panel_anchor_at_layer(&self, cu: i32, cv: i32, layer_elev: f32) -> Option<CellCoord> {
+        self.scan_anchor(cu, cv, |aperture, anchor| aperture.panel_cell(anchor, (cu, cv), layer_elev))
+    }
+
+    fn scan_anchor(
+        &self, cu: i32, cv: i32, matches: impl Fn(&HatchAperture, (i32, i32)) -> bool,
+    ) -> Option<CellCoord> {
         for (nu, nv) in [(cu, cv), (cu - 1, cv), (cu + 1, cv), (cu, cv - 1), (cu, cv + 1)] {
             if !self.bricks.column_present(nu, nv) {
                 continue;
@@ -105,9 +107,8 @@ impl<'a> HatchAnchorScan<'a> {
                     return None;
                 }
                 let floor = coord.floor_elev(self.datum);
-                HatchAperture::around(GridCell::new(nu, nv), floor, atom.heading())
-                    .covers_cell((nu, nv), (cu, cv), layer_elev)
-                    .then_some(coord)
+                let aperture = HatchAperture::around(GridCell::new(nu, nv), floor, atom.heading());
+                matches(&aperture, (nu, nv)).then_some(coord)
             }) {
                 return Some(found);
             }

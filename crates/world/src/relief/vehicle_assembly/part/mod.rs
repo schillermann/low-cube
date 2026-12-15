@@ -125,7 +125,7 @@ impl VehiclePart {
 
     pub(in crate::relief) fn cell_top_at(&self, cu: i32, cv: i32, lift: f32) -> Option<(f32, f32)> {
         if self.atom.medium() == BlockMedium::CockpitHatch
-            && (self.atom.stamp()[0] == 1 || self.atom.stamp()[0] >= 6)
+            && crate::block::HatchPose::from_code(self.atom.stamp()[0]).passable()
         {
             return None;
         }

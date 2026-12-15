@@ -1,4 +1,4 @@
-use crate::block::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
+use crate::block::{BlockMedium, HatchForm, MoldArchetype, SurfaceCoat, WedgeHeading};
 use super::super::super::super::vehicle_assembly::VehiclePart;
 use super::{HullRing, HullSection};
 
@@ -135,7 +135,9 @@ impl<S: HullSection> HullSection for TacticalCockpit<S> {
         self.origin.assemble(parts);
         let (ch, or) = (SurfaceCoat::Charcoal, SurfaceCoat::SafetyOrange);
         parts.push(HullRing::part(0, 0, 10, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::CrashCouch));
-        parts.push(HullRing::part(0, -2, 10, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::CockpitHatch));
+        parts.push(HullRing::part(
+            0, -2, 10, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::South, BlockMedium::CockpitHatch,
+        ));
 
         for layer in 10..=14 {
             let ring = HullRing::new(layer, 2);

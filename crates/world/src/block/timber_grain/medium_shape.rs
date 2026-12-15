@@ -3,7 +3,7 @@ use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, TurfMeshTarget};
 use super::super::aerospace_hull::AerospacePlating;
 use super::super::blueprint_block::BlueprintBlockMesh;
-use super::super::boarding_parts::{BoardingLadderMesh, CockpitHatchMesh};
+use super::super::boarding_parts::{BoardingLadderMesh, CockpitHatchMesh, HatchPose};
 use super::super::cell::GridCell;
 use super::super::cockpit_bulkhead::{CabinLightMesh, CabinPanelMesh};
 use super::super::crash_couch::CrashCouchMesh;
@@ -64,9 +64,7 @@ impl<S: VoxelShape> MediumShape<S> {
 
 impl<S: VoxelShape> VoxelShape for MediumShape<S> {
     fn elevation_at(&self, local_u: f32, local_v: f32) -> f32 {
-        if self.medium == BlockMedium::CockpitHatch
-            && (self.archetype.code() == 1 || self.archetype.code() >= 6)
-        {
+        if self.medium == BlockMedium::CockpitHatch && HatchPose::from_code(self.archetype.code()).passable() {
             return 0.0;
         }
         if self.medium.mechanical_part()
@@ -99,12 +97,15 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             && !matches!(self.medium, BlockMedium::FieldCamera | BlockMedium::VehicleBlueprint)
     }
     fn step_camera_turn(&mut self, delta: i32) -> bool {
-        let modulo = match self.medium {
-            BlockMedium::FieldCamera => 8,
-            BlockMedium::CockpitHatch | BlockMedium::LaserBeacon => 2,
+        self.archetype = match self.medium {
+            BlockMedium::FieldCamera => MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(8) as u8),
+            BlockMedium::LaserBeacon => MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(2) as u8),
+            BlockMedium::CockpitHatch => {
+                let pose = HatchPose::from_code(self.archetype.code());
+                if delta.rem_euclid(2) == 1 { pose.toggled().archetype() } else { self.archetype }
+            }
             _ => return false,
         };
-        self.archetype = MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(modulo) as u8);
         true
     }
     fn camera_tripod_hub(&self, cell: GridCell, floor_elevation: f32, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
@@ -143,7 +144,8 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
         } else if self.medium == BlockMedium::CockpitHatch {
             let sealed_in_flight = steer_angle >= 3.5;
             let hatch = if sealed_in_flight {
-                CockpitHatchMesh::with_progress(self.heading, 0.0)
+                let form = HatchPose::from_code(self.archetype.code()).form();
+                CockpitHatchMesh::with_form(self.heading, form, 0.0)
             } else {
                 CockpitHatchMesh::from_code(self.heading, self.archetype.code())
             };

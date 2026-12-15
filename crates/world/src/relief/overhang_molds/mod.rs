@@ -242,6 +242,9 @@ impl OverhangMolds {
         engage_engine: bool,
     ) -> (Option<VehicleAssembly>, bool) {
         if !engage_engine {
+            if self.decorated().medium_at(u, v, layer_elev).is_some_and(BlockMedium::boarding_access) {
+                return (None, false);
+            }
             if let Some(seated) = BlueprintSite::new(&self.rigs, &self.fleet).perch_along(ray, 4.5) {
                 return (Some(seated), false);
             }

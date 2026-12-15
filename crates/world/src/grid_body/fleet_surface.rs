@@ -205,6 +205,13 @@ impl<'a> FleetSurfaceOps<'a> {
     }
 
     pub fn apply_signal_at(self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
-        self.fleet.mutate_first_body(|body| body.apply_signal_at(u, v, layer_elev, command))
+        self.fleet.mutate_first_body(|body| {
+            if let Some(local) = SettledCell::of(body, u, v, layer_elev) {
+                body.apply_signal_at(local.uv.0, local.uv.1, local.layer, command)
+                    .or_else(|| body.apply_signal_at(local.uv.0, local.uv.1, local.layer + BLOCK_STEP, command))
+            } else {
+                body.apply_signal_at(u, v, layer_elev, command)
+            }
+        })
     }
 }

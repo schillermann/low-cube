@@ -1,5 +1,6 @@
 mod aperture;
 mod assembly;
+mod form;
 mod ladder;
 
 #[cfg(test)]
@@ -11,10 +12,13 @@ use crate::MeshTarget;
 use super::airlock_panel::JambPanels;
 use super::cell::GridCell;
 use super::wedge::WedgeHeading;
-use self::assembly::{HatchFrame, PlugPocketLeaf, RecessedBay, SealedHatchLeaf};
+use self::assembly::{
+    FloorPocketLeaf, FloorPocketSlot, HatchFrame, PlugPocketLeaf, RecessedBay, SealBeacon,
+};
 
 pub use self::aperture::HatchAperture;
 pub use self::assembly::HatchAssembly;
+pub use self::form::{HatchForm, HatchPose};
 pub use self::ladder::BoardingLadderMesh;
 
 pub(self) const CHARCOAL: Vec3 = Vec3::new(0.11, 0.12, 0.14);
@@ -30,37 +34,40 @@ pub(self) const FRAME_DEPTH: f32 = 0.12;
 pub(self) const FRAME_WALL: f32 = 0.08;
 pub(self) const FRAME_JAMB: f32 = 0.25;
 pub(self) const LEAF_SLIDE_SPAN: f32 = 1.04;
+pub(self) const LEAF_DROP_SPAN: f32 = HATCH_SPAN_HEIGHT - 2.0 * FRAME_WALL;
 
-/// Upright walk-through (`1.00 m` 2-block opening in recessed `1.50 m × 2.45 m` bay) Expanse-style pressure hatch (`2` fields).
+/// Upright walk-through (`1.00 m` 2-block opening in recessed `1.50 m × 2.45 m` bay) Expanse-style pressure hatch (`3` fields).
 pub struct CockpitHatchMesh {
     heading: WedgeHeading,
+    form: HatchForm,
     progress: f32,
 }
 
 impl CockpitHatchMesh {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_progress(heading: WedgeHeading, progress: f32) -> Self {
-        Self { heading, progress }
+    pub const fn with_form(heading: WedgeHeading, form: HatchForm, progress: f32) -> Self {
+        Self { heading, form, progress }
     }
 
-    /// Secondary constructor mapping a `MoldArchetype` code (`0` = sealed, `2..=8` = plug-pocket stages, `1` = open).
+    /// Secondary constructor decoding a `MoldArchetype` code into its `HatchForm` and actuation progress.
     pub fn from_code(heading: WedgeHeading, code: u8) -> Self {
-        let progress = match code {
-            0 => 0.0,
-            1 | 8 => 1.0,
-            2..=7 => (code - 1) as f32 / 7.0,
-            _ => if code % 2 == 1 { 1.0 } else { 0.0 },
-        };
-        Self::with_progress(heading, progress)
+        let pose = HatchPose::from_code(code);
+        Self::with_form(heading, pose.form(), pose.progress())
     }
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let aperture = HatchAperture::around(cell, floor_elev, self.heading);
         let framed = JambPanels::new(RecessedBay::new(HatchFrame), self.progress);
-        if self.progress <= 0.001 {
-            SealedHatchLeaf::new(framed).emit_hatch(&aperture, frame, target);
-        } else {
-            PlugPocketLeaf::new(framed, self.progress).emit_hatch(&aperture, frame, target);
+        match self.form {
+            HatchForm::FloorPocket => {
+                let slotted = FloorPocketSlot::new(framed);
+                SealBeacon::new(FloorPocketLeaf::new(slotted, self.progress), self.progress)
+                    .emit_hatch(&aperture, frame, target);
+            }
+            HatchForm::LateralPocket => {
+                SealBeacon::new(PlugPocketLeaf::new(framed, self.progress), self.progress)
+                    .emit_hatch(&aperture, frame, target);
+            }
         }
     }
 }

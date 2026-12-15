@@ -68,7 +68,10 @@ impl<'a> ClusterHelm<'a> {
             return false;
         };
         let direct = super::super::molded_structure::MoldedStructure::medium_at(self.grid, u, v, layer_elev);
-        if direct == Some(target_med) || direct == Some(BlockMedium::CockpitHatch) {
+        if direct.is_some_and(BlockMedium::boarding_access) {
+            return false;
+        }
+        if direct == Some(target_med) {
             return true;
         }
         if target_med == BlockMedium::FlightConsole {
@@ -107,7 +110,7 @@ impl<'a> ClusterHelm<'a> {
                 };
                 let floor = coord.floor_elev(datum);
                 let ceil = coord.ceiling_elev(datum);
-                (med == Some(target_med) || med == Some(BlockMedium::CockpitHatch))
+                med == Some(target_med)
                     && ray_elev >= floor - 0.15
                     && ray_elev <= ceil + 1.15
             })

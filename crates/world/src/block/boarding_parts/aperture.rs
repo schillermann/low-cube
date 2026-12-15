@@ -7,7 +7,7 @@ use super::super::timber_grain::BlockMedium;
 use super::super::wedge::WedgeHeading;
 use super::{
     CHARCOAL, FRAME_DEPTH, FRAME_JAMB, FRAME_RECESS, FRAME_WALL, GUNMETAL, HATCH_EMERALD,
-    HATCH_HALF_WIDTH, HATCH_SPAN_HEIGHT, MCRN_ORANGE,
+    HATCH_HALF_WIDTH, HATCH_SPAN_HEIGHT, MCRN_ORANGE, RAIL_STEEL,
 };
 
 const COLLAR_LIP: f32 = 0.04;
@@ -121,6 +121,21 @@ impl HatchAperture {
         }
     }
 
+    /// Returns whether discrete `(cell, elev)` hits ONLY the interactive control-panel jamb beside the door.
+    pub(crate) fn panel_cell(&self, anchor: (i32, i32), cell: (i32, i32), elev: f32) -> bool {
+        let (bot, top) = self.y_span;
+        if elev < bot - 0.05 || elev > top + 0.05 {
+            return false;
+        }
+        let expected = match self.heading {
+            WedgeHeading::North => (anchor.0 - 1, anchor.1),
+            WedgeHeading::South => (anchor.0 + 1, anchor.1),
+            WedgeHeading::East => (anchor.0, anchor.1 - 1),
+            WedgeHeading::West => (anchor.0, anchor.1 + 1),
+        };
+        cell == expected
+    }
+
     pub(super) fn emit_frame(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
         BlockMedium::emit_box(fu0, fu1, fv0, fv1, bot, bot + FRAME_WALL, frame, CHARCOAL, MCRN_ORANGE, true, target);
@@ -153,9 +168,16 @@ impl HatchAperture {
         }
     }
 
-    pub(super) fn emit_leaf(&self, inward: f32, slide: f32, stripe: Vec3, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn emit_recessed_panel(
+        &self, inward: f32, slide: f32, drop: f32, stripe: Vec3, frame: &SurfaceFrame, target: &mut dyn MeshTarget,
+    ) {
         let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
-        let (y0, y1) = (bot + FRAME_WALL, top - FRAME_WALL);
+        let (y_floor, y_top) = (bot + FRAME_WALL, top - FRAME_WALL);
+        let visible_top = y_top - drop;
+        if visible_top <= y_floor + 0.004 {
+            return;
+        }
         let outer = LEAF_INSET + inward;
         let inner = outer + LEAF_THICKNESS;
         let (du0, du1, dv0, dv1) = match self.heading {
@@ -164,9 +186,12 @@ impl HatchAperture {
             WedgeHeading::North => (fu0 + FRAME_JAMB + slide, fu1 - FRAME_JAMB + slide, fv1 - inner, fv1 - outer),
             WedgeHeading::South => (fu0 + FRAME_JAMB - slide, fu1 - FRAME_JAMB - slide, fv0 + outer, fv0 + inner),
         };
-        BlockMedium::emit_box(du0, du1, dv0, dv1, y0, y1, frame, GUNMETAL, CHARCOAL, true, target);
-        let mid_y = (y0 + y1) * 0.5;
-        BlockMedium::emit_box(du0, du1, dv0, dv1, mid_y - 0.04, mid_y + 0.04, frame, stripe, stripe, false, target);
+        BlockMedium::emit_box(du0, du1, dv0, dv1, y_floor, visible_top, frame, GUNMETAL, CHARCOAL, true, target);
+        let mid_y = (y_floor + y_top) * 0.5 - drop;
+        let (sy0, sy1) = ((mid_y - 0.04).max(y_floor), (mid_y + 0.04).min(visible_top));
+        if sy1 > sy0 + 0.002 {
+            BlockMedium::emit_box(du0, du1, dv0, dv1, sy0, sy1, frame, stripe, stripe, false, target);
+        }
     }
 
     pub(super) fn emit_seal_led(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
@@ -187,5 +212,26 @@ impl HatchAperture {
             frame.point_at(lu0, lv0, y1 - 0.06),
         );
         target.push_quad(Quad::glowing(p0, p1, p2, p3, led_n, HATCH_EMERALD, 0.90));
+    }
+
+    pub(super) fn emit_floor_pocket_slot(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
+        let (outer, inner) = (LEAF_INSET + 0.12, LEAF_INSET + 0.14 + LEAF_THICKNESS + 0.02);
+        let (su0, su1, sv0, sv1) = match self.heading {
+            WedgeHeading::East => (fu1 - inner, fu1 - outer, fv0 + FRAME_JAMB - 0.02, fv1 - FRAME_JAMB + 0.02),
+            WedgeHeading::West => (fu0 + outer, fu0 + inner, fv0 + FRAME_JAMB - 0.02, fv1 - FRAME_JAMB + 0.02),
+            WedgeHeading::North => (fu0 + FRAME_JAMB - 0.02, fu1 - FRAME_JAMB + 0.02, fv1 - inner, fv1 - outer),
+            WedgeHeading::South => (fu0 + FRAME_JAMB - 0.02, fu1 - FRAME_JAMB + 0.02, fv0 + outer, fv0 + inner),
+        };
+        BlockMedium::emit_box(su0, su1, sv0, sv1, bot, bot + FRAME_WALL, frame, CHARCOAL, GUNMETAL, true, target);
+        let (y0, y1) = (bot + FRAME_WALL, top - FRAME_WALL);
+        let rail = 0.018;
+        if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
+            BlockMedium::emit_box(su0, su0 + rail, sv0, sv1, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
+            BlockMedium::emit_box(su1 - rail, su1, sv0, sv1, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
+        } else {
+            BlockMedium::emit_box(su0, su1, sv0, sv0 + rail, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
+            BlockMedium::emit_box(su0, su1, sv1 - rail, sv1, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
+        }
     }
 }

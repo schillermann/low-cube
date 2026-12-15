@@ -127,13 +127,17 @@ impl<'a> PosedHull<'a> {
             return false;
         };
         let direct = self.medium_at_world(hit_world);
-        if direct == Some(target_med) || direct == Some(BlockMedium::CockpitHatch) {
+        if direct.is_some_and(BlockMedium::boarding_access) {
+            return false;
+        }
+        if direct == Some(target_med) {
             return true;
         }
         if let Some(screen) = super::blueprint::BlueprintScreen::new(self.blueprint).resolve(self.pose) {
             let eye = ray.sample_point(0.0);
             let dir = (ray.sample_point(1.0) - eye).normalize_or_zero();
-            if screen.ray_hits(eye, dir, 3.2) {
+            let hit_dist = (hit_world - eye).length().min(3.2) + 0.15;
+            if screen.ray_hits(eye, dir, hit_dist) {
                 return true;
             }
         }
@@ -142,7 +146,7 @@ impl<'a> PosedHull<'a> {
             let local = self.pose.local_point_of(ray.sample_point((step as f32) * 0.06));
             let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
             self.blueprint.parts().iter().any(|p| {
-                (p.block_medium() == target_med || p.block_medium() == BlockMedium::CockpitHatch)
+                p.block_medium() == target_med
                     && p.cell_top_at(cu, cv, lift)
                         .is_some_and(|(fl, ce)| local.y >= fl - 0.15 && local.y <= ce + 1.15)
             })
@@ -150,8 +154,11 @@ impl<'a> PosedHull<'a> {
     }
 
     pub(crate) fn perch_at(self, hit_world: Vec3) -> Option<VehicleAssembly> {
-        use super::perch::{ClearanceHullPerch, DedicatedSeatPerch, HullPerch, NearestHullPerch};
-        ClearanceHullPerch::new(
+        use super::perch::{
+            ClearanceHullPerch, DedicatedSeatPerch, DoorwayGuardedPerch, HullPerch,
+            NearestHullPerch,
+        };
+        let cleared = ClearanceHullPerch::new(
             DedicatedSeatPerch::new(
                 NearestHullPerch::new(self.blueprint, self.pose),
                 self.blueprint,
@@ -159,8 +166,8 @@ impl<'a> PosedHull<'a> {
             ),
             self.blueprint,
             self.pose,
-        )
-        .resolve(hit_world)
+        );
+        DoorwayGuardedPerch::new(cleared, self.blueprint, self.pose).resolve(hit_world)
     }
 
     pub(crate) fn nearest_seat_to(self, eye_world: Vec3) -> Option<((i32, i32), Vec3, f32)> {
