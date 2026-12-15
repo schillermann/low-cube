@@ -1,4 +1,5 @@
 mod acoustics;
+mod caution;
 mod controls;
 mod residue;
 
@@ -14,7 +15,9 @@ use super::space_step::{
 };
 use super::transfer_arc::{FlipBurnReadout, NavigationCourse};
 use super::{CraftDrive, SEAT_EYE_SUPPORT};
-use self::controls::{ConsolePedals, HelmTrim, SpaceKinematics};
+pub use self::caution::LaunchCaution;
+use self::caution::SpaceKinematics;
+use self::controls::{ConsolePedals, HelmTrim};
 
 /// 6-DOF spacecraft propulsion composing `SpaceKinematics`, cockpit controls, `HelmTrim`, and `HelmChart`.
 pub struct RocketDrive {
@@ -47,7 +50,7 @@ impl RocketDrive {
         world: &dyn PlanetaryWorld,
     ) -> Self {
         Self::new(
-            SpaceKinematics::new(linear_vel, angular_vel, 0.0),
+            SpaceKinematics::boarded(linear_vel, angular_vel),
             RocketControls::neutral(),
             HelmTrim::pad_engaged(),
             HelmChart::boarded(assembly, world),
@@ -119,6 +122,10 @@ impl CraftDrive for RocketDrive {
         self.kinematics.transfer(|vel, _| self.chart.flip_burn_readout(assembly, vel, accel))
     }
 
+    fn launch_caution(&self) -> LaunchCaution {
+        self.kinematics.launch_caution()
+    }
+
     fn solar_chart_snapshot(&self, assembly: &VehicleAssembly) -> Option<(OrrerySnapshot, f32, bool)> {
         let accel = Self::peak_burn_accel(assembly, self.trim.cargo_ballast());
         let fusion = assembly.fusion_equipped();
@@ -140,9 +147,7 @@ impl CraftDrive for RocketDrive {
     }
 
     fn apply_handoff(&mut self, next_vel: Vec3, pos_shift: Vec3, world: &dyn PlanetaryWorld) {
-        let (_, omega) = self.kinematics.transfer(|l, a| (l, a));
-        let g = self.kinematics.proper_g();
-        self.kinematics = SpaceKinematics::new(next_vel, omega, g);
+        self.kinematics = self.kinematics.shifted_velocity(next_vel);
         self.chart.shift_frame(pos_shift, world);
     }
 
@@ -219,7 +224,14 @@ impl CraftDrive for RocketDrive {
         self.trim.residue_mut().note_fusion_exhaust(fusion_lit, next_origin, world);
         self.trim.residue_mut().note_touchdown(next_origin, pre_vel, next_vel, world);
 
-        self.kinematics = SpaceKinematics::new(next_vel, next_omega, proper_g);
+        let gravity = world.apply_pull(next_origin, 1.0).length();
+        let readiness = assembly.launch_readiness(cargo, gravity);
+        self.kinematics = self.kinematics.stepped(
+            (next_vel, next_omega, proper_g),
+            readiness,
+            order.vertical_burn() > 0.15,
+            dt,
+        );
         if step_rot != Quat::IDENTITY {
             assembly.rotate_3d(step_rot);
         }

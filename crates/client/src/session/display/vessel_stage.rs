@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use glam::{Mat4, Vec3};
 use engine::{FramePass, Mesh, QuadBatch};
 use world::{
-    BlueprintScreen, CraftBlueprint, CraftIdentity, CraftPose, MeshTarget, PerchedOptic, VesselSink,
+    BlueprintScreen, CraftBlueprint, CraftIdentity, CraftPose, LaunchTriptych, MeshTarget,
+    PerchedOptic, VesselSink,
 };
 use crate::surface::PlatformSurface;
 
@@ -20,12 +21,19 @@ impl HullSignature {
     }
 }
 
+/// Polymorphic nearby cockpit launch-triptych detection state (`0` Option fields).
+#[derive(Clone, Copy, Debug)]
+pub enum NearbyTriptych {
+    Absent,
+    Detected(LaunchTriptych),
+}
+
 /// GPU-cached local-space vehicle hull registry transforming hulls via `FramePass::apply_model` (`4` fields).
 pub struct VesselStage {
     hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
     instances: Vec<(CraftIdentity, Mat4)>,
     scratch: QuadBatch,
-    screen: (Vec3, PerchedOptic),
+    screen: (Vec3, PerchedOptic, NearbyTriptych),
 }
 
 impl VesselStage {
@@ -34,7 +42,7 @@ impl VesselStage {
         hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
         instances: Vec<(CraftIdentity, Mat4)>,
         scratch: QuadBatch,
-        screen: (Vec3, PerchedOptic),
+        screen: (Vec3, PerchedOptic, NearbyTriptych),
     ) -> Self {
         Self { hulls, instances, scratch, screen }
     }
@@ -44,17 +52,24 @@ impl VesselStage {
             HashMap::new(),
             Vec::with_capacity(16),
             QuadBatch::with_quad_capacity(1_024),
-            (Vec3::ZERO, PerchedOptic::Absent),
+            (Vec3::ZERO, PerchedOptic::Absent, NearbyTriptych::Absent),
         )
     }
 
     pub fn clear_frame(&mut self, viewer: Vec3) {
         self.instances.clear();
-        self.screen = (viewer, PerchedOptic::Absent);
+        self.screen = (viewer, PerchedOptic::Absent, NearbyTriptych::Absent);
     }
 
     pub const fn cockpit_screen(&self) -> PerchedOptic {
         self.screen.1
+    }
+
+    pub const fn launch_triptych(&self) -> Option<LaunchTriptych> {
+        match self.screen.2 {
+            NearbyTriptych::Detected(t) => Some(t),
+            NearbyTriptych::Absent => None,
+        }
     }
 
     pub fn record_vessel(
@@ -69,6 +84,13 @@ impl VesselStage {
                 let to_eye = self.screen.0 - screen.center();
                 if to_eye.length_squared() < 16.0 && to_eye.dot(screen.inward_normal()) > 0.0 {
                     self.screen.1 = PerchedOptic::Mounted(screen, ray);
+                }
+            }
+        }
+        if matches!(self.screen.2, NearbyTriptych::Absent) {
+            if let Some(triptych) = LaunchTriptych::resolve(blueprint, pose) {
+                if triptych.within_sight(self.screen.0, 16.0) {
+                    self.screen.2 = NearbyTriptych::Detected(triptych);
                 }
             }
         }

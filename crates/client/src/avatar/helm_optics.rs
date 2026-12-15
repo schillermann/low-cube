@@ -2,7 +2,8 @@ use glam::{Mat3, Mat4, Quat, Vec3};
 use world::{HullOptic, MeshTarget};
 use crate::drive::{OpticTelemetry, VehiclePilot};
 use crate::menu::{
-    ActiveChannel, CameraFeed, ChannelStripOverlay, GuidanceReadout, OpticOverlay, PixelStamp,
+    ActiveChannel, CameraFeed, ChannelStripOverlay, GuidanceReadout, MasterCautionOverlay,
+    OpticOverlay, PixelStamp,
     ScreenPoint, ShipOpticHud,
 };
 use crate::orientation::{ConeLook, MouseLook, SensitivityLook, ViewOrientation};
@@ -244,10 +245,11 @@ impl HelmOptics {
             .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
         posture.emit_reticle_at(aim, target);
         let ship_hud = ShipOpticHud::new(self.optic_telemetry(&views, pilot), vp, aim, aspect);
+        let caution = pilot.launch_caution();
         if let Some(feed) = self.channel_feed(&views, pilot.guidance_readout(), pilot.flip_burn_readout()) {
-            ChannelStripOverlay::new(ship_hud, feed, aspect).emit(target);
+            MasterCautionOverlay::new(ChannelStripOverlay::new(ship_hud, feed, aspect), caution, aspect).emit(target);
         } else {
-            ship_hud.emit(target);
+            MasterCautionOverlay::new(ship_hud, caution, aspect).emit(target);
         }
         if let Some(badge) = self.zoom.badge().filter(|_| self.active()) {
             let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);

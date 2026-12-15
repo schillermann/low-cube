@@ -117,9 +117,9 @@ impl AvatarOptics for BlackBoxAvatar {
     fn collect_camera_previews(&self, aspect: f32, out: &mut Vec<Mat4>) -> u8 {
         self.origin.collect_camera_previews(aspect, out)
     }
-    fn cockpit_screen(&self) -> Option<(world::CockpitScreen, Mat4)> {
-        self.origin.cockpit_screen()
-    }
+    fn cockpit_screen(&self) -> Option<(world::CockpitScreen, Mat4)> { self.origin.cockpit_screen() }
+    fn launch_triptych(&self) -> Option<world::LaunchTriptych> { self.origin.launch_triptych() }
+    fn cargo_ballast(&self) -> f32 { self.origin.cargo_ballast() }
     fn emit_intercom_bust(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<Mat4> {
         self.origin.emit_intercom_bust(aspect, target)
     }

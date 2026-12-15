@@ -46,6 +46,8 @@ pub trait AvatarOptics {
     }
     fn collect_camera_previews(&self, _aspect: f32, _out: &mut Vec<Mat4>) -> u8 { 0 }
     fn cockpit_screen(&self) -> Option<(world::CockpitScreen, Mat4)> { None }
+    fn launch_triptych(&self) -> Option<world::LaunchTriptych> { None }
+    fn cargo_ballast(&self) -> f32 { 0.0 }
     fn emit_intercom_bust(&self, _aspect: f32, _target: &mut dyn MeshTarget) -> Option<Mat4> { None }
     fn emit_inspection_stage(&self, _aspect: f32, _target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> { None }
     #[cfg(test)]

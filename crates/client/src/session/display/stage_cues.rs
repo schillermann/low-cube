@@ -72,9 +72,14 @@ impl DynamicStage for PhysicalFigureStage {
             avatar.present_vessel(sink);
             world.present_vessels_near(viewer, 2_400.0, sink);
         });
+        let launch_triptych = avatar.launch_triptych().or_else(|| actors.launch_triptych());
+        let cargo_mass = avatar.cargo_ballast();
         actors.emit_actors(|figures| {
             lens.emit_avatar_figure(avatar, figures);
             CompanionFigure::emit_figures(world, figures);
+            if let Some(triptych) = launch_triptych {
+                super::launch_monitor::LaunchMonitor::sampled(triptych, cargo_mass, world).emit(figures);
+            }
         });
     }
 }

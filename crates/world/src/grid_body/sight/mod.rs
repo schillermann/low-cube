@@ -194,7 +194,8 @@ impl<'a> FleetSight<'a> {
         let optic = BlueprintScreen::new(body.blueprint())
             .resolve_feed(body.pose())
             .map_or(PerchedOptic::Absent, |(s, r)| PerchedOptic::Mounted(s, r));
-        Some(seat.with_perched_optic(optic))
+        let triptych = crate::LaunchTriptych::resolve(body.blueprint(), body.pose());
+        Some(seat.with_perched_optic(optic).with_perched_triptych(triptych))
     }
 }
 

@@ -70,6 +70,7 @@ impl HelmedCraft {
     pub fn toggle_boarding_ladder(&mut self) -> bool { self.drive.toggle_boarding_ladder(&self.assembly) }
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout { self.drive.guidance_readout() }
     pub fn flip_burn_readout(&self) -> super::FlipBurnReadout { self.drive.flip_burn_readout(&self.assembly) }
+    pub fn launch_caution(&self) -> super::LaunchCaution { self.drive.launch_caution() }
     pub fn solar_chart_snapshot(&self) -> Option<(super::OrrerySnapshot, f32, bool)> {
         self.drive.solar_chart_snapshot(&self.assembly)
     }
@@ -119,6 +120,11 @@ impl HelmedCraft {
         let visual_shift = self.visual_pose().origin() - self.assembly.origin();
         let (screen, (eye, fwd, up)) = self.assembly.cockpit_screen_feed()?;
         Some((screen.shifted(visual_shift), (eye + visual_shift, fwd, up)))
+    }
+
+    pub fn launch_triptych(&self) -> Option<world::LaunchTriptych> {
+        let visual_shift = self.visual_pose().origin() - self.assembly.origin();
+        self.assembly.launch_triptych().map(|t| t.shifted(visual_shift))
     }
 
     pub fn pilot_craft(&self) -> world::PilotCraft {

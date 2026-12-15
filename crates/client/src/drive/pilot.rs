@@ -86,6 +86,9 @@ impl VehiclePilot {
     pub fn flip_burn_readout(&self) -> super::FlipBurnReadout {
         self.driving_map(super::FlipBurnReadout::Inactive, HelmedCraft::flip_burn_readout)
     }
+    pub fn launch_caution(&self) -> super::LaunchCaution {
+        self.driving_map(super::LaunchCaution::Clear, HelmedCraft::launch_caution)
+    }
 
     pub fn solar_chart_snapshot(&self) -> Option<(super::OrrerySnapshot, f32, bool)> {
         self.driving_map(None, HelmedCraft::solar_chart_snapshot)
@@ -155,6 +158,9 @@ impl VehiclePilot {
     }
     pub fn cockpit_screen_feed(&self) -> Option<(world::CockpitScreen, (Vec3, Vec3, Vec3))> {
         match self { Self::Driving(c) | Self::Perch(c) => c.cockpit_screen_feed(), _ => None }
+    }
+    pub fn launch_triptych(&self) -> Option<world::LaunchTriptych> {
+        match self { Self::Driving(c) | Self::Perch(c) => c.launch_triptych(), _ => None }
     }
 
     pub fn mount_with_momentum(

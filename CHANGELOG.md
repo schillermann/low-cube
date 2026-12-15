@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.191.0] - 2026-12-15
+
+### Added
+- Added Pure-OOP 3-monitor cockpit launch-readiness triptych (`LaunchReadiness`, `LaunchTriptych`, `BulkheadPane`, `PerchedTriptych` in `crates/world/src/relief/craft_entity/blueprint/readiness.rs` & `vehicle_assembly/mod.rs`) rendered via composable `PaneDisplay` decorators (`StatusTile(BezelFrame(ObsidianPane))`, `TwrTile`, `PayloadTile`) on `MonitorCanvas` (`crates/client/src/session/display/launch_monitor.rs`), displaying oversized high-contrast GO/NO-GO status, live TWR bar with `1.0` threshold, and actionable cargo drop tonnage across all three lower bulkhead monitors.
+- Added timed `CautionLatch` / `LaunchCaution` (`crates/client/src/drive/rocket/caution.rs`) and `MasterCautionOverlay<O>` `OpticOverlay` decorator (`crates/client/src/menu/orrery_hud/caution.rs`, wired in `crates/client/src/avatar/helm_optics.rs`) projecting a high-contrast `MASTER CAUTION // OVERWEIGHT` or `LOW THRUST` HUD banner whenever vertical thrust fails to overcome local gravity in both cockpit and nose-camera views.
+
 ## [0.190.2] - 2026-12-15
 
 ### Fixed

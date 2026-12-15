@@ -77,6 +77,10 @@ impl CockpitBerth {
         self.console.cockpit_screen_feed(&self.pilot)
     }
 
+    pub(super) fn launch_triptych(&self) -> Option<world::LaunchTriptych> {
+        self.pilot.launch_triptych()
+    }
+
     pub(super) fn intercom_gimbal(&self) -> Option<Option<(f32, f32)>> {
         self.console.intercom_gimbal(&self.pilot)
     }

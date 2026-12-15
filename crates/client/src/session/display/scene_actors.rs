@@ -144,6 +144,10 @@ impl SceneFigures {
         self.vessels.cockpit_screen()
     }
 
+    pub(super) const fn launch_triptych(&self) -> Option<world::LaunchTriptych> {
+        self.vessels.launch_triptych()
+    }
+
     pub(super) const fn lights(&self) -> &PointLightCluster {
         self.lights.shader()
     }

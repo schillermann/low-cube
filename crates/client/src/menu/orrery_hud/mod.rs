@@ -1,4 +1,5 @@
 mod burn_magnet;
+mod caution;
 mod compass_ring;
 mod course_alignment;
 mod hud_pen;
@@ -15,6 +16,7 @@ mod touchdown_ghost;
 mod wire_ship;
 mod wire_stage;
 
+pub use self::caution::MasterCautionOverlay;
 pub use self::hull_channels::ShipOpticHud;
 pub use self::overlays::{ChannelStripOverlay, OpticOverlay};
 #[cfg(test)]

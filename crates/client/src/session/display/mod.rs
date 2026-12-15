@@ -1,4 +1,5 @@
 mod allowance;
+mod launch_monitor;
 mod pass;
 mod radiance;
 mod scene_actors;

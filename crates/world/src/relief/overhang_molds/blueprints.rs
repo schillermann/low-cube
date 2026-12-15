@@ -136,7 +136,8 @@ impl<'a> BlueprintSite<'a> {
             crate::relief::vehicle_assembly::PerchedOptic::Absent,
             |(s, r)| crate::relief::vehicle_assembly::PerchedOptic::Mounted(s, r),
         );
-        seat.with_perched_optic(optic)
+        let triptych = craft.launch_triptych();
+        seat.with_perched_optic(optic).with_perched_triptych(triptych)
     }
 
     pub(super) fn strike_sight(

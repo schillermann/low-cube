@@ -50,6 +50,14 @@ impl AvatarOptics for EmbodiedAvatar {
         Some((screen, feed_vp))
     }
 
+    fn launch_triptych(&self) -> Option<world::LaunchTriptych> {
+        self.body.launch_triptych()
+    }
+
+    fn cargo_ballast(&self) -> f32 {
+        self.gear.cargo_ballast()
+    }
+
     fn emit_intercom_bust(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<Mat4> {
         let gimbal_angles = self.body.intercom_gimbal()?;
         let angles = gimbal_angles.unwrap_or_else(|| {

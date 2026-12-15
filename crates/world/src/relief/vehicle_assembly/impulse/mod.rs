@@ -205,6 +205,10 @@ impl RigidImpulse {
         self.linear_force.dot(lift_dir) > 1.0
     }
 
+    pub fn upward_force_along(&self, lift_dir: Vec3) -> f32 {
+        self.linear_force.dot(lift_dir).max(0.0)
+    }
+
     /// World-space linear acceleration (`F / m`, capped to `MAX_THRUST_ACCEL`) over `dt`.
     pub fn velocity_delta(&self, dt: f32) -> Vec3 {
         self.capped_velocity_delta(dt, MAX_THRUST_ACCEL)

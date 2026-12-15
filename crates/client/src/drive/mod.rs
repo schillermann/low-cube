@@ -72,6 +72,7 @@ pub use self::transfer_arc::{
     ARC_NODES, CourseMode, FlipBurnReadout, NavigationCourse, TransferArc,
 };
 #[cfg(test)]
+pub use self::rocket::LaunchCaution;
 pub use self::transfer_arc::{BrachistochroneArc, CourseProfile, SymplecticOrbit};
 
 pub(super) const SEAT_EYE_SUPPORT: f32 = 1.0;
@@ -91,6 +92,7 @@ pub trait CraftDrive: Send + Sync {
     fn toggle_boarding_ladder(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn guidance_readout(&self) -> crate::menu::GuidanceReadout { crate::menu::GuidanceReadout::Absent }
     fn flip_burn_readout(&self, _assembly: &VehicleAssembly) -> FlipBurnReadout { FlipBurnReadout::Inactive }
+    fn launch_caution(&self) -> LaunchCaution { LaunchCaution::Clear }
     fn solar_chart_snapshot(&self, _assembly: &VehicleAssembly) -> Option<(OrrerySnapshot, f32, bool)> { None }
     fn install_course(&mut self, _course: NavigationCourse) {}
     fn space_velocity(&self) -> Vec3 { Vec3::ZERO }

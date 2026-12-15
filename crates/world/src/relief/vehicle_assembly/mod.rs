@@ -6,7 +6,7 @@ use glam::{Quat, Vec3};
 use crate::MeshTarget;
 use super::craft_entity::{
     BlueprintScreen, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, HullOptic,
-    HullWireframe, OpticMount, PosedHull,
+    HullWireframe, LaunchReadiness, LaunchTriptych, OpticMount, PosedHull,
 };
 pub use self::axes::VehicleAxes;
 pub(in crate::relief) use self::impulse::{
@@ -23,22 +23,35 @@ pub enum PerchedOptic {
     Mounted(CockpitScreen, (Vec3, Vec3, Vec3)),
 }
 
-/// Drivable multi-block vehicle assembly uniting its immutable `CraftBlueprint`, live `CraftPose`, and `PerchedOptic` (`3` fields).
+/// Polymorphic mounted lower-bulkhead launch triptych preserved when perched (`0` Option fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PerchedTriptych {
+    Absent,
+    Mounted(LaunchTriptych),
+}
+
+/// Drivable multi-block vehicle assembly uniting its `CraftBlueprint`, `CraftPose`, and perched cockpit mounts (`4` fields).
 #[derive(Clone, Debug, PartialEq)]
 pub struct VehicleAssembly {
     blueprint: CraftBlueprint,
     pose: CraftPose,
     perched_optic: PerchedOptic,
+    perched_triptych: PerchedTriptych,
 }
 
 impl VehicleAssembly {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn from_parts(blueprint: CraftBlueprint, pose: CraftPose, perched_optic: PerchedOptic) -> Self {
-        Self { blueprint, pose, perched_optic }
+    pub const fn from_parts(
+        blueprint: CraftBlueprint,
+        pose: CraftPose,
+        perched_optic: PerchedOptic,
+        perched_triptych: PerchedTriptych,
+    ) -> Self {
+        Self { blueprint, pose, perched_optic, perched_triptych }
     }
 
     pub const fn from_blueprint(blueprint: CraftBlueprint, pose: CraftPose) -> Self {
-        Self::from_parts(blueprint, pose, PerchedOptic::Absent)
+        Self::from_parts(blueprint, pose, PerchedOptic::Absent, PerchedTriptych::Absent)
     }
 
     /// Secondary constructor commissioning a vehicle assembly from components and initial orientation.
@@ -94,8 +107,24 @@ impl VehicleAssembly {
         }
     }
 
+    pub fn launch_triptych(&self) -> Option<LaunchTriptych> {
+        LaunchTriptych::resolve(&self.blueprint, self.pose).or(match self.perched_triptych {
+            PerchedTriptych::Mounted(triptych) => Some(triptych),
+            PerchedTriptych::Absent => None,
+        })
+    }
+
+    pub fn launch_readiness(&self, cargo_mass: f32, gravity: f32) -> LaunchReadiness {
+        LaunchReadiness::sampled(&self.blueprint, self.pose, cargo_mass, gravity)
+    }
+
     pub fn with_perched_optic(self, perched_optic: PerchedOptic) -> Self {
-        Self::from_parts(self.blueprint, self.pose, perched_optic)
+        Self::from_parts(self.blueprint, self.pose, perched_optic, self.perched_triptych)
+    }
+
+    pub fn with_perched_triptych(self, triptych: Option<LaunchTriptych>) -> Self {
+        let perched = triptych.map_or(PerchedTriptych::Absent, PerchedTriptych::Mounted);
+        Self::from_parts(self.blueprint, self.pose, self.perched_optic, perched)
     }
     pub fn visit_hull_soles(&self, pose: CraftPose, visitor: impl FnMut(Vec3)) {
         PosedHull::new(&self.blueprint, pose).visit_soles(visitor);
@@ -114,6 +143,7 @@ impl VehicleAssembly {
         let optic = self
             .cockpit_screen_feed()
             .map_or(PerchedOptic::Absent, |(s, r)| PerchedOptic::Mounted(s, r));
+        let triptych = self.launch_triptych();
         let seat_off = self.seat_floor_offset();
         Self::new(
             self.pose.origin() + self.pose.normal() * seat_off,
@@ -122,6 +152,7 @@ impl VehicleAssembly {
             Vec::new(),
         )
         .with_perched_optic(optic)
+        .with_perched_triptych(triptych)
     }
 
     pub fn steer(&mut self, delta_yaw: f32) {

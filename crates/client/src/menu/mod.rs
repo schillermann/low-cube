@@ -53,7 +53,7 @@ pub use inspection_modal::InspectionModal;
 #[cfg(test)]
 pub use inspection_modal::SplitStageTarget;
 pub use lobby_modal::LobbyGateModal;
-pub use orrery_hud::{ChannelStripOverlay, OpticOverlay, ShipOpticHud};
+pub use orrery_hud::{ChannelStripOverlay, MasterCautionOverlay, OpticOverlay, ShipOpticHud};
 #[cfg(test)]
 pub use orrery_hud::{
     BellyFlightHud, BoresightTape, BurnMagnetOverlay, COMPASS_RADIUS, CompassRingOverlay,
