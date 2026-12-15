@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.190.1] - 2026-12-15
+
+### Changed
+- Refactored MCRN cockpit tablet rendering into fine-grained, zero-shared-constant `TabletDisplay` widget decorators (`SubsystemMatrix`, `SensorPlot`, `ReactorBars`, `HullBusStrip`, `AttitudeGimbal`, `ThrusterTable`, `DriveBurnGauge`, `PropellantBars`, `RadarScope`, `TelemetryColumn`), encapsulated emissive styling in `GlowInk` (`GlowInk::drive_accent`, `paint_quad`), and delegated lateral bulkhead projection to `WedgeHeading::lateral_index` (`crates/world/src/block/cockpit_bulkhead/tablet.rs`, `overlays.rs`, `fixtures.rs`, `crates/world/src/block/wedge.rs`).
+
 ## [0.190.0] - 2026-12-15
 
 ### Added

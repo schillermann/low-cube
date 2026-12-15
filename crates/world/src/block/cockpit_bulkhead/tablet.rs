@@ -6,13 +6,6 @@ use super::{BulkheadFixture, BulkheadFrame};
 const SLATE_FRAME: Vec3 = Vec3::new(0.08, 0.10, 0.13);
 const MOUNT_STEEL: Vec3 = Vec3::new(0.15, 0.18, 0.22);
 const RAIL_ALLOY: Vec3 = Vec3::new(0.28, 0.32, 0.38);
-const OBSIDIAN_GLASS: Vec3 = Vec3::new(0.015, 0.032, 0.068);
-pub(super) const DEEP_NAVY: Vec3 = Vec3::new(0.028, 0.072, 0.155);
-pub(super) const COMBAT_BLUE: Vec3 = Vec3::new(0.08, 0.56, 1.00);
-pub(super) const TAC_CYAN: Vec3 = Vec3::new(0.24, 0.86, 1.00);
-pub(super) const ICE_WHITE: Vec3 = Vec3::new(0.66, 0.95, 1.00);
-pub(super) const ALERT_CRIMSON: Vec3 = Vec3::new(0.94, 0.22, 0.42);
-pub(super) const BURN_AMBER: Vec3 = Vec3::new(0.96, 0.52, 0.16);
 
 const BODY_HALF_W: f32 = 0.222;
 const BODY_Z_BOT: f32 = 0.055;
@@ -22,6 +15,43 @@ const FACE_Y_TOP: f32 = 0.054;
 const SLAB_DEPTH: f32 = 0.024;
 const GLASS_INSET_X: f32 = 0.012;
 const GLASS_INSET_Z: f32 = 0.014;
+
+/// Immutable emissive MCRN tactical display ink (`2` private fields).
+#[derive(Clone, Copy)]
+pub(super) struct GlowInk {
+    color: Vec3,
+    glow: f32,
+}
+
+impl GlowInk {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(color: Vec3, glow: f32) -> Self {
+        Self { color, glow }
+    }
+
+    pub(super) const fn obsidian(glow: f32) -> Self { Self::new(Vec3::new(0.015, 0.032, 0.068), glow) }
+    pub(super) const fn navy(glow: f32) -> Self { Self::new(Vec3::new(0.028, 0.072, 0.155), glow) }
+    pub(super) const fn blue(glow: f32) -> Self { Self::new(Vec3::new(0.08, 0.56, 1.00), glow) }
+    pub(super) const fn cyan(glow: f32) -> Self { Self::new(Vec3::new(0.24, 0.86, 1.00), glow) }
+    pub(super) const fn ice(glow: f32) -> Self { Self::new(Vec3::new(0.66, 0.95, 1.00), glow) }
+    pub(super) const fn crimson(glow: f32) -> Self { Self::new(Vec3::new(0.94, 0.22, 0.42), glow) }
+    pub(super) const fn amber(glow: f32) -> Self { Self::new(Vec3::new(0.96, 0.52, 0.16), glow) }
+
+    pub(super) fn drive_accent(thrust: f32, guidance: bool) -> Self {
+        if thrust > 0.12 {
+            Self::crimson(0.98)
+        } else if !guidance {
+            Self::amber(0.98)
+        } else {
+            Self::cyan(0.98)
+        }
+    }
+
+    fn paint_quad(self, corners: [Vec3; 4], normal: Vec3, target: &mut dyn MeshTarget) {
+        let [p0, p1, p2, p3] = corners;
+        target.push_quad(Quad::glowing(p0, p1, p2, p3, normal, self.color, self.glow));
+    }
+}
 
 /// Focused 1-method contract for composable MCRN tablet glass display decorators.
 pub(super) trait TabletDisplay {
@@ -80,62 +110,47 @@ impl TabletSurface {
         target.push_quad(Quad::new(b0, f0, f3, b3, -right_n, MOUNT_STEEL));
     }
 
-    pub(super) fn rect(
-        &self,
-        bounds: [f32; 4],
-        lift: f32,
-        color: Vec3,
-        glow: f32,
-        target: &mut dyn MeshTarget,
-    ) {
+    pub(super) fn rect(&self, bounds: [f32; 4], lift: f32, ink: GlowInk, target: &mut dyn MeshTarget) {
         let [u0, v0, u1, v1] = bounds;
-        let p0 = self.pt(u0, v0, lift);
-        let p1 = self.pt(u1, v0, lift);
-        let p2 = self.pt(u1, v1, lift);
-        let p3 = self.pt(u0, v1, lift);
-        target.push_quad(Quad::glowing(p0, p1, p2, p3, self.normal, color, glow));
+        let corners = [self.pt(u0, v0, lift), self.pt(u1, v0, lift), self.pt(u1, v1, lift), self.pt(u0, v1, lift)];
+        ink.paint_quad(corners, self.normal, target);
     }
 
     pub(super) fn frame(
         &self,
         bounds: [f32; 4],
-        thick: f32,
-        lift: f32,
-        color: Vec3,
-        glow: f32,
+        thick_lift: (f32, f32),
+        ink: GlowInk,
         target: &mut dyn MeshTarget,
     ) {
-        let [u0, v0, u1, v1] = bounds;
-        self.rect([u0, v0, u1, v0 + thick], lift, color, glow, target);
-        self.rect([u0, v1 - thick, u1, v1], lift, color, glow, target);
-        self.rect([u0, v0, u0 + thick, v1], lift, color, glow, target);
-        self.rect([u1 - thick, v0, u1, v1], lift, color, glow, target);
+        let ([u0, v0, u1, v1], (thick, lift)) = (bounds, thick_lift);
+        self.rect([u0, v0, u1, v0 + thick], lift, ink, target);
+        self.rect([u0, v1 - thick, u1, v1], lift, ink, target);
+        self.rect([u0, v0, u0 + thick, v1], lift, ink, target);
+        self.rect([u1 - thick, v0, u1, v1], lift, ink, target);
     }
 
     pub(super) fn ring(
         &self,
-        center: (f32, f32),
-        radii: (f32, f32),
-        thick: f32,
-        lift: f32,
-        color: Vec3,
-        glow: f32,
+        center_radii: [f32; 4],
+        thick_lift: (f32, f32),
+        ink: GlowInk,
         target: &mut dyn MeshTarget,
     ) {
         let segs = 12usize;
-        let (cu, cv) = center;
-        let (rx, ry) = radii;
+        let ([cu, cv, rx, ry], (thick, lift)) = (center_radii, thick_lift);
         let (ix, iy) = ((rx - thick).max(0.005), (ry - thick).max(0.005));
         for i in 0..segs {
             let a0 = (i as f32) * TAU / (segs as f32);
             let a1 = ((i + 1) as f32) * TAU / (segs as f32);
-            let (c0, s0) = (a0.cos(), a0.sin());
-            let (c1, s1) = (a1.cos(), a1.sin());
-            let p0 = self.pt(cu + ix * c0, cv + iy * s0, lift);
-            let p1 = self.pt(cu + rx * c0, cv + ry * s0, lift);
-            let p2 = self.pt(cu + rx * c1, cv + ry * s1, lift);
-            let p3 = self.pt(cu + ix * c1, cv + iy * s1, lift);
-            target.push_quad(Quad::glowing(p0, p1, p2, p3, self.normal, color, glow));
+            let (c0, s0, c1, s1) = (a0.cos(), a0.sin(), a1.cos(), a1.sin());
+            let corners = [
+                self.pt(cu + ix * c0, cv + iy * s0, lift),
+                self.pt(cu + rx * c0, cv + ry * s0, lift),
+                self.pt(cu + rx * c1, cv + ry * s1, lift),
+                self.pt(cu + ix * c1, cv + iy * s1, lift),
+            ];
+            ink.paint_quad(corners, self.normal, target);
         }
     }
 }
@@ -151,8 +166,8 @@ impl ObsidianGlass {
 
 impl TabletDisplay for ObsidianGlass {
     fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
-        surface.rect([0.0, 0.0, 1.0, 1.0], 0.0015, OBSIDIAN_GLASS, 0.35, target);
-        surface.frame([0.01, 0.01, 0.99, 0.99], 0.014, 0.003, COMBAT_BLUE, 0.92, target);
+        surface.rect([0.0, 0.0, 1.0, 1.0], 0.0015, GlowInk::obsidian(0.35), target);
+        surface.frame([0.01, 0.01, 0.99, 0.99], (0.014, 0.003), GlowInk::blue(0.92), target);
     }
 }
 
@@ -170,10 +185,10 @@ impl<D> HeaderStrip<D> {
 impl<D: TabletDisplay> TabletDisplay for HeaderStrip<D> {
     fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
         self.origin.paint(surface, target);
-        surface.rect([0.02, 0.925, 0.98, 0.965], 0.003, DEEP_NAVY, 0.65, target);
-        surface.rect([0.035, 0.938, 0.28, 0.954], 0.0045, TAC_CYAN, 0.96, target);
-        surface.rect([0.82, 0.938, 0.87, 0.954], 0.0045, ICE_WHITE, 0.98, target);
-        surface.rect([0.89, 0.938, 0.96, 0.954], 0.0045, TAC_CYAN, 0.95, target);
+        surface.rect([0.02, 0.925, 0.98, 0.965], 0.003, GlowInk::navy(0.65), target);
+        surface.rect([0.035, 0.938, 0.28, 0.954], 0.0045, GlowInk::cyan(0.96), target);
+        surface.rect([0.82, 0.938, 0.87, 0.954], 0.0045, GlowInk::ice(0.98), target);
+        surface.rect([0.89, 0.938, 0.96, 0.954], 0.0045, GlowInk::cyan(0.95), target);
     }
 }
 

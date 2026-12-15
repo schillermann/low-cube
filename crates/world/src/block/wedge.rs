@@ -76,6 +76,15 @@ impl WedgeHeading {
             Self::West => (frame.normal() + frame.tangent()).normalize(),
         }
     }
+
+    pub const fn lateral_index(self, u: i32, v: i32) -> i32 {
+        match self {
+            Self::East => v,
+            Self::West => -v,
+            Self::North => -u,
+            Self::South => u,
+        }
+    }
 }
 
 /// 45° faceted climbable ramp wedge rising along an encapsulated heading.

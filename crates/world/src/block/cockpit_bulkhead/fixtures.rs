@@ -3,8 +3,11 @@ use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use super::super::cell::GridCell;
 use super::super::wedge::WedgeHeading;
-use super::overlays::{AttitudeOverlay, RadarOverlay, SystemsOverlay};
-use super::tablet::{HeaderStrip, MountedTablet, ObsidianGlass, TabletDisplay};
+use super::overlays::{
+    AttitudeGimbal, DriveBurnGauge, HullBusStrip, PropellantBars, RadarScope, ReactorBars,
+    SensorPlot, SubsystemMatrix, TelemetryColumn, ThrusterTable,
+};
+use super::tablet::{HeaderStrip, MountedTablet, ObsidianGlass, TabletDisplay, TabletSurface};
 use super::{ArmorBulkhead, BulkheadFixture, BulkheadFrame};
 
 const CHARCOAL: Vec3 = Vec3::new(0.11, 0.12, 0.14);
@@ -27,7 +30,15 @@ impl WallConsoleMesh {
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let wall = BulkheadFrame::mounted(cell, floor_elev, self.heading, frame);
-        let display = AttitudeOverlay::new(HeaderStrip::new(ObsidianGlass::new()), self.motion, self.guidance);
+        let display = DriveBurnGauge::new(
+            ThrusterTable::new(AttitudeGimbal::new(
+                HeaderStrip::new(ObsidianGlass::new()),
+                self.motion,
+                self.guidance,
+            )),
+            self.motion.0,
+            self.guidance,
+        );
         MountedTablet::new(ArmorBulkhead::new(), display).emit(&wall, target);
     }
 }
@@ -75,31 +86,37 @@ impl CabinLightMesh {
     }
 }
 
-/// Polymorphic lateral bulkhead station selecting port systems vs. starboard radar telemetry (`0` fields).
-enum BulkheadSide {
-    Port,
-    Starboard,
-}
+struct PortTabletDisplay;
 
-impl BulkheadSide {
-    fn of(cell: GridCell, heading: WedgeHeading) -> Self {
-        let lateral = cell.feed_coordinates(|u, v| match heading {
-            WedgeHeading::East => v,
-            WedgeHeading::West => -v,
-            WedgeHeading::North => -u,
-            WedgeHeading::South => u,
-        });
-        if lateral > 0 { Self::Starboard } else { Self::Port }
+impl PortTabletDisplay {
+    const fn new() -> Self {
+        Self
     }
 }
 
-impl TabletDisplay for BulkheadSide {
-    fn paint(&self, surface: &super::tablet::TabletSurface, target: &mut dyn MeshTarget) {
-        let header = HeaderStrip::new(ObsidianGlass::new());
-        match self {
-            Self::Port => SystemsOverlay::new(header).paint(surface, target),
-            Self::Starboard => RadarOverlay::new(header).paint(surface, target),
-        }
+impl TabletDisplay for PortTabletDisplay {
+    fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
+        HullBusStrip::new(ReactorBars::new(SensorPlot::new(SubsystemMatrix::new(
+            HeaderStrip::new(ObsidianGlass::new()),
+        ))))
+        .paint(surface, target);
+    }
+}
+
+struct StarboardTabletDisplay;
+
+impl StarboardTabletDisplay {
+    const fn new() -> Self {
+        Self
+    }
+}
+
+impl TabletDisplay for StarboardTabletDisplay {
+    fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
+        TelemetryColumn::new(RadarScope::new(PropellantBars::new(HeaderStrip::new(
+            ObsidianGlass::new(),
+        ))))
+        .paint(surface, target);
     }
 }
 
@@ -116,7 +133,11 @@ impl CabinPanelMesh {
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let wall = BulkheadFrame::mounted(cell, floor_elev, self.heading, frame);
-        let side = BulkheadSide::of(cell, self.heading);
-        MountedTablet::new(ArmorBulkhead::new(), side).emit(&wall, target);
+        let starboard = cell.feed_coordinates(|u, v| self.heading.lateral_index(u, v) > 0);
+        if starboard {
+            MountedTablet::new(ArmorBulkhead::new(), StarboardTabletDisplay::new()).emit(&wall, target);
+        } else {
+            MountedTablet::new(ArmorBulkhead::new(), PortTabletDisplay::new()).emit(&wall, target);
+        }
     }
 }
