@@ -117,6 +117,41 @@ fn test_holster_and_draw_keep_multi_tool_in_right_hand_and_left_hand_clear() {
 }
 
 #[test]
+fn test_wheel_click_turns_mechanical_multi_tool_block_and_places_field_camera_tripod() {
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = handed_avatar(
+        &world,
+        HeldRelic::RigWrench,
+        HeldRelic::EmptyPalm,
+        &[(HeldRelic::RocketNozzle, 1), (HeldRelic::FieldCamera, 1)],
+    );
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    let (relic_before, mold_before) = avatar.selected_satchel_block().expect("Selected mechanical block");
+    assert_eq!(relic_before, HeldRelic::RocketNozzle);
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
+    let (_, mold_after) = avatar.selected_satchel_block().expect("Turned mechanical block");
+    assert_ne!(mold_after, mold_before, "Wheel click must turn mechanical Multi-Tool hologram clockwise");
+
+    // Select FieldCamera from inventory and place it with the Multi-Tool; tripod must sync into avatar
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyD)));
+    assert!(!avatar.use_left_hand(&mut world));
+    assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::FieldCamera));
+    assert!(!avatar.use_right_hand(&mut world));
+    let mut placed = false;
+    for _ in 0..60 {
+        if avatar.step_digging(&mut world) {
+            placed = true;
+            break;
+        }
+    }
+    let _ = avatar.release_hand(&mut world);
+    assert!(placed, "Multi-Tool Construct mode must place FieldCamera into the world");
+    assert!(world.placed_camera_tripod().is_some(), "Placed FieldCamera must register tripod in world");
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick), "TripodSyncedMount must activate placed tripod shutter");
+}
+
+#[test]
 fn test_open_glass_slate_in_construct_mode_bypasses_world_block_placement() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = handed_avatar(

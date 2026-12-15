@@ -88,22 +88,15 @@ impl HoloSlateAvatar {
 
     fn gun_hologram_active(&self) -> bool {
         self.console.blueprint().selected_entry().is_some()
-            || self.capture().offhand_block_for_tool().is_some()
     }
 
     fn emit_gun_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
         if self.console.open() || self.lift.presentation().right_hand_stowed() {
             return;
         }
-        let hologram = if let Some((entry, mold)) = self.console.blueprint().selected_entry() {
+        if let Some((entry, mold)) = self.console.blueprint().selected_entry() {
             let ready = entry.affordable_in(&self.origin.snapshot_manifest());
-            Some(ToolHologram::for_readiness(entry.product(), entry.print_mold(mold), self.console.spin_phase(), ready))
-        } else {
-            self.capture().offhand_block_for_tool().map(|(relic, mold)| {
-                ToolHologram::for_readiness(relic, mold, self.console.spin_phase(), true)
-            })
-        };
-        if let Some(holo) = hologram {
+            let holo = ToolHologram::for_readiness(entry.product(), entry.print_mold(mold), self.console.spin_phase(), ready);
             self.origin.emit_tool_hologram(sight, holo, target);
         }
     }

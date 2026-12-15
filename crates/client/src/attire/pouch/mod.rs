@@ -169,10 +169,18 @@ impl BeltSatchel {
         self
     }
 
-    pub fn turn_mold(mut self, attire: EvaAttire) -> Self {
-        let (r, l) = attire.held_pair();
-        self.palms.map_sides(attire, r.turnable_in_palm(), l.turnable_in_palm(), BlockMold::turn_clockwise);
-        self
+    pub fn turnable_for_attire(&self, attire: EvaAttire) -> bool {
+        SatchelTransfer::new(self.palms, self.tray, self.temper).turnable_for(attire)
+    }
+
+    pub fn turn_mold(self, attire: EvaAttire) -> Self {
+        let palms = SatchelTransfer::new(self.palms, self.tray, self.temper).turn_mold(attire);
+        Self::new(palms, self.tray, self.tripod, self.temper)
+    }
+
+    pub fn sync_tripod(self, world: &dyn PlanetaryWorld) -> Self {
+        let (palms, tripod) = SatchelTransfer::new(self.palms, self.tray, self.temper).sync_tripod(world);
+        Self::new(palms, self.tray, tripod, self.temper)
     }
 
     pub fn reconcile_attire(mut self, attire: EvaAttire) -> Self {

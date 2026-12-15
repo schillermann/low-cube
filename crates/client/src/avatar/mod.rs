@@ -123,6 +123,7 @@ pub trait SatchelPort {
     fn present_tablet(&mut self, _tablet: crate::attire::TabletPresentation) {}
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> { None }
     fn print_armed_blueprint(&mut self, _world: &mut dyn PlanetaryWorld) -> bool { false }
+    fn sync_placed_tripod(&mut self, _world: &dyn PlanetaryWorld) {}
 }
 
 /// Focused active motor, hand interaction, and reticle contract decorated by guard layers.

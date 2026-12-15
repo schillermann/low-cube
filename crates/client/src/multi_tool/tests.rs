@@ -255,23 +255,14 @@ fn test_holo_projection_decorator_chain_stays_on_face_then_streams_to_muzzle() {
 }
 
 #[test]
-fn test_left_hand_multi_tool_keeps_left_grip_and_pyramid_originates_at_left_muzzle() {
+fn test_right_hand_multi_tool_pyramid_originates_at_right_muzzle() {
     let world = BiomedCubeWorld::barren(16);
-    let bindings = ActionBindings::seeded();
-    let attire = EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::RigWrench);
-    let mut inner = PlanetaryAvatar::with_attire_and_bindings(
-        world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0),
-        Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
-        attire,
-        bindings,
-    );
-    inner.rotate_degrees(0.0, 48.0);
-    let avatar = MultiToolAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
-    assert_eq!(avatar.snapshot_manifest().held_codes(), (0, HeldRelic::RigWrench.code()));
-    let muzzle = avatar.tool_muzzle().expect("Equipped left-hand Multi-Tool must resolve its exact nozzle tip");
+    let avatar = equipped_multi_tool_avatar(&world, &[]);
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (HeldRelic::RigWrench.code(), 0));
+    let muzzle = avatar.tool_muzzle().expect("Equipped right-hand Multi-Tool must resolve its exact nozzle tip");
     let (eye, _, _, right, _) = SightCapture::from_avatar(&avatar).aim_ray();
-    assert!((muzzle - eye).dot(right) < 0.0, "Left-hand Multi-Tool muzzle must sit on the left side of view");
+    assert!((muzzle - eye).dot(right) > 0.0, "Right-hand Multi-Tool muzzle must sit on the right side of view");
     let mut probe = QuadExtentTarget::new(muzzle, (muzzle - eye).normalize());
     avatar.emit_placement_preview(&world, &mut probe);
-    assert!(probe.min_normal_dist() < 0.02, "Holo pyramid apex must originate directly at the left Multi-Tool nozzle tip");
+    assert!(probe.min_normal_dist() < 0.02, "Holo pyramid apex must originate directly at the right Multi-Tool nozzle tip");
 }

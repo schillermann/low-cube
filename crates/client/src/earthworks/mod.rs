@@ -103,17 +103,18 @@ impl PalmEarthworks {
     pub fn with_nozzle_spin(self, spin: f32) -> Self { self.with_satchel(self.satchel.with_nozzle_spin(spin)) }
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest { self.satchel.survivor_manifest(attire) }
 
+    pub fn sync_placed_tripod(self, world: &dyn PlanetaryWorld) -> Self {
+        self.with_satchel(self.satchel.sync_tripod(world))
+    }
+
     pub fn handle_trigger(
         self, trigger: InputTrigger, bindings: &ActionBindings, attire: EvaAttire,
     ) -> (Self, EvaAttire, bool) {
         if !self.satchel.open() && bindings.matches(ControlAction::HelmetLamp, trigger) {
             return (self, attire.with_toggled_lamp(), true);
         }
-        if !self.satchel.open() && bindings.matches(ControlAction::MoldForm, trigger) {
-            let (r, l) = attire.held_pair();
-            if r.turnable_in_palm() || l.turnable_in_palm() {
-                return (self.with_satchel(self.satchel.turn_mold(attire)), attire, true);
-            }
+        if !self.satchel.open() && bindings.matches(ControlAction::MoldForm, trigger) && self.satchel.turnable_for_attire(attire) {
+            return (self.with_satchel(self.satchel.turn_mold(attire)), attire, true);
         }
         if !self.satchel.open() && bindings.matches(ControlAction::MoldRight, trigger) {
             if let (next_drag, true) = self.drag.step_height(1) {
@@ -136,8 +137,8 @@ impl PalmEarthworks {
             let (next_satchel, ok) = self.satchel.reconcile_attire(attire).toggle_or_confirm(confirm_satchel);
             return (Self::with_dig(next_satchel, self.dig.with_grip(DigGrip::idle())), attire, ok);
         }
-        if bindings.matches(ControlAction::SatchelRight, trigger) || bindings.matches(ControlAction::SatchelLeft, trigger) {
-            let side = if bindings.matches(ControlAction::SatchelRight, trigger) { 1.0 } else { -1.0 };
+        if bindings.matches(ControlAction::MultiTool, trigger) || bindings.matches(ControlAction::ToolMode, trigger) {
+            let side = if bindings.matches(ControlAction::MultiTool, trigger) { 1.0 } else { -1.0 };
             let (hand, _) = attire.hand_pair(side);
             let next_toss = if !self.satchel.open() && hand.gripped() {
                 TossCadence::prime(side, hand)

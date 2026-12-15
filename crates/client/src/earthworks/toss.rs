@@ -66,9 +66,9 @@ impl TossCadence {
         view_dir: Vec3,
         world: &mut dyn PlanetaryWorld,
     ) -> (BeltSatchel, Self, StrideRhythm, bool) {
-        let side = if bindings.matches(ControlAction::SatchelRight, trigger) {
+        let side = if bindings.matches(ControlAction::MultiTool, trigger) {
             1.0
-        } else if bindings.matches(ControlAction::SatchelLeft, trigger) {
+        } else if bindings.matches(ControlAction::ToolMode, trigger) {
             -1.0
         } else {
             return (satchel, self, rhythm, false);

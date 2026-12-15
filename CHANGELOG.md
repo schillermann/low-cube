@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.193.1] - 2026-12-15
+
+### Fixed
+- Enabled clockwise mechanical block rotation (`MoldForm` / wheel click) directly on Multi-Tool hologram selections via `SatchelTransfer::turnable_for` / `turn_mold` (`crates/client/src/attire/pouch/transfer.rs`, `pouch/mod.rs`, `earthworks/mod.rs`).
+- Added the `TripodSyncedMount<M: MarkerMount>` decorator (`crates/client/src/multi_tool/marker_mount.rs`, `avatar.rs`) and `SatchelPort::sync_placed_tripod` so `FieldCamera` tripods placed via Multi-Tool Construct mode immediately activate self-timer and tripod-lens photography.
+
+### Changed
+- Removed remaining legacy offhand-block selection baggage (`OffhandBlockSelection`, `SightCapture::offhand_block_for_tool`), renamed `ControlAction::SatchelLeft` / `SatchelRight` to `ControlAction::ToolMode` / `ControlAction::MultiTool` (keeping `controls.toml` keys backward-compatible), extracted `PresenceProbe` into `crates/client/src/black_box/probe.rs`, and replaced `ambidextrous_tests.rs` with `hand_policy_tests.rs`.
+
 ## [0.193.0] - 2026-12-15
 
 ### Changed

@@ -59,4 +59,7 @@ impl SatchelPort for EmbodiedAvatar {
     fn selected_satchel_block(&self) -> Option<(HeldRelic, world::BlockMold)> {
         self.gear.selected_construct_block()
     }
+    fn sync_placed_tripod(&mut self, world: &dyn world::PlanetaryWorld) {
+        self.gear.sync_placed_tripod(world);
+    }
 }

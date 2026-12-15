@@ -129,6 +129,9 @@ impl AvatarGear {
     pub fn selected_construct_block(&self) -> Option<(HeldRelic, world::BlockMold)> {
         self.earthworks.selected_construct_block(self.attire)
     }
+    pub fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
+        self.earthworks = self.earthworks.sync_placed_tripod(world);
+    }
     pub fn step_timers(&mut self, dt: f32) { self.earthworks = self.earthworks.step_timers(dt); }
 
     pub fn calm_hands(&mut self) {

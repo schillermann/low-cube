@@ -11,7 +11,7 @@ use super::impulse::{
 };
 use super::marker_mount::{
     BlueprintFirstMount, MarkerMount, PlannedBlockMount, PlannedSeed, SatchelDeductedMount,
-    SilentSeed,
+    SilentSeed, TripodSyncedMount,
 };
 use super::nozzle_notice::ToolDeck;
 use super::projection::{
@@ -170,8 +170,8 @@ impl MultiToolAvatar {
 
     fn commit_mount(&mut self, mount: PlannedMount, world: &mut dyn PlanetaryWorld) -> bool {
         mount.transfer_mold(|mold| {
-            BlueprintFirstMount::new(SatchelDeductedMount::new(
-                PlannedBlockMount::new(mount),
+            BlueprintFirstMount::new(TripodSyncedMount::new(
+                SatchelDeductedMount::new(PlannedBlockMount::new(mount), mold.medium()),
                 mold.medium(),
             ))
             .commit(self.origin.as_mut(), world)
@@ -265,8 +265,8 @@ impl AvatarMotor for MultiToolAvatar {
     fn cast_triggered_relic(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
         if !self.origin.satchel_open()
             && !self.origin.helm_occupied()
-            && (self.bindings.matches(ControlAction::SatchelRight, trigger)
-                || self.bindings.matches(ControlAction::SatchelLeft, trigger))
+            && (self.bindings.matches(ControlAction::MultiTool, trigger)
+                || self.bindings.matches(ControlAction::ToolMode, trigger))
         {
             return false;
         }

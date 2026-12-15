@@ -81,4 +81,7 @@ impl SatchelPort for HoloSlateAvatar {
     fn print_armed_blueprint(&mut self, world: &mut dyn world::PlanetaryWorld) -> bool {
         self.try_holo_print(world)
     }
+    fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
+        self.origin.sync_placed_tripod(world);
+    }
 }

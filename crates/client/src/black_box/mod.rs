@@ -1,5 +1,6 @@
 mod avatar;
 mod dossier;
+mod probe;
 mod tape;
 
 use glam::Vec3;
@@ -7,7 +8,7 @@ use world::{ClimateZone, CompanionPresence};
 
 pub use self::avatar::BlackBoxAvatar;
 #[cfg(test)]
-pub use self::avatar::PresenceProbe;
+pub use self::probe::PresenceProbe;
 pub use self::dossier::{DiskDossier, FileBlackBox};
 #[cfg(test)]
 pub use self::dossier::{IncidentReplay, MemoryDossier};

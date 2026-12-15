@@ -1,48 +1,10 @@
-use glam::{Mat4, Quat, Vec3};
-use world::{CompanionPresence, MeshTarget, PlanetaryWorld, PresenceAttire, PresenceKinematics, SightCone};
+use glam::{Mat4, Vec3};
+use world::{MeshTarget, PlanetaryWorld, SightCone};
 use crate::attire::{EvaAttire, PhotoShutter, SightMode};
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls, LocomotionTarget};
+use super::probe::PresenceProbe;
 use super::{AnomalyKind, FlightEvent, FlightTape, IncidentMedium, PresenceSink, TickTrace};
-
-/// Stack-allocated `PresenceSink` capturing an avatar's exact 3D foot position and orientation without getters.
-#[derive(Clone, Copy, Debug)]
-pub struct PresenceProbe {
-    captured: CompanionPresence,
-}
-
-impl PresenceProbe {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(captured: CompanionPresence) -> Self {
-        Self { captured }
-    }
-
-    pub const fn at_origin() -> Self {
-        let kin = PresenceKinematics::new(Vec3::ZERO, Quat::IDENTITY, Quat::IDENTITY, (0.8, 0.0));
-        Self::new(CompanionPresence::new(0, kin, (0.0, 0.0, 0.0, 0.0), PresenceAttire::astronaut()))
-    }
-
-    pub fn position(&self) -> Vec3 {
-        self.captured.transfer(|_, kin, _, _| kin.transfer(|pos, _, _, _, _| pos))
-    }
-
-    pub fn view_direction(&self) -> Vec3 {
-        self.captured.transfer(|_, kin, _, _| {
-            kin.transfer(|_, _, view_rot, _, _| (view_rot * Vec3::NEG_Z).normalize_or_zero())
-        })
-    }
-
-    #[cfg(test)]
-    pub const fn presence(&self) -> CompanionPresence {
-        self.captured
-    }
-}
-
-impl PresenceSink for PresenceProbe {
-    fn receive_presence(&mut self, presence: CompanionPresence) {
-        self.captured = presence;
-    }
-}
 
 struct OrderSample {
     intent: (f32, f32),
@@ -189,6 +151,7 @@ impl SatchelPort for BlackBoxAvatar {
     fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) { self.origin.present_tablet(tablet); }
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> { self.origin.selected_satchel_block() }
     fn print_armed_blueprint(&mut self, world: &mut dyn PlanetaryWorld) -> bool { self.origin.print_armed_blueprint(world) }
+    fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) { self.origin.sync_placed_tripod(world); }
 }
 
 impl AvatarMotor for BlackBoxAvatar {

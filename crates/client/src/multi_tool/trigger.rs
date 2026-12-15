@@ -87,7 +87,7 @@ impl<T: ToolTrigger> ToolTrigger for CoatWheelTrigger<T> {
     }
 }
 
-/// `ToolTrigger` decorator handling Multi-Tool holster (`SatchelRight`) and mode toggle (`SatchelLeft`) (`2` fields).
+/// `ToolTrigger` decorator handling Multi-Tool holster (`MultiTool`) and mode toggle (`ToolMode`) (`2` fields).
 pub(super) struct ToolStanceTrigger<T> {
     origin: T,
     bindings: ActionBindings,
@@ -102,7 +102,7 @@ impl<T> ToolStanceTrigger<T> {
 
 impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
     fn dispatch(&self, trigger: InputTrigger, origin: &mut dyn Avatar, deck: &mut ToolDeck) -> bool {
-        if self.bindings.matches(ControlAction::SatchelRight, trigger) {
+        if self.bindings.matches(ControlAction::MultiTool, trigger) {
             let nozzle = origin.mounted_nozzle();
             let grip = GripManifest::new(origin.snapshot_manifest());
             let (updated, next_deck, changed) = deck.toggled_holster(grip, HeldRelic::RigWrench.code());
@@ -113,7 +113,7 @@ impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
             }
             return true;
         }
-        if self.bindings.matches(ControlAction::SatchelLeft, trigger) {
+        if self.bindings.matches(ControlAction::ToolMode, trigger) {
             if origin.tool_muzzle().is_none() {
                 return false;
             }
@@ -147,8 +147,8 @@ impl<T: ToolTrigger> ToolTrigger for SatchelHoloTrigger<T> {
         if !origin.satchel_open() {
             return self.origin.dispatch(trigger, origin, deck);
         }
-        if self.bindings.matches(ControlAction::SatchelLeft, trigger)
-            || self.bindings.matches(ControlAction::SatchelRight, trigger)
+        if self.bindings.matches(ControlAction::ToolMode, trigger)
+            || self.bindings.matches(ControlAction::MultiTool, trigger)
         {
             return false;
         }

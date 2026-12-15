@@ -24,16 +24,14 @@ impl ConstructBlockSelection {
 }
 
 impl SatchelSelection for ConstructBlockSelection {
-    fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
-        let (right, _) = attire.held_pair();
-        let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
+    fn selected(&self, _attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
         let (chosen, _) = self.tray.selected_slot();
         if chosen.construct_block() {
-            return Some((chosen, self.palms.mold_on(side).in_medium(chosen.block_medium())));
+            return Some((chosen, self.palms.mold_on(1.0).in_medium(chosen.block_medium())));
         }
         for relic in HeldRelic::TRAY_ORDER {
             if relic.construct_block() && self.tray.count(relic) > 0 {
-                return Some((relic, self.palms.mold_on(side).in_medium(relic.block_medium())));
+                return Some((relic, self.palms.mold_on(1.0).in_medium(relic.block_medium())));
             }
         }
         None
@@ -55,41 +53,14 @@ impl<O> SelectedRelicSelection<O> {
 
 impl<O: SatchelSelection> SatchelSelection for SelectedRelicSelection<O> {
     fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
-        let (right, _) = attire.held_pair();
-        let side = if right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
         let (chosen, _) = self.tray.selected_slot();
         if chosen.gripped() && ToolNozzle::from_attachment(chosen).is_none() && chosen.pigment_coat().is_none() {
             let mold = if chosen.construct_block() {
-                self.palms.mold_on(side).in_medium(chosen.block_medium())
+                self.palms.mold_on(1.0).in_medium(chosen.block_medium())
             } else {
                 world::BlockMold::cube()
             };
             return Some((chosen, mold));
-        }
-        self.origin.selected(attire)
-    }
-}
-
-/// `SatchelSelection` decorator preferring a placeable block held directly in either palm (`2` fields).
-struct OffhandBlockSelection<O> {
-    origin: O,
-    palms: PalmStack,
-}
-
-impl<O> OffhandBlockSelection<O> {
-    const fn new(origin: O, palms: PalmStack) -> Self {
-        Self { origin, palms }
-    }
-}
-
-impl<O: SatchelSelection> SatchelSelection for OffhandBlockSelection<O> {
-    fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
-        let (right, left) = attire.held_pair();
-        if right.placeable_block() {
-            return Some((right, self.palms.mold_on(1.0).in_medium(right.block_medium())));
-        }
-        if left.placeable_block() {
-            return Some((left, self.palms.mold_on(-1.0).in_medium(left.block_medium())));
         }
         self.origin.selected(attire)
     }
@@ -109,20 +80,52 @@ impl SatchelTransfer {
     }
 
     pub(super) fn selected_construct_block(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
-        OffhandBlockSelection::new(ConstructBlockSelection::new(self.palms, self.tray), self.palms)
-            .selected(attire)
+        ConstructBlockSelection::new(self.palms, self.tray).selected(attire)
     }
 
     pub(super) fn selected_holo_relic(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
-        OffhandBlockSelection::new(
-            SelectedRelicSelection::new(
-                ConstructBlockSelection::new(self.palms, self.tray),
-                self.palms,
-                self.tray,
-            ),
+        SelectedRelicSelection::new(
+            ConstructBlockSelection::new(self.palms, self.tray),
             self.palms,
+            self.tray,
         )
         .selected(attire)
+    }
+
+    fn tool_turnable(&self, attire: EvaAttire) -> bool {
+        let (r, _) = attire.held_pair();
+        r.right_hand_tool()
+            && self.selected_construct_block(attire).is_some_and(|(relic, _)| relic.turnable_in_palm())
+    }
+
+    pub(super) fn turnable_for(&self, attire: EvaAttire) -> bool {
+        let (r, l) = attire.held_pair();
+        r.turnable_in_palm() || l.turnable_in_palm() || self.tool_turnable(attire)
+    }
+
+    pub(super) fn turn_mold(mut self, attire: EvaAttire) -> PalmStack {
+        let (r, l) = attire.held_pair();
+        let tool_turn = self.tool_turnable(attire);
+        self.palms.map_sides(
+            attire,
+            r.turnable_in_palm() || tool_turn,
+            l.turnable_in_palm(),
+            world::BlockMold::turn_clockwise,
+        );
+        self.palms
+    }
+
+    pub(super) fn sync_tripod(
+        mut self,
+        world: &dyn PlanetaryWorld,
+    ) -> (PalmStack, super::super::sight::TripodMount) {
+        let turn = self.palms.mold_on(1.0).camera_turn();
+        let tripod = world.placed_camera_tripod().map_or(
+            super::super::sight::TripodMount::Unmounted,
+            |(hub, base_fwd, up)| super::super::sight::TripodMount::Mounted { hub, base_fwd, up, turn },
+        );
+        self.palms.reset_mold(1.0);
+        (self.palms, tripod)
     }
 
     pub(super) fn confirm_open(self) -> (PalmStack, SatchelTray, SatchelTemper, bool) {

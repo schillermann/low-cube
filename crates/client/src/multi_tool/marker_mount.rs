@@ -97,6 +97,32 @@ impl<M: MarkerMount> MarkerMount for SatchelDeductedMount<M> {
     }
 }
 
+/// Pure-OOP `MarkerMount` decorator synchronizing the avatar's tripod sight whenever a `FieldCamera` is mounted (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct TripodSyncedMount<M: MarkerMount> {
+    inner: M,
+    medium: BlockMedium,
+}
+
+impl<M: MarkerMount> TripodSyncedMount<M> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(inner: M, medium: BlockMedium) -> Self {
+        Self { inner, medium }
+    }
+}
+
+impl<M: MarkerMount> MarkerMount for TripodSyncedMount<M> {
+    fn commit(&self, origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool {
+        if !self.inner.commit(origin, world) {
+            return false;
+        }
+        if self.medium == BlockMedium::FieldCamera {
+            origin.sync_placed_tripod(world);
+        }
+        true
+    }
+}
+
 /// Pure-OOP `MarkerMount` decorator prioritizing an armed Glass-Slate blueprint marker before satchel blocks (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct BlueprintFirstMount<M: MarkerMount> {

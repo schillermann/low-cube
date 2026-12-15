@@ -12,7 +12,7 @@ mod satchel_confirm;
 mod stance;
 mod trigger;
 #[cfg(test)]
-mod ambidextrous_tests;
+mod hand_policy_tests;
 #[cfg(test)]
 mod build_spin_tests;
 #[cfg(test)]

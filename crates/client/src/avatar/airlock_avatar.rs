@@ -121,6 +121,9 @@ impl SatchelPort for AirlockAvatar {
     fn print_armed_blueprint(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.origin.print_armed_blueprint(world)
     }
+    fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
+        self.origin.sync_placed_tripod(world);
+    }
 }
 
 impl AvatarMotor for AirlockAvatar {

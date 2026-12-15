@@ -133,6 +133,9 @@ impl super::SatchelPort for PlanetaryAvatar {
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
         self.core().selected_satchel_block()
     }
+    fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
+        self.core_mut().sync_placed_tripod(world);
+    }
 }
 
 impl AvatarMotor for PlanetaryAvatar {

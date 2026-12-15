@@ -179,15 +179,6 @@ fn test_multi_tool_gun_silhouette_and_top_mounted_block_hologram() {
         armed.phantom_lights, unarmed.phantom_lights,
         "Gun-mounted block hologram must stay below 0.78 glow so it injects zero phantom point lights"
     );
-
-    let mut offhand_avatar = equipped_slate_avatar(&world, &[]);
-    offhand_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::TitaniumHull));
-    let mut offhand_holo = GlowBounds::empty();
-    offhand_avatar.emit_figure(&mut offhand_holo);
-    assert!(
-        offhand_holo.holo_quads > 16,
-        "Holding a placeable block in off-hand with Multi-Tool must project its hologram atop the gun"
-    );
 }
 
 #[test]
