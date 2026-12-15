@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.191.1] - 2026-12-15
+
+### Fixed
+- Placed `pub use self::rocket::LaunchCaution;` above `#[cfg(test)]` in `crates/client/src/drive/mod.rs` so non-test binary builds resolve `LaunchCaution` cleanly with zero unused-import warnings.
+
 ## [0.191.0] - 2026-12-15
 
 ### Added

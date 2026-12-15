@@ -71,8 +71,8 @@ pub use self::pilot::{VehiclePilot, WheelRelease};
 pub use self::transfer_arc::{
     ARC_NODES, CourseMode, FlipBurnReadout, NavigationCourse, TransferArc,
 };
-#[cfg(test)]
 pub use self::rocket::LaunchCaution;
+#[cfg(test)]
 pub use self::transfer_arc::{BrachistochroneArc, CourseProfile, SymplecticOrbit};
 
 pub(super) const SEAT_EYE_SUPPORT: f32 = 1.0;
