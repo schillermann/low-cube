@@ -77,9 +77,47 @@ fn cabin_light_shifts_from_tactical_ice_to_crimson_alert_under_epstein_burn() {
 }
 
 #[test]
-fn cabin_panel_emits_diagnostics_and_zero_g_grab_rail_within_wall_cell() {
-    let mut probe = FixtureProbe::empty();
-    CabinPanelMesh::new(WedgeHeading::West).emit(GridCell::new(0, 0), 0.0, &flat_frame(), &mut probe);
-    assert!(probe.counts.0 >= 40, "CabinPanel must emit armor backing, diagnostics bay, and zero-G grab rail");
-    assert!(probe.counts.1 >= 5, "CabinPanel must emit glowing status bar and telemetry screen");
+fn cabin_panel_emits_distinct_port_and_starboard_mcrn_blue_tablets_within_wall_cell() {
+    let frame = flat_frame();
+    let mut port = FixtureProbe::empty();
+    CabinPanelMesh::new(WedgeHeading::East).emit(GridCell::new(2, -1), 0.0, &frame, &mut port);
+
+    let mut starboard = FixtureProbe::empty();
+    CabinPanelMesh::new(WedgeHeading::East).emit(GridCell::new(2, 1), 0.0, &frame, &mut starboard);
+
+    assert!(port.counts.0 >= 40, "Port SystemsTablet must emit armor backing, tablet chassis, and subsystem telemetry");
+    assert!(port.counts.1 >= 15, "Port SystemsTablet must emit glowing blue/cyan data widgets");
+    assert!(port.glow_rb.1 > 0.90, "Port SystemsTablet must glow MCRN combat-blue/cyan");
+
+    assert!(starboard.counts.0 >= 50, "Starboard RadarTablet must emit armor backing, tablet chassis, and radar rings");
+    assert!(starboard.counts.1 >= 25, "Starboard RadarTablet must emit glowing radar rings and bar gauges");
+    assert!(starboard.glow_rb.1 > 0.90, "Starboard RadarTablet must glow MCRN combat-blue/cyan");
+    assert_ne!(
+        port.counts.1, starboard.counts.1,
+        "Port and starboard tablets must display distinct MCRN tactical data layouts"
+    );
+}
+
+#[test]
+fn wall_console_tablet_highlights_crimson_under_epstein_burn() {
+    let frame = flat_frame();
+    let mut idle = FixtureProbe::empty();
+    WallConsoleMesh::with_guidance(WedgeHeading::East, (0.0, 0.0), true).emit(
+        GridCell::new(2, 0),
+        0.0,
+        &frame,
+        &mut idle,
+    );
+
+    let mut burn = FixtureProbe::empty();
+    WallConsoleMesh::with_guidance(WedgeHeading::East, (0.85, 0.25), true).emit(
+        GridCell::new(2, 0),
+        0.0,
+        &frame,
+        &mut burn,
+    );
+
+    assert!(idle.glow_rb.1 > 0.90, "Idle AttitudeTablet must glow MCRN combat-blue/cyan");
+    assert!(idle.glow_rb.0 < 0.70, "Idle AttitudeTablet must not trigger burn crimson");
+    assert!(burn.glow_rb.0 > 0.90, "Active Epstein burn must highlight AttitudeTablet gauge in crimson");
 }

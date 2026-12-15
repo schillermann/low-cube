@@ -1,4 +1,6 @@
 mod fixtures;
+mod overlays;
+mod tablet;
 #[cfg(test)]
 mod tests;
 

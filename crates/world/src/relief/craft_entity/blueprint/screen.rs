@@ -182,7 +182,7 @@ impl<'a> BlueprintScreen<'a> {
         let z_lo = wall_lo + (wall_height - height) * 0.48;
 
         let origin = shift + wall_base - right * half_w + up * z_lo;
-        let feed_aspect = (width * 0.96) / (height * 0.82);
+        let feed_aspect = (width * 0.97) / (height * 0.952);
         Some(CockpitScreen::new(origin, right * width, up * height, feed_aspect))
     }
 }

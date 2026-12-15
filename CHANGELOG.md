@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.190.0] - 2026-12-15
+
+### Added
+- Added Pure-OOP `TabletDisplay` decorator stack (`ObsidianGlass`, `HeaderStrip`, `SystemsOverlay`, `AttitudeOverlay`, `RadarOverlay`) and `MountedTablet<P, D>` (`crates/world/src/block/cockpit_bulkhead/tablet.rs`, `overlays.rs`) mounting three ergonomically tilted MCRN combat-blue tactical data tablets underneath the `McrnDartBlueprint` cockpit monitor.
+
+### Changed
+- Made the 3×2 `CockpitScreen` flatscreen (`crates/engine/src/wgsl/cockpit_screen.wgsl`, `crates/world/src/relief/craft_entity/blueprint/screen.rs`) display only the full-frame nose camera view with updated aspect ratio, removing the embedded lower tactical strip.
+- Replaced the three bulkhead control panels beneath the monitor (`WallConsoleMesh` and port/starboard `CabinPanelMesh` via polymorphic `BulkheadSide` in `crates/world/src/block/cockpit_bulkhead/fixtures.rs`) with the three distinct MCRN blue-light data tablets (port systems matrix, center hull attitude & live Epstein burn gauge, starboard radar graticule).
+
 ## [0.189.2] - 2026-12-15
 
 ### Fixed
