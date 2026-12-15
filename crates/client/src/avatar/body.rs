@@ -7,6 +7,7 @@ use crate::flight::GravitationalFlight;
 use crate::order::LocomotionOrder;
 use crate::posture::AvatarPosture;
 use super::berth::{CockpitBerth, SeatTransition};
+use super::condition::BlackoutStep;
 use super::ladder::{FlightMotion, MotionStep, PedestrianMotion, RungMotion};
 use super::sight::AvatarSight;
 use super::span::BodySpan;
@@ -138,15 +139,8 @@ impl AvatarBody {
         world.drain_stale_meadow_patch(self.span.current(), ring, target)
     }
 
-    pub fn land(&mut self, world: &dyn PlanetaryWorld) {
-        self.span = BodySpan::landed_on(world);
-        self.posture = AvatarPosture::standing();
-        self.berth = CockpitBerth::pedestrian();
-        self.flight.ground();
-    }
-
-    pub fn respawn(&mut self, world: &dyn PlanetaryWorld) {
-        self.span = BodySpan::spawned_on(world);
+    pub fn respawn_at(&mut self, spawn: Vec3) {
+        self.span = BodySpan::anchored(spawn);
         self.posture = AvatarPosture::standing();
         self.berth = CockpitBerth::pedestrian();
         self.flight.ground();
@@ -209,13 +203,14 @@ impl AvatarBody {
         true
     }
 
-    pub fn advance_perish(&mut self, dt: f32) -> (bool, bool) {
+    pub fn advance_perish(&mut self, dt: f32) -> BlackoutStep {
         let (next_posture, beat) = self.posture.perish().advance_perish(dt);
         if next_posture.blackout_complete() {
-            return (true, false);
+            BlackoutStep::Revive
+        } else {
+            self.posture = next_posture;
+            if beat { BlackoutStep::Pulse } else { BlackoutStep::Silent }
         }
-        self.posture = next_posture;
-        (false, beat)
     }
 
     pub fn prepare_stride(
@@ -262,7 +257,7 @@ impl AvatarBody {
         Some((final_pos, deck_up))
     }
 
-    /// Confines pedestrian flight against deep shafts and subterranean crust ceilings, returning `(final_pos, wedged, lethal_hit)`.
+    /// Confines pedestrian flight against deep shafts and subterranean crust ceilings, returning `(final_pos, wedged)`.
     pub fn step_pedestrian(
         &mut self,
         order: &LocomotionOrder,
@@ -271,7 +266,7 @@ impl AvatarBody {
         terrain_up: Vec3,
         dt: f32,
         world: &dyn PlanetaryWorld,
-    ) -> (Vec3, bool, bool) {
+    ) -> (Vec3, bool) {
         let _ = self.prepare_stride(order, standing_env, terrain_up, dt, world);
         let active_env = standing_env.with_crouch_and_facing(self.posture.crouch_drop(), facing);
         let active_crust = active_env.crust(world);
@@ -279,13 +274,13 @@ impl AvatarBody {
         let raw_next = match motion.advance(self.span.current(), order, facing, terrain_up, dt, world) {
             MotionStep::OnRung(climbed) => {
                 self.span = BodySpan::anchored(climbed);
-                return (climbed, false, false);
+                return (climbed, false);
             }
             MotionStep::OnTerrain(next) => next,
         };
         if world.lethal_at(raw_next) {
             self.span = BodySpan::anchored(raw_next);
-            return (raw_next, false, true);
+            return (raw_next, false);
         }
         let in_shaft = active_crust.in_deep_shaft(raw_next, terrain_up, EYE_SUPPORT_HEIGHT);
         let pre_eye = self.eye_offset(terrain_up);
@@ -294,6 +289,6 @@ impl AvatarBody {
         let post_eye = self.eye_offset(terrain_up);
         let final_pos = if in_shaft { world.confine_beneath_crust(next_pos + post_eye) - post_eye } else { active_crust.confine(next_pos, terrain_up) };
         let wedged = active_env.wedged_in_shaft(final_pos, terrain_up, EYE_SUPPORT_HEIGHT, world);
-        (final_pos, wedged, false)
+        (final_pos, wedged)
     }
 }

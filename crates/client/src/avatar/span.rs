@@ -50,56 +50,7 @@ impl BodySpan {
     }
 
     pub fn landed_on(world: &dyn world::PlanetaryWorld) -> Self {
-        let half = world
-            .celestial_atlas()
-            .ephemeris()
-            .map_or(16.0, |e| e.proportions().earth_half());
-        if let Some(rec) = world
-            .assigned_survivor()
-            .and_then(|w| w.restored_record())
-            .filter(|r| {
-                !(r.frame().earth_centered()
-                    && r.position().x == 0.0
-                    && r.position().z == 0.0
-                    && (r.position().y - half).abs() < 0.05)
-            })
-        {
-            Self::anchored(world.constrain_to_surface(rec.position(), 1.0))
-        } else {
-            Self::spawned_on(world)
-        }
-    }
-
-    pub fn spawned_on(world: &dyn world::PlanetaryWorld) -> Self {
-        Self::respawned_on(world, world::CrewBerthAnchor::unbound())
-    }
-
-    /// Resolves respawn via `BerthArrivalSites` (optional bound `CrewBerth` if intact, otherwise Earth spawn block).
-    pub fn respawned_on(world: &dyn world::PlanetaryWorld, anchor: world::CrewBerthAnchor) -> Self {
-        use world::{ArrivalSites as _, BerthArrivalSites};
-        let mut sites = Vec::new();
-        BerthArrivalSites::for_anchor(anchor).collect_sites(world, &mut sites);
-        let spawn = if let Some(&(site_pos, site_up)) = sites.first().filter(|_| anchor.bound()) {
-            let up = site_up.normalize_or(world.surface_up_at(site_pos));
-            let target = site_pos + up;
-            let surface = world.constrain_to_surface(target, 1.0);
-            if (surface - target).dot(up) > 0.0 { surface } else { target }
-        } else if let Some(beacon) = world.assigned_spawn_point() {
-            let up = world.surface_up_at(beacon);
-            let surface = world.constrain_to_surface(beacon, 1.0);
-            if (surface - beacon).dot(up) > 0.0 {
-                surface
-            } else {
-                beacon
-            }
-        } else {
-            let probe_y = world
-                .celestial_atlas()
-                .ephemeris()
-                .map_or(16.0, |e| e.proportions().earth_half())
-                + 8.0;
-            world.constrain_to_surface(Vec3::new(-0.25, probe_y, -0.25), 1.0)
-        };
-        Self::anchored(spawn)
+        use super::spawn_locus::{RestoredSurvivor, SpawnLocus as _, SurfaceGrounded};
+        Self::anchored(RestoredSurvivor::new(SurfaceGrounded::sanctuary()).locate(world))
     }
 }

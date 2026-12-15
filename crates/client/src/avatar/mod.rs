@@ -9,6 +9,8 @@ mod helm_optics;
 mod ladder;
 #[cfg(test)]
 mod gesture;
+#[cfg(test)]
+mod mortal_tests;
 mod mortal_motor;
 mod planetary;
 mod rain_ear;
@@ -16,6 +18,7 @@ mod satchel_guard;
 mod sight;
 mod airlock_avatar;
 mod span;
+mod spawn_locus;
 
 use glam::{Mat4, Vec3};
 #[cfg(test)]

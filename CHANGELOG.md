@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.190.2] - 2026-12-15
+
+### Fixed
+- Unified player death respawn at Earth spawn inside `MortalMotor` via polymorphic `BlackoutStep` and `SpawnLocus` decorators (`SurfaceGrounded(AssignedSpawn(SanctuaryPlinth(SurfaceCrown)))`), preventing offworld double-revival in the wrong cosmic frame, handling single-tick blackout completion, and catching lethal contact immediately after pedestrian, deck, or spacecraft motion (`crates/client/src/avatar/mortal_motor.rs`, `spawn_locus.rs`, `condition.rs`, `embodied/mod.rs`, `body.rs`, `span.rs`).
+
+### Changed
+- Replaced procedural spawn branching and dead `BodySpan::respawned_on` / `BodySpan::spawned_on` / `AvatarBody::land` helpers with composable `SpawnLocus` decorators (`SurfaceCrown`, `SanctuaryPlinth`, `AssignedSpawn`, `SurfaceGrounded`, `RestoredSurvivor`) and added atomic mortality/spawn unit tests (`crates/client/src/avatar/mortal_tests.rs`).
+
 ## [0.190.1] - 2026-12-15
 
 ### Changed

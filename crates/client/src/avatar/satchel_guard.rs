@@ -1,6 +1,6 @@
 use world::{MeshTarget, PlanetaryWorld};
 use crate::controls::{InputTrigger, KeyboardControls};
-use super::condition::AvatarCondition;
+use super::condition::{AvatarCondition, BlackoutStep};
 use super::AvatarMotor;
 
 /// Focused `AvatarMotor` decorator suspending gaze, stride, digging, and reticle emission while the satchel UI is open.
@@ -31,8 +31,8 @@ impl<M: AvatarCondition> AvatarCondition for SatchelAvatar<M> {
     fn ear_locus(&self) -> glam::Vec3 { self.origin.ear_locus() }
     fn abort_hands(&mut self, world: &mut dyn PlanetaryWorld) -> bool { self.origin.abort_hands(world) }
     fn step_satchel_idle(&mut self, dt: f32) { self.origin.step_satchel_idle(dt); }
-    fn step_blackout(&mut self, dt: f32, world: &dyn PlanetaryWorld) { self.origin.step_blackout(dt, world); }
-    fn revive_on_earth(&mut self, world: &dyn PlanetaryWorld) { self.origin.revive_on_earth(world); }
+    fn step_blackout(&mut self, dt: f32) -> BlackoutStep { self.origin.step_blackout(dt) }
+    fn revive_at(&mut self, spawn: glam::Vec3, surface_up: glam::Vec3) { self.origin.revive_at(spawn, surface_up); }
     fn reconcile_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool { self.origin.reconcile_frame(world) }
 }
 

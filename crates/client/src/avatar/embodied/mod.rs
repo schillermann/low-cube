@@ -15,7 +15,7 @@ use crate::posture::AvatarPosture;
 use crate::server_satchel::StartingSatchel;
 use super::bearing::AvatarBearing;
 use super::body::AvatarBody;
-use super::condition::AvatarCondition;
+use super::condition::{AvatarCondition, BlackoutStep};
 use super::gear::AvatarGear;
 use super::sight::AvatarSight;
 use super::AvatarMotor;
@@ -79,23 +79,12 @@ impl EmbodiedAvatar {
         self.sight_line.surface_reach(self.pose_at(pos).eye_origin(), pos, self.body.standing(), self.body.driving())
     }
 
-    fn reset_to_world(&mut self, world: &dyn PlanetaryWorld) {
-        self.body.respawn(world);
-        self.sight_line.reset_horizon();
-        self.sight_line.reorient_surface(world.surface_up_at(self.body.position()), 32.0);
-        self.bearing.reset();
-        self.gear.calm_hands();
-    }
-
     pub(super) fn land_from_world(&mut self, world: &dyn PlanetaryWorld) {
         if let Some(welcome) = world.assigned_survivor() {
             self.gear.apply_survivor_manifest(welcome.manifest());
         }
-        self.body.land(world);
-        self.sight_line.reset_horizon();
-        self.sight_line.reorient_surface(world.surface_up_at(self.body.position()), 32.0);
-        self.bearing.reset();
-        self.gear.calm_hands();
+        let landing = super::span::BodySpan::landed_on(world).current();
+        self.revive_at(landing, world.surface_up_at(landing));
     }
 
     pub(super) fn flush_world_notes(&mut self, world: &mut dyn PlanetaryWorld) {
@@ -108,16 +97,16 @@ impl EmbodiedAvatar {
         self.body.step_console(dt);
     }
 
-    fn advance_blackout(&mut self, dt: f32, world: &dyn PlanetaryWorld) {
-        let (respawn_now, beat) = self.body.advance_perish(dt);
-        if respawn_now {
-            self.reset_to_world(world);
-            return;
+    fn advance_blackout(&mut self, dt: f32) -> BlackoutStep {
+        let step = self.body.advance_perish(dt);
+        if step == BlackoutStep::Revive {
+            return BlackoutStep::Revive;
         }
         self.body.close_controls_tablet();
         self.gear.relinquish_perished();
-        self.bearing.step_perish_pulse(dt, beat);
+        self.bearing.step_perish_pulse(dt, step == BlackoutStep::Pulse);
         self.sight_line.transition_perish_lens(self.body.posture(), dt);
+        step
     }
 
     fn gear_stage(&self) -> super::gear::GearStage<'_> {
@@ -176,14 +165,18 @@ impl AvatarCondition for EmbodiedAvatar {
         self.bearing.calm();
     }
 
-    fn step_blackout(&mut self, dt: f32, world: &dyn PlanetaryWorld) {
+    fn step_blackout(&mut self, dt: f32) -> BlackoutStep {
         self.tick_ambient(dt);
         self.body.settle_span();
-        self.advance_blackout(dt, world);
+        self.advance_blackout(dt)
     }
 
-    fn revive_on_earth(&mut self, world: &dyn PlanetaryWorld) {
-        self.reset_to_world(world);
+    fn revive_at(&mut self, spawn: Vec3, surface_up: Vec3) {
+        self.body.respawn_at(spawn);
+        self.sight_line.reset_horizon();
+        self.sight_line.reorient_surface(surface_up, 32.0);
+        self.bearing.reset();
+        self.gear.calm_hands();
     }
 
     fn reconcile_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
@@ -268,13 +261,9 @@ impl AvatarMotor for EmbodiedAvatar {
         }
         let facing = self.sight_line.view_direction();
         self.bearing.decay_tilt(dt);
-        let (final_pos, wedged, lethal) = self.body.step_pedestrian(
+        let (final_pos, wedged) = self.body.step_pedestrian(
             &order, self.gear.standing_envelope(facing), facing, terrain_up, dt, world,
         );
-        if lethal {
-            self.advance_blackout(dt, world);
-            return;
-        }
         self.sight_line.advance_lens(&order, self.body.posture(), dt);
         self.bearing.advance_stride(pos, final_pos, terrain_up, dt);
         self.body.relocate(final_pos);

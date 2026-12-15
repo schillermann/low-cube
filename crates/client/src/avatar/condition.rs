@@ -1,6 +1,14 @@
 use glam::Vec3;
 use world::PlanetaryWorld;
 
+/// Polymorphic single-tick outcome of cardiac blackout progression.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum BlackoutStep {
+    Silent,
+    Pulse,
+    Revive,
+}
+
 /// Focused interface exposing vital and satchel state to outer `Avatar` guard decorators.
 pub(super) trait AvatarCondition {
     fn perished(&self) -> bool;
@@ -10,7 +18,7 @@ pub(super) trait AvatarCondition {
     fn ear_locus(&self) -> Vec3;
     fn abort_hands(&mut self, world: &mut dyn PlanetaryWorld) -> bool;
     fn step_satchel_idle(&mut self, dt: f32);
-    fn step_blackout(&mut self, dt: f32, world: &dyn PlanetaryWorld);
-    fn revive_on_earth(&mut self, world: &dyn PlanetaryWorld);
+    fn step_blackout(&mut self, dt: f32) -> BlackoutStep;
+    fn revive_at(&mut self, spawn: Vec3, surface_up: Vec3);
     fn reconcile_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool;
 }
