@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.189.1] - 2026-12-15
+
+### Changed
+- Encapsulated placed hatch aperture geometry, passability, cell footprint, and panel hit detection in a single `PlacedHatch` object (`crates/world/src/block/boarding_parts/placed.rs`) plus `RawAtom::passable_doorway` and `HatchPose::step_toggle`, removing duplicated `PartHatchHit` and scattered `HatchPose` / `HatchAperture` decoding across `brick_arena`, `timber_grain`, and `vehicle_assembly`.
+- Unified duplicated crane-mounted (`ClusterHelm`) and parked (`PosedHull`) helm sight-ray targeting behind the `HelmDeck` contract, `DoorwayGuardedDeck` decorator, and `HelmProbe` evaluator (`crates/world/src/relief/helm_probe.rs`).
+
 ## [0.189.0] - 2026-12-15
 
 ### Added

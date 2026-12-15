@@ -64,18 +64,31 @@ impl<'a> ClusterHelm<'a> {
         ray: SurfaceSightRay,
         frame: &SurfaceFrame,
     ) -> bool {
-        let Some(target_med) = self.helm_medium() else {
-            return false;
-        };
-        let direct = super::super::molded_structure::MoldedStructure::medium_at(self.grid, u, v, layer_elev);
-        if direct.is_some_and(BlockMedium::boarding_access) {
-            return false;
+        struct ClusterHelmDeck<'a> {
+            helm: &'a ClusterHelm<'a>,
+            cell: (i32, i32),
+            layer_elev: f32,
+            frame: &'a SurfaceFrame,
         }
-        if direct == Some(target_med) {
-            return true;
-        }
-        if target_med == BlockMedium::FlightConsole {
-            if let Some((eu, ev, efloor, ehead)) = self.unit() {
+        impl crate::relief::helm_probe::HelmDeck for ClusterHelmDeck<'_> {
+            fn helm_medium(&self) -> Option<BlockMedium> {
+                self.helm.helm_medium()
+            }
+            fn direct_medium(&self) -> Option<BlockMedium> {
+                super::super::molded_structure::MoldedStructure::medium_at(
+                    self.helm.grid,
+                    self.cell.0,
+                    self.cell.1,
+                    self.layer_elev,
+                )
+            }
+            fn flatscreen_hit(&self, ray: SurfaceSightRay) -> bool {
+                if self.helm.helm_medium() != Some(BlockMedium::FlightConsole) {
+                    return false;
+                }
+                let Some((eu, ev, efloor, ehead)) = self.helm.unit() else {
+                    return false;
+                };
                 let on_screen = |cu: i32, cv: i32, elev: f32| {
                     let aligned = match ehead {
                         WedgeHeading::East | WedgeHeading::West => cu == eu && (cv - ev).abs() <= 1,
@@ -83,38 +96,42 @@ impl<'a> ClusterHelm<'a> {
                     };
                     aligned && elev >= efloor - 0.15 && elev <= efloor + 1.55
                 };
-                if on_screen(u, v, layer_elev)
+                on_screen(self.cell.0, self.cell.1, self.layer_elev)
                     || (1..=36).any(|step| {
                         let sample = ray.sample_point((step as f32) * 0.06);
-                        let (su, sv) = frame.decompose(sample);
+                        let (su, sv) = self.frame.decompose(sample);
                         let (cu, cv) = GridCell::at_planar(su, sv).feed_coordinates(|gu, gv| (gu, gv));
-                        on_screen(cu, cv, frame.elevation_of(sample))
+                        on_screen(cu, cv, self.frame.elevation_of(sample))
                     })
-                {
-                    return true;
-                }
+            }
+            fn ray_touches_medium(&self, ray: SurfaceSightRay, medium: BlockMedium) -> bool {
+                let datum = self.helm.grid.datum();
+                (1..=36).any(|step| {
+                    let sample = ray.sample_point((step as f32) * 0.06);
+                    let (su, sv) = self.frame.decompose(sample);
+                    let (cu, cv) = GridCell::at_planar(su, sv).feed_coordinates(|gu, gv| (gu, gv));
+                    let ray_elev = self.frame.elevation_of(sample);
+                    self.helm.grid.bricks().inner().any_in_column(cu, cv, |coord, cell| {
+                        let med = match cell {
+                            BrickCell::Empty => None,
+                            BrickCell::RawAtom(a) => Some(a.medium()),
+                            BrickCell::ModuleAnchor(s) => Some(s.medium()),
+                            BrickCell::ModuleProxy(_) => self.helm.grid.bricks().resolve_module(coord).map(|(_, s)| s.medium()),
+                        };
+                        let floor = coord.floor_elev(datum);
+                        let ceil = coord.ceiling_elev(datum);
+                        med == Some(medium) && ray_elev >= floor - 0.15 && ray_elev <= ceil + 1.15
+                    })
+                })
             }
         }
-        let datum = self.grid.datum();
-        (1..=36).any(|step| {
-            let sample = ray.sample_point((step as f32) * 0.06);
-            let (su, sv) = frame.decompose(sample);
-            let (cu, cv) = GridCell::at_planar(su, sv).feed_coordinates(|gu, gv| (gu, gv));
-            let ray_elev = frame.elevation_of(sample);
-            self.grid.bricks().inner().any_in_column(cu, cv, |coord, cell| {
-                let med = match cell {
-                    BrickCell::Empty => None,
-                    BrickCell::RawAtom(a) => Some(a.medium()),
-                    BrickCell::ModuleAnchor(s) => Some(s.medium()),
-                    BrickCell::ModuleProxy(_) => self.grid.bricks().resolve_module(coord).map(|(_, s)| s.medium()),
-                };
-                let floor = coord.floor_elev(datum);
-                let ceil = coord.ceiling_elev(datum);
-                med == Some(target_med)
-                    && ray_elev >= floor - 0.15
-                    && ray_elev <= ceil + 1.15
-            })
-        })
+        let deck = crate::relief::helm_probe::DoorwayGuardedDeck::new(ClusterHelmDeck {
+            helm: self,
+            cell: (u, v),
+            layer_elev,
+            frame,
+        });
+        crate::relief::helm_probe::HelmProbe::new(deck).targets_helm(ray)
     }
 
     pub(super) fn drivable(&self) -> bool {

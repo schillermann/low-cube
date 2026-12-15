@@ -16,6 +16,7 @@ const LEAF_INSET: f32 = 0.01;
 const LEAF_THICKNESS: f32 = 0.085;
 
 /// Encapsulated recessed `1.50 m × 2.45 m` bulkhead doorway geometry framing a `1.00 m` clear passage (`4` fields).
+#[derive(Clone, Copy, Debug)]
 pub struct HatchAperture {
     u_span: (f32, f32),
     v_span: (f32, f32),

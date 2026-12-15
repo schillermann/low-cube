@@ -124,9 +124,7 @@ impl VehiclePart {
     }
 
     pub(in crate::relief) fn cell_top_at(&self, cu: i32, cv: i32, lift: f32) -> Option<(f32, f32)> {
-        if self.atom.medium() == BlockMedium::CockpitHatch
-            && crate::block::HatchPose::from_code(self.atom.stamp()[0]).passable()
-        {
+        if self.atom.passable_doorway() {
             return None;
         }
         if let Some(spec) = crate::ModuleSpec::from_medium_turn(
@@ -145,7 +143,8 @@ impl VehiclePart {
     }
 
     pub(in crate::relief) fn hatch_hit_top_at(&self, u: f32, v: f32, elev: f32, lift: f32) -> Option<f32> {
-        propulsion::PartHatchHit::new(self.offset, self.floor_offset + lift, self.atom).ray_layer_top(u, v, elev)
+        crate::block::PlacedHatch::from_atom(self.offset, self.floor_offset + lift, self.atom)?
+            .ray_layer_top(u, v, elev)
     }
 
     pub(in crate::relief) fn any_ceiling(&self, lift: f32) -> Option<(f32, f32)> {

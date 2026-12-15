@@ -2,6 +2,7 @@ mod aperture;
 mod assembly;
 mod form;
 mod ladder;
+mod placed;
 
 #[cfg(test)]
 mod tests;
@@ -20,6 +21,7 @@ pub use self::aperture::HatchAperture;
 pub use self::assembly::HatchAssembly;
 pub use self::form::{HatchForm, HatchPose};
 pub use self::ladder::BoardingLadderMesh;
+pub(crate) use self::placed::PlacedHatch;
 
 pub(self) const CHARCOAL: Vec3 = Vec3::new(0.11, 0.12, 0.14);
 pub(self) const GUNMETAL: Vec3 = Vec3::new(0.20, 0.22, 0.26);

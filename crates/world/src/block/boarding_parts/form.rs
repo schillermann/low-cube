@@ -101,6 +101,14 @@ impl HatchPose {
         self.with_open(!self.passable())
     }
 
+    pub const fn step_toggle(archetype: MoldArchetype, delta: i32) -> MoldArchetype {
+        if delta.rem_euclid(2) == 1 {
+            Self::from_code(archetype.code()).toggled().archetype()
+        } else {
+            archetype
+        }
+    }
+
     pub const fn archetype(self) -> MoldArchetype {
         let code = match self.form {
             HatchForm::LateralPocket => match self.stage {

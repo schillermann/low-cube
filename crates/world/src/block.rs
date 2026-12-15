@@ -47,7 +47,7 @@ mod tests;
 
 pub use aerospace_hull::AerospacePlating;
 pub use blueprint_block::BlueprintBlockMesh;
-pub(crate) use boarding_parts::HatchAperture;
+pub(crate) use boarding_parts::PlacedHatch;
 pub use boarding_parts::{HatchForm, HatchPose};
 pub use cell::GridCell;
 pub use coat::{CoatedMeshTarget, SurfaceCoat};

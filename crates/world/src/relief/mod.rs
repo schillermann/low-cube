@@ -9,6 +9,7 @@ mod crust_vault;
 mod elevation;
 mod face;
 mod facet;
+mod helm_probe;
 mod mineral_vein;
 mod molded_structure;
 mod natural_strata;

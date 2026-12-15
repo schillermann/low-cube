@@ -241,15 +241,16 @@ impl RawAtom {
         self
     }
 
+    pub fn passable_doorway(self) -> bool {
+        self.medium.boarding_access() && crate::block::HatchPose::from_code(self.stamp()[0]).passable()
+    }
+
     pub fn step_camera_turn(&mut self, delta: i32) -> bool {
         let AtomKind::Molded { archetype, heading, corner } = self.kind else { return false };
         let next_arch = match self.medium {
             BlockMedium::FieldCamera => MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(8) as u8),
             BlockMedium::LaserBeacon => MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(2) as u8),
-            BlockMedium::CockpitHatch => {
-                let pose = crate::block::HatchPose::from_code(archetype.code());
-                if delta.rem_euclid(2) == 1 { pose.toggled().archetype() } else { archetype }
-            }
+            med if med.boarding_access() => crate::block::HatchPose::step_toggle(archetype, delta),
             _ => return false,
         };
         self.kind = AtomKind::Molded { archetype: next_arch, heading, corner };

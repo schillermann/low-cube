@@ -64,7 +64,7 @@ impl<S: VoxelShape> MediumShape<S> {
 
 impl<S: VoxelShape> VoxelShape for MediumShape<S> {
     fn elevation_at(&self, local_u: f32, local_v: f32) -> f32 {
-        if self.medium == BlockMedium::CockpitHatch && HatchPose::from_code(self.archetype.code()).passable() {
+        if self.medium.boarding_access() && HatchPose::from_code(self.archetype.code()).passable() {
             return 0.0;
         }
         if self.medium.mechanical_part()
@@ -100,10 +100,7 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
         self.archetype = match self.medium {
             BlockMedium::FieldCamera => MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(8) as u8),
             BlockMedium::LaserBeacon => MoldArchetype::from_code((self.archetype.code() as i32 + delta).rem_euclid(2) as u8),
-            BlockMedium::CockpitHatch => {
-                let pose = HatchPose::from_code(self.archetype.code());
-                if delta.rem_euclid(2) == 1 { pose.toggled().archetype() } else { self.archetype }
-            }
+            med if med.boarding_access() => HatchPose::step_toggle(self.archetype, delta),
             _ => return false,
         };
         true

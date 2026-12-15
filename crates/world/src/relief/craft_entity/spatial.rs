@@ -119,38 +119,46 @@ impl<'a> PosedHull<'a> {
     }
 
     pub(crate) fn targets_helm(self, hit_world: Vec3, ray: SurfaceSightRay) -> bool {
-        let target_med = if self.blueprint.spacefaring() {
-            BlockMedium::FlightConsole
-        } else if self.blueprint.parts().iter().any(|p| p.block_medium() == BlockMedium::SteeringWheel) {
-            BlockMedium::SteeringWheel
-        } else {
-            return false;
-        };
-        let direct = self.medium_at_world(hit_world);
-        if direct.is_some_and(BlockMedium::boarding_access) {
-            return false;
+        struct HullHelmDeck<'a> {
+            hull: PosedHull<'a>,
+            hit_world: Vec3,
         }
-        if direct == Some(target_med) {
-            return true;
-        }
-        if let Some(screen) = super::blueprint::BlueprintScreen::new(self.blueprint).resolve(self.pose) {
-            let eye = ray.sample_point(0.0);
-            let dir = (ray.sample_point(1.0) - eye).normalize_or_zero();
-            let hit_dist = (hit_world - eye).length().min(3.2) + 0.15;
-            if screen.ray_hits(eye, dir, hit_dist) {
-                return true;
+        impl crate::relief::helm_probe::HelmDeck for HullHelmDeck<'_> {
+            fn helm_medium(&self) -> Option<BlockMedium> {
+                if self.hull.blueprint.spacefaring() {
+                    Some(BlockMedium::FlightConsole)
+                } else if self.hull.blueprint.parts().iter().any(|p| p.block_medium() == BlockMedium::SteeringWheel) {
+                    Some(BlockMedium::SteeringWheel)
+                } else {
+                    None
+                }
+            }
+            fn direct_medium(&self) -> Option<BlockMedium> {
+                self.hull.medium_at_world(self.hit_world)
+            }
+            fn flatscreen_hit(&self, ray: SurfaceSightRay) -> bool {
+                let Some(screen) = super::blueprint::BlueprintScreen::new(self.hull.blueprint).resolve(self.hull.pose) else {
+                    return false;
+                };
+                let eye = ray.sample_point(0.0);
+                let dir = (ray.sample_point(1.0) - eye).normalize_or_zero();
+                screen.ray_hits(eye, dir, (self.hit_world - eye).length().min(3.2) + 0.15)
+            }
+            fn ray_touches_medium(&self, ray: SurfaceSightRay, medium: BlockMedium) -> bool {
+                let lift = self.hull.blueprint.wheel_ground_lift();
+                (1..=28).any(|step| {
+                    let local = self.hull.pose.local_point_of(ray.sample_point((step as f32) * 0.06));
+                    let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
+                    self.hull.blueprint.parts().iter().any(|p| {
+                        p.block_medium() == medium
+                            && p.cell_top_at(cu, cv, lift)
+                                .is_some_and(|(fl, ce)| local.y >= fl - 0.15 && local.y <= ce + 1.15)
+                    })
+                })
             }
         }
-        let lift = self.blueprint.wheel_ground_lift();
-        (1..=28).any(|step| {
-            let local = self.pose.local_point_of(ray.sample_point((step as f32) * 0.06));
-            let (cu, cv) = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
-            self.blueprint.parts().iter().any(|p| {
-                p.block_medium() == target_med
-                    && p.cell_top_at(cu, cv, lift)
-                        .is_some_and(|(fl, ce)| local.y >= fl - 0.15 && local.y <= ce + 1.15)
-            })
-        })
+        let deck = crate::relief::helm_probe::DoorwayGuardedDeck::new(HullHelmDeck { hull: self, hit_world });
+        crate::relief::helm_probe::HelmProbe::new(deck).targets_helm(ray)
     }
 
     pub(crate) fn perch_at(self, hit_world: Vec3) -> Option<VehicleAssembly> {

@@ -1,4 +1,4 @@
-use crate::block::{BlockMedium, GridCell, HatchAperture, HatchPose, MoldArchetype};
+use crate::block::{BlockMedium, HatchPose, MoldArchetype, PlacedHatch};
 use crate::signal::SignalCommand;
 use super::{BrickArena, BrickCell, CellCoord, RawAtom};
 
@@ -72,13 +72,8 @@ impl<'a> HatchAnchorScan<'a> {
             }
             if let Some(top) = self.bricks.find_in_column_rev(nu, nv, |coord, bcell| {
                 let BrickCell::RawAtom(atom) = bcell else { return None };
-                if atom.medium() != BlockMedium::CockpitHatch {
-                    return None;
-                }
-                let floor = coord.floor_elev(self.datum);
-                let open = HatchPose::from_code(atom.stamp()[0]).passable();
-                HatchAperture::around(GridCell::new(nu, nv), floor, atom.heading())
-                    .ray_layer_top(u, v, ray_elev, open)
+                PlacedHatch::from_atom((nu, nv), coord.floor_elev(self.datum), atom)?
+                    .ray_layer_top(u, v, ray_elev)
             }) {
                 return Some(top);
             }
@@ -87,28 +82,22 @@ impl<'a> HatchAnchorScan<'a> {
     }
 
     pub(super) fn anchor_at_layer(&self, cu: i32, cv: i32, layer_elev: f32) -> Option<CellCoord> {
-        self.scan_anchor(cu, cv, |aperture, anchor| aperture.covers_cell(anchor, (cu, cv), layer_elev))
+        self.scan_anchor(cu, cv, |hatch| hatch.covers_cell((cu, cv), layer_elev))
     }
 
     pub(super) fn panel_anchor_at_layer(&self, cu: i32, cv: i32, layer_elev: f32) -> Option<CellCoord> {
-        self.scan_anchor(cu, cv, |aperture, anchor| aperture.panel_cell(anchor, (cu, cv), layer_elev))
+        self.scan_anchor(cu, cv, |hatch| hatch.panel_cell((cu, cv), layer_elev))
     }
 
-    fn scan_anchor(
-        &self, cu: i32, cv: i32, matches: impl Fn(&HatchAperture, (i32, i32)) -> bool,
-    ) -> Option<CellCoord> {
+    fn scan_anchor(&self, cu: i32, cv: i32, matches: impl Fn(PlacedHatch) -> bool) -> Option<CellCoord> {
         for (nu, nv) in [(cu, cv), (cu - 1, cv), (cu + 1, cv), (cu, cv - 1), (cu, cv + 1)] {
             if !self.bricks.column_present(nu, nv) {
                 continue;
             }
             if let Some(found) = self.bricks.find_in_column_rev(nu, nv, |coord, bcell| {
                 let BrickCell::RawAtom(atom) = bcell else { return None };
-                if atom.medium() != BlockMedium::CockpitHatch {
-                    return None;
-                }
-                let floor = coord.floor_elev(self.datum);
-                let aperture = HatchAperture::around(GridCell::new(nu, nv), floor, atom.heading());
-                matches(&aperture, (nu, nv)).then_some(coord)
+                let hatch = PlacedHatch::from_atom((nu, nv), coord.floor_elev(self.datum), atom)?;
+                matches(hatch).then_some(coord)
             }) {
                 return Some(found);
             }
