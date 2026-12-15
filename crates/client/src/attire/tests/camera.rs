@@ -3,7 +3,7 @@ use world::PlanetaryWorld;
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, PhotoShutter, SightMode};
 use crate::avatar::{
     Avatar as _, AvatarMotor as _, AvatarOptics as _, AvatarPresence as _, PhotoPort as _,
-    PlanetaryAvatar,
+    PlanetaryAvatar, SatchelPort as _,
 };
 use acoustics::{AcousticWave, ShutterClick};
 use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
@@ -229,8 +229,8 @@ fn test_camera_on_three_dirt_blocks_photographs_from_tripod_lens_and_picks_up_in
     pickup_avatar.rotate_degrees(0.0, -6.0);
     assert!(pickup_avatar.use_right_hand(&mut world));
     assert!(world.placed_camera_tripod().is_none());
-    assert!(pickup_avatar.dispatch_trigger(InputTrigger::WheelClick));
-    assert_eq!(pickup_avatar.take_photo_shutter(), PhotoShutter::Triggered(SightMode::FirstPersonSight));
+    assert_eq!(pickup_avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()), 1);
+    assert_eq!(pickup_avatar.snapshot_manifest().held_codes(), (0, 0));
 }
 
 #[test]

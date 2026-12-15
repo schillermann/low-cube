@@ -183,9 +183,9 @@ fn test_rig_wrench_fells_timber_and_salvages_placed_planks() {
 
 #[test]
 fn test_excavated_items_stow_in_satchel_without_entering_player_hands() {
-    let dual_tools = EvaAttire::eva_equipped();
-    let (satchel, next_attire) = super::BeltSatchel::empty().collect_excavated_block(1.0, HeldRelic::ExcavatedEarth, dual_tools);
-    assert_eq!(next_attire.held_pair(), (HeldRelic::RigWrench, HeldRelic::SuitRadio));
+    let eva_kit = EvaAttire::eva_equipped();
+    let (satchel, next_attire) = super::BeltSatchel::empty().collect_excavated_block(1.0, HeldRelic::ExcavatedEarth, eva_kit);
+    assert_eq!(next_attire.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     assert_eq!(satchel.resource_tally(HeldRelic::ExcavatedEarth, next_attire), 1);
 
     let right_tool = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);

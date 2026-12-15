@@ -132,7 +132,7 @@ impl SuitGauntlet {
 
         for side in [-1.0f32, 1.0f32] {
             let hand_relic = palms.relic_on(side);
-            let holding = hand_relic.handheld_tool();
+            let holding = hand_relic.gripped();
             let martial = hand_relic.martial_style();
             let (shoulder_world, elbow_world, arm_frame, forearm_len) =
                 sight.arm_joints(pose, side, holding, martial, palms.tablet);

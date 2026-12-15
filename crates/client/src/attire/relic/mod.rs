@@ -233,8 +233,13 @@ impl HeldRelic {
     pub fn parse_token(&self, token: &str) -> Option<Self> { RelicLexicon::new(*self).parse(token) }
     pub const fn gripped(self) -> bool { !matches!(self, Self::EmptyPalm) }
     pub const fn free_palm(self) -> bool { matches!(self, Self::EmptyPalm) }
+    pub const fn right_hand_tool(self) -> bool { matches!(self, Self::RigWrench) }
+    pub const fn offhand_defense(self) -> bool { false }
+    pub const fn fits_hand(self, side: f32) -> bool {
+        if side > 0.0 { self.right_hand_tool() } else { self.offhand_defense() }
+    }
     pub const fn handheld_tool(self) -> bool {
-        matches!(self, Self::RigWrench | Self::SuitRadio | Self::FieldCamera)
+        self.right_hand_tool() || self.offhand_defense()
     }
     pub const fn field_camera(self) -> bool { matches!(self, Self::FieldCamera) }
     pub const fn scalable_module(self) -> bool {
@@ -273,7 +278,7 @@ impl HeldRelic {
     pub const fn rig_tool(self) -> bool { ToolTemper::new(self).rig_tool() }
     pub const fn placeable_block(self) -> bool { RelicLexicon::new(self).placeable_block() }
     pub const fn construct_block(self) -> bool {
-        self.placeable_block() && !matches!(self, Self::FieldCamera | Self::VehicleBlueprint)
+        self.placeable_block() && !matches!(self, Self::VehicleBlueprint)
     }
     pub const fn block_medium(self) -> BlockMedium { RelicLexicon::new(self).block_medium() }
     pub const fn from_medium(medium: BlockMedium) -> Self { RelicLexicon::from_medium(medium) }

@@ -105,7 +105,7 @@ impl SessionAssembly for SessionLaunch {
         let flight = self.cosmos.physics.surface_flight(1.0);
         let attire = FileAttire::profile()
             .load_or_astronaut()
-            .with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio);
+            .with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
         let bindings = FileBindings::profile().load_or_seeded();
         let mut embodied = PlanetaryAvatar::with_attire_and_bindings(
             spawn_position,

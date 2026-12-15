@@ -4,7 +4,7 @@ use world::{AimedFace, BlockMedium, MeshTarget, PlannedMount, SatchelManifest};
 use crate::attire::ToolNozzle;
 use crate::menu::{PixelStamp, ScreenBounds};
 use super::beam_stream::BeamStream;
-use super::stance::{GripManifest, ToolHand, ToolPosture, ToolStance};
+use super::stance::{GripManifest, ToolPosture, ToolStance};
 
 const NOTICE_DURATION_SECS: f32 = 5.0;
 
@@ -132,8 +132,8 @@ impl ToolDeck {
         Self { posture, stream, notice, nozzle_spin }
     }
 
-    pub const fn excavating(hand: ToolHand) -> Self {
-        Self::with_spin(ToolPosture::excavating(hand), BeamStream::dormant(), NozzleNotice::silent(), 0.0)
+    pub const fn excavating() -> Self {
+        Self::with_spin(ToolPosture::excavating(), BeamStream::dormant(), NozzleNotice::silent(), 0.0)
     }
 
     pub const fn stance(self, drawn: bool) -> ToolStance {
@@ -243,7 +243,7 @@ impl ToolDeck {
     }
 
     pub const fn entering_excavate(self) -> Self {
-        Self::with_spin(self.posture.reset_excavate(None), self.stream.cease(), self.notice, self.nozzle_spin)
+        Self::with_spin(self.posture.reset_excavate(), self.stream.cease(), self.notice, self.nozzle_spin)
     }
 
     pub fn toggled_holster(self, grip: GripManifest, tool_code: u8) -> (SatchelManifest, Self, bool) {
@@ -251,12 +251,8 @@ impl ToolDeck {
         (updated, Self::with_spin(next_posture, self.stream.cease(), self.notice, self.nozzle_spin), changed)
     }
 
-    pub const fn reset_excavate(self, observed: Option<ToolHand>) -> Self {
-        Self::with_spin(self.posture.reset_excavate(observed), self.stream.cease(), NozzleNotice::silent(), 0.0)
-    }
-
-    pub const fn with_observed_hand(self, observed: Option<ToolHand>) -> Self {
-        Self::with_spin(self.posture.with_observed_hand(observed), self.stream.cease(), self.notice, self.nozzle_spin)
+    pub const fn reset_excavate(self) -> Self {
+        Self::with_spin(self.posture.reset_excavate(), self.stream.cease(), NozzleNotice::silent(), 0.0)
     }
 
     pub fn emit_notice(self, slate_key: &str, satchel_key: &str, target: &mut dyn MeshTarget) {

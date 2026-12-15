@@ -159,10 +159,12 @@ fn test_satchel_stows_and_retrieves_blocks_and_tools_invisibly_when_closed() {
     avatar.emit_inspection(&mut open_mesh);
     assert!(empty_satchel_mesh.count() > 100 && open_mesh.count() > empty_satchel_mesh.count());
     assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyD) && !avatar.use_left_hand(&mut world));
-    assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab) && !avatar.use_right_hand(&mut world));
-    let mut equipped_both = SurfaceLedger::empty();
-    avatar.emit_appearance(&mut equipped_both);
-    assert!(equipped_both.count() > empty_hands_mesh.count());
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (0, 0), "Clicking in open satchel must never equip into hands");
+    assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab) && avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyA));
+    assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyE));
+    let mut equipped_tool = SurfaceLedger::empty();
+    avatar.emit_appearance(&mut equipped_tool);
+    assert!(equipped_tool.count() > empty_hands_mesh.count());
 }
 
 #[test]

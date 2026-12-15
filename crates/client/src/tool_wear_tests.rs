@@ -90,7 +90,7 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     }
 
     let manifest = SatchelManifest::starter_kit();
-    assert_eq!(manifest.held_codes(), (HeldRelic::RigWrench.code(), HeldRelic::SuitRadio.code()));
+    assert_eq!(manifest.held_codes(), (HeldRelic::RigWrench.code(), 0));
     assert_eq!(manifest.count_of(HeldRelic::RigWrench.code()), 1);
     assert_eq!(manifest.count_of(HeldRelic::SuitRadio.code()), 1);
     assert_eq!(manifest.count_of(HeldRelic::CantileverCrane.code()), 1);
@@ -98,7 +98,7 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     let spawn = world.constrain_to_surface(Vec3::new(2.25, 16.0, 2.25), 1.0);
     let mut dropper = PlanetaryAvatar::at(spawn);
     dropper.rotate_degrees(0.0, 68.0);
-    dropper.apply_attire(EvaAttire::eva_equipped());
+    dropper.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
     assert!(dropper.press_world_key(KeyCode::KeyQ, &mut world));
     assert!(dropper.press_world_key(KeyCode::KeyQ, &mut world));
     let mut surface_mesh = MeshDigest::empty();

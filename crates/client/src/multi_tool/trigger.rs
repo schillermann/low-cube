@@ -3,6 +3,7 @@ use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 use super::nozzle_notice::ToolDeck;
+use super::satchel_confirm::{HoloSatchelConfirm, SatchelConfirmation, TrayEnterSelection};
 use super::stance::GripManifest;
 
 /// Focused contract dispatching keyboard and wheel triggers through composable Multi-Tool decorators.
@@ -151,20 +152,12 @@ impl<T: ToolTrigger> ToolTrigger for SatchelHoloTrigger<T> {
         {
             return false;
         }
-        let prev_nozzle = origin.mounted_nozzle();
-        let handled = origin.dispatch_trigger(trigger);
-        if handled
-            && matches!(trigger, InputTrigger::Key(KeyCode::Enter | KeyCode::NumpadEnter))
-            && origin.tool_muzzle().is_some()
-        {
-            if origin.mounted_nozzle() != prev_nozzle || origin.mounted_nozzle().coating_nozzle() {
-                let manifest = origin.snapshot_manifest();
-                *deck = deck.entering_excavate().reconcile_coat(&manifest);
-            } else {
-                *deck = deck.entering_construct();
-            }
+        if matches!(trigger, InputTrigger::Key(KeyCode::Enter | KeyCode::NumpadEnter)) {
+            return HoloSatchelConfirm::around(TrayEnterSelection::new())
+                .confirm(origin, deck)
+                .handled();
         }
-        handled
+        origin.dispatch_trigger(trigger)
     }
 }
 

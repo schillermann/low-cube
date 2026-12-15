@@ -185,7 +185,7 @@ impl SatchelTransfer {
         if self.tray.open() {
             let (chosen, chosen_rank) = self.tray.selected_slot();
             if chosen.gripped() {
-                if !chosen.handheld_tool() {
+                if !chosen.fits_hand(side) {
                     return (self.palms, self.tray.focused_on(side).closed(), self.temper, attire, true);
                 }
                 let drawn_wear = self.temper.take_stowed_wear(chosen, chosen_rank);

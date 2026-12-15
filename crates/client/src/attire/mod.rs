@@ -101,9 +101,9 @@ impl EvaAttire {
         )
     }
 
-    /// Full EVA mission kit from second 1: pressure suit + illuminated helmet lamp + `RigWrench` + `SuitRadio`.
+    /// Full EVA mission kit from second 1: pressure suit + illuminated helmet lamp + right-hand `RigWrench`.
     pub const fn eva_equipped() -> Self {
-        Self::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio)
+        Self::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm)
     }
 
     pub fn from_multiplayer_bytes(bytes: [u8; 9]) -> Self {

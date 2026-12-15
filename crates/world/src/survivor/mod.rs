@@ -29,7 +29,7 @@ impl SatchelManifest {
         Self::new([0; RELIC_SLOT_COUNT], (0, 0))
     }
 
-    /// Space-Age starter kit equipping `RigWrench` (`2`) and `SuitRadio` (`3`) from second 1 alongside flight modules.
+    /// Space-Age starter kit equipping `RigWrench` (`2`) in the right hand while keeping the left hand free for future defense gear.
     pub fn starter_kit() -> Self {
         let mut totals = [0u32; RELIC_SLOT_COUNT];
         totals[2] = 1;
@@ -38,7 +38,7 @@ impl SatchelManifest {
         for (code, qty) in Self::CRANE_REPLENISH.into_iter().chain(Self::ROCKET_PARTS) {
             totals[code as usize] = qty;
         }
-        Self::new(totals, (2, 3))
+        Self::new(totals, (2, 0))
     }
 
     /// Parses server `[inventory] items`, stripping admin `SpawnStone`s (`code 23`) from guest starter kits.
@@ -80,7 +80,7 @@ impl SatchelManifest {
         totals[2] = totals[2].max(1);
         totals[3] = totals[3].max(1);
         totals[8] = totals[8].max(1);
-        Self::new(totals, (2, 3)).sanitized()
+        Self::new(totals, (2, 0)).sanitized()
     }
 
     pub const fn count_of(&self, code: u8) -> u32 {

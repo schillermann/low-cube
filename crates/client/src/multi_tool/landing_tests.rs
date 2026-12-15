@@ -64,19 +64,28 @@ fn test_landing_on_saved_world_with_holstered_hands_suppresses_phantom_beam() {
 }
 
 #[test]
-fn test_landing_on_saved_world_with_left_hand_tool_preserves_left_hand() {
+fn test_landing_on_saved_world_migrates_legacy_left_hand_items_cleanly() {
     let initial_world = BiomedCubeWorld::barren(16);
     let mut avatar = started_avatar(&initial_world, HeldRelic::EmptyPalm, HeldRelic::EmptyPalm);
     assert_eq!(avatar.stance(), ToolStance::HandsFree { last_mode: ToolMode::Excavate });
 
-    let mut left_held = SatchelManifest::starter_kit();
-    left_held.reconcile_hands(0, HeldRelic::RigWrench.code());
-    let saved_world = LoopbackPlanet::ephemeral(Box::new(BiomedCubeWorld::barren(16)), Callsign::host(), left_held);
+    let mut legacy_saved = SatchelManifest::starter_kit();
+    legacy_saved.reconcile_hands(HeldRelic::RigWrench.code(), HeldRelic::FieldCamera.code());
+    let saved_world = LoopbackPlanet::ephemeral(Box::new(BiomedCubeWorld::barren(16)), Callsign::host(), legacy_saved);
 
     avatar.land_on_world(&saved_world);
 
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Excavate));
-    assert_eq!(avatar.snapshot_manifest().held_codes(), (0, HeldRelic::RigWrench.code()));
+    assert_eq!(
+        avatar.snapshot_manifest().held_codes(),
+        (HeldRelic::RigWrench.code(), 0),
+        "Legacy left-hand FieldCamera must stow cleanly into satchel on load"
+    );
+    assert_eq!(
+        avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()),
+        1,
+        "Stowed legacy left-hand item must remain intact in satchel"
+    );
     assert!(avatar.tool_muzzle().is_some());
 }
 

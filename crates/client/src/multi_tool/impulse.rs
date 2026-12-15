@@ -261,7 +261,7 @@ impl<I: HandImpulse> HandImpulse for EmptyHandGuardImpulse<I> {
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator bypassing Multi-Tool routing while any modal or helm is active (`1` field).
+/// Pure-OOP `HandImpulse` decorator bypassing Multi-Tool routing while ship helm is occupied (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ModalGuardImpulse<I: HandImpulse> {
     inner: I,
@@ -282,7 +282,7 @@ impl<I: HandImpulse> HandImpulse for ModalGuardImpulse<I> {
         deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        if origin.satchel_open() || origin.helm_occupied() {
+        if origin.helm_occupied() {
             *deck = deck.without_stream();
             return origin.act_hand(side, world);
         }

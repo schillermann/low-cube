@@ -30,8 +30,16 @@ impl SatchelIntake {
         let clean = manifest.sanitized();
         let (rc, lc) = clean.held_codes();
         let (raw_r, raw_l) = (HeldRelic::from_code(rc), HeldRelic::from_code(lc));
-        let right = if raw_r.handheld_tool() { raw_r } else { HeldRelic::EmptyPalm };
-        let left = if raw_l.handheld_tool() { raw_l } else { HeldRelic::EmptyPalm };
+        let right = if raw_r.right_hand_tool() || raw_l.right_hand_tool() {
+            HeldRelic::RigWrench
+        } else {
+            HeldRelic::EmptyPalm
+        };
+        let left = if raw_l.offhand_defense() {
+            raw_l
+        } else {
+            HeldRelic::EmptyPalm
+        };
         let next_attire = attire.with_relics(right, left);
         for code in 1..(HeldRelic::COUNT as u8) {
             let held = u32::from(right.code() == code) + u32::from(left.code() == code);
@@ -113,29 +121,15 @@ impl SatchelIntake {
         if !relic.handheld_tool() {
             return (self.palms, self.tray.focused_on(side).stowed_with(relic, 1), self.temper, attire);
         }
-        let (hand, other) = attire.hand_pair(side);
-        if hand.free_palm() || (!hand.placeable_block() && other.free_palm()) {
-            let (target, opp) = if hand.free_palm() { (side, other) } else { (-side, hand) };
-            if opp == relic && !relic.independent_palm_mold() {
-                self.palms.sync_mold_from_opposite(target);
-            } else {
-                self.palms.reset_mold(target);
-            }
-            self.palms.assign_blocks(target, 1);
+        let target = if relic.right_hand_tool() { 1.0 } else { -1.0 };
+        let (hand, _) = attire.hand_pair(target);
+        if hand.free_palm() {
+            self.palms.reset_mold(target);
+            self.palms.assign_blocks(target, 0);
             self.temper.assign_palm_wear(target, 0);
             return (self.palms, self.tray.focused_on(target), self.temper, attire.with_hand_relic(target, relic));
         }
-        let target = if hand.placeable_block() { side } else if other.placeable_block() { -side } else { 0.0 };
-        let held = if target > 0.0 { attire.held_pair().0 } else { attire.held_pair().1 };
-        if target != 0.0 && held != relic {
-            let next_tray = self.tray.stowed_with(held, self.palms.blocks_on(target)).focused_on(target);
-            self.palms.assign_blocks(target, 1);
-            self.palms.reset_mold(target);
-            self.temper.assign_palm_wear(target, 0);
-            return (self.palms, next_tray, self.temper, attire.with_hand_relic(target, relic));
-        }
-        let focus = if target != 0.0 { target } else { side };
-        (self.palms, self.tray.focused_on(focus).stowed_with(relic, 1), self.temper, attire)
+        (self.palms, self.tray.focused_on(target).stowed_with(relic, 1), self.temper, attire)
     }
 
     pub(super) fn foraged(
@@ -149,19 +143,12 @@ impl SatchelIntake {
             self.tray = self.tray.stowed_with(relic, 1);
             return (self.palms, self.tray, self.temper, attire);
         }
-        let (r, l) = attire.held_pair();
-        let next_attire = if (side > 0.0 && r.free_palm()) || (r.free_palm() && !l.free_palm()) {
-            if !l.placeable_block() || relic.independent_palm_mold() || l.independent_palm_mold() {
-                self.palms.reset_mold(1.0);
-            }
-            self.temper.assign_palm_wear(1.0, 0);
-            attire.with_relics(relic, l)
-        } else if l.free_palm() {
-            if !r.placeable_block() || relic.independent_palm_mold() || r.independent_palm_mold() {
-                self.palms.reset_mold(-1.0);
-            }
-            self.temper.assign_palm_wear(-1.0, 0);
-            attire.with_relics(r, relic)
+        let target = if relic.right_hand_tool() { 1.0 } else { -1.0 };
+        let (hand, _) = attire.hand_pair(target);
+        let next_attire = if hand.free_palm() {
+            self.palms.reset_mold(target);
+            self.temper.assign_palm_wear(target, 0);
+            attire.with_hand_relic(target, relic)
         } else {
             self.tray = self.tray.stowed_with(relic, 1);
             attire

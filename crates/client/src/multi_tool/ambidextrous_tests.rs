@@ -3,7 +3,7 @@ use winit::keyboard::KeyCode;
 use world::{BiomedCubeWorld, BlockMedium, BlockMold, PlanetaryWorld, WorldEarthworks};
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarMotor, PlanetaryAvatar, SatchelPort};
-use crate::controls::{ActionBindings, InputTrigger, KeyMotion};
+use crate::controls::{ActionBindings, InputTrigger};
 use crate::holo_slate::{HoloSlateAvatar, SightCapture};
 use super::{MultiToolAvatar, ToolMode, ToolStance};
 
@@ -64,72 +64,56 @@ fn test_right_hand_multi_tool_with_empty_left_hand_makes_left_click_no_op() {
 }
 
 #[test]
-fn test_left_hand_multi_tool_excavates_and_constructs_on_left_click_only() {
+fn test_inventory_click_selects_hologram_draws_right_multi_tool_and_never_fills_left_hand() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = handed_avatar(
         &world,
-        HeldRelic::SuitRadio,
-        HeldRelic::RigWrench,
-        &[(HeldRelic::ExcavatedEarth, 2)],
+        HeldRelic::EmptyPalm,
+        HeldRelic::EmptyPalm,
+        &[(HeldRelic::RigWrench, 1), (HeldRelic::FieldCamera, 1), (HeldRelic::SuitRadio, 1)],
+    );
+    assert_eq!(avatar.stance(), ToolStance::HandsFree { last_mode: ToolMode::Excavate });
+
+    // Open inventory and left-click highlighted item: must draw right Multi-Tool, enter Construct, keep left hand empty
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
+    assert!(avatar.satchel_open());
+    assert!(!avatar.use_left_hand(&mut world));
+    assert!(!avatar.satchel_open());
+    assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
+    assert_eq!(
+        avatar.snapshot_manifest().held_codes(),
+        (HeldRelic::RigWrench.code(), HeldRelic::EmptyPalm.code()),
+        "Left-clicking an inventory item must never trap it in the left hand"
     );
 
-    // Right click (SuitRadio) must not mine
-    let earth_before = avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code());
+    // Navigate to FieldCamera and right-click: projects hologram atop Multi-Tool and keeps left hand empty
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyD)));
     assert!(!avatar.use_right_hand(&mut world));
-    for _ in 0..40 {
-        avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
-        assert!(!avatar.step_digging(&mut world));
-    }
-    let _ = avatar.release_hand(&mut world);
-
-    // Left click (Multi-Tool) excavates terrain cleanly
-    assert!(!avatar.use_left_hand(&mut world));
-    let mut cleaved = false;
-    for _ in 0..144 {
-        avatar.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
-        if avatar.step_digging(&mut world) {
-            cleaved = true;
-        }
-    }
-    let _ = avatar.release_hand(&mut world);
-    assert!(cleaved, "Left-hand Multi-Tool must excavate on left click");
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), earth_before + 1);
-
-    // Switch to Construct via Q: right click must not build, left click must build
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
-    assert!(!avatar.use_right_hand(&mut world));
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), earth_before + 1);
-    assert!(!avatar.use_left_hand(&mut world));
-    let mut placed = false;
-    for _ in 0..60 {
-        if avatar.step_digging(&mut world) {
-            placed = true;
-            break;
-        }
-    }
-    assert!(placed);
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), earth_before);
+    assert!(!avatar.satchel_open());
+    assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
+    assert_eq!(
+        avatar.snapshot_manifest().held_codes(),
+        (HeldRelic::RigWrench.code(), HeldRelic::EmptyPalm.code()),
+    );
+    assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::FieldCamera));
 }
 
 #[test]
-fn test_holster_and_draw_preserve_other_hand_item_and_remember_grip_hand() {
+fn test_holster_and_draw_keep_multi_tool_in_right_hand_and_left_hand_clear() {
     let world = BiomedCubeWorld::barren(16);
-    let radio = HeldRelic::SuitRadio.code();
     let tool = HeldRelic::RigWrench.code();
 
-    // Left-hand Multi-Tool with SuitRadio in right hand
-    let mut left_avatar = handed_avatar(&world, HeldRelic::SuitRadio, HeldRelic::RigWrench, &[]);
-    assert!(left_avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
-    assert_eq!(left_avatar.snapshot_manifest().held_codes(), (radio, 0), "Holstering left tool must keep right hand");
-    assert!(left_avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
-    assert_eq!(left_avatar.snapshot_manifest().held_codes(), (radio, tool), "Redrawing must restore left hand");
-
-    // Right-hand Multi-Tool with SuitRadio in left hand
-    let mut right_avatar = handed_avatar(&world, HeldRelic::RigWrench, HeldRelic::SuitRadio, &[]);
-    assert!(right_avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
-    assert_eq!(right_avatar.snapshot_manifest().held_codes(), (0, radio), "Holstering right tool must keep left hand");
-    assert!(right_avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
-    assert_eq!(right_avatar.snapshot_manifest().held_codes(), (tool, radio), "Redrawing must restore right hand");
+    let mut avatar = handed_avatar(&world, HeldRelic::RigWrench, HeldRelic::SuitRadio, &[]);
+    assert_eq!(
+        avatar.snapshot_manifest().held_codes(),
+        (tool, 0),
+        "Non-defensive items like SuitRadio must stow in satchel rather than occupying left hand"
+    );
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (0, 0), "Holstering Multi-Tool must leave both hands free");
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    assert_eq!(avatar.snapshot_manifest().held_codes(), (tool, 0), "Drawing Multi-Tool must always restore right hand");
 }
 
 #[test]

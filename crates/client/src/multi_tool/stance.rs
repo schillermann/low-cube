@@ -18,35 +18,27 @@ impl ToolMode {
     }
 }
 
-/// Which hand (`Right` or `Left`) grips or remembers the ambidextrous EVA Multi-Tool.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ToolHand {
-    Right,
-    Left,
-}
-
-/// Immutable posture combining active Multi-Tool mode, remembered grip hand, and coat action (`3` fields).
+/// Immutable posture combining active Multi-Tool mode and coat action (`2` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ToolPosture {
     mode: ToolMode,
-    preferred_hand: ToolHand,
     coat: CoatAction,
 }
 
 impl ToolPosture {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_coat(mode: ToolMode, preferred_hand: ToolHand, coat: CoatAction) -> Self {
-        Self { mode, preferred_hand, coat }
+    pub const fn with_coat(mode: ToolMode, coat: CoatAction) -> Self {
+        Self { mode, coat }
     }
 
     /// Secondary constructor initializing `ToolPosture` with matte-black `SurfaceCoat::Charcoal`.
-    pub const fn new(mode: ToolMode, preferred_hand: ToolHand) -> Self {
-        Self::with_coat(mode, preferred_hand, CoatAction::apply(SurfaceCoat::Charcoal))
+    pub const fn new(mode: ToolMode) -> Self {
+        Self::with_coat(mode, CoatAction::apply(SurfaceCoat::Charcoal))
     }
 
-    /// Secondary constructor initializing `Excavate` mode with the given preferred hand.
-    pub const fn excavating(preferred_hand: ToolHand) -> Self {
-        Self::new(ToolMode::Excavate, preferred_hand)
+    /// Secondary constructor initializing `Excavate` mode.
+    pub const fn excavating() -> Self {
+        Self::new(ToolMode::Excavate)
     }
 
     pub const fn stance(self, drawn: bool) -> ToolStance {
@@ -58,48 +50,38 @@ impl ToolPosture {
     }
 
     pub const fn toggled_coat_action(self) -> Self {
-        Self::with_coat(self.mode, self.preferred_hand, self.coat.toggled())
+        Self::with_coat(self.mode, self.coat.toggled())
     }
 
     pub fn cycled_owned_coat(self, delta: i32, manifest: &SatchelManifest) -> Self {
-        Self::with_coat(self.mode, self.preferred_hand, self.coat.cycled_owned(delta, manifest))
+        Self::with_coat(self.mode, self.coat.cycled_owned(delta, manifest))
     }
 
     pub fn reconciled_coat(self, manifest: &SatchelManifest) -> Self {
-        Self::with_coat(self.mode, self.preferred_hand, self.coat.reconciled(manifest))
+        Self::with_coat(self.mode, self.coat.reconciled(manifest))
     }
 
     pub fn picked_coat(self, sampled: SurfaceCoat, manifest: &SatchelManifest) -> Option<Self> {
         self.coat
             .picked(sampled, manifest)
-            .map(|next| Self::with_coat(self.mode, self.preferred_hand, next))
+            .map(|next| Self::with_coat(self.mode, next))
     }
 
     pub const fn toggled_mode(self) -> Self {
-        Self::with_coat(self.mode.toggled(), self.preferred_hand, self.coat)
+        Self::with_coat(self.mode.toggled(), self.coat)
     }
 
     pub const fn constructing(self) -> Self {
-        Self::with_coat(ToolMode::Construct, self.preferred_hand, self.coat)
+        Self::with_coat(ToolMode::Construct, self.coat)
     }
 
-    pub const fn with_observed_hand(self, observed: Option<ToolHand>) -> Self {
-        match observed {
-            Some(hand) => Self::with_coat(self.mode, hand, self.coat),
-            None => self,
-        }
-    }
-
-    pub const fn reset_excavate(self, observed: Option<ToolHand>) -> Self {
-        match observed {
-            Some(hand) => Self::with_coat(ToolMode::Excavate, hand, self.coat),
-            None => Self::with_coat(ToolMode::Excavate, self.preferred_hand, self.coat),
-        }
+    pub const fn reset_excavate(self) -> Self {
+        Self::with_coat(ToolMode::Excavate, self.coat)
     }
 
     pub fn toggle_in(self, grip: GripManifest, tool_code: u8) -> (SatchelManifest, Self, bool) {
-        let (updated, remembered, changed) = grip.toggle_tool(tool_code, self.preferred_hand);
-        (updated, Self::with_coat(self.mode, remembered, self.coat), changed)
+        let (updated, changed) = grip.toggle_right_tool(tool_code);
+        (updated, self, changed)
     }
 }
 
@@ -115,18 +97,6 @@ impl GripManifest {
         Self { manifest }
     }
 
-    /// Returns whichever hand currently holds `tool_code`, preferring right if both do.
-    pub fn active_hand(self, tool_code: u8) -> Option<ToolHand> {
-        let (right, left) = self.manifest.held_codes();
-        if right == tool_code {
-            Some(ToolHand::Right)
-        } else if left == tool_code {
-            Some(ToolHand::Left)
-        } else {
-            None
-        }
-    }
-
     /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) holds `tool_code`.
     pub fn holds_on_side(self, tool_code: u8, side: f32) -> bool {
         let (right, left) = self.manifest.held_codes();
@@ -137,33 +107,73 @@ impl GripManifest {
         }
     }
 
-    /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) grips a handheld tool.
+    /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) grips a valid handheld tool.
     pub fn holds_tool_on_side(self, side: f32) -> bool {
         let (right, left) = self.manifest.held_codes();
         let code = if side > 0.0 { right } else { left };
-        HeldRelic::from_code(code).handheld_tool()
+        HeldRelic::from_code(code).fits_hand(side)
     }
 
-    /// Holsters or draws `tool_code` on its active/preferred hand while preserving the other hand's item.
-    pub fn toggle_tool(self, tool_code: u8, preferred: ToolHand) -> (SatchelManifest, ToolHand, bool) {
+    /// Preserves only defensive left-hand gear (e.g. shields), clearing any stray non-defensive left-hand item.
+    fn defensive_left(self) -> u8 {
+        let (_, left) = self.manifest.held_codes();
+        if HeldRelic::from_code(left).offhand_defense() { left } else { 0 }
+    }
+
+    /// Preserves only the right-hand Multi-Tool, clearing any stray non-tool right-hand item.
+    fn clean_right(self) -> u8 {
+        let (right, _) = self.manifest.held_codes();
+        if HeldRelic::from_code(right).right_hand_tool() { right } else { 0 }
+    }
+
+    /// Holsters or draws `tool_code` strictly in the right hand while preserving any defensive left-hand item.
+    pub fn toggle_right_tool(self, tool_code: u8) -> (SatchelManifest, bool) {
         let (right, left) = self.manifest.held_codes();
+        let clean_left = self.defensive_left();
         let mut updated = self.manifest;
-        if right == tool_code {
-            updated.reconcile_hands(0, left);
-            return (updated, ToolHand::Right, true);
-        }
-        if left == tool_code {
-            updated.reconcile_hands(right, 0);
-            return (updated, ToolHand::Left, true);
+        if right == tool_code || left == tool_code {
+            updated.reconcile_hands(0, clean_left);
+            return (updated, true);
         }
         if self.manifest.count_of(tool_code) == 0 {
-            return (self.manifest, preferred, false);
+            return (self.manifest, false);
         }
-        match preferred {
-            ToolHand::Right => updated.reconcile_hands(tool_code, left),
-            ToolHand::Left => updated.reconcile_hands(right, tool_code),
+        updated.reconcile_hands(tool_code, clean_left);
+        (updated, true)
+    }
+
+    /// Draws `tool_code` into the right hand if owned and not already drawn, preserving defensive left-hand gear.
+    pub fn draw_right_tool(self, tool_code: u8) -> (SatchelManifest, bool) {
+        let (right, left) = self.manifest.held_codes();
+        let clean_left = self.defensive_left();
+        if right == tool_code && left == clean_left {
+            return (self.manifest, false);
         }
-        (updated, preferred, true)
+        if self.manifest.count_of(tool_code) == 0 {
+            return (self.manifest, false);
+        }
+        let mut updated = self.manifest;
+        updated.reconcile_hands(tool_code, clean_left);
+        (updated, true)
+    }
+
+    /// Equips or stows defensive offhand gear (`offhand_defense`) strictly in the left hand.
+    pub fn toggle_offhand_defense(self, defense_code: u8) -> (SatchelManifest, bool) {
+        if !HeldRelic::from_code(defense_code).offhand_defense() {
+            return (self.manifest, false);
+        }
+        let (_, left) = self.manifest.held_codes();
+        let clean_right = self.clean_right();
+        let mut updated = self.manifest;
+        if left == defense_code {
+            updated.reconcile_hands(clean_right, 0);
+            return (updated, true);
+        }
+        if self.manifest.count_of(defense_code) == 0 {
+            return (self.manifest, false);
+        }
+        updated.reconcile_hands(clean_right, defense_code);
+        (updated, true)
     }
 }
 

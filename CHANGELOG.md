@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.193.0] - 2026-12-15
+
+### Changed
+- Unified inventory selection (both `Enter` and mouse clicks) through the Pure-OOP `SatchelConfirmation` decorator chain (`ConstructStanceConfirm(RightToolDraw(OffhandDefenseConfirm(TrayEnterSelection | TrayClickSelection)))`) and `SatchelConfirmImpulse` (`crates/client/src/multi_tool/satchel_confirm.rs`, `trigger.rs`, `impulse.rs`, `avatar.rs`), automatically drawing the right-hand Multi-Tool, switching to Construct mode, and projecting the selected item as a hologram atop the Multi-Tool.
+- Removed legacy ambidextrous/offhand tool baggage (`ToolHand`, left-hand `SuitRadio`/`FieldCamera` equipping): the right hand exclusively holds the Multi-Tool (`HeldRelic::right_hand_tool`), the left hand is reserved strictly for future defensive gear (`HeldRelic::offhand_defense`), `FieldCamera` is constructible via the Multi-Tool, and loading legacy saves automatically stows non-defensive left-hand items cleanly back into the satchel (`crates/client/src/attire/relic/mod.rs`, `pouch/intake.rs`, `pouch/transfer.rs`, `multi_tool/stance.rs`, `crates/world/src/survivor/mod.rs`).
+
 ## [0.192.0] - 2026-12-15
 
 ### Added

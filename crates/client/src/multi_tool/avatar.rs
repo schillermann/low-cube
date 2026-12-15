@@ -1,5 +1,5 @@
 use world::{MeshTarget, PlanetaryWorld, PlannedMount};
-use crate::attire::{EvaAttire, HeldRelic};
+use crate::attire::EvaAttire;
 use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
@@ -18,7 +18,8 @@ use super::projection::{
     BrightenedProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,
     PyramidBeamProjection, SilentProjection,
 };
-use super::stance::{GripManifest, SatchelBlockChoice, ToolHand, ToolStance};
+use super::satchel_confirm::SatchelConfirmImpulse;
+use super::stance::{SatchelBlockChoice, ToolStance};
 use super::trigger::{
     CoatWheelTrigger, ModalBypassTrigger, NozzleCycleTrigger, OriginTrigger, SatchelHoloTrigger,
     ToolStanceTrigger, ToolTrigger,
@@ -37,12 +38,9 @@ impl MultiToolAvatar {
         Self { origin, deck, bindings }
     }
 
-    /// Secondary constructor starting in `Excavate` mode while respecting whichever hand grips the Multi-Tool.
+    /// Secondary constructor starting in `Excavate` mode on the right-hand Multi-Tool.
     pub fn wrapping(origin: Box<dyn Avatar>, bindings: ActionBindings) -> Self {
-        let observed = GripManifest::new(origin.snapshot_manifest())
-            .active_hand(HeldRelic::RigWrench.code())
-            .unwrap_or(ToolHand::Right);
-        Self::new(origin, ToolDeck::excavating(observed), bindings)
+        Self::new(origin, ToolDeck::excavating(), bindings)
     }
 
     pub(super) fn active_stance(&self) -> ToolStance {
@@ -64,9 +62,7 @@ impl MultiToolAvatar {
 
     pub(super) fn land_on_tooled_world(&mut self, world: &dyn PlanetaryWorld) {
         self.origin.land_on_world(world);
-        let observed = GripManifest::new(self.origin.snapshot_manifest())
-            .active_hand(HeldRelic::RigWrench.code());
-        self.deck = self.deck.reset_excavate(observed);
+        self.deck = self.deck.reset_excavate();
         self.origin.turn_nozzle(self.deck.nozzle_spin());
     }
 
@@ -136,9 +132,7 @@ impl MultiToolAvatar {
 
     pub(super) fn apply_tool_attire(&mut self, attire: EvaAttire) {
         self.origin.apply_attire(attire);
-        let observed = GripManifest::new(self.origin.snapshot_manifest())
-            .active_hand(HeldRelic::RigWrench.code());
-        self.deck = self.deck.with_observed_hand(observed);
+        self.deck = self.deck.without_stream();
     }
 
     pub(super) fn apply_tool_bindings(&mut self, bindings: ActionBindings) {
@@ -190,11 +184,11 @@ impl MultiToolAvatar {
         seed: S,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        ModalGuardImpulse::new(CockpitPerchImpulse::new(EmptyHandGuardImpulse::new(
-            CoatNozzleImpulse::new(OreWarningImpulse::new(
+        ModalGuardImpulse::new(SatchelConfirmImpulse::new(CockpitPerchImpulse::new(
+            EmptyHandGuardImpulse::new(CoatNozzleImpulse::new(OreWarningImpulse::new(
                 ToolHandImpulse::new(OriginImpulse::new(), stance, seed),
                 stance,
-            )),
+            ))),
         )))
         .act(side, self.origin.as_mut(), &mut self.deck, world)
     }

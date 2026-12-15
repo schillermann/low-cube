@@ -8,6 +8,7 @@ mod marker_mount;
 mod nozzle_notice;
 mod ports;
 mod projection;
+mod satchel_confirm;
 mod stance;
 mod trigger;
 #[cfg(test)]

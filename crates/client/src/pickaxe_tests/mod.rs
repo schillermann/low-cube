@@ -150,7 +150,7 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
 
     let eva = EvaAttire::eva_equipped();
     let decoded = EvaAttire::from_multiplayer_bytes(eva.multiplayer_bytes());
-    assert_eq!(decoded.held_pair(), (HeldRelic::RigWrench, HeldRelic::SuitRadio));
+    assert_eq!(decoded.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
 
     let mut bare_quads = QuadTally::empty();
     let mut armed_quads = QuadTally::empty();
@@ -158,8 +158,9 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     avatar.emit_appearance(&mut bare_quads);
     avatar.apply_attire(eva);
     avatar.emit_appearance(&mut armed_quads);
-    assert!(armed_quads.count > bare_quads.count + 30, "RigWrench + SuitRadio must render 3D chassis geometry");
+    assert!(armed_quads.count > bare_quads.count + 20, "RigWrench must render 3D chassis geometry");
 
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
     assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world));
     assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world), "Double-tap Q must cast SuitRadio onto ground");
     assert_eq!(SurfaceFind::from_code(SurfaceFind::RigWrench.code()), SurfaceFind::RigWrench);

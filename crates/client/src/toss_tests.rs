@@ -67,38 +67,44 @@ fn test_single_tap_stows_while_double_tap_casts_to_ground_and_retrieves() {
     let mut after_slow_e = QuadTally::empty();
     world.emit_face(6, &mut after_slow_e);
     assert_eq!(after_slow_e.quad_count(), base_flora.quad_count(), "Expired second tap must open satchel, not drop");
-    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
+    assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
 
-    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
+    let mut toss_avatar = PlanetaryAvatar::at(spawn);
+    toss_avatar.rotate_degrees(0.0, 54.0);
+    toss_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::SuitRadio, HeldRelic::GoldOre));
+    assert!(toss_avatar.press_world_key(KeyCode::KeyE, &mut world));
     for _ in 0..9 {
-        avatar.step_motion(1.0 / 60.0, &controls, &world);
-        let _ = avatar.step_digging(&mut world);
+        toss_avatar.step_motion(1.0 / 60.0, &controls, &world);
+        let _ = toss_avatar.step_digging(&mut world);
     }
-    assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
+    assert!(toss_avatar.press_world_key(KeyCode::KeyE, &mut world));
 
     let mut radio_on_ground = QuadTally::empty();
     world.emit_face(6, &mut radio_on_ground);
     assert!(radio_on_ground.quad_count() > base_flora.quad_count(), "Dropped SuitRadio must appear on ground");
 
-    assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world));
-    assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world));
+    assert!(toss_avatar.press_world_key(KeyCode::KeyQ, &mut world));
+    assert!(toss_avatar.press_world_key(KeyCode::KeyQ, &mut world));
     let mut both_on_ground = QuadTally::empty();
     world.emit_face(6, &mut both_on_ground);
     assert!(both_on_ground.quad_count() > radio_on_ground.quad_count(), "Dropped ore block must also lie on ground");
 
-    assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
+    assert!(toss_avatar.dispatch_wardrobe_key(KeyCode::Tab));
     let mut check_satchel = QuadTally::empty();
-    avatar.emit_inspection(&mut check_satchel);
+    toss_avatar.emit_inspection(&mut check_satchel);
     assert_eq!(check_satchel.quad_count(), empty_satchel.quad_count(), "Dropped items must leave satchel empty");
-    assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
+    assert!(toss_avatar.dispatch_wardrobe_key(KeyCode::Tab));
 
-    assert!(avatar.use_left_hand(&mut world) && avatar.use_right_hand(&mut world));
+    assert!(toss_avatar.use_left_hand(&mut world) && toss_avatar.use_right_hand(&mut world));
     let mut cleared_flora = QuadTally::empty();
     world.emit_face(6, &mut cleared_flora);
     assert_eq!(cleared_flora.quad_count(), base_flora.quad_count(), "Retrieving dropped items must clear ground mesh");
-    let mut rearmed = QuadTally::empty();
-    avatar.emit_appearance(&mut rearmed);
-    assert!(rearmed.quad_count() > empty_hands.quad_count(), "Retrieved items must be back in hands");
+    use crate::avatar::SatchelPort as _;
+    let retrieved = toss_avatar.snapshot_manifest();
+    assert_eq!(retrieved.held_codes(), (0, 0), "Retrieved non-tool items must stow into satchel rather than hands");
+    assert_eq!(retrieved.count_of(HeldRelic::SuitRadio.code()), 1);
+    assert_eq!(retrieved.count_of(HeldRelic::GoldOre.code()), 1);
+    let _ = empty_hands;
 }
 
 #[test]
