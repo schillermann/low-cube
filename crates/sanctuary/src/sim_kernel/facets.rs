@@ -70,6 +70,9 @@ impl VesselDeck for LoopbackPlanet {
     fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
         self.kernel().world().constrain_on_craft(craft, position, player_height)
     }
+    fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
+        self.kernel().world().craft_local_solid(craft, local_point)
+    }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) { self.kernel().world().emit_active_crafts(target); }
     fn present_vessels(&self, sink: &mut dyn VesselSink) { self.kernel().world().present_vessels(sink); }
     fn present_vessels_near(&self, center: Vec3, radius: f32, sink: &mut dyn VesselSink) {

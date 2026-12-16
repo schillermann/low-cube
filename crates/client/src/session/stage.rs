@@ -241,9 +241,9 @@ impl SessionStage {
             }
             let mut changed = false;
             for _ in 0..ticks {
+                let stepped = self.world.step_surface(step);
                 self.avatar.step_motion(step, self.overlay.controls(), self.world.as_ref());
                 let dug = self.avatar.step_digging(self.world.as_mut());
-                let stepped = self.world.step_surface(step);
                 let handed_off = self.avatar.reconcile_cosmic_frame(self.world.as_mut());
                 if dug || stepped || handed_off {
                     changed = true;

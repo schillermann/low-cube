@@ -70,6 +70,9 @@ impl VesselDeck for HostedPlanet {
     fn couple_docking_rings(&mut self) -> bool { self.host.world_mut().couple_docking_rings() }
     fn undock_craft(&mut self, craft: CraftIdentity) -> bool { self.host.world_mut().undock_craft(craft) }
     fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> { self.host.constrain_on_craft(craft, position, player_height) }
+    fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
+        self.host.world().craft_local_solid(craft, local_point)
+    }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {
         self.host.world().emit_active_crafts(target);
         self.host.emit_guest_crafts(target);

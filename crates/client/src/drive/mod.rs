@@ -67,7 +67,7 @@ pub use self::touchdown_trace::{TOUCHDOWN_NODES, TouchdownFootprint, TouchdownTr
 #[cfg(test)]
 pub use self::touchdown_trace::TouchdownTone;
 pub use self::helmed::HelmedCraft;
-pub use self::pilot::{VehiclePilot, WheelRelease};
+pub use self::pilot::VehiclePilot;
 pub use self::transfer_arc::{
     ARC_NODES, CourseMode, FlipBurnReadout, NavigationCourse, TransferArc,
 };
@@ -118,6 +118,39 @@ pub trait CraftDrive: Send + Sync {
         controls: &dyn KeyboardControls,
         world: &dyn PlanetaryWorld,
     ) -> (Vec3, Vec3, f32);
+}
+
+/// Polymorphic outcome of releasing the cockpit helm (`Perched`, `Harnessed` at `> 2 G`, or `FreeDeck` in flight).
+#[derive(Clone, Copy, Debug)]
+pub enum WheelRelease {
+    Perched(Vec3),
+    Harnessed(Vec3),
+    FreeDeck {
+        craft: world::CraftIdentity,
+        world_pos: Vec3,
+        local_pos: Vec3,
+    },
+}
+
+/// Immutable acceleration restraint keeping crew strapped into a crash couch during high-G burns (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct GForceHarness {
+    max_proper_accel: f32,
+}
+
+impl GForceHarness {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(max_proper_accel: f32) -> Self {
+        Self { max_proper_accel }
+    }
+
+    pub(super) const fn seat_belt() -> Self {
+        Self::new(2.0 * 9.81)
+    }
+
+    pub(super) fn restrains(self, proper_accel: Vec3) -> bool {
+        proper_accel.length_squared() > self.max_proper_accel * self.max_proper_accel
+    }
 }
 
 /// Encapsulated cockpit pedal and steering command captured from `KeyboardControls`.

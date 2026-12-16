@@ -4,18 +4,7 @@ use crate::controls::KeyboardControls;
 use super::helmed::HelmRelease;
 use super::passenger::PassengerBerth;
 use super::track::FaceContact;
-use super::{HelmedCraft, PedalInput, SEAT_EYE_SUPPORT};
-
-/// Polymorphic outcome of releasing the cockpit helm (`Perched` on ground vs. `FreeDeck` walking in flight).
-#[derive(Clone, Copy, Debug)]
-pub enum WheelRelease {
-    Perched(Vec3),
-    FreeDeck {
-        craft: CraftIdentity,
-        world_pos: Vec3,
-        local_pos: Vec3,
-    },
-}
+use super::{HelmedCraft, PedalInput, WheelRelease, SEAT_EYE_SUPPORT};
 
 /// Polymorphic avatar driving and passenger state avoiding `Option<HelmedCraft>`.
 pub enum VehiclePilot {
@@ -220,6 +209,10 @@ impl VehiclePilot {
                     let pos = perch_craft.perch_position();
                     *self = Self::Perch(perch_craft);
                     Some(WheelRelease::Perched(pos))
+                }
+                HelmRelease::Harnessed { craft, local_seat, seat_frame } => {
+                    let (eye_pos, _) = self.mount_passenger(craft, local_seat, seat_frame);
+                    Some(WheelRelease::Harnessed(eye_pos))
                 }
                 HelmRelease::FreeDeck { craft, world_pos, local_pos } => {
                     Some(WheelRelease::FreeDeck { craft, world_pos, local_pos })

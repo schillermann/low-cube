@@ -60,7 +60,7 @@ pub(crate) use turf_scars::TurfScars;
 pub(crate) use vessel_roster::{AlteredDomain, DomainAlteration, FleetVessels, RiggedVessels, VesselRoster};
 pub use craft_entity::{
     BlueprintCatalog, BlueprintScreen, CellRole, CockpitScreen, CraftBlueprint, CraftIdentity,
-    CraftPose, DeckFrame, HelmLocks, HullOptic, HullWireframe, JetTone, LaunchReadiness,
+    CraftPose, DeckFrame, HelmLocks, HullOptic, HullVolume, HullWireframe, JetTone, LaunchReadiness,
     LaunchTriptych, McrnDartBlueprint, OpticMount, SeatOccupancy, VesselSink, MAX_EXHAUST_JETS,
     MAX_WIRE_EDGES,
 };

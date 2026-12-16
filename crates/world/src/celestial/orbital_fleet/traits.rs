@@ -102,6 +102,10 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
             .or_else(|| self.inner().constrain_on_craft(id, position, player_height))
     }
 
+    fn craft_local_solid(&self, id: CraftIdentity, local_point: Vec3) -> bool {
+        self.fleet().craft_local_solid(id, local_point) || self.inner().craft_local_solid(id, local_point)
+    }
+
     fn helm_revoked(&mut self, craft: CraftIdentity) -> bool { self.inner_mut().helm_revoked(craft) }
 
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {

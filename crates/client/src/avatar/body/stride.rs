@@ -1,0 +1,74 @@
+use glam::Vec3;
+use world::PlanetaryWorld;
+use crate::envelope::{BodyEnvelope, PhysicalEnvelope};
+use crate::flight::GravitationalFlight;
+use crate::order::LocomotionOrder;
+use crate::posture::AvatarPosture;
+use super::super::ladder::{FlightMotion, MotionStep, PedestrianMotion, RungMotion};
+use super::super::span::BodySpan;
+use super::EYE_SUPPORT_HEIGHT;
+
+/// Focused pedestrian crust & subterranean shaft stride collaborator (`2` fields).
+pub(super) struct PedestrianStride<'a> {
+    standing_env: BodyEnvelope,
+    world: &'a dyn PlanetaryWorld,
+}
+
+impl<'a> PedestrianStride<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(standing_env: BodyEnvelope, world: &'a dyn PlanetaryWorld) -> Self {
+        Self { standing_env, world }
+    }
+
+    pub(super) fn advance(
+        &self,
+        span: &mut BodySpan,
+        flight: &mut dyn GravitationalFlight,
+        posture: &mut AvatarPosture,
+        order: &LocomotionOrder,
+        facing: Vec3,
+        terrain_up: Vec3,
+        dt: f32,
+    ) -> (Vec3, bool) {
+        let pos = span.current();
+        order.dispatch_jump(flight);
+        let next_posture = order.advance_posture(*posture, dt);
+        *posture = if self.standing_env.crust(self.world).overhead_obstructed(pos, terrain_up, EYE_SUPPORT_HEIGHT) {
+            posture.crouch_down(dt)
+        } else {
+            next_posture
+        };
+        let env_base = self.standing_env.with_crouch_and_facing(posture.crouch_drop(), Vec3::ZERO);
+        flight.apply_envelope(env_base);
+        let active_env = self.standing_env.with_crouch_and_facing(posture.crouch_drop(), facing);
+        let active_crust = active_env.crust(self.world);
+        let mut motion = RungMotion::new(FlightMotion::new(flight, active_env, 6.0));
+        let raw_next = match motion.advance(span.current(), order, facing, terrain_up, dt, self.world) {
+            MotionStep::OnRung(climbed) => {
+                *span = BodySpan::anchored(climbed);
+                return (climbed, false);
+            }
+            MotionStep::OnTerrain(next) => next,
+        };
+        if self.world.lethal_at(raw_next) {
+            *span = BodySpan::anchored(raw_next);
+            return (raw_next, false);
+        }
+        let in_shaft = active_crust.in_deep_shaft(raw_next, terrain_up, EYE_SUPPORT_HEIGHT);
+        let pre_eye = terrain_up * posture.eye_elevation();
+        let next_pos = if in_shaft {
+            self.world.confine_beneath_crust(raw_next + pre_eye) - pre_eye
+        } else {
+            active_crust.confine(raw_next, terrain_up)
+        };
+        *posture = posture.advance_leap(span.current(), next_pos, terrain_up, dt).step_vital_recovery(dt);
+        let post_eye = terrain_up * posture.eye_elevation();
+        let final_pos = if in_shaft {
+            self.world.confine_beneath_crust(next_pos + post_eye) - post_eye
+        } else {
+            active_crust.confine(next_pos, terrain_up)
+        };
+        let wedged = active_env.wedged_in_shaft(final_pos, terrain_up, EYE_SUPPORT_HEIGHT, self.world);
+        (final_pos, wedged)
+    }
+}

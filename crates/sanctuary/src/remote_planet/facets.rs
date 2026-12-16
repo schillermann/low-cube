@@ -71,6 +71,9 @@ impl VesselDeck for RemotePlanet {
             .constrain_craft_by_id(&crafts, craft, position, player_height)
             .or_else(|| self.world.constrain_on_craft(craft, position, player_height))
     }
+    fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
+        self.world.craft_local_solid(craft, local_point)
+    }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {
         self.world.emit_active_crafts(target);
         if self.journal.active_craft_count() > 0 {

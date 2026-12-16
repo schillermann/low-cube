@@ -2,7 +2,7 @@ use glam::{Mat3, Quat, Vec3};
 use world::{CraftIdentity, PlanetaryWorld};
 use crate::attire::BodyPose;
 use super::track::FaceContact;
-use super::{PedalInput, SEAT_EYE_SUPPORT};
+use super::{GForceHarness, PedalInput, SEAT_EYE_SUPPORT};
 
 /// Seated companion passenger berth tracking a live `CraftIdentity` across turns and 90° cube seams.
 #[derive(Clone, Copy, Debug)]
@@ -65,13 +65,16 @@ impl PassengerBerth {
         let flat_prev = (transported - up * transported.dot(up)).normalize_or_zero();
         let flat_cur = (heading - up * heading.dot(up)).normalize_or_zero();
         let yaw_delta = flat_prev.cross(flat_cur).dot(up).clamp(-1.0, 1.0).asin();
-        if pedals.dismount_requested() {
+        let high_g = world
+            .resolve_deck_dynamics(self.craft)
+            .is_some_and(|(_, dyn_, _)| GForceHarness::seat_belt().restrains(dyn_.local_proper_accel()));
+        if pedals.dismount_requested() && !high_g {
             let fwd = (heading - up * heading.dot(up)).normalize_or_zero();
             let right = fwd.cross(up).normalize_or_zero();
             let chosen = pedals.dismount_vector(fwd, right);
             let dir = if chosen.length_squared() > 0.01 { chosen } else { right };
             if world.sample_deck_frame(seat + up * SEAT_EYE_SUPPORT, SEAT_EYE_SUPPORT).is_some() {
-                let raw_exit = seat + dir * 0.75 + up * SEAT_EYE_SUPPORT;
+                let raw_exit = seat + up * (SEAT_EYE_SUPPORT + 0.12);
                 let exit = world.constrain_on_craft(self.craft, raw_exit, SEAT_EYE_SUPPORT).unwrap_or(raw_exit);
                 return (None, exit, up, 0.0);
             }

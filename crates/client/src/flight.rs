@@ -12,6 +12,7 @@ use crate::threshold::StepThreshold;
 pub trait GravitationalFlight: Send + Sync {
     fn jump(&mut self);
     fn ground(&mut self) {}
+    fn inherit_velocity(&mut self, _velocity: Vec3) {}
     fn apply_envelope(&mut self, _envelope: BodyEnvelope) {}
     fn advance(
         &mut self,

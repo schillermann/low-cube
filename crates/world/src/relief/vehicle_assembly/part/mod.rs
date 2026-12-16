@@ -141,6 +141,20 @@ impl VehiclePart {
         (self.offset == (cu, cv)).then_some((self.floor_offset + lift, self.floor_offset + lift + BLOCK_STEP))
     }
 
+    pub(in crate::relief) fn solid_at(&self, cell: (i32, i32), elev: f32, lift: f32) -> bool {
+        if let Some(hatch) = crate::block::PlacedHatch::from_atom(self.offset, self.floor_offset + lift, self.atom) {
+            return if self.atom.passable_doorway() {
+                hatch.covers_cell(cell, elev) && cell != self.offset
+            } else {
+                hatch.covers_cell(cell, elev)
+            };
+        }
+        let Some((floor_h, ceil_h)) = self.cell_top_at(cell.0, cell.1, lift) else {
+            return false;
+        };
+        elev >= floor_h + 0.02 && elev <= ceil_h - 0.02
+    }
+
     pub(in crate::relief) fn hit_medium_at(
         &self, planar: (f32, f32), cell: (i32, i32), elev: f32, lift: f32,
     ) -> Option<BlockMedium> {

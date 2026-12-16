@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.195.0] - 2026-12-16
+
+### Added
+- Added 3D ship-local hull confinement via the `HullCabinWalls<M: DeckMotion>` decorator (`crates/client/src/avatar/deck/cabin_walls.rs`) and `HullVolume` / `VesselDeck::craft_local_solid` (`crates/world/src/relief/craft_entity/deck.rs`, `vehicle_assembly/part/mod.rs`, `grid_body/fleet.rs`), blocking crew from walking or floating through spacecraft bulkheads, ceilings, and sealed `CockpitHatch` doors while permitting EVA through open hatches.
+- Added Newtonian frame-handoff velocity inheritance (`DeckStep::Disembarked` → `GravitationalFlight::inherit_velocity` → `ZeroGFlight` `EvaTrajectory::FreeFall`) so astronauts exiting a moving spacecraft inherit `ship_vel + ω × r + R * local_vel` and coast alongside their ship under natural gravity (`crates/client/src/avatar/deck/mod.rs`, `flight.rs`, `zero_g_flight.rs`).
+- Added `GForceHarness` (`> 2.0 G` proper acceleration restraint) on helm release and passenger unstrapping (`WheelRelease::Harnessed`), keeping pilots safely strapped into the moving crash couch during high-G launch/torch burns (`crates/client/src/drive/mod.rs`, `helmed.rs`, `passenger.rs`, `pilot.rs`).
+
+### Fixed
+- Reordered `SessionStage` fixed ticks to parent-before-child (`world.step_surface` before `avatar.step_motion`) and synchronized `AvatarBody::visual_position` while aboard a moving deck to eliminate high-speed camera lag behind spacecraft (`crates/client/src/session/stage.rs`, `avatar/body/mod.rs`).
+- Targeted cockpit seat elevation (`seat_floor_offset() + 0.8`) in `GridFleet::board_orbital` so pilots standing inside tall multi-deck rockets such as the MCRN Dart can retake the helm in flight (`crates/world/src/grid_body/fleet.rs`).
+
 ## [0.194.0] - 2026-12-16
 
 ### Changed

@@ -13,7 +13,7 @@ pub use self::blueprint::{
     JetTone, LaunchReadiness, LaunchTriptych, McrnDartBlueprint, OpticMount, WireframeCell,
     MAX_EXHAUST_JETS, MAX_WIRE_CELLS, MAX_WIRE_EDGES,
 };
-pub use self::deck::DeckFrame;
+pub use self::deck::{DeckFrame, HullVolume};
 pub use self::identity::CraftIdentity;
 pub use self::pose::{CraftPose, SeatOccupancy};
 pub(crate) use self::spatial::PosedHull;

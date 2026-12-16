@@ -135,3 +135,26 @@ impl DeckFrame {
         Some(Self::with_dynamics(blueprint.identity(), pose, local, dynamics))
     }
 }
+
+/// Focused 3D ship-local hull solidity probe evaluating bulkheads, walls, ceilings, and hatches (`1` field).
+pub struct HullVolume<'a> {
+    blueprint: &'a CraftBlueprint,
+}
+
+impl<'a> HullVolume<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(blueprint: &'a CraftBlueprint) -> Self {
+        Self { blueprint }
+    }
+
+    /// Evaluates whether `local_point` in ship-local coordinates lies inside a solid hull, bulkhead, or sealed hatch.
+    pub fn local_solid(&self, local_point: Vec3) -> bool {
+        if self.blueprint.parts().is_empty() {
+            return false;
+        }
+        let cell = GridCell::at_planar(local_point.x + 0.25, local_point.z + 0.25)
+            .feed_coordinates(|cu, cv| (cu, cv));
+        let lift = self.blueprint.wheel_ground_lift();
+        self.blueprint.parts().iter().any(|part| part.solid_at(cell, local_point.y, lift))
+    }
+}

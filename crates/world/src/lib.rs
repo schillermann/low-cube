@@ -120,7 +120,7 @@ pub use survivor::{
 };
 pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,
-    CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CrustVault, DeckFrame,
+    CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CrustVault, DeckFrame, HullVolume,
     ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullOptic, HullWireframe, JetTone,
     LaunchReadiness, LaunchTriptych, LivingVeins, McrnDartBlueprint, MeadowRing, MeadowStamp,
     MountBearing, MountDomain, MountSite, OpticMount, PerchedOptic, PilotOrder, PlanetHeightClipmap, PlannedMount, ReliefElevation,
