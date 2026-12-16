@@ -2,6 +2,9 @@ mod acoustics;
 mod caution;
 mod controls;
 mod residue;
+mod vitrification;
+#[cfg(test)]
+mod vitrification_tests;
 
 use glam::{Quat, Vec3};
 use world::{AttitudeGuidance, CockpitAxes, OpticMount, PilotOrder, PlanetaryWorld, VehicleAssembly};

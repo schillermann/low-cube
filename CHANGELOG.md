@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.196.0] - 2026-12-16
+
+### Changed
+- Replaced additive `VitrifiedBasalt` block-stacking during `FusionTorch` liftoff with the Pure-OOP `SurfaceScorch` decorator chain (`BlastFootprint(RefractoryPadGuard(InPlaceVitrification))`) in `crates/client/src/drive/rocket/vitrification.rs`: unshielded natural ground now vitrifies flush in-place without extruding vertical towers into the air, while refractory launchpads (`CarbonSilicate`, `TitaniumHull`, `VitrifiedBasalt`, `OriginStone`, rigs, and beacons) completely withstand plasma exhaust.
+- Replaced boolean-flag tuples and 3D `(x, y, z)` scorch ring deduplication in `FlightResidue` (`crates/client/src/drive/rocket/residue.rs`) with the polymorphic `PendingSite` state enum and planar column tracking.
+
 ## [0.195.0] - 2026-12-16
 
 ### Added
