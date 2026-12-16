@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.194.0] - 2026-12-16
+
+### Changed
+- Reworked primary world interaction and sitting controls (Option A): mouse clicks with an empty hand (`EmptyPalm`) now perform primary world interactions (`CargoPodModal::interact_hand`, `AirlockAvatar::act_hand`, foraging, instant pickups, crane lowering, seated cockpit controls, and boarding explicit `CrashCouch`/`CrewBerth`/passenger seats), while occupied hands strictly operate their held tool or block (`crates/client/src/multi_tool/impulse.rs`, `stance.rs`, `avatar/airlock_avatar.rs`, `menu/cargo_pod/mod.rs`, `earthworks/reach.rs`, `session/stage.rs`, `session/overlay.rs`).
+- Moved universal sitting/perching onto `ControlAction::Sit` (`F` key, `"SIT"` in `controls_slate.rs`), replacing legacy click-to-perch machinery with Pure-OOP decorators: `ExplicitSeatAllowance<AnySurfaceSeat>` (`crates/client/src/avatar/berth/seat_allowance.rs`), `FreePalmStrike<OccupiedPalmStrike>` (`crates/client/src/earthworks/reach.rs`), and `FreeHandInteractImpulse` (`crates/client/src/multi_tool/impulse.rs`).
+
 ## [0.193.1] - 2026-12-15
 
 ### Fixed

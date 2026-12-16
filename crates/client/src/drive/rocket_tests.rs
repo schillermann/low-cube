@@ -66,7 +66,7 @@ fn test_crane_rocket_launches_without_wheels_coasts_zero_g_and_allows_eva_spacew
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()), "FlightConsole must release rocket without wheels");
 
     let mut burn = KeyMotion::idle();
@@ -217,7 +217,7 @@ fn test_mouse_look_rotates_gaze_freely_without_steering_rocket() {
             ActionBindings::seeded(),
         );
         pilot.rotate_degrees(-90.0, 10.0);
-        assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+        assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
         assert!(pilot.use_right_hand(world.as_mut()));
         pilot.rotate_degrees(look_yaw_deg, look_pitch_deg);
 
@@ -258,7 +258,7 @@ fn test_clicking_rocket_controls_prefers_nose_camera_over_lower_hull_camera() {
     let spawn = world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
     let mut pilot = PlanetaryAvatar::with_attire_and_bindings(spawn, Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))), EvaAttire::astronaut(), ActionBindings::seeded());
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
     let inv = pilot.view_projection_matrix(1.0).inverse();
     let eye = inv.project_point3(Vec3::ZERO);

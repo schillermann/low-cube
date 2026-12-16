@@ -146,9 +146,11 @@ pub trait AvatarMotor {
 
 /// Unified player avatar interface composed from focused optics, presence, photo, black-box, satchel, and motor contracts.
 pub trait Avatar: AvatarMotor + AvatarOptics + AvatarPresence + PhotoPort + BlackBoxDeck + SatchelPort {
+    #[cfg(test)]
     fn use_left_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.act_hand(-1.0, world)
     }
+    #[cfg(test)]
     fn use_right_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.act_hand(1.0, world)
     }

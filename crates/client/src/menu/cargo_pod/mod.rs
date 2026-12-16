@@ -2,15 +2,13 @@ mod ledger;
 mod panel;
 mod transfer;
 
-use std::cell::Cell;
 use std::path::PathBuf;
-use std::rc::Rc;
 use glam::Vec3;
 use winit::keyboard::KeyCode;
 use engine::{BlendPassMode, FramePass, QuadBatch};
 use world::{BlockMedium, MeshTarget, PlanetaryWorld};
 use crate::avatar::Avatar;
-use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
+use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::{ModalDirective, PortalInvite, ScreenPoint, SessionModal};
 use crate::surface::PlatformSurface;
 pub use self::ledger::{CargoAnchor, CargoLedger, DiskCargoLedger};
@@ -24,10 +22,9 @@ pub enum CargoModalState {
     Open(CargoAnchor, TabletFocus, ScreenPoint),
 }
 
-/// Pure-OOP `SessionModal` decorator managing Expanse `CargoPod` handheld-tablet transfers (`4` fields).
+/// Pure-OOP `SessionModal` decorator managing Expanse `CargoPod` handheld-tablet transfers (`3` fields).
 pub struct CargoPodModal<M> {
     origin: M,
-    bindings: Rc<Cell<ActionBindings>>,
     ledger: Box<dyn CargoLedger>,
     state: CargoModalState,
 }
@@ -36,23 +33,21 @@ impl<M> CargoPodModal<M> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub fn new(
         origin: M,
-        bindings: Rc<Cell<ActionBindings>>,
         ledger: Box<dyn CargoLedger>,
         state: CargoModalState,
     ) -> Self {
-        Self { origin, bindings, ledger, state }
+        Self { origin, ledger, state }
     }
 
     pub fn with_ledger(
         origin: M,
-        bindings: Rc<Cell<ActionBindings>>,
         ledger: Box<dyn CargoLedger>,
     ) -> Self {
-        Self::new(origin, bindings, ledger, CargoModalState::Closed(ScreenPoint::center()))
+        Self::new(origin, ledger, CargoModalState::Closed(ScreenPoint::center()))
     }
 
-    pub fn at_path(origin: M, bindings: ActionBindings, path: PathBuf) -> Self {
-        Self::with_ledger(origin, Rc::new(Cell::new(bindings)), Box::new(DiskCargoLedger::at_path(path)))
+    pub fn at_path(origin: M, path: PathBuf) -> Self {
+        Self::with_ledger(origin, Box::new(DiskCargoLedger::at_path(path)))
     }
 
     fn pod_open(&self) -> bool {
@@ -95,20 +90,30 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
         avatar: &mut dyn Avatar,
         world: &dyn PlanetaryWorld,
     ) -> bool {
-        if self.origin.open() || !self.bindings.get().matches(ControlAction::AirlockCycle, trigger) {
-            return self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world);
-        }
-        if self.pod_open() {
-            self.close_pod();
-            surface.capture_cursor();
-            return true;
+        self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world)
+    }
+
+    fn interact_hand(
+        &mut self,
+        side: f32,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn PlanetaryWorld,
+    ) -> bool {
+        if self.origin.open()
+            || self.pod_open()
+            || avatar.satchel_open()
+            || avatar.helm_occupied()
+            || !crate::multi_tool::GripManifest::new(avatar.snapshot_manifest()).palm_free_on_side(side)
+        {
+            return self.origin.interact_hand(side, surface, avatar, world);
         }
         let aimed = avatar
             .sight_cone()
             .gaze(|eye, dir| world.aimed_surface_face(eye, dir))
             .filter(|face| face.medium() == BlockMedium::CargoPod);
         let Some(face) = aimed else {
-            return self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world);
+            return self.origin.interact_hand(side, surface, avatar, world);
         };
         let pt = match self.state {
             CargoModalState::Closed(p) | CargoModalState::Open(_, _, p) => p,
@@ -165,10 +170,6 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
         let CargoModalState::Open(anchor, focus, cursor) = self.state else {
             return self.origin.handle_key(code, ctrl_held, avatar);
         };
-        if self.bindings.get().matches(ControlAction::AirlockCycle, InputTrigger::Key(code)) {
-            self.close_pod();
-            return ModalDirective::ContinueSession;
-        }
         let panel = CargoPodPanel::new(
             avatar.snapshot_manifest(),
             self.ledger.load_pod(anchor),

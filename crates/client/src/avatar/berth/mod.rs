@@ -1,4 +1,5 @@
 mod console;
+mod seat_allowance;
 
 use glam::{Mat4, Vec3};
 use world::{MeshTarget, PlanetaryWorld, VehicleAssembly};
@@ -11,6 +12,7 @@ use super::deck::DeckFooting;
 use super::sight::AvatarSight;
 use super::span::BodySpan;
 use self::console::CockpitConsole;
+pub use self::seat_allowance::{AnySurfaceSeat, ExplicitSeatAllowance, SeatAllowance};
 
 /// Polymorphic cockpit interaction transition (`Mounted`, `Perched`, or `ReleasedToDeck` in flight).
 #[derive(Clone, Copy, Debug)]
@@ -215,6 +217,7 @@ impl CockpitBerth {
         &mut self,
         eye: Vec3,
         view_dir: Vec3,
+        allowance: &dyn SeatAllowance,
         sight_line: &mut AvatarSight,
         world: &mut dyn PlanetaryWorld,
     ) -> Option<Vec3> {
@@ -232,6 +235,9 @@ impl CockpitBerth {
             return Some(pos);
         }
         let perch = world.board_vehicle(eye, view_dir, false)?;
+        if !allowance.admit(&perch, eye, view_dir, world) {
+            return None;
+        }
         self.console.reset();
         Some(self.mount_with_momentum(perch, (Vec3::ZERO, Vec3::ZERO), sight_line, world))
     }

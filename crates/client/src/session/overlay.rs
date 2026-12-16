@@ -71,6 +71,20 @@ impl StageOverlay {
         opened
     }
 
+    pub(super) fn interact_hand(
+        &mut self,
+        side: f32,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn PlanetaryWorld,
+    ) -> bool {
+        let opened = self.modal.interact_hand(side, surface, avatar, world);
+        if opened && self.modal.open() {
+            self.controls.clear_triggers();
+        }
+        opened
+    }
+
     pub(super) fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn PlanetaryWorld) {
         self.modal.sync_world_chart(avatar, world);
     }

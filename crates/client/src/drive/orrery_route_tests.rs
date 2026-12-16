@@ -75,7 +75,7 @@ fn assemble_nose_rocket(world: &mut dyn PlanetaryWorld) -> PlanetaryAvatar {
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world));
+    assert!(HandGesture::Sit.perform(&mut pilot, world));
     assert!(pilot.use_right_hand(world));
     pilot
 }

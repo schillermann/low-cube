@@ -96,7 +96,7 @@ fn test_rocket_camera_moves_within_small_radius_on_nose_and_belly_channels_witho
             ActionBindings::seeded(),
         );
         pilot.rotate_degrees(-90.0, 10.0);
-        assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+        assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
         assert!(pilot.use_right_hand(world.as_mut()));
         if belly_channel {
             assert!(pilot.dispatch_trigger(InputTrigger::WheelDown));
@@ -201,7 +201,7 @@ fn test_side_rocket_camera_stays_in_small_radius_while_cockpit_and_handheld_orbi
         assert!(pilot.emit_intercom_bust(1.62, &mut bust_a).is_none() && previews.is_empty());
         assert!(reticle_probe(&pilot, 16.0 / 9.0).1.iter().all(|v| v.y < 0.70), "Pedestrian view must omit top channel strip");
         pilot.rotate_degrees(-90.0, 10.0);
-        assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+        assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
         assert!(pilot.use_right_hand(world.as_mut()));
         assert_eq!(pilot.collect_camera_previews(1.62, &mut previews), 1);
         assert_eq!(previews.len(), 1, "Only hull cameras are rendered into the coarse preview atlas");
@@ -278,7 +278,7 @@ fn test_camera_attached_under_crane_rocket_stays_above_world_cube_surface() {
             ActionBindings::seeded(),
         );
         pilot.rotate_degrees(-90.0, 10.0);
-        assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+        assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
         pilot.rotate_degrees(0.0, -20.0);
         assert!(pilot.use_right_hand(world.as_mut()));
 

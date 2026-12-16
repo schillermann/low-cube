@@ -180,12 +180,12 @@ fn test_hands_free_empty_mouse_clicks_are_strict_no_op() {
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), earth_before);
     let _ = avatar.release_hand(&mut world);
 
-    // Place a salvageable BlackBoxPod at the aimed cell: empty hand clicks must do nothing
+    // Place a salvageable BlackBoxPod at the aimed cell: free hand picks it up cleanly
     let (eye, fwd, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     assert!(world.place_molded_surface_block(eye, fwd, foot, BlockMold::cube().in_medium(BlockMedium::BlackBoxPod)));
-    assert!(!avatar.use_left_hand(&mut world), "Empty left hand click must do nothing");
-    assert!(!avatar.use_right_hand(&mut world), "Empty right hand click must do nothing");
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 0);
+    assert!(avatar.use_left_hand(&mut world), "Free left hand click must pick up salvageable BlackBoxPod");
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 1);
+    assert!(!avatar.use_right_hand(&mut world), "Clicking bare terrain after pickup must do nothing");
 }
 
 #[test]

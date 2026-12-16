@@ -143,7 +143,7 @@ fn test_rocket_cameras_render_wireframe_hud_and_clear_cockpit() {
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
     pilot.step_motion(1.0 / 60.0, &LiftAndRollControls::new(), world.as_ref());
 

@@ -265,13 +265,13 @@ impl PalmEarthworks {
 
     pub fn release_hand(
         self, reach: SurfaceReach, attire: EvaAttire, world: &mut dyn PlanetaryWorld,
-    ) -> (Self, EvaAttire, bool, bool) {
+    ) -> (Self, EvaAttire, bool) {
         let state = self.reconcile_attire(attire);
         if let Some((ns, na, placed)) = state.drag.commit(reach, state.satchel, attire, world) {
-            return (Self::with_state(ns, state.dig.with_grip(DigGrip::idle()), state.toss), na, false, placed);
+            return (Self::with_state(ns, state.dig.with_grip(DigGrip::idle()), state.toss), na, placed);
         }
-        let (ns, na, nd, perch_ready, changed) = reach.release(state.satchel, attire, state.dig, world);
-        (Self::with_state(ns, nd, state.toss), na, perch_ready, changed)
+        let (ns, na, nd, changed) = reach.release(state.satchel, attire, state.dig, world);
+        (Self::with_state(ns, nd, state.toss), na, changed)
     }
 
     pub fn continue_digging(

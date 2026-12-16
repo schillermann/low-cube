@@ -118,6 +118,15 @@ pub trait SessionModal {
     ) -> bool {
         false
     }
+    fn interact_hand(
+        &mut self,
+        _side: f32,
+        _surface: &dyn PlatformSurface,
+        _avatar: &mut dyn Avatar,
+        _world: &dyn world::PlanetaryWorld,
+    ) -> bool {
+        false
+    }
     fn sync_world_chart(&mut self, _avatar: &dyn Avatar, _world: &dyn world::PlanetaryWorld) {}
     fn sync_portal_chat(&mut self, _world: &mut dyn world::PlanetaryWorld) {}
     fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective;

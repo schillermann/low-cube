@@ -184,20 +184,20 @@ impl<I: HandImpulse> HandImpulse for OreWarningImpulse<I> {
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator routing empty-hand clicks aimed at a seat or cockpit helm (`1` field).
+/// Pure-OOP `HandImpulse` decorator routing empty-hand clicks to primary world interactions (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct CockpitPerchImpulse<I: HandImpulse> {
+pub(super) struct FreeHandInteractImpulse<I: HandImpulse> {
     inner: I,
 }
 
-impl<I: HandImpulse> CockpitPerchImpulse<I> {
+impl<I: HandImpulse> FreeHandInteractImpulse<I> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(inner: I) -> Self {
         Self { inner }
     }
 }
 
-impl<I: HandImpulse> HandImpulse for CockpitPerchImpulse<I> {
+impl<I: HandImpulse> HandImpulse for FreeHandInteractImpulse<I> {
     fn act(
         &self,
         side: f32,
@@ -206,27 +206,8 @@ impl<I: HandImpulse> HandImpulse for CockpitPerchImpulse<I> {
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let grip = GripManifest::new(origin.snapshot_manifest());
-        if !grip.holds_tool_on_side(side) {
-            let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
-            let aimed = world.aimed_surface_medium(eye, forward);
-            let pickup = aimed.is_some_and(world::BlockMedium::instant_pickup);
-            let helm = matches!(
-                aimed,
-                Some(
-                    world::BlockMedium::FlightConsole
-                        | world::BlockMedium::PhosphorConsole
-                        | world::BlockMedium::SteeringWheel
-                )
-            ) || origin
-                .cockpit_screen()
-                .is_some_and(|(screen, _)| screen.ray_hits(eye, forward, 3.2));
-            if !pickup
-                && (helm
-                    || world.board_vehicle(eye, forward, false).is_some()
-                    || world.board_passenger_seat(eye, forward).is_some())
-            {
-                return origin.act_hand(side, world);
-            }
+        if grip.palm_free_on_side(side) {
+            return origin.act_hand(side, world);
         }
         self.inner.act(side, origin, deck, world)
     }

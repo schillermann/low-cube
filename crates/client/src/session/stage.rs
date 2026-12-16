@@ -69,12 +69,19 @@ impl SessionStage {
         display.render_scene(self.world.as_ref(), self.avatar.as_mut(), self.overlay.modal(), sight_scale);
     }
 
-    pub(super) fn use_left(&mut self) -> bool {
-        self.avatar.use_left_hand(self.world.as_mut())
+    pub(super) fn use_left(&mut self, surface: &dyn PlatformSurface) -> bool {
+        self.use_hand(-1.0, surface)
     }
 
-    pub(super) fn use_right(&mut self) -> bool {
-        self.avatar.use_right_hand(self.world.as_mut())
+    pub(super) fn use_right(&mut self, surface: &dyn PlatformSurface) -> bool {
+        self.use_hand(1.0, surface)
+    }
+
+    fn use_hand(&mut self, side: f32, surface: &dyn PlatformSurface) -> bool {
+        if self.overlay.interact_hand(side, surface, self.avatar.as_mut(), self.world.as_ref()) {
+            return false;
+        }
+        self.avatar.act_hand(side, self.world.as_mut())
     }
 
     pub(super) fn release_hand(&mut self) -> bool { self.avatar.release_hand(self.world.as_mut()) }

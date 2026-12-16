@@ -92,7 +92,7 @@ impl HeadlessSession {
         .with_starting_satchel(&ServerSatchel::assembled());
         let slated = crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(inner), bindings);
         let tooled = crate::multi_tool::MultiToolAvatar::wrapping(Box::new(slated), bindings);
-        let airlocked = crate::avatar::AirlockAvatar::wrapping(Box::new(tooled), bindings);
+        let airlocked = crate::avatar::AirlockAvatar::wrapping(Box::new(tooled));
         let avatar = Box::new(BlackBoxAvatar::wrapping(Box::new(airlocked), Box::new(LiveTape::fresh())));
         Self::with_world_and_modal(world, avatar, modal)
     }
@@ -132,13 +132,13 @@ impl HeadlessSession {
     }
 
     pub fn use_left_hand(&mut self) {
-        if self.stage.use_left() {
+        if self.stage.use_left(self.display.surface()) {
             self.stage.refresh_surface(&mut self.display);
         }
     }
 
     pub fn use_right_hand(&mut self) {
-        if self.stage.use_right() {
+        if self.stage.use_right(self.display.surface()) {
             self.stage.refresh_surface(&mut self.display);
         }
     }

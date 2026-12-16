@@ -135,10 +135,6 @@ impl DigOperation {
         self.grip
     }
 
-    pub const fn ready_to_perch(self) -> bool {
-        self.grip.pending_perch_any() && self.dig_ticks == 0
-    }
-
     pub const fn ready_to_place(self) -> bool {
         self.grip.pending_place_any() && self.dig_ticks == 0
     }

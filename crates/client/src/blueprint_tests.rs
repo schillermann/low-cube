@@ -171,7 +171,7 @@ fn test_parked_vehicle_blueprint_capture_world_fact_wire_and_headless_typing() {
 
     let mut pilot = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.25, 22.0, 1.75), 1.0));
     pilot.rotate_degrees(0.0, 58.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
+    assert!(HandGesture::Sit.perform(&mut pilot, &mut world));
     assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
     assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
 

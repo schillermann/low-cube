@@ -94,12 +94,12 @@ impl Session for GameSession {
                     self.display.capture_cursor();
                     match button {
                         MouseButton::Left => {
-                            if self.stage.use_left() {
+                            if self.stage.use_left(self.display.surface()) {
                                 self.stage.refresh_surface(&mut self.display);
                             }
                         }
                         MouseButton::Right => {
-                            if self.stage.use_right() {
+                            if self.stage.use_right(self.display.surface()) {
                                 self.stage.refresh_surface(&mut self.display);
                             }
                         }

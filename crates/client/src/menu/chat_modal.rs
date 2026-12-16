@@ -106,6 +106,16 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
         self.origin.dialing_active()
     }
 
+    fn interact_hand(
+        &mut self,
+        side: f32,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn PlanetaryWorld,
+    ) -> bool {
+        !self.composing() && self.origin.interact_hand(side, surface, avatar, world)
+    }
+
     fn toggle_gameplay_trigger(
         &mut self,
         trigger: InputTrigger,

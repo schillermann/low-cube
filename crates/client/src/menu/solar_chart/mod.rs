@@ -95,6 +95,16 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
         self.origin.dialing_active()
     }
 
+    fn interact_hand(
+        &mut self,
+        side: f32,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn PlanetaryWorld,
+    ) -> bool {
+        !self.chart_open() && self.origin.interact_hand(side, surface, avatar, world)
+    }
+
     fn toggle_gameplay_trigger(
         &mut self,
         trigger: InputTrigger,

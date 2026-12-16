@@ -181,6 +181,6 @@ impl AvatarSight {
         } else {
             (pose_eye, dir)
         };
-        SurfaceReach::new(eye, ray_dir, pos, standing)
+        SurfaceReach::new(eye, ray_dir, pos)
     }
 }

@@ -80,6 +80,17 @@ impl<M: SessionModal> SessionModal for LobbyGateModal<M> {
             && self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world)
     }
 
+    fn interact_hand(
+        &mut self,
+        side: f32,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn world::PlanetaryWorld,
+    ) -> bool {
+        !matches!(self.gate, LobbyGate::Guarding)
+            && self.origin.interact_hand(side, surface, avatar, world)
+    }
+
     fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn world::PlanetaryWorld) {
         self.origin.sync_world_chart(avatar, world);
     }

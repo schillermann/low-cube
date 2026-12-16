@@ -32,7 +32,7 @@ fn handed_avatar(
 }
 
 #[test]
-fn test_right_hand_multi_tool_with_empty_left_hand_makes_left_click_no_op() {
+fn test_right_hand_multi_tool_with_empty_left_hand_picks_up_with_free_hand_only() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = handed_avatar(
         &world,
@@ -43,11 +43,11 @@ fn test_right_hand_multi_tool_with_empty_left_hand_makes_left_click_no_op() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
 
-    // Place a salvageable BlackBoxPod in view: empty left hand click must do nothing
+    // Place a salvageable BlackBoxPod in view: free left hand picks it up, occupied right hand builds instead
     let (eye, fwd, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     assert!(world.place_molded_surface_block(eye, fwd, foot, BlockMold::cube().in_medium(BlockMedium::BlackBoxPod)));
-    assert!(!avatar.use_left_hand(&mut world), "Empty left hand click must be a strict no-op");
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 0);
+    assert!(avatar.use_left_hand(&mut world), "Free left hand click must pick up salvageable BlackBoxPod");
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 1);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 2);
 
     // Right hand holding Multi-Tool materializes and places a block in Construct mode (deducting the chosen satchel block)
@@ -60,7 +60,7 @@ fn test_right_hand_multi_tool_with_empty_left_hand_makes_left_click_no_op() {
         }
     }
     assert!(placed);
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 1);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackBoxPod.code()), 0);
 }
 
 #[test]
@@ -206,4 +206,50 @@ fn test_construct_mode_hologram_matches_excavate_marker_color() {
             "Construct holo chromaticity {col:?} must match Excavate marker chromaticity {marker_chroma:?}"
         );
     }
+}
+
+#[test]
+fn test_airlock_ignores_f_key_and_occupied_hand_but_cycles_with_free_hand() {
+    use crate::avatar::AirlockAvatar;
+
+    let mut world = BiomedCubeWorld::barren(32);
+    let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
+    let rig_eye = spot + Vec3::Y * 1.6;
+    let far = spot + Vec3::Z * 3.0;
+    let rig_mold = BlockMold::cube().in_medium(BlockMedium::CantileverRig);
+    assert!(world.place_molded_surface_block(rig_eye, Vec3::NEG_Y, far, rig_mold));
+    assert!(world.build_rig_blueprint(rig_eye, Vec3::NEG_Y, &world::McrnDartBlueprint::new().craft()));
+
+    let panel_eye = (8..18)
+        .map(|s| spot + Vec3::new(0.62, (s as f32) * 0.5, -3.0))
+        .find(|&e| world.aimed_surface_face(e, Vec3::Z).is_some_and(|f| f.medium() == BlockMedium::CockpitHatch))
+        .expect("MCRN Dart must expose CockpitHatch jamb panel");
+    let bindings = ActionBindings::seeded();
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+    let probe = PlanetaryAvatar::with_attire_and_bindings(
+        Vec3::ZERO,
+        Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
+        attire,
+        bindings,
+    );
+    let eye_offset = SightCapture::from_avatar(&probe).aim_ray().0;
+    let mut inner = PlanetaryAvatar::with_attire_and_bindings(
+        panel_eye - eye_offset,
+        Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
+        attire,
+        bindings,
+    );
+    inner.rotate_degrees(180.0, 0.0);
+    let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
+    let tooled = MultiToolAvatar::wrapping(Box::new(slated), bindings);
+    let mut avatar = AirlockAvatar::wrapping(Box::new(tooled));
+    assert!(
+        !avatar.use_right_hand(&mut world),
+        "Occupied right hand holding Multi-Tool must not cycle airlock"
+    );
+    let _ = avatar.release_hand(&mut world);
+    assert!(
+        avatar.use_left_hand(&mut world),
+        "Free left hand click must cycle aimed CockpitHatch"
+    );
 }

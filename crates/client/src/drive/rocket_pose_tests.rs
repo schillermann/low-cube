@@ -98,7 +98,7 @@ fn test_live_rocket_cockpit_and_character_studio_animate_stick_and_throttle() {
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
     let mut idle_mesh = MeshTrace(Vec::new());

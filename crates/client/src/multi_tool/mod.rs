@@ -31,6 +31,7 @@ mod placard_tests;
 mod tests;
 
 pub use self::avatar::MultiToolAvatar;
+pub use self::stance::GripManifest;
 #[cfg(test)]
 pub use self::projection::{
     BrightenedProjection, ExtractionParticles, FaceGlowProjection, HoloProjection,

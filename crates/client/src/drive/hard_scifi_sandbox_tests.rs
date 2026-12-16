@@ -149,7 +149,7 @@ fn test_fusion_torch_vitrifies_launchpad_crash_deposits_blackbox_pod_and_hand_re
     );
     let mut pilot = BlackBoxAvatar::wrapping(Box::new(inner), Box::new(LiveTape::fresh()));
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
+    assert!(HandGesture::Sit.perform(&mut pilot, &mut world));
     assert!(pilot.use_right_hand(&mut world));
 
     let mut vitrified = false;

@@ -30,7 +30,7 @@ fn board_and_test_yaw_then_liftoff(mut world: Box<dyn PlanetaryWorld>, seat_x: f
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
     let (_, yaw_initial) = pilot_snapshot(&pilot);

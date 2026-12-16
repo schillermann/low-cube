@@ -6,7 +6,7 @@ use crate::envelope::{BodyEnvelope, PhysicalEnvelope};
 use crate::flight::GravitationalFlight;
 use crate::order::LocomotionOrder;
 use crate::posture::AvatarPosture;
-use super::berth::{CockpitBerth, SeatTransition};
+use super::berth::{CockpitBerth, SeatAllowance, SeatTransition};
 use super::condition::BlackoutStep;
 use super::ladder::{FlightMotion, MotionStep, PedestrianMotion, RungMotion};
 use super::sight::AvatarSight;
@@ -169,9 +169,9 @@ impl AvatarBody {
     }
 
     pub fn perch_vehicle(
-        &mut self, eye: Vec3, view_dir: Vec3, sight_line: &mut AvatarSight, world: &mut dyn PlanetaryWorld,
+        &mut self, eye: Vec3, view_dir: Vec3, allowance: &dyn SeatAllowance, sight_line: &mut AvatarSight, world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        let Some(pos) = self.berth.perch(eye, view_dir, sight_line, world) else {
+        let Some(pos) = self.berth.perch(eye, view_dir, allowance, sight_line, world) else {
             return false;
         };
         self.span = BodySpan::anchored(pos);

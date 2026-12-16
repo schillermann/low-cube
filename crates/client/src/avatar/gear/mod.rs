@@ -10,8 +10,6 @@ use crate::envelope::BodyEnvelope;
 use crate::order::LocomotionOrder;
 use crate::server_satchel::StartingSatchel;
 use super::bearing::AvatarBearing;
-use super::body::AvatarBody;
-use super::sight::AvatarSight;
 pub use self::projection::GearStage;
 
 /// Encapsulated EVA wardrobe attire, dual-hand earthworks, CAD blueprint folio, and input bindings (`4` fields).
@@ -260,17 +258,20 @@ impl AvatarGear {
         changed
     }
 
+    pub fn palm_free(&self, side: f32) -> bool {
+        self.attire.hand_pair(side).0.free_palm()
+    }
+
+    pub fn folio_open(&self) -> bool {
+        self.folio.open()
+    }
+
     pub fn release_hand(
-        &mut self, reach: SurfaceReach, body: &mut AvatarBody, sight_line: &mut AvatarSight, bearing: &mut AvatarBearing, world: &mut dyn PlanetaryWorld,
+        &mut self, reach: SurfaceReach, bearing: &mut AvatarBearing, world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        let (next_ew, next_attire, perch_ready, changed) =
-            self.earthworks.release_hand(reach, self.attire, world);
+        let (next_ew, next_attire, changed) = self.earthworks.release_hand(reach, self.attire, world);
         (self.earthworks, self.attire) = (next_ew, next_attire);
         bearing.reconcile_mount(self.active_camera_mount());
-        if perch_ready && body.perch_vehicle(reach.eye(), reach.view_dir(), sight_line, world) {
-            bearing.calm();
-            return true;
-        }
         changed
     }
 

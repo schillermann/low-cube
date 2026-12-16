@@ -54,7 +54,7 @@ fn test_crane_lowers_built_car_and_clicking_seat_drives_steers_and_brakes() {
     pilot.rotate_degrees(0.0, 58.0);
     let cam_pos = |a: &PlanetaryAvatar| a.view_projection_matrix(1.0).inverse().project_point3(Vec3::ZERO);
     let stand_eye = cam_pos(&pilot);
-    assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
+    assert!(HandGesture::Sit.perform(&mut pilot, &mut world));
     let seated_eye = cam_pos(&pilot);
     assert!((seated_eye.x - 1.25).abs() < 0.25 && (seated_eye.z - 0.75).abs() < 0.25 && seated_eye.y < stand_eye.y);
     assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));

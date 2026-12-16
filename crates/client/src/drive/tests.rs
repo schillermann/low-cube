@@ -77,7 +77,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     let mut world_sitter = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(2.25, 22.0, 1.25), 1.0));
     world_sitter.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
     world_sitter.rotate_degrees(0.0, 58.0);
-    assert!(!world_sitter.use_left_hand(&mut world) && world_sitter.release_hand(&mut world));
+    assert!(HandGesture::Sit.perform(&mut world_sitter, &mut world));
     let sit_eye = cam_pos(&world_sitter);
     assert!(world_sitter.dispatch_trigger(InputTrigger::WheelClick) && (cam_pos(&world_sitter) - sit_eye).length() < 1e-4);
     let (mut step_d, mut step_a) = (KeyMotion::idle(), KeyMotion::idle());
@@ -88,7 +88,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     assert!(stand_right.x < 2.00 && stand_right.y < g0 + 2.0);
     world_sitter = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(2.25, 22.0, 1.25), 1.0));
     world_sitter.rotate_degrees(0.0, 58.0);
-    assert!(!world_sitter.use_right_hand(&mut world) && world_sitter.release_hand(&mut world));
+    assert!(HandGesture::Sit.perform(&mut world_sitter, &mut world));
     world_sitter.step_motion(1.0 / 60.0, &step_a, &world);
     let stand_left = cam_pos(&world_sitter);
     assert!(stand_left.x > 2.50 && stand_left.y < g0 + 2.0);
@@ -137,11 +137,11 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     );
     let mut driver = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0));
     driver.rotate_degrees(-90.0, 12.0);
-    assert!(HandGesture::RightTap.perform(&mut driver, &mut world));
+    assert!(HandGesture::Sit.perform(&mut driver, &mut world));
     driver.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
     assert!(driver.dispatch_trigger(InputTrigger::WheelClick));
     driver.apply_attire(EvaAttire::astronaut());
-    assert!(driver.use_right_hand(&mut world));
+    assert!(driver.use_left_hand(&mut world), "Free left hand must grab steering wheel");
     let (mut gas, mut hold_s) = (KeyMotion::idle(), KeyMotion::idle());
     gas.register_key(KeyCode::KeyW, true);
     hold_s.register_key(KeyCode::KeyS, true);
@@ -223,8 +223,9 @@ fn test_holding_mouse_button_dismantles_seat_while_short_click_perches() {
     assert!((world.constrain_to_surface(Vec3::new(2.25, 22.0, 0.25), 0.0).y - g0).abs() < 1e-4, "Held Multi-Tool must dismantle the seat");
 
     assert!(world.place_molded_surface_block(Vec3::new(2.25, g0 + 1.5, 1.25), aim, av_pos, seat_mold));
-    assert!(HandGesture::LeftTap.perform(&mut miner, &mut world));
-    assert!(cam_pos(&miner).z < 0.6, "Empty-hand short click must perch on any block");
+    assert!(!HandGesture::LeftTap.perform(&mut miner, &mut world), "Clicking a plain plank block must not sit");
+    assert!(HandGesture::Sit.perform(&mut miner, &mut world), "Pressing F must perch on any block");
+    assert!(cam_pos(&miner).z < 0.6, "F key must perch on any block");
     miner.rotate_degrees(0.0, 88.0);
     assert!(HandGesture::RightHold(190).perform(&mut miner, &mut world));
     miner.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
@@ -240,7 +241,8 @@ fn test_player_sits_on_natural_terrain_and_any_placed_block_without_seat_block()
     let stand = world.constrain_to_surface(Vec3::new(4.25, 22.0, 1.25), 1.0);
     let mut sitter = PlanetaryAvatar::at(stand);
     sitter.rotate_degrees(0.0, 58.0);
-    assert!(HandGesture::RightTap.perform(&mut sitter, &mut world), "Empty-hand short click must sit on natural terrain");
+    assert!(!HandGesture::RightTap.perform(&mut sitter, &mut world), "Clicking natural terrain must not sit");
+    assert!(HandGesture::Sit.perform(&mut sitter, &mut world), "Pressing F must sit on natural terrain");
     let ground_sit = cam_pos(&sitter);
     assert!(ground_sit.z < 1.0, "Avatar must perch directly on the aimed terrain cell");
     let mut step_w = KeyMotion::idle();
@@ -254,6 +256,7 @@ fn test_player_sits_on_natural_terrain_and_any_placed_block_without_seat_block()
     assert!(world.place_molded_surface_block(Vec3::new(4.25, g0 + 1.5, 1.25), aim, Vec3::new(4.25, g0, 1.75), stone));
     let mut block_sitter = PlanetaryAvatar::at(stand);
     block_sitter.rotate_degrees(0.0, 58.0);
-    assert!(HandGesture::RightTap.perform(&mut block_sitter, &mut world), "Empty-hand short click must sit on any placed block");
+    assert!(!HandGesture::RightTap.perform(&mut block_sitter, &mut world), "Clicking a placed stone block must not sit");
+    assert!(HandGesture::Sit.perform(&mut block_sitter, &mut world), "Pressing F must sit on any placed block");
     assert!(cam_pos(&block_sitter).z < 0.6, "Avatar must perch directly on the placed stone block");
 }

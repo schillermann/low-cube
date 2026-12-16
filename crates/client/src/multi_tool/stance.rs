@@ -107,6 +107,13 @@ impl GripManifest {
         }
     }
 
+    /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) is completely empty.
+    pub fn palm_free_on_side(self, side: f32) -> bool {
+        let (right, left) = self.manifest.held_codes();
+        let code = if side > 0.0 { right } else { left };
+        HeldRelic::from_code(code).free_palm()
+    }
+
     /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) grips a valid handheld tool.
     pub fn holds_tool_on_side(self, side: f32) -> bool {
         let (right, left) = self.manifest.held_codes();

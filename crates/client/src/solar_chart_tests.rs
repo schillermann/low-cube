@@ -90,7 +90,7 @@ fn test_system_map_key_m_opens_clicks_mars_and_jupiter_and_plots_curved_slingsho
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
     let ui_quads = Rc::new(RefCell::new(Vec::new()));
@@ -213,7 +213,7 @@ fn test_high_g_tunnel_vision_fusion_hum_and_end_to_end_earth_to_mars_brachistoch
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(180.0, 0.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     let idle_prep = KeyMotion::idle();
     for _ in 0..20 {
         pilot.step_motion(1.0 / 60.0, &idle_prep, world.as_ref());

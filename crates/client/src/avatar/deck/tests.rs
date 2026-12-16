@@ -124,8 +124,8 @@ fn test_releasing_helm_in_flight_lifts_seat_lock_and_keeps_ship_moving() {
     pilot.rotate_view(0.0, 260.0);
     // Stand aboard the orbital ship, retake helm via short click, burn upward, then release helm while moving.
     pilot.step_motion(0.02, &IdleKeys, &world);
-    let _ = pilot.act_hand(1.0, &mut world);
-    assert!(pilot.release_hand(&mut world), "Short click on moving orbital ship helm must board directly");
+    assert!(pilot.act_hand(1.0, &mut world), "Free-hand click on moving orbital ship helm must board directly");
+    let _ = pilot.release_hand(&mut world);
     for _ in 0..10 {
         pilot.step_motion(0.05, &ThrustUpKeys, &world);
     }

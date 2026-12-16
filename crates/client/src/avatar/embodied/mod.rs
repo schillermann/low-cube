@@ -196,9 +196,20 @@ impl AvatarMotor for EmbodiedAvatar {
                 self.bearing.calm();
                 return true;
             }
-            if let Some(outcome) = self.body.interact_seated_vehicle(eye, self.sight_line.view_direction(), &mut self.sight_line, world) {
-                self.bearing.calm();
-                return outcome;
+            if self.gear.palm_free(side) {
+                let dir = self.sight_line.view_direction();
+                if let Some(outcome) = self.body.interact_seated_vehicle(eye, dir, &mut self.sight_line, world) {
+                    self.bearing.calm();
+                    return outcome;
+                }
+                let explicit = super::berth::ExplicitSeatAllowance::new(super::berth::AnySurfaceSeat::new());
+                if self.body.standing()
+                    && !self.gear.folio_open()
+                    && self.body.perch_vehicle(eye, dir, &explicit, &mut self.sight_line, world)
+                {
+                    self.bearing.calm();
+                    return true;
+                }
             }
         }
         self.gear.act_with_hand(side, self.surface_reach(), &mut self.bearing, world)
@@ -206,7 +217,7 @@ impl AvatarMotor for EmbodiedAvatar {
 
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         let reach = self.surface_reach();
-        self.gear.release_hand(reach, &mut self.body, &mut self.sight_line, &mut self.bearing, world)
+        self.gear.release_hand(reach, &mut self.bearing, world)
     }
 
     fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
@@ -225,6 +236,17 @@ impl AvatarMotor for EmbodiedAvatar {
             return false;
         }
         let reach = self.surface_reach();
+        if self.body.standing()
+            && !self.gear.satchel_open()
+            && !self.gear.folio_open()
+            && self.gear.bindings().matches(crate::controls::ControlAction::Sit, trigger)
+        {
+            if self.body.perch_vehicle(reach.eye(), reach.view_dir(), &super::berth::AnySurfaceSeat::new(), &mut self.sight_line, world) {
+                self.bearing.calm();
+                return true;
+            }
+            return false;
+        }
         self.gear.try_adjust_rig(trigger, &mut self.bearing, reach.eye(), reach.view_dir(), world)
     }
 

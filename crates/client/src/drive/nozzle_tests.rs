@@ -137,7 +137,7 @@ fn test_spacecraft_with_steuerduese_pitches_into_lateral_trajectory() {
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
     let mut controls = KeyMotion::idle();

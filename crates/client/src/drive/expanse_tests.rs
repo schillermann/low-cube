@@ -81,7 +81,7 @@ fn test_rocket_speed_converges_to_cosmic_cap_and_never_grows_unbounded() {
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
     let mut burn = KeyMotion::idle();
@@ -122,7 +122,7 @@ fn test_outboard_cameras_orrery_and_flip_and_burn_maneuver() {
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
     struct GlowTally(usize);
@@ -202,7 +202,7 @@ fn test_coop_thrust_gravity_grounds_crew_under_burn_and_floats_when_cut() {
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, &mut host_world));
+    assert!(HandGesture::Sit.perform(&mut pilot, &mut host_world));
     assert!(pilot.use_right_hand(&mut host_world));
 
     let dt = 1.0 / 120.0;
@@ -285,7 +285,7 @@ fn test_camera_less_rocket_keeps_cockpit_gaze_without_fallback() {
     };
     let mut pilot = PlanetaryAvatar::with_attire_and_bindings(spawn, Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))), EvaAttire::astronaut(), ActionBindings::seeded());
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
     let (cockpit_eye, cockpit_dir) = cam_ray(&pilot);
     assert!(cockpit_eye.y < g0 + 2.0 && cockpit_dir.y.abs() < 0.4, "Camera-less rocket must stay in cockpit view without fallback, got ({cockpit_eye:?}, {cockpit_dir:?})");

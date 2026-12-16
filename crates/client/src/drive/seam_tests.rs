@@ -52,7 +52,7 @@ fn test_car_circumnavigates_all_four_90_degree_cube_seams_and_reparks_on_side_fa
 
     let mut driver = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0));
     driver.rotate_degrees(-90.0, 12.0);
-    assert!(HandGesture::RightTap.perform(&mut driver, &mut world));
+    assert!(HandGesture::Sit.perform(&mut driver, &mut world));
     assert!(driver.use_right_hand(&mut world));
 
     let mut gas = KeyMotion::idle();
@@ -127,7 +127,7 @@ fn test_car_climbs_half_meter_slab_and_arrests_at_vertical_one_meter_wall() {
     let cam_pos = |a: &PlanetaryAvatar| a.view_projection_matrix(1.0).inverse().project_point3(Vec3::ZERO);
     let mut driver = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0));
     driver.rotate_degrees(-90.0, 12.0);
-    assert!(HandGesture::RightTap.perform(&mut driver, &mut world));
+    assert!(HandGesture::Sit.perform(&mut driver, &mut world));
     assert!(driver.use_right_hand(&mut world));
 
     let mut gas = KeyMotion::idle();
@@ -181,7 +181,7 @@ fn test_multiplayer_driver_and_passenger_traverse_90_degree_seam_together() {
     let cam_pos = |a: &PlanetaryAvatar| a.view_projection_matrix(1.0).inverse().project_point3(Vec3::ZERO);
     let mut host_driver = PlanetaryAvatar::at(host_world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0));
     host_driver.rotate_degrees(-90.0, 12.0);
-    assert!(HandGesture::RightTap.perform(&mut host_driver, &mut host_world));
+    assert!(HandGesture::Sit.perform(&mut host_driver, &mut host_world));
     assert!(host_driver.use_right_hand(&mut host_world));
     host_driver.sync_world_presence(&mut host_world);
     for _ in 0..8 {

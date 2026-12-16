@@ -266,7 +266,6 @@ impl HeldRelic {
     pub const fn turnable_in_palm(self) -> bool {
         self.placeable_block() && self.block_medium().mechanical_part()
     }
-    pub const fn blocks_perch(self) -> bool { self.placeable_block() || self.rig_tool() || self.handheld_tool() }
     pub const fn stowed_block(self) -> bool {
         self.placeable_block()
             && !matches!(

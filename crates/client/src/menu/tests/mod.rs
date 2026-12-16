@@ -267,3 +267,27 @@ fn test_open_menu_displays_crate_version_in_bottom_right_corner() {
         );
     }
 }
+
+#[test]
+fn test_cargo_pod_opens_on_free_hand_click_and_ignores_f_key() {
+    use world::{BiomedCubeWorld, BlockMedium, BlockMold, PlanetaryWorld as _, WorldEarthworks as _};
+    use crate::controls::InputTrigger;
+    use crate::holo_slate::SightCapture;
+
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    avatar.rotate_degrees(0.0, 48.0);
+    let (eye, fwd, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
+    assert!(world.place_molded_surface_block(eye, fwd, foot, BlockMold::cube().in_medium(BlockMedium::CargoPod)));
+
+    let dir = std::env::temp_dir().join("lc_option_a_cargo_test");
+    let surface = FakeSurface::active();
+    let mut modal = super::CargoPodModal::at_path(EscapeMenu::closed(), dir.join("cargo.toml"));
+    assert!(!modal.toggle_gameplay_trigger(InputTrigger::Key(winit::keyboard::KeyCode::KeyF), &surface, &mut avatar, &world));
+    assert!(!modal.interact_hand(1.0, &surface, &mut avatar, &world));
+    assert!(!modal.open());
+    assert!(modal.interact_hand(-1.0, &surface, &mut avatar, &world));
+    assert!(modal.open());
+    let _ = std::fs::remove_dir_all(&dir);
+}

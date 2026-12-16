@@ -2,25 +2,25 @@ use glam::{Mat4, Vec3};
 use world::{AirlockDrive, MeshTarget, PlanetaryWorld, SightCone};
 use crate::attire::{EvaAttire, PhotoShutter, SightMode};
 use crate::black_box::{IncidentMedium, PresenceSink};
-use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
+use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
+use crate::multi_tool::GripManifest;
 use super::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
 
-/// Pure-OOP `Avatar` decorator actuating Expanse airlock jamb panels via `AirlockDrive` (`3` fields).
+/// Pure-OOP `Avatar` decorator actuating Expanse airlock jamb panels via `AirlockDrive` (`2` fields).
 pub struct AirlockAvatar {
     origin: Box<dyn Avatar>,
-    bindings: ActionBindings,
     drive: AirlockDrive,
 }
 
 impl AirlockAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(origin: Box<dyn Avatar>, bindings: ActionBindings, drive: AirlockDrive) -> Self {
-        Self { origin, bindings, drive }
+    pub fn new(origin: Box<dyn Avatar>, drive: AirlockDrive) -> Self {
+        Self { origin, drive }
     }
 
     /// Secondary constructor decorating an `Avatar` with an idle `AirlockDrive`.
-    pub fn wrapping(origin: Box<dyn Avatar>, bindings: ActionBindings) -> Self {
-        Self::new(origin, bindings, AirlockDrive::empty())
+    pub fn wrapping(origin: Box<dyn Avatar>) -> Self {
+        Self::new(origin, AirlockDrive::empty())
     }
 
     fn aimed_face(&self, world: &dyn PlanetaryWorld) -> Option<world::AimedFace> {
@@ -130,7 +130,9 @@ impl AvatarMotor for AirlockAvatar {
     fn rotate_view(&mut self, dx: f32, dy: f32) { self.origin.rotate_view(dx, dy); }
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
-        if side > 0.0 {
+        if !self.origin.satchel_open()
+            && GripManifest::new(self.origin.snapshot_manifest()).palm_free_on_side(side)
+        {
             if let Some(face) = self.aimed_face(world) {
                 if self.drive.cycle_at(face, world) {
                     return true;
@@ -148,13 +150,6 @@ impl AvatarMotor for AirlockAvatar {
     }
 
     fn adjust_aimed_rig(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
-        if self.bindings.matches(ControlAction::AirlockCycle, trigger) {
-            if let Some(face) = self.aimed_face(world) {
-                if self.drive.cycle_at(face, world) {
-                    return true;
-                }
-            }
-        }
         self.origin.adjust_aimed_rig(trigger, world)
     }
 
@@ -175,7 +170,6 @@ impl AvatarMotor for AirlockAvatar {
 impl Avatar for AirlockAvatar {
     fn apply_attire(&mut self, attire: EvaAttire) { self.origin.apply_attire(attire); }
     fn apply_bindings(&mut self, bindings: ActionBindings) {
-        self.bindings = bindings;
         self.origin.apply_bindings(bindings);
     }
     fn dispatch_trigger(&mut self, trigger: InputTrigger) -> bool { self.origin.dispatch_trigger(trigger) }

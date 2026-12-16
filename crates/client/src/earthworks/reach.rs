@@ -8,19 +8,18 @@ use super::beam::{
 };
 use super::debris::DigOperation;
 
-/// Encapsulated 3D eye-to-surface sightline and stance eligibility for EVA hand contact operations (`4` fields).
+/// Encapsulated 3D eye-to-surface sightline for EVA hand contact operations (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct SurfaceReach {
     eye: Vec3,
     view_dir: Vec3,
     stance_origin: Vec3,
-    perch_eligible: bool,
 }
 
 impl SurfaceReach {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(eye: Vec3, view_dir: Vec3, stance_origin: Vec3, perch_eligible: bool) -> Self {
-        Self { eye, view_dir, stance_origin, perch_eligible }
+    pub const fn new(eye: Vec3, view_dir: Vec3, stance_origin: Vec3) -> Self {
+        Self { eye, view_dir, stance_origin }
     }
 
     pub const fn eye(self) -> Vec3 { self.eye }
@@ -108,11 +107,7 @@ impl SurfaceReach {
 
     pub fn release(
         self, satchel: BeltSatchel, attire: EvaAttire, dig: DigOperation, world: &mut dyn PlanetaryWorld,
-    ) -> (BeltSatchel, EvaAttire, DigOperation, bool, bool) {
-        if dig.ready_to_perch() {
-            dig.clear_cracks(self.eye, self.view_dir, world);
-            return (satchel, attire, dig.with_grip(DigGrip::idle()), true, false);
-        }
+    ) -> (BeltSatchel, EvaAttire, DigOperation, bool) {
         if dig.ready_to_place() {
             dig.clear_cracks(self.eye, self.view_dir, world);
             let (ns, na, placed) = satchel.place_from_hand(
@@ -123,10 +118,10 @@ impl SurfaceReach {
                 self.stance_origin,
                 world,
             );
-            return (ns, na, dig.with_grip(DigGrip::idle()), false, placed);
+            return (ns, na, dig.with_grip(DigGrip::idle()), placed);
         }
         let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
-        (satchel, attire, dig.halted(), false, cleared)
+        (satchel, attire, dig.halted(), cleared)
     }
 
     pub fn sustain(
@@ -141,12 +136,6 @@ impl SurfaceReach {
         }
         let active = attire.hand_pair(side).0;
         if !active.rig_tool() {
-            if dig.grip().pending_perch_on(side)
-                && dig.untouched()
-                && !(rhythm.cleave_surge(side) > 0.0 && rhythm.cleave_arc(side) < 0.0)
-            {
-                return (satchel, attire, dig.with_grip(DigGrip::idle()), rhythm, false);
-            }
             return (satchel, attire, dig, rhythm, false);
         }
         self.advance_beam(side, satchel.reconcile_attire(attire), attire, rhythm, dig, world)
@@ -155,51 +144,88 @@ impl SurfaceReach {
     pub fn strike(
         self, side: f32, satchel: BeltSatchel, attire: EvaAttire, rhythm: StrideRhythm, dig: DigOperation, world: &mut dyn PlanetaryWorld,
     ) -> (BeltSatchel, EvaAttire, DigOperation, StrideRhythm, bool) {
-        let (reconciled, find) = (satchel.reconcile_attire(attire), world.forage_surface(self.eye, self.view_dir));
+        let reconciled = satchel.reconcile_attire(attire);
+        FreePalmStrike::new(OccupiedPalmStrike::new(self), self)
+            .strike(side, reconciled, attire, rhythm, dig, world)
+    }
+}
+
+type StrikeOutcome = (BeltSatchel, EvaAttire, DigOperation, StrideRhythm, bool);
+
+/// Focused contract executing a single hand-click strike against the world.
+trait PalmStrike {
+    fn strike(
+        &self, side: f32, satchel: BeltSatchel, attire: EvaAttire, rhythm: StrideRhythm, dig: DigOperation, world: &mut dyn PlanetaryWorld,
+    ) -> StrikeOutcome;
+}
+
+/// Leaf `PalmStrike` handling occupied-hand tool beams, timber felling, and block placement (`1` field).
+#[derive(Clone, Copy, Debug)]
+struct OccupiedPalmStrike {
+    reach: SurfaceReach,
+}
+
+impl OccupiedPalmStrike {
+    const fn new(reach: SurfaceReach) -> Self { Self { reach } }
+}
+
+impl PalmStrike for OccupiedPalmStrike {
+    fn strike(
+        &self, side: f32, satchel: BeltSatchel, attire: EvaAttire, rhythm: StrideRhythm, dig: DigOperation, world: &mut dyn PlanetaryWorld,
+    ) -> StrikeOutcome {
+        let (active, _) = attire.hand_pair(side);
+        if active.rig_tool() {
+            let outcome = world.strike_timber(self.reach.eye, self.reach.view_dir);
+            if outcome.struck() {
+                let (ns, na) = if outcome.felled() { satchel.collect_felled_timber(-side, attire) } else { (satchel, attire) };
+                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side)), rhythm, true);
+            }
+            return self.reach.advance_beam(side, satchel, attire, rhythm, dig, world);
+        }
+        if active.placeable_block() && !dig.grip().held_on(side) && !dig.grip().pending_place_any() && dig.untouched() {
+            return (satchel, attire, dig.with_grip(DigGrip::with_pending_place(side)), rhythm.pulse_side(side), false);
+        }
+        (satchel, attire, dig.with_grip(DigGrip::idle()), rhythm, false)
+    }
+}
+
+/// `PalmStrike` decorator handling free-hand foraging, instant pickups, and rig lowering (`2` fields).
+#[derive(Clone, Copy, Debug)]
+struct FreePalmStrike<S> {
+    origin: S,
+    reach: SurfaceReach,
+}
+
+impl<S> FreePalmStrike<S> {
+    const fn new(origin: S, reach: SurfaceReach) -> Self { Self { origin, reach } }
+}
+
+impl<S: PalmStrike> PalmStrike for FreePalmStrike<S> {
+    fn strike(
+        &self, side: f32, satchel: BeltSatchel, attire: EvaAttire, rhythm: StrideRhythm, dig: DigOperation, world: &mut dyn PlanetaryWorld,
+    ) -> StrikeOutcome {
+        let (active, _) = attire.hand_pair(side);
+        if !active.free_palm() {
+            return self.origin.strike(side, satchel, attire, rhythm, dig, world);
+        }
+        let reach = self.reach;
+        let find = world.forage_surface(reach.eye, reach.view_dir);
         if find.gathered() {
-            let (ns, na) = reconciled.collect_foraged(side, HeldRelic::from_surface_find(find), attire);
+            let (ns, na) = satchel.collect_foraged(side, HeldRelic::from_surface_find(find), attire);
             return (ns, na, dig.with_grip(DigGrip::idle()), rhythm, true);
         }
-        let (active, _) = attire.hand_pair(side);
         if dig.untouched()
             && !dig.grip().any_held()
-            && world.aimed_surface_medium(self.eye, self.view_dir).is_some_and(world::BlockMedium::instant_pickup)
+            && world.aimed_surface_medium(reach.eye, reach.view_dir).is_some_and(world::BlockMedium::instant_pickup)
         {
-            if let Some(med) = world.harvest_surface(self.eye, self.view_dir) {
-                let (ns, na) = reconciled.collect_excavated_block(side, HeldRelic::from_medium(med), attire);
+            if let Some(med) = world.harvest_surface(reach.eye, reach.view_dir) {
+                let (ns, na) = satchel.collect_excavated_block(side, HeldRelic::from_medium(med), attire);
                 return (ns, na, dig.with_grip(DigGrip::idle()), rhythm, true);
             }
         }
-        if dig.untouched()
-            && !dig.grip().any_held()
-            && !active.placeable_block()
-            && world.lower_rig(self.eye, self.view_dir)
-        {
-            return (reconciled, attire, dig.with_grip(DigGrip::idle()), Self::swing_rhythm(attire, rhythm, side), true);
+        if dig.untouched() && !dig.grip().any_held() && world.lower_rig(reach.eye, reach.view_dir) {
+            return (satchel, attire, dig.with_grip(DigGrip::idle()), SurfaceReach::swing_rhythm(attire, rhythm, side), true);
         }
-        if active.rig_tool() {
-            let outcome = world.strike_timber(self.eye, self.view_dir);
-            if outcome.struck() {
-                let (ns, na) = if outcome.felled() { reconciled.collect_felled_timber(-side, attire) } else { (reconciled, attire) };
-                return (ns, na, dig.with_grip(DigGrip::with_dig_on(side)), rhythm, true);
-            }
-        }
-        if self.perch_eligible
-            && !active.blocks_perch()
-            && !dig.grip().held_on(side)
-            && !dig.grip().pending_click_any()
-            && dig.untouched()
-            && (world.board_vehicle(self.eye, self.view_dir, false).is_some()
-                || world.board_passenger_seat(self.eye, self.view_dir).is_some())
-        {
-            return (reconciled, attire, dig.with_grip(DigGrip::with_pending_perch(side)), rhythm.pulse_side(side), false);
-        }
-        if active.placeable_block() && !dig.grip().held_on(side) && !dig.grip().pending_click_any() && dig.untouched() {
-            return (reconciled, attire, dig.with_grip(DigGrip::with_pending_place(side)), rhythm.pulse_side(side), false);
-        }
-        if active.rig_tool() {
-            return self.advance_beam(side, reconciled, attire, rhythm, dig, world);
-        }
-        (reconciled, attire, dig.with_grip(DigGrip::idle()), rhythm, false)
+        (satchel, attire, dig.with_grip(DigGrip::idle()), rhythm, false)
     }
 }

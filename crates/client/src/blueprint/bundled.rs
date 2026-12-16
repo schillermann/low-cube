@@ -191,12 +191,11 @@ mod tests {
         inner.rotate_degrees(yaw_deg, pitch_deg);
         let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
         let tooled = MultiToolAvatar::wrapping(Box::new(slated), bindings);
-        let mut avatar = AirlockAvatar::wrapping(Box::new(tooled), bindings);
+        let mut avatar = AirlockAvatar::wrapping(Box::new(tooled));
 
-        let _ = avatar.use_left_hand(&mut world);
         assert!(
-            avatar.release_hand(&mut world),
-            "Full Airlock/MultiTool avatar stack must sit on CrashCouch when clicking with empty hand"
+            avatar.use_left_hand(&mut world),
+            "Full Airlock/MultiTool avatar stack must sit on explicit CrashCouch when clicking with free hand"
         );
         let seated_pos = SightCapture::from_avatar(&avatar).aim_ray().2;
         assert!(

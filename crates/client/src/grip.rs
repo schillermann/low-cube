@@ -6,12 +6,8 @@ const LEFT_PLACE: u8 = 8;
 const ANY_PLACE: u8 = RIGHT_PLACE | LEFT_PLACE;
 const RIGHT_DIG: u8 = 16;
 const LEFT_DIG: u8 = 32;
-const RIGHT_PERCH: u8 = 64;
-const LEFT_PERCH: u8 = 128;
-const ANY_PERCH: u8 = RIGHT_PERCH | LEFT_PERCH;
-const ANY_PENDING: u8 = ANY_PLACE | ANY_PERCH;
 
-/// Encapsulates dual-hand button press, deferred block placement, perch intent, and Multi-Tool beam state.
+/// Encapsulates dual-hand button press, deferred block placement, and Multi-Tool beam state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DigGrip {
     mask: u8,
@@ -50,26 +46,9 @@ impl DigGrip {
         (self.mask & (Self::hand_bit(side) << 2)) != 0
     }
 
-    pub const fn pending_perch_any(self) -> bool {
-        (self.mask & ANY_PERCH) != 0
-    }
-
-    pub const fn pending_perch_on(self, side: f32) -> bool {
-        (self.mask & (Self::hand_bit(side) << 6)) != 0
-    }
-
-    pub const fn pending_click_any(self) -> bool {
-        (self.mask & ANY_PENDING) != 0
-    }
-
     pub const fn with_pending_place(side: f32) -> Self {
         let b = Self::hand_bit(side);
         Self { mask: b | (b << 2) }
-    }
-
-    pub const fn with_pending_perch(side: f32) -> Self {
-        let b = Self::hand_bit(side);
-        Self { mask: b | (b << 6) }
     }
 
     pub const fn with_dig_on(side: f32) -> Self {

@@ -46,7 +46,7 @@ fn test_nose_first_moon_impact_keeps_rocket_and_pilot_outside_moon_and_settles_u
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
     let (mut pitch, mut burn, idle) = (KeyMotion::idle(), KeyMotion::idle(), KeyMotion::idle());
     pitch.register_key(KeyCode::Space, true);
@@ -92,7 +92,7 @@ fn test_rocket_camera_cycles_three_aerospace_modes_and_rejects_compact_field_cam
         ActionBindings::seeded(),
     );
     pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
     let inv = pilot.view_projection_matrix(1.0).inverse();
     let eye = inv.project_point3(Vec3::ZERO);
@@ -149,7 +149,7 @@ fn test_rocket_without_rocket_camera_blocks_cam_views_and_single_nose_cam_omits_
             ActionBindings::seeded(),
         );
         pilot.rotate_degrees(-90.0, 10.0);
-        assert!(HandGesture::RightTap.perform(&mut pilot, world.as_mut()));
+        assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
         assert!(pilot.use_right_hand(world.as_mut()));
 
         let mut previews = Vec::new();

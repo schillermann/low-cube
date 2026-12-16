@@ -84,7 +84,7 @@ fn test_multiplayer_companion_car_renders_and_interpolates_subtick_without_telep
 
     let mut host_driver = PlanetaryAvatar::at(host_world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0));
     host_driver.rotate_degrees(-90.0, 12.0);
-    assert!(HandGesture::RightTap.perform(&mut host_driver, &mut host_world));
+    assert!(HandGesture::Sit.perform(&mut host_driver, &mut host_world));
     assert!(host_driver.use_right_hand(&mut host_world));
     for _ in 0..6 {
         let _ = host_world.step_surface(0.03);
