@@ -18,10 +18,7 @@ impl<'a> ShiftedMeshTarget<'a> {
 
 impl MeshTarget for ShiftedMeshTarget<'_> {
     fn push_quad(&mut self, quad: Quad) {
-        let (s, glow) = (self.shift, quad.radiate(|g| g));
-        self.inner.push_quad(quad.transfer(|v0, v1, v2, v3, norm, col| {
-            Quad::glowing(v0 + s, v1 + s, v2 + s, v3 + s, norm, col, glow)
-        }));
+        self.inner.push_quad(quad.shifted(self.shift));
     }
 }
 

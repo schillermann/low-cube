@@ -204,7 +204,7 @@ impl<'a, T> LuminanceHarvestTarget<'a, T> {
 impl<T: MeshTarget> MeshTarget for LuminanceHarvestTarget<'_, T> {
     fn push_quad(&mut self, quad: Quad) {
         let glow = quad.radiate(|g| g);
-        if (0.58..1.98).contains(&glow) || (-3.0..-1.5).contains(&glow) {
+        if !quad.holographic() && ((0.58..1.98).contains(&glow) || (-3.0..-1.5).contains(&glow)) {
             quad.transfer(|v0, v1, v2, v3, _, color| {
                 let center = (v0 + v1 + v2 + v3) * 0.25;
                 let (radius, intensity) = if glow < -1.5 {
@@ -239,7 +239,7 @@ impl<'a, T> HoloAuraTarget<'a, T> {
 impl<T: MeshTarget> MeshTarget for HoloAuraTarget<'_, T> {
     fn push_quad(&mut self, quad: Quad) {
         let glow = quad.radiate(|g| g);
-        if (0.58..1.20).contains(&glow) {
+        if quad.holographic() && glow >= 0.58 {
             quad.transfer(|v0, v1, v2, v3, _, color| {
                 let center = (v0 + v1 + v2 + v3) * 0.25;
                 let intensity = (glow * 0.42).clamp(0.22, 0.42);

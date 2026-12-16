@@ -146,4 +146,15 @@ impl FreeQuad {
             [color.x, color.y, color.z, 0.0],
         )
     }
+
+    /// Returns an immutable copy marked as an opt-in holographic projection in `color_pad[3]`.
+    pub const fn as_hologram(mut self) -> Self {
+        self.color_pad[3] = 1.0;
+        self
+    }
+
+    /// Reports whether this GPU quad carries the opt-in holographic projection flag in `color_pad[3]`.
+    pub const fn holographic(self) -> bool {
+        self.color_pad[3] > 0.5
+    }
 }

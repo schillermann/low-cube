@@ -59,7 +59,36 @@ impl<P: WgslProgram> WgslProgram for RadianceOpticsWgsl<P> {
     }
 }
 
-/// Fail-fast `WgslProgram` decorator verifying that the shader's `glow` discriminant uses `@interpolate(flat)` (`1` private field).
+/// Read-only Naga IR probe checking whether a struct member uses `@interpolate(flat)` (`2` private fields).
+struct FlatLocationMember<'a> {
+    module: &'a wgpu::naga::Module,
+    name: &'a str,
+}
+
+impl<'a> FlatLocationMember<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(module: &'a wgpu::naga::Module, name: &'a str) -> Self {
+        Self { module, name }
+    }
+
+    fn flat(&self) -> bool {
+        self.module.types.iter().any(|(_, ty)| match &ty.inner {
+            wgpu::naga::TypeInner::Struct { members, .. } => members.iter().any(|m| {
+                m.name.as_deref() == Some(self.name)
+                    && matches!(
+                        m.binding,
+                        Some(wgpu::naga::Binding::Location {
+                            interpolation: Some(wgpu::naga::Interpolation::Flat),
+                            ..
+                        })
+                    )
+            }),
+            _ => false,
+        })
+    }
+}
+
+/// Fail-fast `WgslProgram` decorator verifying that the shader's `glow` and `holo` discriminants use `@interpolate(flat)` (`1` private field).
 #[derive(Clone, Copy, Debug)]
 pub struct FlatGlowWgsl<P> {
     origin: P,
@@ -77,22 +106,10 @@ impl<P: WgslProgram> WgslProgram for FlatGlowWgsl<P> {
         let source = self.origin.assemble();
         let module = wgpu::naga::front::wgsl::parse_str(&source)
             .unwrap_or_else(|e| panic!("FlatGlowWgsl parse failed: {}", e.emit_to_string(&source)));
-        let flat_glow = module.types.iter().any(|(_, ty)| match &ty.inner {
-            wgpu::naga::TypeInner::Struct { members, .. } => members.iter().any(|m| {
-                m.name.as_deref() == Some("glow")
-                    && matches!(
-                        m.binding,
-                        Some(wgpu::naga::Binding::Location {
-                            interpolation: Some(wgpu::naga::Interpolation::Flat),
-                            ..
-                        })
-                    )
-            }),
-            _ => false,
-        });
         assert!(
-            flat_glow,
-            "free-quad shader must pass per-quad glow discriminant with @interpolate(flat) to prevent perspective ULP drift into hologram bands"
+            FlatLocationMember::new(&module, "glow").flat()
+                && FlatLocationMember::new(&module, "holo").flat(),
+            "free-quad shader must pass per-quad glow and holo discriminants with @interpolate(flat) to prevent perspective ULP drift"
         );
         source
     }

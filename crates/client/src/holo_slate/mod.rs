@@ -9,9 +9,6 @@ mod slab;
 mod slab_bands;
 #[cfg(test)]
 mod slab_tests;
-mod solid_glass;
-#[cfg(test)]
-mod solid_glass_tests;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -22,7 +19,6 @@ pub(crate) use self::sight::SightCapture;
 pub(crate) use self::slab::{GlassSlab, SlabContour, SmokyWellSlab};
 #[cfg(test)]
 pub(crate) use self::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab};
-pub(crate) use self::solid_glass::{SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget};
 pub(crate) use self::slab_bands::{FooterBandSlab, HeaderBandSlab};
 #[cfg(test)]
 pub use self::catalog::{ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};

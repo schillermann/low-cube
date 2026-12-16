@@ -3,7 +3,7 @@ use world::{MeshTarget, Quad, SatchelManifest};
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, LimbFrame};
 use crate::holo_slate::{
     DaylightInk, FooterBandSlab, GlassSlab, HandheldGlassSlab, HeaderBandSlab, SlabContour,
-    SlabInk, SmokyWellSlab, SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget, TabletInk,
+    SlabInk, SmokyWellSlab, TabletInk,
 };
 use crate::menu::widget::ScreenPoint;
 use super::transfer::{CargoTransferAction, TabletFocus};
@@ -294,7 +294,6 @@ impl CargoPodPanel {
         let with_both = CargoColumnSlab::new(with_left, contour, &pod_items, ("CARGO POD", true, self.focus, pt));
         let slab = CargoActionBarSlab::new(with_both, contour, pt);
         let slate = LimbFrame::new(Vec3::new(0.0, 0.0, -TABLET_DISTANCE), Vec3::X, Vec3::Y, Vec3::Z);
-        let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(SteadyRadianceTarget::new(target)));
-        slab.emit(&slate, &mut glass);
+        slab.emit(&slate, target);
     }
 }

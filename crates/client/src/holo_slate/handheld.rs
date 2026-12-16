@@ -3,7 +3,6 @@ use world::MeshTarget;
 use crate::attire::{LiftedTabletFrame, LimbFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
 use crate::menu::{HaloInkTarget, PixelStamp};
 use super::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour};
-use super::solid_glass::{SteadyInkTarget, SteadyPaneTarget, SteadyRadianceTarget};
 
 const SLAB_INK_Z: f32 = 0.014;
 
@@ -150,16 +149,13 @@ impl<S> PresentedSlab<S> {
 }
 
 impl<S: GlassSlab> PresentedSlab<S> {
-    /// Lifts the wrapped `GlassSlab` along its presentation arc and renders it onto steady solid-glass targets.
+    /// Lifts the wrapped `GlassSlab` along its presentation arc onto the steady physical glass target.
     pub(crate) fn present(&self, view_frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let mut glass = SteadyInkTarget::new(SteadyPaneTarget::new(
-            SteadyRadianceTarget::new(target),
-        ));
         let lifted = LiftedTabletFrame::new(
             ReadingTabletFrame::handheld(*view_frame),
             self.presentation,
         )
         .frame();
-        self.origin.emit(&lifted, &mut glass);
+        self.origin.emit(&lifted, target);
     }
 }

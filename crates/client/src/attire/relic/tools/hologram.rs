@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{BlockMold, MeshTarget, Quad, SurfaceCoat};
+use world::{BlockMold, HologramProjection, MeshTarget, Quad, SurfaceCoat};
 use super::super::super::limb::{AxialLimb, FacetedSolid, LimbFrame};
 use super::super::HeldRelic;
 use super::placard::{
@@ -176,6 +176,7 @@ impl ToolHologram {
             }
         }
         let deck_frame = frame.shifted(-side * 0.025, 0.0, 0.054 + RotaryChassis::HOLO_DECK_Z_OFFSET);
+        let mut projected = HologramProjection::new(target);
         match self.subject {
             DeckSubject::RelicFigure { relic, mold } => {
                 DeckProngBeam::new(
@@ -183,7 +184,7 @@ impl ToolHologram {
                     0.166,
                     self.tint,
                 )
-                .emit_glyph(&deck_frame, target);
+                .emit_glyph(&deck_frame, &mut projected);
             }
             DeckSubject::ExcavatePlacard => {
                 DeckProngBeam::new(
@@ -191,11 +192,11 @@ impl ToolHologram {
                     0.156,
                     self.tint,
                 )
-                .emit_glyph(&deck_frame, target);
+                .emit_glyph(&deck_frame, &mut projected);
             }
             DeckSubject::CoatPlacard(coat) => {
                 let (tip_x, tip_y, tip_z) = RotaryChassis::HOLO_PRONG_TIP;
-                let mut glass = CoatGlassTarget::new(target);
+                let mut glass = CoatGlassTarget::new(&mut projected);
                 for (sx, sz) in [(-1.0_f32, -1.0_f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
                     AxialLimb::new(
                         Vec3::new(sx * tip_x, tip_y, sz * tip_z),

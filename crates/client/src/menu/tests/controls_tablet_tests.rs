@@ -1,6 +1,6 @@
 use glam::Vec3;
 use winit::keyboard::KeyCode;
-use engine::{SDF_GLOW_BASE, SOLID_INK_MARK, SOLID_RADIANCE};
+use engine::SDF_GLOW_BASE;
 use world::{BiomedCubeWorld, MeshTarget, Quad};
 use crate::attire::{EvaAttire, HeldRelic, LimbFrame, TabletPresentation};
 use crate::avatar::{
@@ -42,12 +42,12 @@ fn test_controls_tablet_renders_solid_expanse_glass_diodes_and_steady_sdf_ink_fo
         let glass_panes = ledger
             .quads
             .iter()
-            .filter(|q| q.radiate(|g| g < -11.5 && g > SDF_GLOW_BASE + 0.5))
+            .filter(|q| !q.holographic() && q.radiate(|g| g < -7.5 && g > SDF_GLOW_BASE + 0.5))
             .count();
         let diodes = ledger
             .quads
             .iter()
-            .filter(|q| q.radiate(|g| (g - SOLID_RADIANCE).abs() < 1e-5))
+            .filter(|q| !q.holographic() && q.radiate(|g| g >= 0.90))
             .count();
         let sdf_glyphs = ledger
             .quads
@@ -58,12 +58,12 @@ fn test_controls_tablet_renders_solid_expanse_glass_diodes_and_steady_sdf_ink_fo
             .quads
             .iter()
             .filter(|q| q.radiate(|g| g <= SDF_GLOW_BASE + 0.5))
-            .all(|q| q.transfer(|_, _, _, _, n, _| (n.y - SOLID_INK_MARK).abs() < 1e-6 && n.x > 0.5));
+            .all(|q| !q.holographic() && q.transfer(|_, _, _, _, n, _| n.x > 0.5));
 
         assert!(glass_panes >= 40, "{context:?} must emit Expanse glass slab, viewport, pills, and emblem, got {glass_panes}");
         assert_eq!(diodes, 3, "{context:?} must emit 3 steady edge status diodes");
         assert!(sdf_glyphs >= 100, "{context:?} must emit crisp SDF shortcut typography, got {sdf_glyphs}");
-        assert!(all_steady_ink, "{context:?} SDF typography must be marked steady solid-glass ink with daylight halo");
+        assert!(all_steady_ink, "{context:?} SDF typography must be steady solid-glass ink with daylight halo");
     }
 }
 

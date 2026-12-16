@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::block::{BlockMedium, BlockMold, GridCell};
 use crate::frame::SurfaceFrame;
-use crate::{MeshTarget, Quad};
+use crate::{HologramProjection, MeshTarget, Quad};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
@@ -175,10 +175,11 @@ impl PlannedMount {
 
     /// Emits the shape-faithful luminous hologram preview and 3D corner docking brackets.
     pub fn emit_hologram(&self, target: &mut dyn MeshTarget) {
+        let mut projected = HologramProjection::new(target);
         if let Some(spec) = crate::ModuleSpec::from_mold(self.mold) {
             let (u, v, z) = self.site.cell_coordinates();
             let anchor = crate::CellCoord::from_floor(u, v, z, 0.0);
-            let mut shifted = BracketShiftTarget { shift: self.site.shift, col: self.domain.bracket_color(), inner: target };
+            let mut shifted = BracketShiftTarget { shift: self.site.shift, col: self.domain.bracket_color(), inner: &mut projected };
             crate::SpanHologram::new(anchor, spec, self.domain).emit(0.0, &self.site.frame, false, &mut shifted);
             return;
         }
@@ -187,14 +188,14 @@ impl PlannedMount {
         let tint = self.domain.tint_color();
         {
             let mut holo = HologramTarget {
-                inner: target,
+                inner: &mut projected,
                 center_shift: (center, self.site.shift),
                 domain: self.domain,
             };
             atom.at_floor(self.site.floor_elev)
                 .with_shape(|s| s.emit_shape(self.site.cell, self.site.floor_elev, &self.site.frame, tint, &mut holo));
         }
-        self.emit_docking_brackets(target);
+        self.emit_docking_brackets(&mut projected);
     }
 
     /// Emits a stretched `B × T × H` drag-hologram preview between `self` and `end_mount`.
@@ -216,7 +217,8 @@ impl PlannedMount {
         );
         let turn = crate::CardinalTurn::from_code(self.mold.chronicle_bytes()[1]);
         let spec = crate::ModuleSpec::new(kind, span, turn);
-        let mut shifted = BracketShiftTarget { shift: self.site.shift, col: self.domain.bracket_color(), inner: target };
+        let mut projected = HologramProjection::new(target);
+        let mut shifted = BracketShiftTarget { shift: self.site.shift, col: self.domain.bracket_color(), inner: &mut projected };
         crate::SpanHologram::new(anchor, spec, self.domain).emit(0.0, &self.site.frame, false, &mut shifted);
     }
 

@@ -41,6 +41,8 @@ mod mesh_target_tests;
 #[cfg(test)]
 mod offworld_eviction_tests;
 #[cfg(test)]
+mod quad_tests;
+#[cfg(test)]
 mod stage9_tests;
 #[cfg(test)]
 mod cube_cosmos_tests;
@@ -146,7 +148,7 @@ pub use weather::{
     LocalDownpour, MoistureField, PlanarNoise, PlanetaryWeather, SmoothScalarField, StratumBand,
     TroposphereDeck, TroposphereField, WeatherSample,
 };
-pub use quad::Quad;
+pub use quad::{HologramProjection, Quad};
 
 /// Interface for objects accepting generated mesh primitives.
 pub trait MeshTarget {

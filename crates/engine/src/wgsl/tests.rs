@@ -62,28 +62,37 @@ fn test_all_five_wgsl_pipelines_pass_naga_full_validation() {
 }
 
 #[test]
-fn test_free_quad_wgsl_passes_glow_discriminant_with_flat_interpolation() {
+fn test_free_quad_wgsl_passes_glow_and_holo_discriminants_with_flat_interpolation() {
     let assembled = FlatGlowWgsl::new(RadianceOpticsWgsl::solar(EmbeddedWgsl::new(FREE_QUAD_WGSL))).assemble();
     let module = WgslInspection::new("free_quad.wgsl", assembled).verify();
-    let flat_glow = module.types.iter().any(|(_, ty)| match &ty.inner {
-        wgpu::naga::TypeInner::Struct { members, .. } => members.iter().any(|m| {
-            m.name.as_deref() == Some("glow")
-                && matches!(
-                    m.binding,
-                    Some(wgpu::naga::Binding::Location {
-                        interpolation: Some(wgpu::naga::Interpolation::Flat),
-                        ..
-                    })
-                )
-        }),
-        _ => false,
-    });
-    assert!(flat_glow, "VsOut.glow in free_quad.wgsl must be @interpolate(flat) in Naga IR");
+    for field in ["glow", "holo"] {
+        let flat = module.types.iter().any(|(_, ty)| match &ty.inner {
+            wgpu::naga::TypeInner::Struct { members, .. } => members.iter().any(|m| {
+                m.name.as_deref() == Some(field)
+                    && matches!(
+                        m.binding,
+                        Some(wgpu::naga::Binding::Location {
+                            interpolation: Some(wgpu::naga::Interpolation::Flat),
+                            ..
+                        })
+                    )
+            }),
+            _ => false,
+        });
+        assert!(flat, "VsOut.{field} in free_quad.wgsl must be @interpolate(flat) in Naga IR");
+    }
 }
 
 #[test]
 #[should_panic(expected = "@interpolate(flat)")]
 fn test_flat_glow_wgsl_decorator_fails_fast_when_glow_is_interpolated() {
     let decoy = "// @interpolate(flat) glow: f32\nstruct VsOut { @location(4) uv_glow: vec3<f32>, };";
+    let _ = FlatGlowWgsl::new(EmbeddedWgsl::new(decoy)).assemble();
+}
+
+#[test]
+#[should_panic(expected = "@interpolate(flat)")]
+fn test_flat_glow_wgsl_decorator_fails_fast_when_holo_is_not_flat() {
+    let decoy = "struct VsOut { @location(5) @interpolate(flat) glow: f32, @location(6) holo: f32, };";
     let _ = FlatGlowWgsl::new(EmbeddedWgsl::new(decoy)).assemble();
 }

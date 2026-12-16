@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.196.1] - 2026-12-16
+
+### Fixed
+- Replaced the implicit `v_glow >= 0.55` hologram-flicker heuristic in `crates/engine/src/wgsl/free_quad.wgsl` with an explicit opt-in `HologramProjection<T>` `MeshTarget` decorator (`crates/world/src/quad.rs`) carried via the previously unused `FreeQuad::color_pad[3]` (`@interpolate(flat) holo`) GPU slot (`0` extra VRAM), stopping physical glowing yellow/blue blocks (`GoldOre`, `SpawnStone`, `OriginStone`, `VehicleBlueprint`, `CabinLight`, MCRN cockpit tablets, `AircraftEngine`, `CantileverRig`, `VaultGeometry`) and 3D `CloudVeil` fog from flickering like holograms.
+- Prevented `QuadBatch` (`crates/engine/src/quad_batch.rs`) from packing holographic quads into static `PackedQuad`s, excluded holograms from `LuminanceHarvestTarget` while routing them exclusively to `HoloAuraTarget` (`crates/engine/src/lighting.rs`), and enforced `@interpolate(flat)` on both `glow` and `holo` in `FlatGlowWgsl` via `FlatLocationMember` (`crates/engine/src/wgsl/mod.rs`).
+
+### Removed
+- Removed the legacy opt-out solid-glass workarounds (`crates/engine/src/solid_glass.rs`, `crates/client/src/holo_slate/solid_glass.rs`, `SteadyInkTarget`, `SteadyPaneTarget`, `SteadyRadianceTarget`, `SOLID_RADIANCE`, `SOLID_GLASS_SHIFT`, `SOLID_INK_MARK`) now that physical surfaces are steady by default.
+
 ## [0.196.0] - 2026-12-16
 
 ### Changed

@@ -10,16 +10,30 @@ struct QuadCorners {
     v3: Vec3,
 }
 
-/// Surface normal, diffuse albedo, self-emitted radiance, and paint-immunity flag of a quad.
+/// Self-emitted radiance, paint-immunity, and holographic-projection optics of a quad (`3` fields).
+#[derive(Clone, Copy, Debug)]
+struct QuadOptics {
+    glow: f32,
+    uncoated: bool,
+    holographic: bool,
+}
+
+impl QuadOptics {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(glow: f32, uncoated: bool, holographic: bool) -> Self {
+        Self { glow, uncoated, holographic }
+    }
+}
+
+/// Surface normal, diffuse albedo, and optical properties of a quad (`3` fields).
 #[derive(Clone, Copy, Debug)]
 struct QuadShading {
     normal: Vec3,
     color: Vec3,
-    glow: f32,
-    uncoated: bool,
+    optics: QuadOptics,
 }
 
-/// Encapsulated geometric quad entity composed of corner vertices and surface shading.
+/// Encapsulated geometric quad entity composed of corner vertices and surface shading (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct Quad {
     corners: QuadCorners,
@@ -31,7 +45,11 @@ impl Quad {
     pub fn glowing(v0: Vec3, v1: Vec3, v2: Vec3, v3: Vec3, normal: Vec3, color: Vec3, glow: f32) -> Self {
         Self {
             corners: QuadCorners { v0, v1, v2, v3 },
-            shading: QuadShading { normal, color, glow, uncoated: false },
+            shading: QuadShading {
+                normal,
+                color,
+                optics: QuadOptics::new(glow, false, false),
+            },
         }
     }
 
@@ -42,13 +60,24 @@ impl Quad {
 
     /// Returns an immutable copy marked as bare metal immune to `SurfaceCoat` overlays.
     pub const fn as_uncoated(mut self) -> Self {
-        self.shading.uncoated = true;
+        self.shading.optics.uncoated = true;
         self
+    }
+
+    /// Returns an immutable copy marked as an explicit 3D holographic projection.
+    pub const fn as_hologram(mut self) -> Self {
+        self.shading.optics.holographic = true;
+        self
+    }
+
+    /// Reports whether this quad is an explicit 3D holographic projection rather than a solid physical surface.
+    pub const fn holographic(&self) -> bool {
+        self.shading.optics.holographic
     }
 
     /// Tell-Don't-Ask pigment tinting: recolors only matte paintable quads below `emissive_limit`.
     pub fn tinted(mut self, emissive_limit: f32, recolor: impl FnOnce(Vec3) -> Vec3) -> Self {
-        if !self.shading.uncoated && self.shading.glow.abs() <= emissive_limit {
+        if !self.shading.optics.uncoated && self.shading.optics.glow.abs() <= emissive_limit {
             self.shading.color = recolor(self.shading.color);
         }
         self
@@ -76,7 +105,7 @@ impl Quad {
 
     /// Feeds its self-emitted radiance share to a consumer without exposing raw getters.
     pub fn radiate<T>(&self, consumer: impl FnOnce(f32) -> T) -> T {
-        consumer(self.shading.glow)
+        consumer(self.shading.optics.glow)
     }
 
     /// Emits this quad directly when stage == 0, or subdivides it into a recessed 3D digging crater for stages 1..=3.
@@ -85,7 +114,7 @@ impl Quad {
             target.push_quad(*self);
             return;
         }
-        if self.shading.glow > 1.5 {
+        if self.shading.optics.holographic || self.shading.optics.glow > 1.5 {
             return;
         }
         let c = self.corners;
@@ -98,7 +127,7 @@ impl Quad {
             }
             return;
         }
-        let (normal, color, glow) = (self.shading.normal, self.shading.color, self.shading.glow);
+        let (normal, color, glow) = (self.shading.normal, self.shading.color, self.shading.optics.glow);
         let bilerp = |fu: f32, fv: f32| {
             c.v0 * ((1.0 - fu) * (1.0 - fv))
                 + c.v1 * (fu * (1.0 - fv))
@@ -135,5 +164,23 @@ impl Quad {
             ));
         }
         target.push_quad(Self::glowing(b[0], b[1], b[2], b[3], normal, floor_col, glow));
+    }
+}
+
+/// Pure-OOP `MeshTarget` decorator opting every emitted quad into 3D holographic projection (`1` field).
+pub struct HologramProjection<T> {
+    origin: T,
+}
+
+impl<T> HologramProjection<T> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: T) -> Self {
+        Self { origin }
+    }
+}
+
+impl<T: MeshTarget> MeshTarget for HologramProjection<T> {
+    fn push_quad(&mut self, quad: Quad) {
+        self.origin.push_quad(quad.as_hologram());
     }
 }

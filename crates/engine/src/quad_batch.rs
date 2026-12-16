@@ -243,21 +243,23 @@ impl QuadBatch {
 impl MeshTarget for QuadBatch {
     fn push_quad(&mut self, quad: Quad) {
         let glow = quad.radiate(|g| g);
+        let holographic = quad.holographic();
         quad.transfer(|v0, v1, v2, v3, normal, color| {
             let verts = [v0, v1, v2, v3];
-            if self.origin[0].is_nan() && (0.0..1.98).contains(&glow) {
+            if !holographic && self.origin[0].is_nan() && (0.0..1.98).contains(&glow) {
                 let min_v = v0.min(v1).min(v2).min(v3);
                 let snapped = (min_v / QUANT_STEP).floor() * QUANT_STEP - Vec3::splat(16.0);
                 self.origin = [snapped.x, snapped.y, snapped.z, QUANT_STEP];
             }
-            if !self.origin[0].is_nan() {
+            if !holographic && !self.origin[0].is_nan() {
                 let pack = DistinctCornerPack::new(AxisQuadPack::new(self.origin));
                 if let Some(packed) = pack.try_pack(verts, normal, color, glow) {
                     self.packed.push(packed);
                     return;
                 }
             }
-            self.free.push(FreeQuad::from_vertices(verts, normal, color, glow));
+            let free = FreeQuad::from_vertices(verts, normal, color, glow);
+            self.free.push(if holographic { free.as_hologram() } else { free });
         });
     }
 }

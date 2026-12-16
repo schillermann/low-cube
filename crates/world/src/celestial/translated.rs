@@ -24,10 +24,7 @@ struct TranslatedTarget<'a> {
 
 impl MeshTarget for TranslatedTarget<'_> {
     fn push_quad(&mut self, quad: Quad) {
-        let (s, glow) = (self.shift, quad.radiate(|g| g));
-        self.inner.push_quad(quad.transfer(|v0, v1, v2, v3, n, col| {
-            Quad::glowing(v0 + s, v1 + s, v2 + s, v3 + s, n, col, glow)
-        }));
+        self.inner.push_quad(quad.shifted(self.shift));
     }
 }
 

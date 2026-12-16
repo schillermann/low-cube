@@ -1,5 +1,5 @@
 use glam::Vec3;
-use crate::{MeshTarget, Quad};
+use crate::{HologramProjection, MeshTarget, Quad};
 use crate::block::{BlockMedium, GridCell};
 use crate::frame::SurfaceFrame;
 use crate::relief::MountDomain;
@@ -7,7 +7,7 @@ use super::coord::CellCoord;
 use super::module::{MachineKind, ScalableKind, SpaceModule};
 use super::module_spec::ModuleSpec;
 
-const HOLOGRAM_GLOW: f32 = 1.9;
+const HOLOGRAM_GLOW: f32 = 0.94;
 
 /// Sculpted low-poly Space-Age 3D representation of a `ModuleSpec` anchored at `anchor` (`3` fields).
 #[derive(Clone, Copy, Debug)]
@@ -145,6 +145,7 @@ impl SpanHologram {
         };
         let arm = 0.14_f32;
         let bar = 0.022_f32;
+        let mut projected = HologramProjection::new(target);
         for &(cu, su) in &[(u0, 1.0_f32), (u1, -1.0_f32)] {
             for &(cv, sv) in &[(v0, 1.0_f32), (v1, -1.0_f32)] {
                 for &(ch, sh) in &[(h0, 1.0_f32), (h1, -1.0_f32)] {
@@ -154,9 +155,9 @@ impl SpanHologram {
                     let (bu0, bu1) = if su > 0.0 { (cu, cu + bar) } else { (cu - bar, cu) };
                     let (bv0, bv1) = if sv > 0.0 { (cv, cv + bar) } else { (cv - bar, cv) };
                     let (bh0, bh1) = if sh > 0.0 { (ch, ch + bar) } else { (ch - bar, ch) };
-                    Self::emit_glow_beam(ua, ub, bv0, bv1, bh0, bh1, frame, tone, target);
-                    Self::emit_glow_beam(bu0, bu1, va, vb, bh0, bh1, frame, tone, target);
-                    Self::emit_glow_beam(bu0, bu1, bv0, bv1, ha, hb, frame, tone, target);
+                    Self::emit_glow_beam(ua, ub, bv0, bv1, bh0, bh1, frame, tone, &mut projected);
+                    Self::emit_glow_beam(bu0, bu1, va, vb, bh0, bh1, frame, tone, &mut projected);
+                    Self::emit_glow_beam(bu0, bu1, bv0, bv1, ha, hb, frame, tone, &mut projected);
                 }
             }
         }
