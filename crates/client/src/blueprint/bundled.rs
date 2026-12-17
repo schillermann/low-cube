@@ -143,7 +143,7 @@ mod tests {
             WorldEarthworks,
         };
         use crate::attire::{EvaAttire, HeldRelic};
-        use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, HandGesture, PlanetaryAvatar};
+        use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
         use crate::controls::ActionBindings;
         use crate::holo_slate::{HoloSlateAvatar, SightCapture};
         use crate::multi_tool::MultiToolAvatar;
@@ -194,8 +194,8 @@ mod tests {
         let mut avatar = AirlockAvatar::wrapping(Box::new(tooled));
 
         assert!(
-            HandGesture::Sit.perform(&mut avatar, &mut world),
-            "Full Airlock/MultiTool avatar stack must sit on explicit CrashCouch with Sit gesture"
+            avatar.use_left_hand(&mut world),
+            "Full Airlock/MultiTool avatar stack must sit on CrashCouch via mouse click with empty hand"
         );
         let seated_pos = SightCapture::from_avatar(&avatar).aim_ray().2;
         assert!(

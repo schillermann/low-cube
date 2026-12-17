@@ -1,9 +1,14 @@
 use glam::Vec3;
-use world::{BlockMedium, PlanetaryWorld, VehicleAssembly};
+use world::{BlockMedium, PlanetaryWorld};
 
-/// Focused contract deciding whether a resolved `VehicleAssembly` perch is admissible.
+/// Focused contract deciding whether an aimed surface along a sight ray is admissible for perching.
 pub trait SeatAllowance {
-    fn admit(&self, assembly: &VehicleAssembly, eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) -> bool;
+    fn admits(&self, eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) -> bool;
+}
+
+/// Focused contract deciding whether a struck `BlockMedium` qualifies as an explicit click-seat.
+pub trait MediumSeat {
+    fn admits(&self, medium: BlockMedium) -> bool;
 }
 
 /// Leaf `SeatAllowance` admitting any terrain, block, or craft surface (`0` fields).
@@ -18,28 +23,104 @@ impl AnySurfaceSeat {
 }
 
 impl SeatAllowance for AnySurfaceSeat {
-    fn admit(&self, _: &VehicleAssembly, _: Vec3, _: Vec3, _: &dyn PlanetaryWorld) -> bool {
+    fn admits(&self, _: Vec3, _: Vec3, _: &dyn PlanetaryWorld) -> bool {
         true
     }
 }
 
-/// `SeatAllowance` decorator restricting clicks to explicit `CrashCouch` or `CrewBerth` seats (`1` field).
+/// Closed leaf `MediumSeat` rejecting all block mediums unless granted by an outer decorator (`0` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct ExplicitSeatAllowance<A> {
-    origin: A,
-}
+pub struct NoMediumSeat;
 
-impl<A> ExplicitSeatAllowance<A> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: A) -> Self {
-        Self { origin }
+impl NoMediumSeat {
+    /// Primary constructor doing nothing except creating the closed leaf.
+    pub const fn new() -> Self {
+        Self
     }
 }
 
-impl<A: SeatAllowance> SeatAllowance for ExplicitSeatAllowance<A> {
-    fn admit(&self, assembly: &VehicleAssembly, eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) -> bool {
-        self.origin.admit(assembly, eye, view_dir, world)
-            && (assembly.crash_couch_equipped()
-                || matches!(world.aimed_surface_medium(eye, view_dir), Some(BlockMedium::CrewBerth)))
+impl MediumSeat for NoMediumSeat {
+    fn admits(&self, _: BlockMedium) -> bool {
+        false
+    }
+}
+
+/// `MediumSeat` decorator admitting a single dedicated seat `BlockMedium` and delegating otherwise (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub struct DedicatedMediumSeat<M> {
+    origin: M,
+    medium: BlockMedium,
+}
+
+impl<M> DedicatedMediumSeat<M> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: M, medium: BlockMedium) -> Self {
+        Self { origin, medium }
+    }
+}
+
+impl<M: MediumSeat> MediumSeat for DedicatedMediumSeat<M> {
+    fn admits(&self, medium: BlockMedium) -> bool {
+        medium == self.medium || self.origin.admits(medium)
+    }
+}
+
+/// `SeatAllowance` resolving the aimed `BlockMedium` once and delegating admission to a `MediumSeat` (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub struct AimedSeatAllowance<M> {
+    seat: M,
+}
+
+impl<M> AimedSeatAllowance<M> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(seat: M) -> Self {
+        Self { seat }
+    }
+}
+
+impl AimedSeatAllowance<DedicatedMediumSeat<DedicatedMediumSeat<NoMediumSeat>>> {
+    /// Secondary constructor composing click-admissible cabin seats (`CrashCouch` and `CrewBerth`).
+    pub const fn cabin_seats() -> Self {
+        Self::new(DedicatedMediumSeat::new(
+            DedicatedMediumSeat::new(NoMediumSeat::new(), BlockMedium::CrewBerth),
+            BlockMedium::CrashCouch,
+        ))
+    }
+}
+
+impl<M: MediumSeat> SeatAllowance for AimedSeatAllowance<M> {
+    fn admits(&self, eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) -> bool {
+        world.aimed_surface_medium(eye, view_dir).is_some_and(|m| self.seat.admits(m))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cabin_seat_decorator_admits_crash_couch_and_crew_berth_only() {
+        let seat = DedicatedMediumSeat::new(
+            DedicatedMediumSeat::new(NoMediumSeat::new(), BlockMedium::CrewBerth),
+            BlockMedium::CrashCouch,
+        );
+        assert!(seat.admits(BlockMedium::CrashCouch));
+        assert!(seat.admits(BlockMedium::CrewBerth));
+        assert!(!seat.admits(BlockMedium::TitaniumHull));
+        assert!(!seat.admits(BlockMedium::TurfEarth));
+        assert!(!seat.admits(BlockMedium::FlightConsole));
+    }
+
+    #[test]
+    fn aimed_cabin_seats_reject_bare_terrain_and_admit_crash_couch() {
+        use world::{BiomedCubeWorld, BlockMold, CardinalTurn, MoldArchetype, WorldEarthworks};
+        let mut world = BiomedCubeWorld::barren(16);
+        let spot = world.constrain_to_surface(Vec3::new(1.25, 10.0, 1.25), 1.0);
+        let eye = spot + Vec3::Y * 1.62;
+        assert!(AnySurfaceSeat::new().admits(eye, Vec3::NEG_Y, &world));
+        assert!(!AimedSeatAllowance::cabin_seats().admits(eye, Vec3::NEG_Y, &world));
+        let couch = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CrashCouch);
+        assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot + Vec3::X * 2.0, couch));
+        assert!(AimedSeatAllowance::cabin_seats().admits(eye, Vec3::NEG_Y, &world));
     }
 }

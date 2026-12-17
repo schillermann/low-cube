@@ -101,10 +101,10 @@ impl<'a> CockpitSeating<'a> {
             sight_line.anchor_vehicle_heading(heading);
             return Some(pos);
         }
-        let perch = world.board_vehicle(eye, view_dir, false)?;
-        if !allowance.admit(&perch, eye, view_dir, world) {
+        if !allowance.admits(eye, view_dir, world) {
             return None;
         }
+        let perch = world.board_vehicle(eye, view_dir, false)?;
         self.console.reset();
         Some(self.mount_with_momentum(perch, (Vec3::ZERO, Vec3::ZERO), sight_line, world))
     }

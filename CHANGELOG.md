@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.196.5] - 2026-12-17
+
+### Fixed
+- Enabled mouse-click seating directly onto `CrashCouch` (and `CrewBerth`) seats in rocket cockpits (such as World 2's MCRN Dart) without requiring the `F` (`Sit`) key.
+- Replaced the legacy `ExplicitSeatAllowance` (which checked `VehicleAssembly::crash_couch_equipped()` on an empty-parts perched assembly and only fell back to `BlockMedium::CrewBerth`) with the Pure-OOP `MediumSeat` decorator chain (`DedicatedMediumSeat(DedicatedMediumSeat(NoMediumSeat, CrewBerth), CrashCouch)`) bridged by `AimedSeatAllowance` (`crates/client/src/avatar/berth/seat_allowance.rs`), removing the unused `VehicleAssembly` coupling from `SeatAllowance::admits` and short-circuiting `CockpitSeating::perch` before calling `world.board_vehicle(..., false)`.
+
 ## [0.196.4] - 2026-12-17
 
 ### Performance

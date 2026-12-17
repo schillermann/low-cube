@@ -202,10 +202,10 @@ impl AvatarMotor for EmbodiedAvatar {
                     self.bearing.calm();
                     return outcome;
                 }
-                let explicit = super::berth::ExplicitSeatAllowance::new(super::berth::AnySurfaceSeat::new());
+                let cabin = super::berth::AimedSeatAllowance::cabin_seats();
                 if self.body.standing()
                     && !self.gear.folio_open()
-                    && self.body.perch_vehicle(eye, dir, &explicit, &mut self.sight_line, world)
+                    && self.body.perch_vehicle(eye, dir, &cabin, &mut self.sight_line, world)
                 {
                     self.bearing.calm();
                     return true;
