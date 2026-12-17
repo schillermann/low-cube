@@ -73,8 +73,8 @@ impl CockpitBerth {
         self.pilot.launch_triptych()
     }
 
-    pub(super) fn intercom_gimbal(&self) -> Option<Option<(f32, f32)>> {
-        self.console.intercom_gimbal(&self.pilot)
+    pub(super) fn intercom_portrait(&self) -> crate::menu::IntercomPortrait {
+        self.console.intercom_portrait(&self.pilot)
     }
 
     pub(super) fn solar_chart_snapshot(&self) -> Option<(crate::drive::OrrerySnapshot, f32, bool)> {

@@ -1,6 +1,8 @@
 use glam::{Mat4, Vec3};
 use world::MeshTarget;
-use crate::menu::viewfinder::{CameraFeed, ViewfinderHud};
+use crate::drive::FlipBurnReadout;
+use crate::menu::glyph::PixelStamp;
+use crate::menu::viewfinder::{StripDeck, ViewfinderHud};
 use crate::menu::widget::ScreenBounds;
 use super::spine::RangeScale;
 
@@ -87,24 +89,77 @@ impl<O: OpticOverlay, S: RangeScale> OpticOverlay for RangeTapeOverlay<O, S> {
     }
 }
 
-/// `OpticOverlay` decorator layering the multi-camera intercom & preview strip over an inner HUD overlay.
+/// `OpticOverlay` decorator layering the Flip-and-Burn countdown banner over an inner HUD overlay (`3` private fields).
 #[derive(Clone, Copy, Debug)]
-pub struct ChannelStripOverlay<O> {
+pub struct FlipBurnOverlay<O> {
     origin: O,
-    feed: CameraFeed,
-    aspect: f32,
+    readout: FlipBurnReadout,
+    inv_aspect: f32,
 }
 
-impl<O> ChannelStripOverlay<O> {
+impl<O> FlipBurnOverlay<O> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: O, feed: CameraFeed, aspect: f32) -> Self {
-        Self { origin, feed, aspect }
+    pub const fn from_parts(origin: O, readout: FlipBurnReadout, inv_aspect: f32) -> Self {
+        Self { origin, readout, inv_aspect }
+    }
+
+    pub fn new(origin: O, readout: FlipBurnReadout, aspect: f32) -> Self {
+        Self::from_parts(origin, readout, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5))
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for ChannelStripOverlay<O> {
+impl<O: OpticOverlay> OpticOverlay for FlipBurnOverlay<O> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         self.origin.emit(target);
-        ViewfinderHud::new(self.feed, self.aspect).emit(target);
+        let (rim, text_col, label) = match self.readout {
+            FlipBurnReadout::Inactive => return,
+            FlipBurnReadout::TimeToFlip(secs) => {
+                let s = secs.round().max(0.0) as u32;
+                (
+                    Vec3::new(0.26, 0.88, 1.00),
+                    Vec3::new(0.66, 0.96, 1.00),
+                    format!("TIME TO FLIP {:02}:{:02}", s / 60, s % 60),
+                )
+            }
+            FlipBurnReadout::FlipNow => (
+                Vec3::new(1.00, 0.78, 0.22),
+                Vec3::new(1.00, 0.92, 0.42),
+                "RETRO FLIP NOW [R]".to_string(),
+            ),
+            FlipBurnReadout::BrakeBurn(secs) => {
+                let s = secs.round().max(0.0) as u32;
+                (
+                    Vec3::new(1.00, 0.42, 0.20),
+                    Vec3::new(1.00, 0.74, 0.46),
+                    format!("BRAKE BURN {:02}:{:02}", s / 60, s % 60),
+                )
+            }
+        };
+        let ux = self.inv_aspect;
+        let (x0, y0, x1, y1) = (-0.365 * ux, 0.758, 0.365 * ux, 0.834);
+        ScreenBounds::new(x0, y0, x1, y1).emit_fill(Vec3::new(0.04, 0.08, 0.14), target);
+        ScreenBounds::new(x0, y0, x1, y1).emit_outline(rim, 0.0038 * ux, 0.0038, target);
+        PixelStamp::new(0.0058 * ux, 0.0080, text_col).emit_centered(&label, 0.0, (y0 + y1) * 0.5, target);
+    }
+}
+
+/// `OpticOverlay` decorator layering the multi-camera viewfinder strip over an inner HUD overlay (`2` private fields).
+#[derive(Clone, Copy, Debug)]
+pub struct ChannelStripOverlay<O, D> {
+    origin: O,
+    hud: ViewfinderHud<D>,
+}
+
+impl<O, D> ChannelStripOverlay<O, D> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: O, hud: ViewfinderHud<D>) -> Self {
+        Self { origin, hud }
+    }
+}
+
+impl<O: OpticOverlay, D: StripDeck> OpticOverlay for ChannelStripOverlay<O, D> {
+    fn emit(&self, target: &mut dyn MeshTarget) {
+        self.origin.emit(target);
+        self.hud.emit(target);
     }
 }

@@ -62,7 +62,7 @@ impl AvatarBody {
     pub fn push_hull_camera_rays(&self, out: &mut Vec<(Vec3, Vec3, Vec3)>) -> u8 { self.berth.push_hull_camera_rays(out) }
     pub fn cockpit_screen_feed(&self) -> Option<(world::CockpitScreen, (Vec3, Vec3, Vec3, f32))> { self.berth.cockpit_screen_feed() }
     pub fn launch_triptych(&self) -> Option<world::LaunchTriptych> { self.berth.launch_triptych() }
-    pub fn intercom_gimbal(&self) -> Option<Option<(f32, f32)>> { self.berth.intercom_gimbal() }
+    pub fn intercom_portrait(&self) -> crate::menu::IntercomPortrait { self.berth.intercom_portrait() }
     pub fn mark_nose_target(&mut self, world: &dyn PlanetaryWorld) -> bool {
         self.berth.mark_nose_target(world)
     }

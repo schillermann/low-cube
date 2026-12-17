@@ -2,9 +2,8 @@ use glam::{Mat3, Mat4, Quat, Vec3};
 use world::{HullOptic, MeshTarget};
 use crate::drive::{OpticTelemetry, VehiclePilot};
 use crate::menu::{
-    ActiveChannel, CameraFeed, ChannelStripOverlay, GuidanceReadout, MasterCautionOverlay,
-    OpticOverlay, PixelStamp,
-    ScreenPoint, ShipOpticHud,
+    ActiveChannel, ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, OpticOverlay,
+    PixelStamp, ScreenPoint, ShipOpticHud, StripDeck, ViewfinderHud,
 };
 use crate::orientation::{ConeLook, MouseLook, SensitivityLook, ViewOrientation};
 use crate::posture::AvatarPosture;
@@ -121,23 +120,9 @@ impl HelmOptics {
         self.select_channel(0);
     }
 
-    pub(super) fn cycle(&mut self, total: u8, forward: bool) {
-        let next = if forward {
-            (self.channel + 1) % total
-        } else {
-            (self.channel + total - 1) % total
-        };
-        self.select_channel(next);
-    }
-
-    /// Cycles strictly across exterior hull camera channels `1..=count`, skipping fullscreen cockpit slot `0`.
-    pub(super) fn cycle_cameras_only(&mut self, count: u8, forward: bool) {
-        if count == 0 {
-            return;
-        }
-        let cur = self.channel.saturating_sub(1) % count;
-        let next = if forward { (cur + 1) % count } else { (cur + count - 1) % count };
-        self.select_channel(next + 1);
+    /// Advances the active channel according to the craft's polymorphic `StripDeck`.
+    pub(super) fn cycle_on(&mut self, strip: &dyn StripDeck, forward: bool) {
+        self.select_channel(strip.next_channel(self.channel, forward));
     }
 
     pub(super) fn rotate(&mut self, dx: f32, dy: f32) {
@@ -169,27 +154,15 @@ impl HelmOptics {
         self.channel
     }
 
-    fn channel_feed(
-        &self,
-        views: &[HullOptic],
-        guidance: GuidanceReadout,
-        flip_burn: crate::drive::FlipBurnReadout,
-    ) -> Option<CameraFeed> {
-        if views.is_empty() && flip_burn == crate::drive::FlipBurnReadout::Inactive {
+    fn active_channel(&self, views: &[HullOptic]) -> Option<ActiveChannel> {
+        if views.is_empty() {
             return None;
         }
-        let total = views.len().min(u8::MAX as usize) as u8;
-        if self.cockpit_view() || total == 0 {
-            return Some(CameraFeed::new(ActiveChannel::Cockpit, total, guidance, flip_burn));
+        if self.cockpit_view() {
+            return Some(ActiveChannel::Cockpit);
         }
         let selected = *views.get((self.channel as usize).saturating_sub(1))?;
-        let mount = selected.transfer(|_, _, _, m| m);
-        Some(CameraFeed::new(
-            ActiveChannel::Camera(self.channel, mount),
-            total,
-            guidance,
-            flip_burn,
-        ))
+        Some(ActiveChannel::Camera(self.channel, selected.transfer(|_, _, _, m| m)))
     }
 
     pub(super) fn resolve_boresight(&self, views: &[HullOptic]) -> Option<HullBoresight> {
@@ -245,11 +218,14 @@ impl HelmOptics {
             .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
         posture.emit_reticle_at(aim, target);
         let ship_hud = ShipOpticHud::new(self.optic_telemetry(&views, pilot), vp, aim, aspect);
+        let bannered = FlipBurnOverlay::new(ship_hud, pilot.flip_burn_readout(), aspect);
         let caution = pilot.launch_caution();
-        if let Some(feed) = self.channel_feed(&views, pilot.guidance_readout(), pilot.flip_burn_readout()) {
-            MasterCautionOverlay::new(ChannelStripOverlay::new(ship_hud, feed, aspect), caution, aspect).emit(target);
+        if let Some(active) = self.active_channel(&views) {
+            let strip = pilot.optic_strip(views.len().min(u8::MAX as usize) as u8);
+            let hud = ViewfinderHud::new(strip, active, pilot.guidance_readout(), aspect);
+            MasterCautionOverlay::new(ChannelStripOverlay::new(bannered, hud), caution, aspect).emit(target);
         } else {
-            MasterCautionOverlay::new(ship_hud, caution, aspect).emit(target);
+            MasterCautionOverlay::new(bannered, caution, aspect).emit(target);
         }
         if let Some(badge) = self.zoom.badge().filter(|_| self.active()) {
             let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);

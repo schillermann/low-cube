@@ -54,7 +54,9 @@ pub use inspection_modal::InspectionModal;
 #[cfg(test)]
 pub use inspection_modal::SplitStageTarget;
 pub use lobby_modal::LobbyGateModal;
-pub use orrery_hud::{ChannelStripOverlay, MasterCautionOverlay, OpticOverlay, ShipOpticHud};
+pub use orrery_hud::{
+    ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, OpticOverlay, ShipOpticHud,
+};
 #[cfg(test)]
 pub use orrery_hud::{
     BellyFlightHud, BoresightTape, BurnMagnetOverlay, COMPASS_RADIUS, CompassRingOverlay,
@@ -86,7 +88,10 @@ pub use studio::{SavedWardrobe, WardrobePanel, WardrobeStudio};
 pub use version_stamp::VersionStamp;
 #[cfg(test)]
 pub use view::{MenuView, VersionedView};
-pub use viewfinder::{ActiveChannel, CameraFeed, GuidanceReadout, PreviewStripLayout};
+pub use viewfinder::{
+    ActiveChannel, BoundStrip, GuidanceReadout, IntercomPortrait, PreviewStripLayout, StripDeck,
+    StripSlot, ViewfinderHud,
+};
 pub use widget::{ScreenBounds, ScreenPoint};
 #[cfg(test)]
 pub use worlds::{SavedWorldStudio, WorldLayout, WorldStudio};

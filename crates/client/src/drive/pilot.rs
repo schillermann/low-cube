@@ -148,6 +148,13 @@ impl VehiclePilot {
     pub fn cockpit_screen_feed(&self) -> Option<(world::CockpitScreen, (Vec3, Vec3, Vec3))> {
         match self { Self::Driving(c) | Self::Perch(c) => c.cockpit_screen_feed(), _ => None }
     }
+    pub fn optic_strip(&self, cameras: u8) -> crate::menu::BoundStrip {
+        if self.cockpit_screen_feed().is_some() {
+            crate::menu::BoundStrip::exterior(cameras)
+        } else {
+            crate::menu::BoundStrip::with_intercom(cameras)
+        }
+    }
     pub fn launch_triptych(&self) -> Option<world::LaunchTriptych> {
         match self { Self::Driving(c) | Self::Perch(c) => c.launch_triptych(), _ => None }
     }

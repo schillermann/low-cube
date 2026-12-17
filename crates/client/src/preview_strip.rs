@@ -5,7 +5,7 @@ use engine::{
 };
 #[cfg(test)]
 use engine::MONITOR_TILE_H;
-use crate::menu::PreviewStripLayout;
+use crate::menu::{BoundStrip, PreviewStripLayout, StripDeck, StripSlot};
 
 const MONITOR_SLOTS: u8 = 8;
 
@@ -129,8 +129,12 @@ impl PreviewAtlas {
             return;
         }
         let (win_w, win_h) = (viewport.0.max(1), viewport.1.max(1));
-        let aspect = (win_w as f32) / (win_h as f32);
-        let layout = PreviewStripLayout::new(cam_count + 1, aspect);
+        let inv_aspect = PreviewStripLayout::inv_aspect((win_w as f32) / (win_h as f32));
+        let strip = if intercom.is_some() {
+            BoundStrip::with_intercom(cam_count)
+        } else {
+            BoundStrip::exterior(cam_count)
+        };
 
         // Strict `max. 1 Monitor pro Frame` (`240 x 160`, shadow-free):
         if !skip_offscreen {
@@ -149,20 +153,21 @@ impl PreviewAtlas {
         let inv_slots = 1.0 / (MONITOR_SLOTS as f32);
         let eps = 0.5 / ((MONITOR_TILE_W * u32::from(MONITOR_SLOTS)) as f32);
         let mut tiles: Vec<([f32; 4], [f32; 2], f32)> = Vec::with_capacity(cam_count as usize);
-        for cam_idx in 0..cam_count {
-            let slot = cam_idx + 1;
-            if slot == active_slot || !self.gate.slot_primed(cam_idx) {
-                continue;
+        let mut intercom_bounds = None;
+        strip.present_slots(inv_aspect, &mut |slot, bounds| match slot {
+            StripSlot::Intercom => intercom_bounds = Some(bounds),
+            StripSlot::Camera(cam_channel) => {
+                let cam_idx = cam_channel - 1;
+                if cam_channel != active_slot && self.gate.slot_primed(cam_idx) {
+                    let u0 = f32::from(cam_idx) * inv_slots + eps;
+                    let u1 = f32::from(cam_idx + 1) * inv_slots - eps;
+                    tiles.push(([bounds.0, bounds.1, bounds.2, bounds.3], [u0, u1], 0.34));
+                }
             }
-            let (x0, y0, x1, y1) = layout.slot_bounds(slot);
-            let u0 = f32::from(cam_idx) * inv_slots + eps;
-            let u1 = f32::from(cam_idx + 1) * inv_slots - eps;
-            tiles.push(([x0, y0, x1, y1], [u0, u1], 0.34));
-        }
+        });
         stage.blit_monitor_strip(target_view, &tiles);
 
-        if let Some((bust_vp, bust_batch)) = intercom {
-            let (x0, y0, x1, y1) = layout.slot_bounds(0);
+        if let (Some((bust_vp, bust_batch)), Some((x0, y0, x1, y1))) = (intercom, intercom_bounds) {
             let px0 = (((x0 + 1.0) * 0.5) * (win_w as f32)).round().max(0.0) as u32;
             let px1 = (((x1 + 1.0) * 0.5) * (win_w as f32)).round().max(0.0) as u32;
             let py_top = (((1.0 - y1) * 0.5) * (win_h as f32)).round().max(0.0) as u32;

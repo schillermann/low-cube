@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.196.2] - 2026-12-17
+
+### Fixed
+- Omitted the Slot-0 3D Intercom helmet bust and frame in exterior camera view on spacecraft equipped with a 3D cockpit flatscreen (such as the MCRN Dart with 2 exterior cameras in World 2), aligning live preview tiles and HUD frames strictly to the exterior camera channels.
+
+### Refactored
+- Replaced the getter-based `CameraFeed` DTO and duplicated `cockpit_screen_feed().is_some()` branches across `CockpitConsole`, `HelmOptics`, `ViewfinderHud`, and `PreviewAtlas` with the Pure-OOP `StripDeck` contract (`CameraStrip` + `IntercomStrip<S>` decorator + stack-allocated `BoundStrip` in `crates/client/src/menu/viewfinder/strip.rs`), `FlipBurnOverlay<O>` / `ChannelStripOverlay<O, D>` `OpticOverlay` decorators (`crates/client/src/menu/orrery_hud/overlays.rs`), and the polymorphic `IntercomPortrait` enum replacing nested `Option<Option<(f32, f32)>>`.
+
 ## [0.196.1] - 2026-12-16
 
 ### Fixed

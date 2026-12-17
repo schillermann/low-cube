@@ -143,7 +143,7 @@ mod tests {
             WorldEarthworks,
         };
         use crate::attire::{EvaAttire, HeldRelic};
-        use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
+        use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, HandGesture, PlanetaryAvatar};
         use crate::controls::ActionBindings;
         use crate::holo_slate::{HoloSlateAvatar, SightCapture};
         use crate::multi_tool::MultiToolAvatar;
@@ -194,8 +194,8 @@ mod tests {
         let mut avatar = AirlockAvatar::wrapping(Box::new(tooled));
 
         assert!(
-            avatar.use_left_hand(&mut world),
-            "Full Airlock/MultiTool avatar stack must sit on explicit CrashCouch when clicking with free hand"
+            HandGesture::Sit.perform(&mut avatar, &mut world),
+            "Full Airlock/MultiTool avatar stack must sit on explicit CrashCouch with Sit gesture"
         );
         let seated_pos = SightCapture::from_avatar(&avatar).aim_ray().2;
         assert!(
@@ -235,8 +235,19 @@ mod tests {
         let mut previews = Vec::new();
         let active_cam = avatar.collect_camera_previews(1.62, &mut previews);
         assert_eq!(previews.len(), 2, "MCRN Dart must expose Nose + Belly exterior RocketCameras");
-        assert!(active_cam >= 1, "Clicking Flatscreen/WallConsole must switch straight into exterior Nose Camera");
+        assert_eq!(active_cam, 1, "Clicking Flatscreen/WallConsole must switch straight into exterior Nose Camera");
         assert!(avatar.cockpit_screen().is_none(), "Fullscreen exterior Nose Camera must skip 3D cockpit flatscreen pass");
+        let mut intercom = engine::QuadBatch::empty();
+        assert!(
+            avatar.emit_intercom_bust(1.62, &mut intercom).is_none(),
+            "Flatscreen-equipped MCRN Dart in exterior camera view must omit the Intercom helmet bust"
+        );
+        assert!(avatar.dispatch_trigger(crate::controls::InputTrigger::WheelDown));
+        previews.clear();
+        assert_eq!(avatar.collect_camera_previews(1.62, &mut previews), 2);
+        assert!(avatar.dispatch_trigger(crate::controls::InputTrigger::WheelDown));
+        previews.clear();
+        assert_eq!(avatar.collect_camera_previews(1.62, &mut previews), 1);
 
         assert!(avatar.use_right_hand(&mut world), "Releasing helm must return pilot to perched CrashCouch");
         let after_release = SightCapture::from_avatar(&avatar).aim_ray().2;

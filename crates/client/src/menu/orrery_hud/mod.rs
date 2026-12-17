@@ -18,7 +18,7 @@ mod wire_stage;
 
 pub use self::caution::MasterCautionOverlay;
 pub use self::hull_channels::ShipOpticHud;
-pub use self::overlays::{ChannelStripOverlay, OpticOverlay};
+pub use self::overlays::{ChannelStripOverlay, FlipBurnOverlay, OpticOverlay};
 #[cfg(test)]
 pub use self::burn_magnet::BurnMagnetOverlay;
 #[cfg(test)]

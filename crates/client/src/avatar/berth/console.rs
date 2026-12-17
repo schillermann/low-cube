@@ -4,7 +4,9 @@ use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 use crate::drive::VehiclePilot;
-use crate::menu::{ControlsSlate, ControlsTablet, GuidanceReadout, ShortcutDockHud, SlateContext};
+use crate::menu::{
+    ControlsSlate, ControlsTablet, GuidanceReadout, IntercomPortrait, ShortcutDockHud, SlateContext,
+};
 use crate::posture::AvatarPosture;
 use super::super::helm_optics::HelmOptics;
 use super::super::sight::AvatarSight;
@@ -79,9 +81,14 @@ impl CockpitConsole {
         Some((screen, (ray.0, ray.1, ray.2, 1.0)))
     }
 
-    pub(super) fn intercom_gimbal(&self, pilot: &VehiclePilot) -> Option<Option<(f32, f32)>> {
+    pub(super) fn intercom_portrait(&self, pilot: &VehiclePilot) -> IntercomPortrait {
         let views = pilot.collected_views();
-        (!views.is_empty()).then(|| self.optics.gimbal_head_angles())
+        if views.is_empty() {
+            return IntercomPortrait::Absent;
+        }
+        pilot
+            .optic_strip(views.len().min(u8::MAX as usize) as u8)
+            .portrait(self.optics.gimbal_head_angles())
     }
 
     pub(super) fn nose_sight_rays(&self, pilot: &VehiclePilot) -> Option<((Vec3, Vec3), (Vec3, Vec3))> {
@@ -174,12 +181,8 @@ impl CockpitConsole {
             pilot.camera_views(&mut views);
             if !views.is_empty() {
                 let forward = bindings.matches(ControlAction::MoldRight, trigger);
-                if pilot.cockpit_screen_feed().is_some() {
-                    let count = views.len().min(u8::MAX as usize) as u8;
-                    self.optics.cycle_cameras_only(count, forward);
-                } else {
-                    self.optics.cycle((views.len() + 1) as u8, forward);
-                }
+                let strip = pilot.optic_strip(views.len().min(u8::MAX as usize) as u8);
+                self.optics.cycle_on(&strip, forward);
                 return true;
             }
         }

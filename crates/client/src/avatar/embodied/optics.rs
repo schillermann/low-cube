@@ -59,17 +59,18 @@ impl AvatarOptics for EmbodiedAvatar {
     }
 
     fn emit_intercom_bust(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<Mat4> {
-        let gimbal_angles = self.body.intercom_gimbal()?;
-        let angles = gimbal_angles.unwrap_or_else(|| {
-            let torso = self.visual_pose().torso_frame();
-            let t0 = torso.point(0.0, 0.0, 0.0);
-            let tfwd = (torso.point(0.0, 0.0, 1.0) - t0).normalize_or_zero();
-            let tright = (torso.point(1.0, 0.0, 0.0) - t0).normalize_or_zero();
-            let tup = (torso.point(0.0, 1.0, 0.0) - t0).normalize_or_zero();
-            let gaze = self.sight_line.view_direction();
-            ((-gaze.dot(tright)).atan2(gaze.dot(tfwd)), gaze.dot(tup).clamp(-0.9, 0.9).asin())
-        });
-        Some(self.gear.stage().emit_intercom(aspect, angles, target))
+        self.body.intercom_portrait().project(
+            || {
+                let torso = self.visual_pose().torso_frame();
+                let t0 = torso.point(0.0, 0.0, 0.0);
+                let tfwd = (torso.point(0.0, 0.0, 1.0) - t0).normalize_or_zero();
+                let tright = (torso.point(1.0, 0.0, 0.0) - t0).normalize_or_zero();
+                let tup = (torso.point(0.0, 1.0, 0.0) - t0).normalize_or_zero();
+                let gaze = self.sight_line.view_direction();
+                ((-gaze.dot(tright)).atan2(gaze.dot(tfwd)), gaze.dot(tup).clamp(-0.9, 0.9).asin())
+            },
+            |angles| self.gear.stage().emit_intercom(aspect, angles, target),
+        )
     }
 
     fn emit_inspection_stage(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
