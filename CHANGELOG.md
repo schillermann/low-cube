@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.197.0] - 2026-12-17
+
+### Changed
+- Replaced the framed, camera-rotating 3D bottom-left wireframe box on rocket cameras with a frameless, static upright 2D MCRN holographic ship schematic (`crates/client/src/menu/orrery_hud/holo_hull.rs`, `wire_ship.rs`, `wire_stage.rs`, `hull_channels.rs`), featuring a two-tone translucent ice-blue hull profile, vertical centerline spine, and front/back equatorial attitude ellipse.
+- Refactored the ship schematic renderer into a Pure-OOP `ShipGlyph` decorator chain (`SteerVectorLayer(ExhaustPlumesLayer(FrontAttitudeArc(ThrusterStationsLayer(HoloHullLayer(AttitudeSpine)))))`), removing `view_proj` rotation coupling, boolean mode flags, and static helper methods.
+- Scaled down RCS vernier plumes, main drive cones, and pod diamonds in `SchematicStage` so active steering jets read as crisp, proportional gas puffs instead of oversized flares.
+
 ## [0.196.6] - 2026-12-17
 
 ### Fixed

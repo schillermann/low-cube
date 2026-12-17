@@ -1,6 +1,6 @@
 mod probe;
 
-use glam::{Mat4, Vec3};
+use glam::Vec3;
 use world::{
     AttitudeGuidance, BlockMedium, BlockMold, CelestialSystem, CellRole, JetTone, PilotOrder,
 };
@@ -83,36 +83,36 @@ fn test_manual_attitude_burns_highlight_only_vernier_pods() {
 }
 
 #[test]
-fn test_wireframe_ship_overlay_mirrors_and_inverts_with_camera_axes() {
+fn test_wireframe_ship_overlay_projects_static_upright_steer_and_thrusters() {
     let craft = QuadRcsCraft::new().assembly();
     let ux = 0.5625;
-    let proj = Mat4::perspective_rh_gl(1.1, 16.0 / 9.0, 0.1, 500.0);
-    let wf_side = craft.sample_wireframe(&PilotOrder::from_channels(
+    let wf_right = craft.sample_wireframe(&PilotOrder::from_channels(
         Vec3::X,
         Vec3::ZERO,
         Vec3::ZERO,
         AttitudeGuidance::Engaged,
     ));
-    let (mut fore_probe, mut aft_probe) = (WireHudProbe::empty(), WireHudProbe::empty());
-    WireframeShipOverlay::new(SilentOverlay, wf_side, proj * Mat4::look_to_rh(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y), ux)
-        .emit(&mut fore_probe);
-    WireframeShipOverlay::new(SilentOverlay, wf_side, proj * Mat4::look_to_rh(Vec3::ZERO, Vec3::Z, Vec3::Y), ux)
-        .emit(&mut aft_probe);
-    assert!(fore_probe.active_telemetry(2) && aft_probe.active_telemetry(2));
-    assert!(fore_probe.mirrors_steer_x_against(&aft_probe) && fore_probe.confined_within_card());
-
-    let wf_fore = craft.sample_wireframe(&PilotOrder::from_channels(
-        Vec3::Z,
+    let wf_left = craft.sample_wireframe(&PilotOrder::from_channels(
+        Vec3::NEG_X,
         Vec3::ZERO,
         Vec3::ZERO,
         AttitudeGuidance::Engaged,
     ));
-    let (mut nose_probe, mut belly_probe) = (WireHudProbe::empty(), WireHudProbe::empty());
-    WireframeShipOverlay::new(SilentOverlay, wf_fore, proj * Mat4::look_to_rh(Vec3::ZERO, Vec3::Y, Vec3::Z), ux)
-        .emit(&mut nose_probe);
-    WireframeShipOverlay::new(SilentOverlay, wf_fore, proj * Mat4::look_to_rh(Vec3::ZERO, Vec3::NEG_Y, Vec3::NEG_Z), ux)
-        .emit(&mut belly_probe);
-    assert!(nose_probe.inverts_steer_y_against(&belly_probe));
+    let (mut right_probe, mut left_probe) = (WireHudProbe::empty(), WireHudProbe::empty());
+    WireframeShipOverlay::new(SilentOverlay, wf_right, ux).emit(&mut right_probe);
+    WireframeShipOverlay::new(SilentOverlay, wf_left, ux).emit(&mut left_probe);
+    assert!(right_probe.active_telemetry(2) && left_probe.active_telemetry(2));
+    assert!(right_probe.mirrors_steer_x_against(&left_probe) && right_probe.confined_within_card());
+
+    let wf_lift = craft.sample_wireframe(&PilotOrder::from_channels(
+        Vec3::Y,
+        Vec3::ZERO,
+        Vec3::ZERO,
+        AttitudeGuidance::Engaged,
+    ));
+    let mut lift_probe = WireHudProbe::empty();
+    WireframeShipOverlay::new(SilentOverlay, wf_lift, ux).emit(&mut lift_probe);
+    assert!(lift_probe.active_telemetry(1) && lift_probe.confined_within_card());
 }
 
 #[test]
@@ -158,4 +158,33 @@ fn test_rocket_cameras_render_wireframe_hud_and_clear_cockpit() {
     let mut cockpit = WireHudProbe::empty();
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut cockpit);
     assert!(cockpit.blank_in_cockpit());
+}
+
+#[test]
+fn test_frameless_mcrn_hologram_emits_translucent_blue_hull_without_backdrop_box() {
+    struct HoloScan {
+        backdrop_quads: usize,
+        blue_hull_facets: usize,
+    }
+    impl world::MeshTarget for HoloScan {
+        fn push_quad(&mut self, quad: world::Quad) {
+            let glow = quad.radiate(|g| g);
+            quad.transfer(|v0, v1, v2, v3, _, col| {
+                let w = (v1.x - v0.x).abs().max((v2.x - v0.x).abs());
+                let h = (v2.y - v0.y).abs().max((v3.y - v0.y).abs());
+                if w > 0.45 && h > 0.45 {
+                    self.backdrop_quads += 1;
+                }
+                if (-0.38..=-0.14).contains(&glow) && col.z > col.y && col.y > col.x {
+                    self.blue_hull_facets += 1;
+                }
+            });
+        }
+    }
+
+    let wf = QuadRcsCraft::new().assembly().sample_wireframe(&PilotOrder::idle());
+    let mut scan = HoloScan { backdrop_quads: 0, blue_hull_facets: 0 };
+    WireframeShipOverlay::new(SilentOverlay, wf, 0.5625).emit(&mut scan);
+    assert_eq!(scan.backdrop_quads, 0, "MCRN ship hologram must be frameless without a backdrop box");
+    assert!(scan.blue_hull_facets >= 2, "MCRN ship hologram must emit translucent blue hull layers");
 }

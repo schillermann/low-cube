@@ -173,10 +173,6 @@ impl WireHudProbe {
     pub fn mirrors_steer_x_against(&self, aft: &Self) -> bool {
         self.tally.mean_steer().x > -0.60 && aft.tally.mean_steer().x < -0.70
     }
-
-    pub fn inverts_steer_y_against(&self, belly: &Self) -> bool {
-        belly.tally.mean_steer().y > self.tally.mean_steer().y + 0.08
-    }
 }
 
 impl MeshTarget for WireHudProbe {

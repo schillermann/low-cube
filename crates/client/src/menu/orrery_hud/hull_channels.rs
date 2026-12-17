@@ -149,14 +149,14 @@ impl OpticOverlay for ShipOpticHud {
             OpticTelemetry::Silent => SilentOverlay.emit(target),
             OpticTelemetry::Nose(nose, wireframe) => {
                 let hud = NoseFlightHud::new(nose, vp, self.reticle, ux);
-                WireframeShipOverlay::new(hud, wireframe, vp, ux).emit(target);
+                WireframeShipOverlay::new(hud, wireframe, ux).emit(target);
             }
             OpticTelemetry::Belly(belly, wireframe) => {
                 let hud = BellyFlightHud::new(belly, vp, self.reticle, ux);
-                WireframeShipOverlay::new(hud, wireframe, vp, ux).emit(target);
+                WireframeShipOverlay::new(hud, wireframe, ux).emit(target);
             }
             OpticTelemetry::Flank(wireframe) => {
-                WireframeShipOverlay::new(SilentOverlay, wireframe, vp, ux).emit(target);
+                WireframeShipOverlay::new(SilentOverlay, wireframe, ux).emit(target);
             }
         }
     }

@@ -2,6 +2,7 @@ mod burn_magnet;
 mod caution;
 mod compass_ring;
 mod course_alignment;
+mod holo_hull;
 mod hud_pen;
 mod hull_channels;
 mod lateral_slip;
