@@ -33,15 +33,6 @@ impl GravityField for OffworldGravity<'_> {
     }
 
     fn apply_pull(&self, position: Vec3, dt: f32) -> Vec3 {
-        if let Some(body) = self.vicinity.borrow().body_near(position, 32.0) {
-            let g = self
-                .ephemeris
-                .snapshot_all(0.0)
-                .into_iter()
-                .find(|s| s.id() == body.body_id())
-                .map_or(1.62, |s| s.surface_g());
-            return body.planet().pull_direction_at(position) * (g * dt);
-        }
         (self.ephemeris.gravity_accel_at(position.as_dvec3(), 0.0) * f64::from(dt)).as_vec3()
     }
 }

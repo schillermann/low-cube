@@ -12,6 +12,7 @@ use crate::attire::{BodyPose, RocketControls};
 use crate::controls::KeyboardControls;
 use crate::menu::GuidanceReadout;
 use super::helm_chart::{HelmChart, OpticTelemetry, OrrerySnapshot};
+use super::pad_stiction::PadStictionStep;
 use super::reentry_step::AtmosphericEntryStep;
 use super::space_step::{
     GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, SpaceStep, TouchdownStep,
@@ -221,7 +222,14 @@ impl CraftDrive for RocketDrive {
             world,
         );
         let pre_vel = pre_flight.resolve(dt).transfer(|_, v, _, _| v);
-        let stepped = TouchdownStep::new(pre_flight, assembly, world).resolve(dt);
+        let anchor = assembly.origin();
+        let stepped = PadStictionStep::new(
+            TouchdownStep::new(pre_flight, assembly, world),
+            anchor,
+            assembly,
+            world,
+        )
+        .resolve(dt);
         let (next_origin, next_vel, next_omega, step_rot) = stepped.transfer(|o, v, w, r| (o, v, w, r));
         let fusion_lit = fusion && order.vertical_burn() > 0.35;
         self.trim.residue_mut().note_fusion_exhaust(fusion_lit, next_origin, world);

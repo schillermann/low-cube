@@ -217,8 +217,8 @@ impl<S: SpaceStep> SpaceStep for TouchdownStep<'_, S> {
                 s.rotation,
             );
         }
-        let next_v = (s.velocity - surf_up * v_norm.min(0.0)) * (1.0 - (5.5 * dt).clamp(0.0, 1.0));
-        let pad_omega = surf_up * s.angular_velocity.dot(surf_up) * (1.0 - (0.6 * dt).clamp(0.0, 1.0));
+        let next_v = s.velocity - surf_up * v_norm.min(0.0);
+        let pad_omega = surf_up * s.angular_velocity.dot(surf_up);
         let dot = rotated_up.dot(surf_up).clamp(-1.0, 1.0);
         let max_turn = (7.5 * dt).clamp(0.0, 0.35);
         let settle_arc = if dot >= 0.9999 {

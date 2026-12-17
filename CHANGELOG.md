@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.196.3] - 2026-12-17
+
+### Fixed
+- Eliminated lateral drift on rockets standing off-center on Earth (and cubic planet faces/corners) by replacing the spherical crust-band gravity branch in `SolarEphemeris::gravity_accel_at` with the Pure-OOP `BodyPull` contract (`SphericalPull` leaf + `CubicCrustPull<P>` decorator in `crates/world/src/celestial/body_pull.rs`), applying `BeveledGravity` face-normal acceleration inside the Chebyshev crust band and blending smoothly into radial `GM / r²` orbital gravity.
+- Added the `PadStictionStep<S>` `SpaceStep` decorator and `PadGrip` Coulomb friction law (`crates/client/src/drive/pad_stiction.rs`) wrapping `TouchdownStep` in `RocketDrive`, locking standing rockets to exact `0` velocity and anchored horizontal coordinates against residual lunar/tidal pull while preserving swift hydraulic skid braking and clean liftoff.
+
+### Removed
+- Removed the legacy `32.0 m` hard-cutoff offworld gravity override from `OffworldGravity::apply_pull` (`crates/world/src/celestial/heliosphere/gravity.rs`) and the ad-hoc viscous tangential damping from `TouchdownStep` (`crates/client/src/drive/space_step.rs`).
+
 ## [0.196.2] - 2026-12-17
 
 ### Fixed

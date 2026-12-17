@@ -1,5 +1,6 @@
 use glam::{DVec3, Vec3};
 use crate::{BeveledGravity, CosmicPos, GravityField};
+use super::body_pull::{BodyPull, CubicCrustPull, SphericalPull};
 use super::bubble::{CosmicFrame, GravityBubble};
 use super::catalog::{BodyId, OrbitalSpec, SolarCatalog, MAJOR_BODY_COUNT};
 use super::kepler::OrbitalLocus;
@@ -246,18 +247,11 @@ impl SolarEphemeris {
         let mut total = -frame_accel;
         for b in &bodies {
             let rel = pos_cosmic.relative_dvec3(b.cosmic_locus());
-            let r_sq = rel.length_squared();
-            let h = b.half_size();
-            let knee = (h * 0.35).clamp(4.0, 24.0);
-            if b.nature().landable_crust() && r_sq <= (h + knee) * (h + knee) {
-                let dir = if r_sq > 1e-8 { -rel / r_sq.sqrt() } else { DVec3::NEG_Y };
-                total += dir * f64::from(b.surface_g());
+            let spherical = SphericalPull::new(rel, b.half_size(), b.gm());
+            if b.nature().landable_crust() {
+                total += CubicCrustPull::new(spherical, rel, b.half_size(), f64::from(b.surface_g())).accel();
             } else {
-                let dist_sq = r_sq.max(h * h);
-                let dist = dist_sq.sqrt();
-                if dist > 1e-4 {
-                    total -= rel * (b.gm() / (dist_sq * dist));
-                }
+                total += spherical.accel();
             }
         }
         total

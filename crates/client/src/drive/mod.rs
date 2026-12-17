@@ -2,6 +2,7 @@ mod clearance;
 mod helm_chart;
 mod helmed;
 mod kinematics;
+mod pad_stiction;
 mod passenger;
 mod pilot;
 mod reentry_step;
