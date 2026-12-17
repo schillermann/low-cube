@@ -1,8 +1,8 @@
 use glam::{Mat4, Quat, Vec2, Vec3};
 use world::{BlockMedium, BlockMold, CelestialSystem, MeshTarget, PlanetaryWorld, Quad};
 use crate::attire::EvaAttire;
-use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, HandGesture, PlanetaryAvatar};
-use crate::controls::{ActionBindings, ControlAction};
+use crate::avatar::{Avatar, AvatarMotor, HandGesture, PlanetaryAvatar};
+use crate::controls::{ActionBindings, ControlAction, KeyMotion, KeyboardControls};
 use crate::flight::SurfaceFlight;
 use crate::menu::{
     ApproachZoneScale, BoresightTape, ChevronReadoutScale, GlassPlateScale, GraduatedSpine,
@@ -83,7 +83,8 @@ impl LaunchpadRocket {
         ));
         if self.with_camera {
             for (pos, dir, mold) in [
-                (Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::RocketCamera)),
+                (Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, BlockMold::cube().next_form().in_medium(BlockMedium::RocketNozzle)),
+                (Vec3::new(1.25, g0 + 1.75, 1.75), Vec3::NEG_Z, BlockMold::cube().in_medium(BlockMedium::RocketCamera)),
                 (Vec3::new(1.25, g0 + 0.90, 0.75), Vec3::Y, BlockMold::cube().next_form().in_medium(BlockMedium::RocketCamera)),
             ] {
                 assert!(world.place_molded_surface_block(pos, dir, av, mold));
@@ -250,37 +251,38 @@ fn test_nose_and_belly_scales_stay_locked_to_crosshair_without_moving_with_mouse
 
     pilot.rotate_degrees(24.0, -14.0);
     let (belly_aim_1, belly_scale_1, belly_min_x_1) = capture_reticle_and_scale(&pilot);
-    assert!((belly_aim_1 - belly_aim_0).length() > 0.15 && belly_scale_1.len() == belly_scale_0.len());
+    assert!((belly_aim_1 - belly_aim_0).length() < 1e-5 && belly_scale_1.len() == belly_scale_0.len());
     for (c0, c1) in belly_scale_0.iter().zip(belly_scale_1.iter()) {
         assert!(
             ((*c1 - belly_aim_1) - (*c0 - belly_aim_0)).length() < 1e-5,
-            "Belly ALT scale must stay locked at fixed offset from boresight crosshair under mouse look"
+            "Belly ALT scale must stay locked at fixed offset from boresight crosshair"
         );
     }
     assert!((belly_min_x_1 - belly_aim_1.x - (belly_min_x_0 - belly_aim_0.x)).abs() < 1e-5);
 
     let cycle_prev = ActionBindings::seeded().trigger_for(ControlAction::MoldLeft);
     assert!(pilot.dispatch_trigger(cycle_prev));
-    let inv = pilot.view_projection_matrix(1.0).inverse();
-    let eye = inv.project_point3(Vec3::ZERO);
-    let fwd = (inv.project_point3(Vec3::new(0.0, 0.0, 0.5)) - eye).normalize();
-    let right = (inv.project_point3(Vec3::new(0.5, 0.0, 0.0)) - eye).normalize();
-    let up = (inv.project_point3(Vec3::new(0.0, 0.5, 0.0)) - eye).normalize();
-    let to_moon = (CelestialSystem::moon_center(32) - eye).normalize();
-    pilot.rotate_degrees(
-        to_moon.dot(right).atan2(to_moon.dot(fwd)).to_degrees(),
-        (-to_moon.dot(up)).atan2(to_moon.dot(fwd)).to_degrees(),
-    );
-    assert!(pilot.use_left_hand(world.as_mut()));
+    let mut pitch_moon = KeyMotion::idle();
+    pitch_moon.register_key(winit::keyboard::KeyCode::KeyW, true);
+    pitch_moon.register_key(winit::keyboard::KeyCode::KeyQ, true);
+    let mut locked = false;
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 120.0, &pitch_moon, world.as_ref());
+        if pilot.use_left_hand(world.as_mut()) && !capture_reticle_and_scale(&pilot).1.is_empty() {
+            locked = true;
+            break;
+        }
+    }
+    assert!(locked, "Steering nose onto the Moon and clicking must lock Nose TGT scale");
 
     let (nose_aim_a, nose_scale_a, _) = capture_reticle_and_scale(&pilot);
     pilot.rotate_degrees(-26.0, 12.0);
     let (nose_aim_b, nose_scale_b, _) = capture_reticle_and_scale(&pilot);
-    assert!(!nose_scale_a.is_empty() && (nose_aim_b - nose_aim_a).length() > 0.12);
+    assert!(!nose_scale_a.is_empty() && (nose_aim_b - nose_aim_a).length() < 1e-5);
     for (ca, cb) in nose_scale_a.iter().zip(nose_scale_b.iter()) {
         assert!(
             ((*cb - nose_aim_b) - (*ca - nose_aim_a)).length() < 1e-5,
-            "Nose TGT scale must stay locked to boresight crosshair instead of moving with mouse gaze"
+            "Nose TGT scale must stay locked to boresight crosshair"
         );
     }
 }

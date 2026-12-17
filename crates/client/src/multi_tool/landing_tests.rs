@@ -37,9 +37,9 @@ fn test_landing_on_saved_world_with_holstered_hands_suppresses_phantom_beam() {
 
     let mut holstered = SatchelManifest::starter_kit();
     holstered.reconcile_hands(0, 0);
-    let saved_world = LoopbackPlanet::ephemeral(Box::new(BiomedCubeWorld::barren(16)), Callsign::host(), holstered);
+    let mut saved_world = LoopbackPlanet::ephemeral(Box::new(BiomedCubeWorld::barren(16)), Callsign::host(), holstered);
 
-    avatar.land_on_world(&saved_world);
+    avatar.land_on_world(&mut saved_world);
     avatar.rotate_view(0.0, 48.0_f32.to_radians() / 0.0025);
 
     assert_eq!(avatar.stance(), ToolStance::HandsFree { last_mode: ToolMode::Excavate });
@@ -71,9 +71,9 @@ fn test_landing_on_saved_world_migrates_legacy_left_hand_items_cleanly() {
 
     let mut legacy_saved = SatchelManifest::starter_kit();
     legacy_saved.reconcile_hands(HeldRelic::RigWrench.code(), HeldRelic::FieldCamera.code());
-    let saved_world = LoopbackPlanet::ephemeral(Box::new(BiomedCubeWorld::barren(16)), Callsign::host(), legacy_saved);
+    let mut saved_world = LoopbackPlanet::ephemeral(Box::new(BiomedCubeWorld::barren(16)), Callsign::host(), legacy_saved);
 
-    avatar.land_on_world(&saved_world);
+    avatar.land_on_world(&mut saved_world);
 
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Excavate));
     assert_eq!(

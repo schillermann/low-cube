@@ -4,13 +4,14 @@ use crate::controls::LocomotionTarget;
 use crate::menu::GuidanceReadout;
 use super::acoustics::HullBurnPulse;
 use super::residue::FlightResidue;
+use super::throttle::ThrottleLever;
 
-/// Cockpit 6-DOF directional thruster burn collector implementing `LocomotionTarget` for `FlightConsole`.
+/// Cockpit 6-DOF directional thruster burn collector implementing `LocomotionTarget` (`4` fields).
 pub(super) struct ConsolePedals {
     planar: (f32, f32),
     vertical: f32,
     roll: f32,
-    strafe_mode: bool,
+    stick: (f32, f32),
 }
 
 impl ConsolePedals {
@@ -19,33 +20,34 @@ impl ConsolePedals {
         planar: (f32, f32),
         vertical: f32,
         roll: f32,
-        strafe_mode: bool,
+        stick: (f32, f32),
     ) -> Self {
-        Self { planar, vertical, roll, strafe_mode }
+        Self { planar, vertical, roll, stick }
     }
 
     pub(super) const fn idle() -> Self {
-        Self::new((0.0, 0.0), 0.0, 0.0, false)
+        Self::new((0.0, 0.0), 0.0, 0.0, (0.0, 0.0))
     }
 
-    pub(super) fn stick_channels(&self, flipping: bool) -> (f32, f32, f32) {
-        let stick_z = if flipping && self.planar.1.abs() < 0.85 { 0.85 } else { self.planar.1 };
-        let stick_x = if self.planar.0.abs() >= self.roll.abs() { self.planar.0 } else { self.roll };
-        (stick_x, stick_z, self.vertical)
+    pub(super) const fn throttle_delta(&self) -> f32 {
+        self.planar.1
     }
 
-    pub(super) fn to_order(&self, omega_local: Vec3, guidance: AttitudeGuidance) -> PilotOrder {
-        let (linear, angular) = if self.strafe_mode {
-            (
-                Vec3::new(self.planar.0, self.vertical, self.planar.1),
-                Vec3::new(0.0, 0.0, self.roll),
-            )
-        } else {
-            (
-                Vec3::new(0.0, self.vertical, self.planar.1 * 0.90),
-                Vec3::new(-self.planar.1, -self.planar.0, self.roll),
-            )
-        };
+    pub(super) fn stick_channels(&self, flipping: bool, throttle: ThrottleLever) -> (f32, f32, f32) {
+        let stick_z = if flipping && self.stick.1.abs() < 0.85 { 0.85 } else { self.stick.1 };
+        let stick_x = if self.stick.0.abs() >= self.roll.abs() { self.stick.0 } else { self.roll };
+        (stick_x, stick_z, throttle.applied(self.vertical))
+    }
+
+    pub(super) fn to_order(
+        &self,
+        throttle: ThrottleLever,
+        omega_local: Vec3,
+        guidance: AttitudeGuidance,
+    ) -> PilotOrder {
+        let vert = throttle.applied(self.vertical);
+        let linear = Vec3::new(self.planar.0, vert, 0.0);
+        let angular = Vec3::new(-self.stick.1, -self.stick.0, self.roll);
         PilotOrder::from_channels(linear, angular, omega_local, guidance)
     }
 }
@@ -54,9 +56,7 @@ impl LocomotionTarget for ConsolePedals {
     fn travel(&mut self, direction: Vec3) {
         self.planar = (direction.x, direction.y);
     }
-    fn jump(&mut self) {
-        self.vertical += 1.0;
-    }
+    fn jump(&mut self) {}
     fn sneak(&mut self) {
         self.vertical -= 1.0;
     }
@@ -64,8 +64,11 @@ impl LocomotionTarget for ConsolePedals {
     fn roll(&mut self, roll_dir: f32) {
         self.roll = roll_dir.clamp(-1.0, 1.0);
     }
-    fn strafe_shift(&mut self) {
-        self.strafe_mode = true;
+    fn steer_stick(&mut self, yaw: f32, pitch: f32) {
+        self.stick = (
+            (self.stick.0 + yaw).clamp(-1.0, 1.0),
+            (self.stick.1 + pitch).clamp(-1.0, 1.0),
+        );
     }
 }
 
@@ -105,12 +108,12 @@ impl GearHydraulic {
     }
 }
 
-/// Encapsulated flight guidance + retro-flip + gear/ladder state, `HullBurnPulse`, `(PilotOrder, cargo_mass)`, and `FlightResidue`.
+/// Encapsulated flight guidance + retro-flip + gear/ladder state, `HullBurnPulse`, `(PilotOrder, cargo_mass, ThrottleLever)`, and `FlightResidue`.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HelmTrim {
     flags: (AttitudeGuidance, bool, GearHydraulic, bool),
     pulse: HullBurnPulse,
-    order_ballast: (PilotOrder, f32),
+    order_ballast: (PilotOrder, f32, ThrottleLever),
     residue: FlightResidue,
 }
 
@@ -119,7 +122,7 @@ impl HelmTrim {
     pub(super) const fn new(
         flags: (AttitudeGuidance, bool, GearHydraulic, bool),
         pulse: HullBurnPulse,
-        order_ballast: (PilotOrder, f32),
+        order_ballast: (PilotOrder, f32, ThrottleLever),
         residue: FlightResidue,
     ) -> Self {
         Self { flags, pulse, order_ballast, residue }
@@ -129,7 +132,7 @@ impl HelmTrim {
         Self::new(
             (AttitudeGuidance::Engaged, false, GearHydraulic::deployed(), false),
             HullBurnPulse::silent(),
-            (PilotOrder::idle(), 0.0),
+            (PilotOrder::idle(), 0.0, ThrottleLever::off()),
             FlightResidue::clean(),
         )
     }
@@ -151,6 +154,17 @@ impl HelmTrim {
 
     pub(super) fn sync_cargo_ballast(&mut self, cargo_mass: f32) {
         self.order_ballast.1 = cargo_mass.max(0.0);
+    }
+
+    pub(super) fn adjust_throttle(&mut self, delta_cmd: f32, dt: f32) -> ThrottleLever {
+        self.order_ballast.2 = self.order_ballast.2.adjusted(delta_cmd, dt);
+        self.order_ballast.2
+    }
+
+    pub(super) fn cutoff_throttle(&mut self) -> bool {
+        let was_lit = self.order_ballast.2.active();
+        self.order_ballast.2 = self.order_ballast.2.cutoff();
+        was_lit
     }
 
     pub(super) fn residue_mut(&mut self) -> &mut FlightResidue {

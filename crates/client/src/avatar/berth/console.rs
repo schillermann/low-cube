@@ -2,7 +2,9 @@ use glam::{Mat4, Vec3};
 use winit::keyboard::KeyCode;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
-use crate::controls::{ActionBindings, ControlAction, InputTrigger};
+use crate::controls::{
+    ActionBindings, ControlAction, InputTrigger, KeyboardControls, MouseFlightControls,
+};
 use crate::drive::VehiclePilot;
 use crate::menu::{
     ControlsSlate, ControlsTablet, GuidanceReadout, IntercomPortrait, ShortcutDockHud, SlateContext,
@@ -106,6 +108,13 @@ impl CockpitConsole {
             .map(|b| b.lens_with_zoom(zoom))
     }
 
+    pub(super) const fn decorate_controls<'a>(
+        &self,
+        origin: &'a dyn KeyboardControls,
+    ) -> MouseFlightControls<'a> {
+        MouseFlightControls::new(origin, self.optics.mouse_stick())
+    }
+
     pub(super) fn rotate_view(
         &mut self,
         pilot: &VehiclePilot,
@@ -194,6 +203,9 @@ impl CockpitConsole {
         }
         if bindings.matches(ControlAction::BoardingLadder, trigger) {
             return pilot.toggle_boarding_ladder();
+        }
+        if trigger == InputTrigger::Key(KeyCode::KeyX) {
+            return pilot.cutoff_throttle();
         }
         if self.optics.active() && bindings.matches(ControlAction::MoldForm, trigger) {
             self.optics.cycle_zoom();

@@ -40,7 +40,7 @@ impl MeshTarget for CoatDeckProbe {
     }
 }
 
-fn coat_nozzle_avatar(world: &dyn PlanetaryWorld) -> MultiToolAvatar {
+fn coat_nozzle_avatar(world: &mut dyn PlanetaryWorld) -> MultiToolAvatar {
     let bindings = ActionBindings::seeded();
     let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
     let inner = PlanetaryAvatar::with_attire_and_bindings(
@@ -77,8 +77,8 @@ fn coat_placard_renders_black_swatch_and_strip_slash_on_holo_glass() {
 
 #[test]
 fn key_q_toggles_apply_and_strip_while_wheel_cycles_owned_pigments() {
-    let world = BiomedCubeWorld::barren(16);
-    let mut avatar = coat_nozzle_avatar(&world);
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = coat_nozzle_avatar(&mut world);
     let mut initial = CoatDeckProbe::empty();
     avatar.emit_figure(&mut initial);
     assert!(initial.matte_black_swatch(), "PigmentNozzle must default to owned matte black");
@@ -106,7 +106,7 @@ fn key_q_toggles_apply_and_strip_while_wheel_cycles_owned_pigments() {
 #[test]
 fn coat_nozzle_consumes_pigment_on_paint_strips_free_and_pipettes_with_mmb() {
     let mut world = BiomedCubeWorld::barren(16);
-    let mut avatar = coat_nozzle_avatar(&world);
+    let mut avatar = coat_nozzle_avatar(&mut world);
     avatar.rotate_view(0.0, 48.0_f32.to_radians() / 0.0025);
     let (eye, dir, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     let titanium = BlockMold::cube().in_medium(BlockMedium::TitaniumHull);
@@ -134,8 +134,8 @@ fn coat_nozzle_consumes_pigment_on_paint_strips_free_and_pipettes_with_mmb() {
 
 #[test]
 fn nozzle_cycle_key_cycles_only_owned_multi_tool_attachments() {
-    let world = BiomedCubeWorld::barren(16);
-    let mut avatar = coat_nozzle_avatar(&world);
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = coat_nozzle_avatar(&mut world);
     avatar.mount_nozzle(ToolNozzle::RegolithNozzle);
     let mut manifest = avatar.snapshot_manifest();
     manifest.credit_code(HeldRelic::CarbideBore.code(), 1);
@@ -152,8 +152,8 @@ fn nozzle_cycle_key_cycles_only_owned_multi_tool_attachments() {
 
 #[test]
 fn selecting_attachment_in_inventory_mounts_nozzle_and_enters_tool_mode() {
-    let world = BiomedCubeWorld::barren(16);
-    let mut avatar = coat_nozzle_avatar(&world);
+    let mut world = BiomedCubeWorld::barren(16);
+    let mut avatar = coat_nozzle_avatar(&mut world);
     avatar.mount_nozzle(ToolNozzle::RegolithNozzle);
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
     assert!(avatar.stance().constructing_mode());

@@ -143,11 +143,11 @@ fn test_main_burn_ignites_immediately_and_layers_hull_chorus_when_steering() {
     });
     assert!(sustain_cues.contains(&PropulsionCue::FusionSustained));
 
-    let mut burn_and_pitch = KeyMotion::idle();
-    burn_and_pitch.register_key(KeyCode::Space, true);
-    burn_and_pitch.register_key(KeyCode::KeyW, true);
+    let mut burn_and_steer = KeyMotion::idle();
+    burn_and_steer.register_key(KeyCode::Space, true);
+    burn_and_steer.register_key(KeyCode::KeyQ, true);
     let chorus_cues = HullWaveTrace::new(1).capture(|| {
-        fusion_drive.advance(&mut fusion_ship, 1.0 / 120.0, &burn_and_pitch, world.as_ref());
+        fusion_drive.advance(&mut fusion_ship, 1.0 / 120.0, &burn_and_steer, world.as_ref());
     });
     assert_eq!(
         chorus_cues,

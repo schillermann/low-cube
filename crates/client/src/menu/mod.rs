@@ -55,17 +55,19 @@ pub use inspection_modal::InspectionModal;
 pub use inspection_modal::SplitStageTarget;
 pub use lobby_modal::LobbyGateModal;
 pub use orrery_hud::{
-    ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, OpticOverlay, ShipOpticHud,
+    ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, MouseStickOverlay, OpticOverlay,
+    ShipOpticHud,
 };
 #[cfg(test)]
 pub use orrery_hud::{
-    BellyFlightHud, BoresightTape, BurnMagnetOverlay, COMPASS_RADIUS, CompassRingOverlay,
-    CourseAlignmentOverlay, DirectionSight, GlassPlateScale, HudSightStage, LateralSlipOverlay,
-    NoseFlightHud, PhosphorTone, ProgradeDriftOverlay, RangeScale, ReticleStandoffScale,
-    ScaleDomain, SilentOverlay, TestApproachZoneScale as ApproachZoneScale,
-    TestChevronReadoutScale as ChevronReadoutScale, TestGraduatedSpine as GraduatedSpine,
-    TestRangeTapeOverlay as RangeTapeOverlay, TestTargetLockOverlay as TargetLockOverlay,
-    TouchdownGhostOverlay, WireframeShipOverlay,
+    BellyFlightHud, BoresightTape, BrakeCueOverlay, BrakeLineScale, BurnMagnetOverlay,
+    COMPASS_RADIUS, CompassRingOverlay, CourseAlignmentOverlay, DirectionSight, GlassPlateScale,
+    HudSightStage, LateralSlipOverlay, NoseFlightHud, PhosphorTone, ProgradeDriftOverlay,
+    RangeScale, ReticleStandoffScale, ScaleDomain, SilentOverlay,
+    TestApproachZoneScale as ApproachZoneScale, TestChevronReadoutScale as ChevronReadoutScale,
+    TestGraduatedSpine as GraduatedSpine, TestRangeTapeOverlay as RangeTapeOverlay,
+    TestTargetLockOverlay as TargetLockOverlay, ThrustTelemetry, TouchdownGhostOverlay,
+    WireframeShipOverlay,
 };
 #[cfg(test)]
 pub use pause_panel::PausePanel;

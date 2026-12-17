@@ -85,7 +85,7 @@ fn test_rocket_speed_converges_to_cosmic_cap_and_never_grows_unbounded() {
     assert!(pilot.use_right_hand(world.as_mut()));
 
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     let dt = 1.0 / 120.0;
     for _ in 0..1800 {
         pilot.step_motion(dt, &burn, world.as_ref());
@@ -138,7 +138,7 @@ fn test_outboard_cameras_orrery_and_flip_and_burn_maneuver() {
     assert!(holo.0 > 60, "FlightConsole must project glowing 3D holographic Orrery wireframe, got {}", holo.0);
 
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     let idle = KeyMotion::idle();
     let dt = 1.0 / 120.0;
     for _ in 0..480 {
@@ -207,7 +207,7 @@ fn test_coop_thrust_gravity_grounds_crew_under_burn_and_floats_when_cut() {
 
     let dt = 1.0 / 120.0;
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     let idle = KeyMotion::idle();
     for _ in 0..480 {
         pilot.step_motion(dt, &burn, &host_world);

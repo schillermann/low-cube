@@ -232,7 +232,7 @@ fn test_high_g_tunnel_vision_fusion_hum_and_end_to_end_earth_to_mars_brachistoch
 
     pilot.install_navigation_course(NavigationCourse::Charted(arc));
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     let idle = KeyMotion::idle();
     let dt = 1.0 / 120.0;
     let pos_of = |a: &PlanetaryAvatar| {

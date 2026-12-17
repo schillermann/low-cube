@@ -216,6 +216,20 @@ impl AvatarBody {
         }
     }
 
+    pub fn board_restored(
+        &mut self,
+        assembly: world::VehicleAssembly,
+        sight_line: &mut AvatarSight,
+        world: &dyn PlanetaryWorld,
+    ) {
+        let up = assembly.normal().normalize_or_zero();
+        let pos = self.berth.board_restored(assembly, sight_line, world);
+        self.span = BodySpan::anchored(pos);
+        self.flight.ground();
+        self.posture = AvatarPosture::crouching();
+        sight_line.reorient_cockpit(if up.length_squared() > 0.25 { up } else { Vec3::Y }, 32.0);
+    }
+
     pub fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
         self.berth.park_helmed_craft(world);
     }

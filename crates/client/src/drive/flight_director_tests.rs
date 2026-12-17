@@ -1,14 +1,15 @@
 use glam::{Mat4, Quat, Vec3};
 use world::{BlockMedium, BlockMold, CelestialAtlas, CelestialSystem, MeshTarget, PlanetaryWorld, Quad};
 use crate::menu::{
-    BellyFlightHud, BurnMagnetOverlay, CompassRingOverlay, CourseAlignmentOverlay, HudSightStage,
-    LateralSlipOverlay, NoseFlightHud, OpticOverlay, ProgradeDriftOverlay, ScreenPoint,
-    SilentOverlay, TouchdownGhostOverlay,
+    BellyFlightHud, BoresightTape, BrakeCueOverlay, BrakeLineScale, BurnMagnetOverlay,
+    CompassRingOverlay, CourseAlignmentOverlay, HudSightStage, LateralSlipOverlay, NoseFlightHud,
+    OpticOverlay, ProgradeDriftOverlay, RangeScale, ScreenPoint, SilentOverlay,
+    TouchdownGhostOverlay,
 };
 use super::{
-    ARC_NODES, BellySnapshot, BurnVector, FlightKinematics, HullClearance, NavigationCourse,
-    OrrerySnapshot, TOUCHDOWN_NODES, TouchdownFootprint, TouchdownTone, TouchdownTrace,
-    TransferArc,
+    ARC_NODES, BellySnapshot, BrakePhase, BurnVector, FlightKinematics, HullClearance,
+    NavigationCourse, OrrerySnapshot, TOUCHDOWN_NODES, TouchdownFootprint, TouchdownTone,
+    TouchdownTrace, TransferArc,
 };
 
 struct ColorProbe {
@@ -76,25 +77,35 @@ fn build_test_ship(world: &mut dyn PlanetaryWorld) -> world::VehicleAssembly {
 
 #[test]
 fn test_burn_guidance_counters_lateral_newtonian_drift_toward_course() {
-    let nodes: [Vec3; ARC_NODES] = std::array::from_fn(|i| Vec3::new(0.0, 0.0, -(i as f32) * 20.0));
+    let nodes: [Vec3; ARC_NODES] = std::array::from_fn(|i| Vec3::new(0.0, 0.0, -(i as f32) * 40.0));
     let arc = TransferArc::new(nodes, Vec3::Z, 8.0);
 
-    let zero_drift = FlightKinematics::new(Vec3::ZERO, Vec3::NEG_Z, Vec3::new(0.0, 0.0, -40.0));
+    let zero_drift = FlightKinematics::calibrated(Vec3::ZERO, Vec3::NEG_Z, Vec3::new(0.0, 0.0, -40.0), 10.0);
     let vec_clean = zero_drift.burn_guidance(&arc);
     assert!(matches!(vec_clean, BurnVector::ForwardLead(_)));
-    vec_clean.present(Vec3::NEG_Z, |dir_clean, _, cue| {
-        assert_eq!(cue, "LOCKED");
+    vec_clean.present(Vec3::NEG_Z, |dir_clean, _, cue, locked| {
+        assert_eq!(cue, "ON TARGET");
+        assert!(locked);
         assert!(dir_clean.x.abs() < 1e-4 && dir_clean.z < -0.99);
     });
 
-    let drifting_right = FlightKinematics::new(Vec3::ZERO, Vec3::NEG_Z, Vec3::new(18.0, 0.0, -40.0));
-    drifting_right.burn_guidance(&arc).present(Vec3::NEG_Z, |dir_lead, _, cue| {
-        assert_eq!(cue, "BURN");
+    let drifting_right = FlightKinematics::calibrated(Vec3::ZERO, Vec3::NEG_Z, Vec3::new(18.0, 0.0, -40.0), 10.0);
+    drifting_right.burn_guidance(&arc).present(Vec3::NEG_Z, |dir_lead, _, cue, locked| {
+        assert_eq!(cue, "AIM");
+        assert!(!locked);
         assert!(
             dir_lead.x < -0.50 && dir_lead.z < -0.60,
-            "Rightward (+X) drift must shift BURN magnet leftward (-X) to cancel drift, got {dir_lead:?}"
+            "Rightward (+X) drift must shift AIM target leftward (-X) to cancel drift, got {dir_lead:?}"
         );
     });
+
+    let flip_zone = FlightKinematics::calibrated(
+        Vec3::new(0.0, 0.0, -900.0),
+        Vec3::NEG_Z,
+        Vec3::new(0.0, 0.0, -40.0),
+        10.0,
+    );
+    assert!(matches!(flip_zone.burn_guidance(&arc), BurnVector::RetroBrake(_)));
 }
 
 #[test]
@@ -127,7 +138,7 @@ fn test_nose_flight_director_decorators_compose_compass_prograde_magnet_and_cour
     let aligned = CourseAlignmentOverlay::new(magnet, stage, kinematics, arc);
     let mut aligned_probe = ColorProbe::empty();
     aligned.emit(&mut aligned_probe);
-    assert!(aligned_probe.total > magnet_probe.total + 12);
+    assert!(aligned_probe.total > magnet_probe.total + 7);
 
     let snap = OrrerySnapshot::new(atlas, ship_pos, (Vec3::NEG_Z, vel), NavigationCourse::Charted(arc));
     let mut nose_probe = ColorProbe::empty();
@@ -199,4 +210,51 @@ fn test_belly_touchdown_ghost_and_lateral_slip_classify_safe_caution_and_crash_d
             assert!((pts[0] - (trail[0] + Vec3::new(100.0, -50.0, 25.0))).length() < 1e-4);
         });
     });
+}
+
+#[test]
+fn test_brake_phase_classifies_coasting_flip_braking_and_overspeed() {
+    assert_eq!(BrakePhase::assess(500.0, 0.5, 10.0, -1.0), BrakePhase::Silent);
+    assert_eq!(BrakePhase::assess(5.0, 25.0, 10.0, -1.0), BrakePhase::Silent);
+
+    let coast = BrakePhase::assess(2_000.0, 40.0, 10.0, -1.0);
+    assert!(matches!(coast, BrakePhase::Coasting { time_secs, brake_dist_m } if time_secs > 30.0 && (brake_dist_m - 96.0).abs() < 0.5));
+    assert!(!coast.flip_active());
+
+    let flip = BrakePhase::assess(450.0, 40.0, 10.0, -1.0);
+    assert!(matches!(flip, BrakePhase::FlipReady { time_secs, .. } if time_secs <= 15.0));
+    assert!(flip.flip_active());
+
+    let braking = BrakePhase::assess(90.0, 40.0, 10.0, 0.95);
+    assert!(matches!(braking, BrakePhase::Braking { aligned: true, .. }));
+    braking.present(1.0, |label, _| assert_eq!(label, "BRAKING OK"));
+    braking.present(0.0, |label, _| assert_eq!(label, "BRAKE NOW"));
+
+    let fast = BrakePhase::assess(60.0, 40.0, 10.0, 0.95);
+    assert!(matches!(fast, BrakePhase::Overspeed { required_ratio, .. } if required_ratio > 1.0));
+    fast.present(1.0, |label, _| assert_eq!(label, "TOO FAST - MAX BRAKE"));
+}
+
+#[test]
+fn test_brake_cue_overlay_and_brake_line_scale_emit_visual_markers() {
+    let vp = Mat4::perspective_rh(65.0_f32.to_radians(), 16.0 / 9.0, 0.03, 65_536.0)
+        * Mat4::look_to_rh(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y);
+    let stage = HudSightStage::new(vp, ScreenPoint::center(), 9.0 / 16.0);
+
+    let mut silent_probe = ColorProbe::empty();
+    BrakeCueOverlay::new(SilentOverlay, stage, BrakePhase::Silent, 0.0).emit(&mut silent_probe);
+    assert_eq!(silent_probe.total, 0);
+
+    let flip = BrakePhase::assess(450.0, 40.0, 10.0, -1.0);
+    let mut flip_probe = ColorProbe::empty();
+    BrakeCueOverlay::new(SilentOverlay, stage, flip, 0.0).emit(&mut flip_probe);
+    assert!(flip_probe.total >= 10);
+
+    let tape = BoresightTape::nose(ScreenPoint::center(), 500.0, -40.0, 9.0 / 16.0);
+    let mut plain_probe = ColorProbe::empty();
+    tape.emit_scale(&mut plain_probe);
+
+    let mut marked_probe = ColorProbe::empty();
+    BrakeLineScale::new(tape, flip.brake_distance_m(), flip.line_color()).emit_scale(&mut marked_probe);
+    assert!(marked_probe.total >= plain_probe.total + 4);
 }

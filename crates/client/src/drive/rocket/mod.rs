@@ -2,6 +2,7 @@ mod acoustics;
 mod caution;
 mod controls;
 mod residue;
+mod throttle;
 mod vitrification;
 #[cfg(test)]
 mod vitrification_tests;
@@ -117,6 +118,10 @@ impl CraftDrive for RocketDrive {
         self.trim.toggle_boarding_ladder(assembly.spacefaring())
     }
 
+    fn cutoff_throttle(&mut self) -> bool {
+        self.trim.cutoff_throttle()
+    }
+
     fn guidance_readout(&self) -> GuidanceReadout {
         self.trim.readout()
     }
@@ -168,7 +173,12 @@ impl CraftDrive for RocketDrive {
 
     fn optic_telemetry(&self, mount: OpticMount, assembly: &VehicleAssembly) -> OpticTelemetry {
         let order = self.trim.active_order();
-        self.kinematics.transfer(|vel, _| self.chart.optic_telemetry(mount, assembly, vel, &order))
+        let max_accel = Self::peak_burn_accel(assembly, self.trim.cargo_ballast());
+        let onset_g = if assembly.crash_couch_equipped() { 8.5 } else { 4.0 };
+        let g_pair = (self.kinematics.proper_g(), onset_g);
+        self.kinematics.transfer(|vel, _| {
+            self.chart.optic_telemetry(mount, assembly, vel, &order, (max_accel, g_pair))
+        })
     }
 
     fn advance(
@@ -180,15 +190,16 @@ impl CraftDrive for RocketDrive {
     ) -> (Vec3, Vec3, f32) {
         let mut pedals = ConsolePedals::idle();
         controls.drive_locomotion(Vec3::Y, Vec3::X, &mut pedals);
+        let throttle = self.trim.adjust_throttle(pedals.throttle_delta(), dt);
         let axes = CockpitAxes::from_pose(assembly.pose());
         let (lin_vel, ang_vel) = self.kinematics.transfer(|l, a| (l, a));
         let omega_local = axes.to_local(ang_vel);
-        let order = pedals.to_order(omega_local, self.trim.attitude_guidance());
+        let order = pedals.to_order(throttle, omega_local, self.trim.attitude_guidance());
         if order.manual_input() {
             self.trim.cancel_flip();
         }
         let flipping = self.kinematics.step_retro_flip(&mut self.trim, assembly, dt);
-        let (stick_x, stick_z, vert) = pedals.stick_channels(flipping);
+        let (stick_x, stick_z, vert) = pedals.stick_channels(flipping, throttle);
         let target_controls = RocketControls::clamped(stick_x, stick_z, vert);
         self.controls = self.controls.blended(target_controls, 14.0 * dt);
         let fusion = assembly.fusion_equipped();

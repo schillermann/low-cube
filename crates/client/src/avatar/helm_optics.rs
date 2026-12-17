@@ -1,15 +1,13 @@
-use glam::{Mat3, Mat4, Quat, Vec3};
+use glam::{Mat4, Vec3};
 use world::{HullOptic, MeshTarget};
+use crate::controls::MouseStick;
 use crate::drive::{OpticTelemetry, VehiclePilot};
 use crate::menu::{
-    ActiveChannel, ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, OpticOverlay,
-    PixelStamp, ScreenPoint, ShipOpticHud, StripDeck, ViewfinderHud,
+    ActiveChannel, ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, MouseStickOverlay,
+    OpticOverlay, PixelStamp, ScreenPoint, ShipOpticHud, StripDeck, ViewfinderHud,
 };
-use crate::orientation::{ConeLook, MouseLook, SensitivityLook, ViewOrientation};
 use crate::posture::AvatarPosture;
 use super::sight::AvatarSight;
-
-const GIMBAL_RADIUS: f32 = 0.52;
 
 /// Polymorphic optical telescope magnification stages for spacecraft hull cameras (`1×`, `6×`, `24×`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,22 +74,21 @@ impl HullBoresight {
     }
 }
 
-/// Encapsulated cockpit camera channel, optical zoom, and pan-tilt gimbal for hull-mounted sensor pods.
+/// Encapsulated cockpit camera channel, optical zoom, and boresight-locked virtual mouse-stick (`3` fields).
 pub(super) struct HelmOptics {
     channel: u8,
     zoom: OpticZoom,
-    gimbal: SensitivityLook,
+    stick: MouseStick,
 }
 
 impl HelmOptics {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(channel: u8, zoom: OpticZoom, gimbal: SensitivityLook) -> Self {
-        Self { channel, zoom, gimbal }
+    pub(super) const fn new(channel: u8, zoom: OpticZoom, stick: MouseStick) -> Self {
+        Self { channel, zoom, stick }
     }
 
-    pub(super) fn cockpit() -> Self {
-        let cone = ConeLook::centered(Box::new(MouseLook::idle()), GIMBAL_RADIUS);
-        Self::new(0, OpticZoom::Wide, SensitivityLook::calibrated(Box::new(cone)))
+    pub(super) const fn cockpit() -> Self {
+        Self::new(0, OpticZoom::Wide, MouseStick::centered())
     }
 
     pub(super) const fn cockpit_view(&self) -> bool {
@@ -113,7 +110,7 @@ impl HelmOptics {
     pub(super) fn select_channel(&mut self, channel: u8) {
         self.channel = channel;
         self.zoom = OpticZoom::Wide;
-        self.gimbal.anchor_heading(0.0, 0.0);
+        self.stick = MouseStick::centered();
     }
 
     pub(super) fn reset(&mut self) {
@@ -127,15 +124,22 @@ impl HelmOptics {
 
     pub(super) fn rotate(&mut self, dx: f32, dy: f32) {
         let s = 1.0 / self.zoom.factor();
-        self.gimbal.rotate(dx * s, dy * s);
+        self.stick = self.stick.nudged(dx * s, dy * s);
+    }
+
+    pub(super) const fn mouse_stick(&self) -> MouseStick {
+        if self.active() {
+            self.stick
+        } else {
+            MouseStick::centered()
+        }
     }
 
     pub(super) fn gimbal_head_angles(&self) -> Option<(f32, f32)> {
         if self.cockpit_view() {
             return None;
         }
-        let dir = (self.gimbal.combine_with_surface(Quat::IDENTITY) * Vec3::NEG_Z).normalize_or_zero();
-        Some((-dir.x.atan2(-dir.z), dir.y.clamp(-0.9, 0.9).asin()))
+        self.stick.transfer(|yaw, pitch| Some((-yaw * 0.35, pitch * 0.35)))
     }
 
     pub(super) fn push_preview_rays(&self, views: &[HullOptic], out: &mut Vec<(Vec3, Vec3, Vec3)>) -> u8 {
@@ -179,14 +183,7 @@ impl HelmOptics {
             fwd.any_orthonormal_vector()
         };
         let up = right.cross(fwd).normalize_or_zero();
-        let basis = Quat::from_mat3(&Mat3::from_cols(right, up, -fwd)).normalize();
-        let aimed = self.gimbal.combine_with_surface(basis);
-        Some(HullBoresight::new(
-            eye,
-            (aimed * Vec3::NEG_Z).normalize(),
-            (aimed * Vec3::Y).normalize(),
-            eye + fwd,
-        ))
+        Some(HullBoresight::new(eye, fwd, up, eye + fwd))
     }
 
     fn optic_telemetry(&self, views: &[HullOptic], pilot: &VehiclePilot) -> OpticTelemetry {
@@ -218,7 +215,8 @@ impl HelmOptics {
             .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
         posture.emit_reticle_at(aim, target);
         let ship_hud = ShipOpticHud::new(self.optic_telemetry(&views, pilot), vp, aim, aspect);
-        let bannered = FlipBurnOverlay::new(ship_hud, pilot.flip_burn_readout(), aspect);
+        let stick_hud = MouseStickOverlay::new(ship_hud, self.mouse_stick(), aspect);
+        let bannered = FlipBurnOverlay::new(stick_hud, pilot.flip_burn_readout(), aspect);
         let caution = pilot.launch_caution();
         if let Some(active) = self.active_channel(&views) {
             let strip = pilot.optic_strip(views.len().min(u8::MAX as usize) as u8);

@@ -1,4 +1,5 @@
 mod probe;
+mod throttle_stick_tests;
 
 use glam::Vec3;
 use world::{
@@ -8,7 +9,7 @@ use crate::attire::EvaAttire;
 use crate::avatar::{Avatar as _, AvatarMotor as _, HandGesture, PlanetaryAvatar};
 use crate::controls::{ActionBindings, ControlAction};
 use crate::flight::SurfaceFlight;
-use crate::menu::{OpticOverlay, SilentOverlay, WireframeShipOverlay};
+use crate::menu::{OpticOverlay, SilentOverlay, ThrustTelemetry, WireframeShipOverlay};
 use crate::zero_g_flight::ZeroGFlight;
 use self::probe::{CraftFixture, LiftAndRollControls, QuadRcsCraft, WireHudProbe};
 
@@ -83,26 +84,38 @@ fn test_manual_attitude_burns_highlight_only_vernier_pods() {
 }
 
 #[test]
-fn test_wireframe_ship_overlay_projects_static_upright_steer_and_thrusters() {
+fn test_wireframe_ship_overlay_replaces_steer_arrow_with_max_thrust_and_speed_telemetry() {
     let craft = QuadRcsCraft::new().assembly();
     let ux = 0.5625;
+
+    let wf_idle = craft.sample_wireframe(&PilotOrder::idle());
+    let mut idle_probe = WireHudProbe::empty();
+    WireframeShipOverlay::with_telemetry(
+        SilentOverlay,
+        wf_idle,
+        ThrustTelemetry::new(0.0, 0.0, 0.0, 4.0),
+        ux,
+    )
+    .emit(&mut idle_probe);
+    assert!(idle_probe.steer_arrow_absent() && !idle_probe.max_thrust_lit());
+    assert!(idle_probe.confined_within_card());
+
     let wf_right = craft.sample_wireframe(&PilotOrder::from_channels(
         Vec3::X,
         Vec3::ZERO,
         Vec3::ZERO,
         AttitudeGuidance::Engaged,
     ));
-    let wf_left = craft.sample_wireframe(&PilotOrder::from_channels(
-        Vec3::NEG_X,
-        Vec3::ZERO,
-        Vec3::ZERO,
-        AttitudeGuidance::Engaged,
-    ));
-    let (mut right_probe, mut left_probe) = (WireHudProbe::empty(), WireHudProbe::empty());
-    WireframeShipOverlay::new(SilentOverlay, wf_right, ux).emit(&mut right_probe);
-    WireframeShipOverlay::new(SilentOverlay, wf_left, ux).emit(&mut left_probe);
-    assert!(right_probe.active_telemetry(2) && left_probe.active_telemetry(2));
-    assert!(right_probe.mirrors_steer_x_against(&left_probe) && right_probe.confined_within_card());
+    let mut right_probe = WireHudProbe::empty();
+    WireframeShipOverlay::with_telemetry(
+        SilentOverlay,
+        wf_right,
+        ThrustTelemetry::new(142.0, 0.0, 1.8, 4.0),
+        ux,
+    )
+    .emit(&mut right_probe);
+    assert!(right_probe.active_telemetry(2) && right_probe.steer_arrow_absent());
+    assert!(!right_probe.max_thrust_lit() && right_probe.confined_within_card());
 
     let wf_lift = craft.sample_wireframe(&PilotOrder::from_channels(
         Vec3::Y,
@@ -111,8 +124,15 @@ fn test_wireframe_ship_overlay_projects_static_upright_steer_and_thrusters() {
         AttitudeGuidance::Engaged,
     ));
     let mut lift_probe = WireHudProbe::empty();
-    WireframeShipOverlay::new(SilentOverlay, wf_lift, ux).emit(&mut lift_probe);
-    assert!(lift_probe.active_telemetry(1) && lift_probe.confined_within_card());
+    WireframeShipOverlay::with_telemetry(
+        SilentOverlay,
+        wf_lift,
+        ThrustTelemetry::new(1_420.0, 0.75, 5.2, 4.0),
+        ux,
+    )
+    .emit(&mut lift_probe);
+    assert!(lift_probe.active_telemetry(1) && lift_probe.steer_arrow_absent());
+    assert!(lift_probe.max_thrust_lit() && lift_probe.confined_within_card());
 }
 
 #[test]
@@ -145,7 +165,9 @@ fn test_rocket_cameras_render_wireframe_hud_and_clear_cockpit() {
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
-    pilot.step_motion(1.0 / 60.0, &LiftAndRollControls::new(), world.as_ref());
+    for _ in 0..20 {
+        pilot.step_motion(1.0 / 60.0, &LiftAndRollControls::new(), world.as_ref());
+    }
 
     let next_cam = ActionBindings::seeded().trigger_for(ControlAction::MoldRight);
     for _ in 0..3 {

@@ -12,6 +12,7 @@ pub trait RangeScale {
     fn emit_scale(&self, target: &mut dyn MeshTarget);
     fn project_band(&self, low_meters: f32, high_meters: f32, tone: PhosphorTone, target: &mut dyn MeshTarget);
     fn project_chevron(&self, meters: f32, range_rate: f32, tone: PhosphorTone, target: &mut dyn MeshTarget);
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget);
 }
 
 /// Polymorphic domain calibration between Nose-Camera cosmic target range and Belly-Camera lunar pad clearance.
@@ -179,5 +180,18 @@ impl RangeScale for GraduatedSpine {
             self.inv_aspect,
         )
         .emit(target);
+    }
+
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget) {
+        if meters <= 0.5 {
+            return;
+        }
+        let ux = self.inv_aspect;
+        let y = self.domain.map_y(meters);
+        ScreenBounds::new(-0.022 * ux, y - 0.0026, 0.030 * ux, y + 0.0026).emit_fill(color, target);
+        if !label.is_empty() {
+            PixelStamp::new(0.0034 * ux, 0.0048, color)
+                .emit_centered(label, -0.044 * ux, y, target);
+        }
     }
 }

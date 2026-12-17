@@ -112,15 +112,16 @@ fn test_flight_computer_toggle_shows_on_nose_camera_and_switches_vacuum_spin_dam
     let mut hud_on = TopBannerProbe { emerald_lamp: false, amber_lamp: false, top_quads: 0 };
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut hud_on);
     assert!(
-        hud_on.emerald_lamp && !hud_on.amber_lamp && hud_on.top_quads > 30,
+        hud_on.emerald_lamp && !hud_on.amber_lamp && hud_on.top_quads >= 20,
         "Nose camera HUD must display FLUGCOMPUTER: EIN with emerald indicator"
     );
 
     let mut ascent = KeyMotion::idle();
-    ascent.register_key(KeyCode::Space, true);
+    ascent.register_key(KeyCode::KeyW, true);
     for _ in 0..420 {
         pilot.step_motion(1.0 / 120.0, &ascent, world.as_ref());
     }
+    let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX));
 
     let toggle_fc = ActionBindings::seeded().trigger_for(ControlAction::FlightGuidance);
     assert!(pilot.dispatch_trigger(toggle_fc));
@@ -132,8 +133,11 @@ fn test_flight_computer_toggle_shows_on_nose_camera_and_switches_vacuum_spin_dam
         "Nose camera HUD must switch to FLUGCOMPUTER: AUS with warning indicator"
     );
 
-    let mut yaw_burst = KeyMotion::idle();
-    yaw_burst.register_key(KeyCode::KeyA, true);
+    let idle = KeyMotion::idle();
+    let yaw_burst = crate::controls::MouseFlightControls::new(
+        &idle,
+        crate::controls::MouseStick::new(-0.90, 0.0),
+    );
     for _ in 0..24 {
         pilot.step_motion(1.0 / 120.0, &yaw_burst, world.as_ref());
     }
@@ -193,10 +197,11 @@ fn test_qe_roll_strafe_and_h_controls_slate_toggle() {
     );
 
     let mut ascent = KeyMotion::idle();
-    ascent.register_key(KeyCode::Space, true);
+    ascent.register_key(KeyCode::KeyW, true);
     for _ in 0..420 {
         pilot.step_motion(1.0 / 120.0, &ascent, world.as_ref());
     }
+    let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX));
 
     let before_roll = ship_pose(&pilot);
     let mut roll_right = KeyMotion::idle();

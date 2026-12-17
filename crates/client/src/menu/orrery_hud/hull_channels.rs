@@ -1,42 +1,56 @@
 use glam::{Mat4, Vec3};
-use world::MeshTarget;
+use world::{HullWireframe, JetTone, MeshTarget};
 use crate::drive::{BellySnapshot, NavigationCourse, OpticTelemetry, OrrerySnapshot};
 use crate::menu::widget::ScreenPoint;
+use super::brake_cue::BrakeCueOverlay;
 use super::burn_magnet::BurnMagnetOverlay;
 use super::compass_ring::CompassRingOverlay;
 use super::course_alignment::CourseAlignmentOverlay;
 use super::lateral_slip::LateralSlipOverlay;
 use super::overlays::{OpticOverlay, RangeTapeOverlay, SilentOverlay, TargetLockOverlay};
 use super::prograde_drift::ProgradeDriftOverlay;
+use super::scale_decorators::BrakeLineScale;
 use super::sight_stage::HudSightStage;
 use super::standoff::BoresightTape;
+use super::thrust_telemetry::ThrustTelemetry;
 use super::touchdown_ghost::TouchdownGhostOverlay;
 use super::wire_ship::WireframeShipOverlay;
 
-/// Nose-Camera HUD composing `CompassRingOverlay`, `ProgradeDriftOverlay`, `BurnMagnetOverlay`, `CourseAlignmentOverlay`, `TargetLockOverlay`, and `RangeTapeOverlay`.
+/// Nose-Camera HUD composing compass, drift, steering target, braking assistant, and range tape (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct NoseFlightHud {
     snapshot: OrrerySnapshot,
     view_proj: Mat4,
     reticle: ScreenPoint,
-    inv_aspect: f32,
+    aspect_throttle: (f32, f32),
 }
 
 impl NoseFlightHud {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_throttle(
+        snapshot: OrrerySnapshot,
+        view_proj: Mat4,
+        reticle: ScreenPoint,
+        inv_aspect: f32,
+        main_throttle: f32,
+    ) -> Self {
+        Self { snapshot, view_proj, reticle, aspect_throttle: (inv_aspect, main_throttle) }
+    }
+
+    #[cfg(test)]
     pub const fn new(
         snapshot: OrrerySnapshot,
         view_proj: Mat4,
         reticle: ScreenPoint,
         inv_aspect: f32,
     ) -> Self {
-        Self { snapshot, view_proj, reticle, inv_aspect }
+        Self::with_throttle(snapshot, view_proj, reticle, inv_aspect, 0.0)
     }
 }
 
 impl OpticOverlay for NoseFlightHud {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        let ux = self.inv_aspect;
+        let (ux, main_throttle) = self.aspect_throttle;
         let stage = HudSightStage::new(self.view_proj, self.reticle, ux);
         self.snapshot.transfer_flight(|atlas, kinematics, course| {
             kinematics.transfer(|ship_pos, _, velocity| {
@@ -45,12 +59,19 @@ impl OpticOverlay for NoseFlightHud {
                 match course {
                     NavigationCourse::Uncharted => drift.emit(target),
                     NavigationCourse::Charted(arc) => {
+                        let phase = kinematics.brake_phase(&arc);
                         let magnet = BurnMagnetOverlay::new(drift, stage, kinematics, arc);
                         let aligned = CourseAlignmentOverlay::new(magnet, stage, kinematics, arc);
+                        let braked = BrakeCueOverlay::new(aligned, stage, phase, main_throttle);
                         arc.sample_range(ship_pos, velocity, |tgt_world, dist_m, rate_mps| {
-                            let locked = TargetLockOverlay::new(aligned, tgt_world, self.view_proj, ux);
+                            let locked = TargetLockOverlay::new(braked, tgt_world, self.view_proj, ux);
                             let tape = BoresightTape::nose(self.reticle, dist_m, rate_mps, ux);
-                            RangeTapeOverlay::new(locked, tape).emit(target);
+                            let marked = BrakeLineScale::new(
+                                tape,
+                                phase.brake_distance_m(),
+                                phase.line_color(),
+                            );
+                            RangeTapeOverlay::new(locked, marked).emit(target);
                         });
                     }
                 }
@@ -139,6 +160,16 @@ impl ShipOpticHud {
             (1.0 / aspect.max(0.5)).clamp(0.25, 1.5),
         )
     }
+
+    fn main_throttle(&self, wireframe: &HullWireframe) -> f32 {
+        let mut max_thr = 0.0_f32;
+        wireframe.visit_jets(|tone, _, _, thr| {
+            if matches!(tone, JetTone::BellAmber | JetTone::FusionBlue) {
+                max_thr = max_thr.max(thr);
+            }
+        });
+        max_thr.clamp(0.0, 1.0)
+    }
 }
 
 impl OpticOverlay for ShipOpticHud {
@@ -147,16 +178,29 @@ impl OpticOverlay for ShipOpticHud {
         let vp = self.view_proj;
         match self.telemetry {
             OpticTelemetry::Silent => SilentOverlay.emit(target),
-            OpticTelemetry::Nose(nose, wireframe) => {
-                let hud = NoseFlightHud::new(nose, vp, self.reticle, ux);
-                WireframeShipOverlay::new(hud, wireframe, ux).emit(target);
+            OpticTelemetry::Nose(nose, wireframe, (g_load, onset_g)) => {
+                let main_thr = self.main_throttle(&wireframe);
+                let (speed_mps, brake_demand) = nose.transfer_flight(|_, kin, course| {
+                    let speed = kin.transfer(|_, _, vel| vel.length());
+                    let demand = match course {
+                        NavigationCourse::Uncharted => 0.0,
+                        NavigationCourse::Charted(arc) => kin.brake_phase(&arc).brake_demand(),
+                    };
+                    (speed, demand)
+                });
+                let hud = NoseFlightHud::with_throttle(nose, vp, self.reticle, ux, main_thr);
+                let readout = ThrustTelemetry::new(speed_mps, brake_demand, g_load, onset_g);
+                WireframeShipOverlay::with_telemetry(hud, wireframe, readout, ux).emit(target);
             }
-            OpticTelemetry::Belly(belly, wireframe) => {
+            OpticTelemetry::Belly(belly, wireframe, (speed_mps, g_load, onset_g)) => {
                 let hud = BellyFlightHud::new(belly, vp, self.reticle, ux);
-                WireframeShipOverlay::new(hud, wireframe, ux).emit(target);
+                let readout = ThrustTelemetry::new(speed_mps, 0.0, g_load, onset_g);
+                WireframeShipOverlay::with_telemetry(hud, wireframe, readout, ux).emit(target);
             }
-            OpticTelemetry::Flank(wireframe) => {
-                WireframeShipOverlay::new(SilentOverlay, wireframe, ux).emit(target);
+            OpticTelemetry::Flank(wireframe, (speed_mps, g_load, onset_g)) => {
+                let readout = ThrustTelemetry::new(speed_mps, 0.0, g_load, onset_g);
+                WireframeShipOverlay::with_telemetry(SilentOverlay, wireframe, readout, ux)
+                    .emit(target);
             }
         }
     }

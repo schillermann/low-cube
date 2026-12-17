@@ -50,6 +50,7 @@ impl VehiclePilot {
     pub fn toggle_flight_guidance(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_flight_guidance) }
     pub fn toggle_landing_gear(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_landing_gear) }
     pub fn toggle_boarding_ladder(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_boarding_ladder) }
+    pub fn cutoff_throttle(&mut self) -> bool { self.driving_toggle(HelmedCraft::cutoff_throttle) }
 
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout {
         self.driving_map(crate::menu::GuidanceReadout::Absent, HelmedCraft::guidance_readout)

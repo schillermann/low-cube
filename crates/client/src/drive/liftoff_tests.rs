@@ -34,14 +34,19 @@ fn board_and_test_yaw_then_liftoff(mut world: Box<dyn PlanetaryWorld>, seat_x: f
     assert!(pilot.use_right_hand(world.as_mut()));
 
     let (_, yaw_initial) = pilot_snapshot(&pilot);
-    let mut yaw_left = KeyMotion::idle();
-    yaw_left.register_key(KeyCode::KeyA, true);
+    let idle = KeyMotion::idle();
+    let yaw_left = crate::controls::MouseFlightControls::new(
+        &idle,
+        crate::controls::MouseStick::new(-0.90, 0.0),
+    );
     for _ in 0..30 {
         pilot.step_motion(1.0 / 120.0, &yaw_left, world.as_ref());
     }
     let (_, yaw_after_a) = pilot_snapshot(&pilot);
-    let mut yaw_right = KeyMotion::idle();
-    yaw_right.register_key(KeyCode::KeyD, true);
+    let yaw_right = crate::controls::MouseFlightControls::new(
+        &idle,
+        crate::controls::MouseStick::new(0.90, 0.0),
+    );
     for _ in 0..60 {
         pilot.step_motion(1.0 / 120.0, &yaw_right, world.as_ref());
     }
@@ -52,8 +57,8 @@ fn board_and_test_yaw_then_liftoff(mut world: Box<dyn PlanetaryWorld>, seat_x: f
     );
 
     let mut liftoff = KeyMotion::idle();
-    liftoff.register_key(KeyCode::Space, true);
-    for _ in 0..300 {
+    liftoff.register_key(KeyCode::KeyW, true);
+    for _ in 0..360 {
         pilot.step_motion(1.0 / 120.0, &liftoff, world.as_ref());
     }
     let (air_pos, _) = pilot_snapshot(&pilot);

@@ -48,13 +48,32 @@ fn test_nose_first_moon_impact_keeps_rocket_and_pilot_outside_moon_and_settles_u
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
-    let (mut pitch, mut burn, idle) = (KeyMotion::idle(), KeyMotion::idle(), KeyMotion::idle());
-    pitch.register_key(KeyCode::Space, true);
-    pitch.register_key(KeyCode::KeyW, true);
-    burn.register_key(KeyCode::Space, true);
+    let (mut burn, idle) = (KeyMotion::idle(), KeyMotion::idle());
+    burn.register_key(KeyCode::KeyW, true);
+    let mut touched = false;
     for tick in 0..1300 {
-        let ctrl = if tick < 30 { &pitch } else if tick < 1090 { &burn } else { &idle };
-        pilot.step_motion(1.0 / 120.0, ctrl, world.as_ref());
+        let rel = avatar_pos(&pilot) - moon;
+        if rel.abs().max_element() <= LunarWorld::HALF_SIZE + 4.0 {
+            if !touched {
+                let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX));
+                touched = true;
+            }
+        }
+        if touched || tick >= 1090 {
+            if tick == 1090 {
+                let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX));
+            }
+            pilot.step_motion(1.0 / 120.0, &idle, world.as_ref());
+        } else {
+            let inv = pilot.view_projection_matrix(1.0).inverse();
+            let eye = inv.project_point3(Vec3::ZERO);
+            let fwd = (inv.project_point3(Vec3::new(0.0, 0.0, 0.5)) - eye).normalize();
+            let to_moon = (moon - eye).normalize();
+            let pitch_err = to_moon.z - fwd.z;
+            let stick = crate::controls::MouseStick::new(0.0, (-pitch_err * 6.0).clamp(-1.0, 1.0));
+            let guided = crate::controls::MouseFlightControls::new(&burn, stick);
+            pilot.step_motion(1.0 / 120.0, &guided, world.as_ref());
+        }
         let (rel_av, rel_cam) = (avatar_pos(&pilot) - moon, cam_pos(&pilot) - moon);
         assert!(
             rel_av.abs().max_element() >= LunarWorld::HALF_SIZE - 0.5
@@ -62,9 +81,10 @@ fn test_nose_first_moon_impact_keeps_rocket_and_pilot_outside_moon_and_settles_u
             "Rocket and camera must never enter Moon interior: av={rel_av:?} cam={rel_cam:?}"
         );
     }
+    let rel_end = avatar_pos(&pilot) - moon;
     assert!(
-        (avatar_pos(&pilot) - moon).abs().max_element() <= LunarWorld::HALF_SIZE + 3.0,
-        "Rocket must settle cleanly on the Moon surface"
+        rel_end.abs().max_element() <= LunarWorld::HALF_SIZE + 3.0,
+        "Rocket must settle cleanly on the Moon surface, got rel={rel_end:?}"
     );
 }
 

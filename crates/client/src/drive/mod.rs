@@ -1,3 +1,4 @@
+mod brake_phase;
 mod clearance;
 mod helm_chart;
 mod helmed;
@@ -58,6 +59,7 @@ use glam::Vec3;
 use world::{OpticMount, PlanetaryWorld, VehicleAssembly};
 use crate::attire::BodyPose;
 use crate::controls::{KeyboardControls, LocomotionTarget};
+pub use self::brake_phase::BrakePhase;
 #[cfg(test)]
 pub use self::clearance::{HullClearance, PadClearance};
 pub use self::helm_chart::{BellySnapshot, OpticTelemetry, OrrerySnapshot};
@@ -91,6 +93,7 @@ pub trait CraftDrive: Send + Sync {
     fn toggle_flight_guidance(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_landing_gear(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_boarding_ladder(&mut self, _assembly: &VehicleAssembly) -> bool { false }
+    fn cutoff_throttle(&mut self) -> bool { false }
     fn guidance_readout(&self) -> crate::menu::GuidanceReadout { crate::menu::GuidanceReadout::Absent }
     fn flip_burn_readout(&self, _assembly: &VehicleAssembly) -> FlipBurnReadout { FlipBurnReadout::Inactive }
     fn launch_caution(&self) -> LaunchCaution { LaunchCaution::Clear }

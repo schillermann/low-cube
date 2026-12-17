@@ -79,12 +79,16 @@ impl EmbodiedAvatar {
         self.sight_line.surface_reach(self.pose_at(pos).eye_origin(), pos, self.body.standing(), self.body.driving())
     }
 
-    pub(super) fn land_from_world(&mut self, world: &dyn PlanetaryWorld) {
-        if let Some(welcome) = world.assigned_survivor() {
-            self.gear.apply_survivor_manifest(welcome.manifest());
-        }
-        let landing = super::span::BodySpan::landed_on(world).current();
-        self.revive_at(landing, world.surface_up_at(landing));
+    pub(super) fn land_from_world(&mut self, world: &mut dyn PlanetaryWorld) {
+        use super::landing::{
+            CheckpointLanding, HelmReboardLanding, LandingState, ManifestLanding,
+            SpawnPlinthLanding, WorldLanding as _,
+        };
+        let mut state = LandingState::new(&mut self.body, &mut self.sight_line, &mut self.gear);
+        HelmReboardLanding::new(ManifestLanding::new(CheckpointLanding::new(
+            SpawnPlinthLanding::new(),
+        )))
+        .land(&mut state, world);
     }
 
     pub(super) fn flush_world_notes(&mut self, world: &mut dyn PlanetaryWorld) {

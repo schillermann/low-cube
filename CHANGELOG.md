@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.198.0] - 2026-12-17
+
+### Added
+- Implemented the Nose-Cam propulsion telemetry HUD as composable `ShipGlyph` decorators (`SpeedReadoutLayer(GLoadBarLayer(ThrustBarLayer(...)))` with `GaugeWell` in `crates/client/src/menu/orrery_hud/thrust_telemetry.rs`), replacing the legacy `STEER` arrow and decorative attitude rings with a `THRUST` bar (`0-100%` / `MAX` cap + brake target tick), live biological `G-LOAD` bar with seat-tolerance threshold (`4.0 G` / `8.5 G` in `CrashCouch`), and stationary `SPEED` readout.
+- Added the polymorphic `BrakePhase` braking assistant (`crates/client/src/drive/brake_phase.rs`), `BrakeCueOverlay` (`crates/client/src/menu/orrery_hud/brake_cue.rs`), and `BrakeLineScale` (`crates/client/src/menu/orrery_hud/scale_decorators.rs`) projecting physical stopping-distance lines and self-explanatory traffic-light braking cues (`BRAKE IN ...`, `TURN TO BRAKE`, `BRAKE NOW` / `BRAKING OK`, `TOO FAST - MAX BRAKE`) onto the Nose-Cam HUD.
+- Added virtual mouse-joystick spacecraft steering via `MouseStick`, the `MouseFlightControls` `KeyboardControls` decorator (`crates/client/src/controls/mouse_stick.rs`), and `MouseStickOverlay` (`crates/client/src/menu/orrery_hud/mouse_stick.rs`), paired with continuous `W`/`S` throttle-lever control (`ThrottleLever` in `crates/client/src/drive/rocket/throttle.rs`) and instant `X`-key cutoff (`0%`).
+- Implemented Pure-OOP `WorldLanding` decorators (`HelmReboardLanding(ManifestLanding(CheckpointLanding(SpawnPlinthLanding)))` in `crates/client/src/avatar/landing.rs`) restoring a survivor's saved `CosmicFrame`, 3D space/surface checkpoint, and parked `FlightConsole` seat across local world reloads and multiplayer reconnects.
+
+### Changed
+- Removed free camera gimbal pan/tilt (`ConeLook`) from spacecraft hull cameras so Nose, Belly, and Flank optics stay boresight-locked while mouse movement steers the craft with a `0.14` deadzone and smooth quadratic curve to eliminate RCS thruster flicker.
+- Removed `Space` from rocket main thrust so `W`/`S`/`X` form the single unambiguous throttle control.
+- Updated `BurnMagnetOverlay` and `CourseAlignmentOverlay` to traffic-light non-jargon guidance (`ON TARGET`, `AIM`, `TURN ... DEG`, `BRAKE`).
+
 ## [0.197.0] - 2026-12-17
 
 ### Changed

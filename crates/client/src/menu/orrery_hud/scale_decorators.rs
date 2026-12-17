@@ -41,6 +41,10 @@ impl<S: RangeScale> RangeScale for GlassPlateScale<S> {
     fn project_chevron(&self, meters: f32, range_rate: f32, tone: PhosphorTone, target: &mut dyn MeshTarget) {
         self.origin.project_chevron(meters, range_rate, tone, target);
     }
+
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget) {
+        self.origin.project_marker(meters, color, label, target);
+    }
 }
 
 /// `RangeScale` decorator projecting braking and touchdown safety bands beside the laser spine.
@@ -94,6 +98,10 @@ impl<S: RangeScale> RangeScale for ApproachZoneScale<S> {
     fn project_chevron(&self, meters: f32, range_rate: f32, tone: PhosphorTone, target: &mut dyn MeshTarget) {
         self.origin.project_chevron(meters, range_rate, tone, target);
     }
+
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget) {
+        self.origin.project_marker(meters, color, label, target);
+    }
 }
 
 /// `RangeScale` decorator projecting the live sliding chevron badge and dynamic sink-rate phosphor intensity.
@@ -137,5 +145,45 @@ impl<S: RangeScale> RangeScale for ChevronReadoutScale<S> {
 
     fn project_chevron(&self, meters: f32, range_rate: f32, tone: PhosphorTone, target: &mut dyn MeshTarget) {
         self.origin.project_chevron(meters, range_rate, tone, target);
+    }
+
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget) {
+        self.origin.project_marker(meters, color, label, target);
+    }
+}
+
+/// `RangeScale` decorator projecting a horizontal braking-point line and `BRK` tick onto the scale (`3` fields).
+#[derive(Clone, Copy, Debug)]
+pub struct BrakeLineScale<S> {
+    origin: S,
+    brake_dist_m: f32,
+    color: Vec3,
+}
+
+impl<S> BrakeLineScale<S> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: S, brake_dist_m: f32, color: Vec3) -> Self {
+        Self { origin, brake_dist_m, color }
+    }
+}
+
+impl<S: RangeScale> RangeScale for BrakeLineScale<S> {
+    fn emit_scale(&self, target: &mut dyn MeshTarget) {
+        self.origin.emit_scale(target);
+        if self.brake_dist_m > 0.5 {
+            self.origin.project_marker(self.brake_dist_m, self.color, "BRK", target);
+        }
+    }
+
+    fn project_band(&self, low_meters: f32, high_meters: f32, tone: PhosphorTone, target: &mut dyn MeshTarget) {
+        self.origin.project_band(low_meters, high_meters, tone, target);
+    }
+
+    fn project_chevron(&self, meters: f32, range_rate: f32, tone: PhosphorTone, target: &mut dyn MeshTarget) {
+        self.origin.project_chevron(meters, range_rate, tone, target);
+    }
+
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget) {
+        self.origin.project_marker(meters, color, label, target);
     }
 }

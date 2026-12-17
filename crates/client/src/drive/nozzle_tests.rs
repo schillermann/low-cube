@@ -140,10 +140,13 @@ fn test_spacecraft_with_steuerduese_pitches_into_lateral_trajectory() {
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
-    let mut controls = KeyMotion::idle();
-    controls.register_key(KeyCode::Space, true);
-    controls.register_key(KeyCode::KeyW, true);
-    for _ in 0..180 {
+    let mut base = KeyMotion::idle();
+    base.register_key(KeyCode::KeyW, true);
+    let controls = crate::controls::MouseFlightControls::new(
+        &base,
+        crate::controls::MouseStick::new(0.0, 0.90),
+    );
+    for _ in 0..240 {
         pilot.step_motion(1.0 / 120.0, &controls, world.as_ref());
     }
     let mut probe = PresenceProbe::at_origin();

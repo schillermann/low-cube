@@ -183,7 +183,7 @@ impl Avatar for AirlockAvatar {
     fn install_blueprint_archive(&mut self, archive: Box<dyn crate::blueprint::BlueprintArchive>) {
         self.origin.install_blueprint_archive(archive);
     }
-    fn land_on_world(&mut self, world: &dyn PlanetaryWorld) {
+    fn land_on_world(&mut self, world: &mut dyn PlanetaryWorld) {
         self.drive = AirlockDrive::empty();
         self.origin.land_on_world(world);
     }

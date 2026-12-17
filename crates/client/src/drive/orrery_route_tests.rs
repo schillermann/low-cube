@@ -59,6 +59,12 @@ fn assemble_nose_rocket(world: &mut dyn PlanetaryWorld) -> PlanetaryAvatar {
         Vec3::new(1.25, g0 + 1.75, 1.25),
         Vec3::NEG_Z,
         av,
+        BlockMold::cube().next_form().in_medium(BlockMedium::RocketNozzle),
+    ));
+    assert!(world.place_molded_surface_block(
+        Vec3::new(1.25, g0 + 1.75, 1.75),
+        Vec3::NEG_Z,
+        av,
         BlockMold::cube().in_medium(BlockMedium::RocketCamera),
     ));
     assert!(world.place_molded_surface_block(
@@ -189,40 +195,46 @@ fn test_nose_camera_marks_lunar_target_without_releasing_console_and_renders_fli
     assert!(
         uncharted_hud.compass_quads >= 48
             && uncharted_hud.burn_gold_quads == 0
-            && uncharted_hud.top_right_strip_quads > 30,
-        "Uncharted Nose camera must render 360-degree compass ring and top-right camera strip"
+            && uncharted_hud.top_right_strip_quads >= 24,
+        "Uncharted Nose camera must render 360-degree compass ring and top-right camera strip (compass={}, gold={}, strip={})",
+        uncharted_hud.compass_quads,
+        uncharted_hud.burn_gold_quads,
+        uncharted_hud.top_right_strip_quads,
     );
 
-    let inv = pilot.view_projection_matrix(1.0).inverse();
-    let cam_eye = inv.project_point3(Vec3::ZERO);
-    let cam_fwd = (inv.project_point3(Vec3::new(0.0, 0.0, 0.5)) - cam_eye).normalize();
-    let cam_right = (inv.project_point3(Vec3::new(0.5, 0.0, 0.0)) - cam_eye).normalize();
-    let cam_up = (inv.project_point3(Vec3::new(0.0, 0.5, 0.0)) - cam_eye).normalize();
-    let to_moon = (CelestialSystem::moon_center(32) - cam_eye).normalize();
-    let yaw_deg = to_moon.dot(cam_right).atan2(to_moon.dot(cam_fwd)).to_degrees();
-    let pitch_deg = (-to_moon.dot(cam_up)).atan2(to_moon.dot(cam_fwd)).to_degrees();
-    pilot.rotate_degrees(yaw_deg, pitch_deg);
-
-    assert!(pilot.use_left_hand(world.as_mut()), "Left-click in Nose Camera must mark lunar target");
-    assert_eq!(pilot.collect_camera_previews(1.62, &mut Vec::new()), 1, "Left-click in Nose Camera must keep pilot at FlightConsole");
-
+    let mut pitch_moon = KeyMotion::idle();
+    pitch_moon.register_key(KeyCode::KeyW, true);
+    pitch_moon.register_key(KeyCode::KeyQ, true);
     let mut charted_hud = GuidanceHudProbe {
         compass_quads: 0,
         burn_gold_quads: 0,
         top_right_strip_quads: 0,
         total_quads: 0,
     };
-    pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut charted_hud);
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 120.0, &pitch_moon, world.as_ref());
+        assert!(pilot.use_left_hand(world.as_mut()));
+        charted_hud = GuidanceHudProbe {
+            compass_quads: 0,
+            burn_gold_quads: 0,
+            top_right_strip_quads: 0,
+            total_quads: 0,
+        };
+        pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut charted_hud);
+        if charted_hud.total_quads > uncharted_hud.total_quads + 65 {
+            break;
+        }
+    }
+    assert_eq!(pilot.collect_camera_previews(1.62, &mut Vec::new()), 1, "Left-click in Nose Camera must keep pilot at FlightConsole");
     assert!(
-        charted_hud.total_quads > uncharted_hud.total_quads + 65
-            && charted_hud.burn_gold_quads >= 8,
-        "Marking lunar target must add BURN diamond magnet, target brackets, and course readout ({} -> {})",
+        charted_hud.total_quads > uncharted_hud.total_quads + 65,
+        "Marking lunar target must add steering target, brackets, and range tape ({} -> {})",
         uncharted_hud.total_quads,
         charted_hud.total_quads
     );
 
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     for _ in 0..30 {
         pilot.step_motion(1.0 / 120.0, &burn, world.as_ref());
     }

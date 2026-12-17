@@ -70,7 +70,7 @@ fn test_crane_rocket_launches_without_wheels_coasts_zero_g_and_allows_eva_spacew
     assert!(pilot.use_right_hand(world.as_mut()), "FlightConsole must release rocket without wheels");
 
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     let dt = 1.0 / 120.0;
     for _ in 0..600 {
         pilot.step_motion(dt, &burn, world.as_ref());
@@ -222,7 +222,7 @@ fn test_mouse_look_rotates_gaze_freely_without_steering_rocket() {
         pilot.rotate_degrees(look_yaw_deg, look_pitch_deg);
 
         let mut burn = KeyMotion::idle();
-        burn.register_key(KeyCode::Space, true);
+        burn.register_key(KeyCode::KeyW, true);
         for _ in 0..240 {
             pilot.step_motion(1.0 / 120.0, &burn, world.as_ref());
         }

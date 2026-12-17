@@ -65,6 +65,11 @@ impl<S: RangeScale> RangeScale for ReticleStandoffScale<S> {
         let mut shifted = ShiftedTarget::new(target, self.shift_vector());
         self.origin.project_chevron(meters, range_rate, tone, &mut shifted);
     }
+
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget) {
+        let mut shifted = ShiftedTarget::new(target, self.shift_vector());
+        self.origin.project_marker(meters, color, label, &mut shifted);
+    }
 }
 
 /// Complete boresight-locked HUD range tape composing all five `RangeScale` layers without boilerplate duplication.
@@ -123,5 +128,10 @@ impl RangeScale for BoresightTape {
     fn project_chevron(&self, meters: f32, range_rate: f32, tone: PhosphorTone, target: &mut dyn MeshTarget) {
         ReticleStandoffScale::beside(GraduatedSpine::new(self.domain, self.inv_aspect), self.reticle, self.inv_aspect)
             .project_chevron(meters, range_rate, tone, target);
+    }
+
+    fn project_marker(&self, meters: f32, color: Vec3, label: &str, target: &mut dyn MeshTarget) {
+        ReticleStandoffScale::beside(GraduatedSpine::new(self.domain, self.inv_aspect), self.reticle, self.inv_aspect)
+            .project_marker(meters, color, label, target);
     }
 }

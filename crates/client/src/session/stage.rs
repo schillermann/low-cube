@@ -119,9 +119,11 @@ impl SessionStage {
     pub(super) fn ctrl_active(&self) -> bool { self.overlay.ctrl_active() }
 
     fn activate_remote_world(&mut self, remote: Box<dyn PlanetaryWorld>, display: &mut SessionDisplay) {
+        self.avatar.park_helmed_craft(self.world.as_mut());
+        self.avatar.sync_world_presence(self.world.as_mut());
         self.realm.unbind();
         self.world = remote;
-        self.avatar.land_on_world(self.world.as_ref());
+        self.avatar.land_on_world(self.world.as_mut());
         self.overlay.complete_join(display.surface());
         display.refresh_world_mesh(self.world.as_ref(), self.avatar.as_ref());
     }
@@ -130,10 +132,11 @@ impl SessionStage {
         match transition {
             OverlayTransition::Unchanged => ModalDirective::ContinueSession,
             OverlayTransition::ActivateWorld(spec) => {
+                self.avatar.park_helmed_craft(self.world.as_mut());
                 self.avatar.sync_world_presence(self.world.as_mut());
                 self.world = Box::new(world::BiomedCubeWorld::barren(4));
                 self.world = self.realm.mount_solitary(spec);
-                self.avatar.land_on_world(self.world.as_ref());
+                self.avatar.land_on_world(self.world.as_mut());
                 display.capture_cursor();
                 display.refresh_world_mesh(self.world.as_ref(), self.avatar.as_ref());
                 ModalDirective::ContinueSession

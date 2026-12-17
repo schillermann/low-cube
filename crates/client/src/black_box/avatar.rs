@@ -245,7 +245,7 @@ impl Avatar for BlackBoxAvatar {
         self.origin.install_blueprint_archive(archive);
     }
 
-    fn land_on_world(&mut self, world: &dyn PlanetaryWorld) {
+    fn land_on_world(&mut self, world: &mut dyn PlanetaryWorld) {
         self.world_blocks = 0;
         let blocks = self.calibrate_scale(world);
         self.tape.record_event(FlightEvent::WorldLanded { blocks });

@@ -7,6 +7,7 @@ mod bindings;
 mod file_bindings;
 #[cfg(test)]
 mod modulation;
+mod mouse_stick;
 mod sprint;
 
 pub use bindings::{ActionBindings, ControlAction, InputTrigger};
@@ -15,6 +16,7 @@ pub use file_bindings::{BindingProfile, FileBindings};
 pub use modulation::{
     DampedLocomotionTarget, GroundedLocomotionTarget, MutedControls, TallyLocomotionTarget,
 };
+pub use mouse_stick::{MouseFlightControls, MouseStick};
 pub use sprint::SprintControls;
 #[cfg(test)]
 pub use sprint::{ChordGrip, SprintChord, SprintTarget};
@@ -27,6 +29,7 @@ pub trait LocomotionTarget {
     fn sprint(&mut self);
     fn roll(&mut self, _roll_dir: f32) {}
     fn strafe_shift(&mut self) {}
+    fn steer_stick(&mut self, _yaw: f32, _pitch: f32) {}
 }
 
 /// Interface representing player keyboard navigation state and bound action matching.

@@ -1,10 +1,9 @@
 use glam::{Quat, Vec3};
-use winit::keyboard::KeyCode;
 use world::{BlockMedium, BlockMold, CelestialSystem, MeshTarget, Quad};
 use crate::attire::{BodyPose, CrewPhysique, EvaAttire, HeldRelic, MartialStyle, RocketControls, StrideRhythm};
 use crate::avatar::{Avatar as _, AvatarMotor as _, AvatarPresence as _, HandGesture, PlanetaryAvatar};
 use crate::black_box::PresenceProbe;
-use crate::controls::{ActionBindings, InputTrigger, KeyMotion, KeyboardControls};
+use crate::controls::{ActionBindings, InputTrigger, KeyMotion};
 use crate::flight::SurfaceFlight;
 use crate::menu::{StudioAnimation, TurntableStage};
 use crate::zero_g_flight::ZeroGFlight;
@@ -103,8 +102,11 @@ fn test_live_rocket_cockpit_and_character_studio_animate_stick_and_throttle() {
 
     let mut idle_mesh = MeshTrace(Vec::new());
     pilot.emit_appearance(&mut idle_mesh);
-    let mut left_stick = KeyMotion::idle();
-    left_stick.register_key(KeyCode::KeyA, true);
+    let idle_keys = KeyMotion::idle();
+    let left_stick = crate::controls::MouseFlightControls::new(
+        &idle_keys,
+        crate::controls::MouseStick::new(-0.85, 0.0),
+    );
     for _ in 0..8 {
         pilot.step_motion(1.0 / 120.0, &left_stick, world.as_ref());
     }

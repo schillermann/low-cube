@@ -192,6 +192,7 @@ impl TransferArc {
         }
     }
 
+    #[cfg(test)]
     pub fn sample_flip_burn(&self, ship_pos: Vec3, velocity: Vec3, nose_axis: Vec3) -> FlipBurnReadout {
         let CourseProfile::Brachistochrone { burn_accel, .. } = self.profile else {
             return FlipBurnReadout::Inactive;

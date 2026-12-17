@@ -1,3 +1,4 @@
+mod brake_cue;
 mod burn_magnet;
 mod caution;
 mod compass_ring;
@@ -6,6 +7,7 @@ mod holo_hull;
 mod hud_pen;
 mod hull_channels;
 mod lateral_slip;
+mod mouse_stick;
 mod overlays;
 mod phosphor;
 mod prograde_drift;
@@ -13,13 +15,17 @@ mod scale_decorators;
 mod sight_stage;
 mod spine;
 mod standoff;
+mod thrust_telemetry;
 mod touchdown_ghost;
 mod wire_ship;
 mod wire_stage;
 
 pub use self::caution::MasterCautionOverlay;
 pub use self::hull_channels::ShipOpticHud;
+pub use self::mouse_stick::MouseStickOverlay;
 pub use self::overlays::{ChannelStripOverlay, FlipBurnOverlay, OpticOverlay};
+#[cfg(test)]
+pub use self::brake_cue::BrakeCueOverlay;
 #[cfg(test)]
 pub use self::burn_magnet::BurnMagnetOverlay;
 #[cfg(test)]
@@ -41,8 +47,8 @@ pub use self::phosphor::PhosphorTone;
 pub use self::prograde_drift::ProgradeDriftOverlay;
 #[cfg(test)]
 pub use self::scale_decorators::{
-    ApproachZoneScale as TestApproachZoneScale, ChevronReadoutScale as TestChevronReadoutScale,
-    GlassPlateScale,
+    ApproachZoneScale as TestApproachZoneScale, BrakeLineScale,
+    ChevronReadoutScale as TestChevronReadoutScale, GlassPlateScale,
 };
 #[cfg(test)]
 pub use self::sight_stage::{COMPASS_RADIUS, DirectionSight, HudSightStage};
@@ -50,6 +56,8 @@ pub use self::sight_stage::{COMPASS_RADIUS, DirectionSight, HudSightStage};
 pub use self::spine::{GraduatedSpine as TestGraduatedSpine, RangeScale, ScaleDomain};
 #[cfg(test)]
 pub use self::standoff::{BoresightTape, ReticleStandoffScale};
+#[cfg(test)]
+pub use self::thrust_telemetry::ThrustTelemetry;
 #[cfg(test)]
 pub use self::touchdown_ghost::TouchdownGhostOverlay;
 #[cfg(test)]

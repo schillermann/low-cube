@@ -2,12 +2,11 @@ use glam::{Vec2, Vec3};
 use world::{JetTone, MeshTarget, Quad};
 use crate::menu::glyph::PixelStamp;
 
-pub(super) const HULL_EDGE: Vec3 = Vec3::new(0.76, 0.95, 1.00);
-pub(super) const IDLE_POD: Vec3 = Vec3::new(0.34, 0.76, 0.98);
+pub(super) const HULL_EDGE: Vec3 = Vec3::new(0.46, 0.72, 0.90);
+pub(super) const IDLE_POD: Vec3 = Vec3::new(0.22, 0.52, 0.74);
 pub(super) const CYAN_WIRE: Vec3 = Vec3::new(0.36, 0.94, 1.00);
 pub(super) const AMBER_WIRE: Vec3 = Vec3::new(1.00, 0.62, 0.14);
-pub(super) const STEER_PEAK: Vec3 = Vec3::new(0.44, 1.00, 0.52);
-pub(super) const STEER_HALO: Vec3 = Vec3::new(0.14, 0.88, 0.28);
+pub(super) const FUSION_BLUE: Vec3 = Vec3::new(0.38, 0.88, 1.00);
 
 /// Static upright 2D orthographic stage projecting ship-local MCRN schematics and thruster plumes (`2` fields).
 #[derive(Clone, Copy, Debug)]
@@ -86,22 +85,22 @@ impl SchematicStage {
     }
 
     pub(super) fn emit_idle_pod(self, center: Vec3, radius: f32, target: &mut dyn MeshTarget) {
-        self.emit_pod_outline(center, radius, (IDLE_POD, -0.78, 0.0014), target);
+        self.emit_pod_outline(center, radius, (IDLE_POD, -0.44, 0.0012), target);
     }
 
     pub(super) fn emit_active_pod(self, center: Vec3, radius: f32, target: &mut dyn MeshTarget) {
-        let r = self.emit_pod_outline(center, radius, (AMBER_WIRE, 0.99, 0.0020), target);
+        let r = self.emit_pod_outline(center, radius, (CYAN_WIRE, -0.82, 0.0017), target);
         let ux = self.scale_ux.1;
         let c = self.project(center);
-        let core_r = r * 0.45;
+        let fill_r = r * 0.72;
         target.push_quad(Quad::glowing(
-            Vec3::new(c.x, c.y + core_r, 0.0),
-            Vec3::new(c.x + core_r * ux, c.y, 0.0),
-            Vec3::new(c.x, c.y - core_r, 0.0),
-            Vec3::new(c.x - core_r * ux, c.y, 0.0),
-            Vec3::Z,
-            Vec3::new(1.00, 0.95, 0.74),
-            0.99,
+            Vec3::new(c.x, c.y + fill_r, 0.0),
+            Vec3::new(c.x + fill_r * ux, c.y, 0.0),
+            Vec3::new(c.x, c.y - fill_r, 0.0),
+            Vec3::new(c.x - fill_r * ux, c.y, 0.0),
+            Vec3::new(0.0, 1.0, 1.0),
+            CYAN_WIRE,
+            -0.66,
         ));
     }
 
@@ -142,7 +141,7 @@ impl SchematicStage {
         let tr = self.project_xy(center.x + t_h, top);
         let br = self.project_xy(center.x + l_h, bot);
         let bl = self.project_xy(center.x - l_h, bot);
-        let fill_glow = if glow > 0.0 { -0.58 } else { -0.24 };
+        let fill_glow = if glow > 0.0 { -0.84 } else { -0.18 };
         target.push_quad(Quad::glowing(
             Vec3::new(bl.x, bl.y, 0.0),
             Vec3::new(br.x, br.y, 0.0),
@@ -152,7 +151,7 @@ impl SchematicStage {
             col,
             fill_glow,
         ));
-        let w = if glow > 0.0 { 0.0024 } else { 0.0016 };
+        let w = if glow > 0.0 { 0.0026 } else { 0.0014 };
         self.emit_beam(tl, tr, w * 0.85, col, glow, target);
         self.emit_beam(tr, br, w, col, glow, target);
         self.emit_beam(br, bl, w, col, glow, target);
@@ -168,14 +167,18 @@ impl SchematicStage {
         bounds: (f32, f32, f32, f32),
         target: &mut dyn MeshTarget,
     ) {
-        if throttle <= 0.02 {
+        let min_thr = match tone {
+            JetTone::VernierCyan => 0.28,
+            JetTone::BellAmber | JetTone::FusionBlue => 0.02,
+        };
+        if throttle < min_thr {
             return;
         }
         let ux = self.scale_ux.1;
-        let t = throttle.clamp(0.0, 1.0);
+        let t = ((throttle - min_thr) / (1.0 - min_thr)).clamp(0.0, 1.0);
         let reach = match tone {
-            JetTone::VernierCyan => 0.16 + 0.18 * t,
-            JetTone::BellAmber | JetTone::FusionBlue => 0.28 + 0.28 * t,
+            JetTone::VernierCyan => 0.14 + 0.22 * t,
+            JetTone::BellAmber | JetTone::FusionBlue => 0.42 + 0.44 * t,
         };
         let p0 = self.project(mouth_local);
         let flat = Vec2::new(dir_local.x + dir_local.z * 0.48, dir_local.y - dir_local.z * 0.24);
@@ -198,18 +201,18 @@ impl SchematicStage {
         }
         let u = m / len;
         let base_w = match tone {
-            JetTone::VernierCyan => 0.0055 + 0.0035 * t,
-            JetTone::BellAmber | JetTone::FusionBlue => 0.011 + 0.006 * t,
+            JetTone::VernierCyan => 0.0075 + 0.0045 * t,
+            JetTone::BellAmber | JetTone::FusionBlue => 0.015 + 0.009 * t,
         };
         let side = Vec2::new(-u.y * ux, u.x);
         let (sheath, core, spark) = match tone {
-            JetTone::VernierCyan => (CYAN_WIRE, Vec3::new(0.92, 1.00, 1.00), Vec3::new(1.00, 0.90, 0.48)),
-            JetTone::BellAmber => (AMBER_WIRE, Vec3::new(1.00, 0.96, 0.76), Vec3::new(1.00, 0.98, 0.86)),
-            JetTone::FusionBlue => (Vec3::new(0.36, 0.86, 1.00), Vec3::new(0.95, 0.99, 1.00), Vec3::ONE),
+            JetTone::VernierCyan => (CYAN_WIRE, Vec3::new(0.94, 1.00, 1.00), Vec3::new(0.96, 1.00, 1.00)),
+            JetTone::BellAmber => (AMBER_WIRE, Vec3::new(1.00, 0.96, 0.78), Vec3::new(1.00, 0.99, 0.90)),
+            JetTone::FusionBlue => (FUSION_BLUE, Vec3::new(0.95, 0.99, 1.00), Vec3::ONE),
         };
         let sp = match tone {
-            JetTone::VernierCyan => 0.0045 + 0.0020 * t,
-            JetTone::BellAmber | JetTone::FusionBlue => 0.0065 + 0.0025 * t,
+            JetTone::VernierCyan => 0.0060 + 0.0028 * t,
+            JetTone::BellAmber | JetTone::FusionBlue => 0.0095 + 0.0035 * t,
         };
         target.push_quad(Quad::glowing(
             Vec3::new(p0.x, p0.y + sp, 0.0),
@@ -223,14 +226,14 @@ impl SchematicStage {
         target.push_quad(Quad::glowing(
             Vec3::new(p0.x - side.x * base_w, p0.y - side.y * base_w, 0.0),
             Vec3::new(p0.x + side.x * base_w, p0.y + side.y * base_w, 0.0),
-            Vec3::new(tip.x + side.x * base_w * 0.10, tip.y + side.y * base_w * 0.10, 0.0),
-            Vec3::new(tip.x - side.x * base_w * 0.10, tip.y - side.y * base_w * 0.10, 0.0),
+            Vec3::new(tip.x + side.x * base_w * 0.14, tip.y + side.y * base_w * 0.14, 0.0),
+            Vec3::new(tip.x - side.x * base_w * 0.14, tip.y - side.y * base_w * 0.14, 0.0),
             Vec3::new(0.0, 1.0, 1.0),
             sheath,
-            -0.88,
+            -0.94,
         ));
-        let ctip = p0.lerp(tip, 0.70);
-        let cw = base_w * 0.48;
+        let ctip = p0.lerp(tip, 0.78);
+        let cw = base_w * 0.54;
         target.push_quad(Quad::glowing(
             Vec3::new(p0.x - side.x * cw, p0.y - side.y * cw, 0.0),
             Vec3::new(p0.x + side.x * cw, p0.y + side.y * cw, 0.0),
@@ -240,50 +243,5 @@ impl SchematicStage {
             core,
             0.99,
         ));
-    }
-
-    pub(super) fn emit_steer_cue(
-        self,
-        anchor_local: Vec3,
-        steer_local: Vec3,
-        bounds: (f32, f32, f32, f32),
-        target: &mut dyn MeshTarget,
-    ) {
-        let flat = Vec2::new(
-            steer_local.x + steer_local.z * 0.48,
-            steer_local.y - steer_local.z * 0.24,
-        );
-        let mag = flat.length();
-        if mag <= 0.03 {
-            return;
-        }
-        let ux = self.scale_ux.1;
-        let reach = 0.56 + 0.58 * mag.clamp(0.0, 1.0);
-        let a = self.project(anchor_local);
-        let raw_b = self.project_xy(
-            anchor_local.x + (flat.x / mag) * reach,
-            anchor_local.y + (flat.y / mag) * reach,
-        );
-        let b = Vec2::new(
-            raw_b.x.clamp(bounds.0 + 0.06 * ux, bounds.2 - 0.06 * ux),
-            raw_b.y.clamp(bounds.1 + 0.06, bounds.3 - 0.06),
-        );
-        let m = Vec2::new((b.x - a.x) / ux, b.y - a.y);
-        let len = m.length();
-        if len <= 0.012 {
-            return;
-        }
-        let dir = m / len;
-        let s = Vec2::new(-dir.y * ux, dir.x);
-        let f = Vec2::new(dir.x * ux, dir.y);
-        self.emit_beam(a, b, 0.0080, STEER_HALO, -0.32, target);
-        self.emit_beam(a, b, 0.0033, STEER_PEAK, 0.98, target);
-        self.emit_beam(b - f * 0.025 + s * 0.021, b, 0.0031, STEER_PEAK, 0.98, target);
-        self.emit_beam(b - f * 0.025 - s * 0.021, b, 0.0031, STEER_PEAK, 0.98, target);
-
-        let caption = if dir.x < -0.25 { "< STEER" } else { "STEER >" };
-        let lx = (b.x + dir.x * 0.04 * ux).clamp(bounds.0 + 0.14 * ux, bounds.2 - 0.14 * ux);
-        let ly = (b.y + 0.045).clamp(bounds.1 + 0.045, bounds.3 - 0.042);
-        self.emit_caption(caption, (0.0046, 0.0068), Vec2::new(lx, ly), STEER_PEAK, target);
     }
 }

@@ -52,25 +52,26 @@ mod card_metrics {
         fn recorded(&self, center: Vec2, glow: f32, col: Vec3) -> Self;
         fn active(&self, min_exhaust: usize) -> bool;
         fn blank(&self) -> bool;
-        fn mean_steer(&self) -> Vec2;
+        fn steer_arrow_absent(&self) -> bool;
+        fn max_thrust_lit(&self) -> bool;
     }
 
     #[derive(Clone, Copy)]
     pub struct CardQuadTally {
         card_quads: usize,
-        steer_quads: usize,
+        legacy_steer_quads: usize,
         exhaust_cores: usize,
-        steer_sum: Vec2,
+        max_gold_quads: usize,
     }
 
     impl CardQuadTally {
         pub const fn new(
             card_quads: usize,
-            steer_quads: usize,
+            legacy_steer_quads: usize,
             exhaust_cores: usize,
-            steer_sum: Vec2,
+            max_gold_quads: usize,
         ) -> Self {
-            Self { card_quads, steer_quads, exhaust_cores, steer_sum }
+            Self { card_quads, legacy_steer_quads, exhaust_cores, max_gold_quads }
         }
     }
 
@@ -81,25 +82,31 @@ mod card_metrics {
             }
             let steer_hit = glow > 0.97 && (col - Vec3::new(0.44, 1.00, 0.52)).length() < 0.02;
             let exhaust_hit = glow > 0.98 && col.x > 0.80 && col.y > 0.90;
+            let max_gold_hit = glow > 0.97 && (col - Vec3::new(1.00, 0.92, 0.44)).length() < 0.03;
             Self::new(
                 self.card_quads + 1,
-                self.steer_quads + usize::from(steer_hit),
+                self.legacy_steer_quads + usize::from(steer_hit),
                 self.exhaust_cores + usize::from(exhaust_hit),
-                if steer_hit { self.steer_sum + center } else { self.steer_sum },
+                self.max_gold_quads + usize::from(max_gold_hit),
             )
         }
 
         fn active(&self, min_exhaust: usize) -> bool {
-            self.card_quads > 30 && self.exhaust_cores >= min_exhaust && self.steer_quads >= 3
+            self.card_quads > 30
+                && self.exhaust_cores >= min_exhaust
+                && self.legacy_steer_quads == 0
         }
 
         fn blank(&self) -> bool {
             self.card_quads == 0
         }
 
-        fn mean_steer(&self) -> Vec2 {
-            assert!(self.steer_quads > 0, "STEER quads absent in HUD probe");
-            self.steer_sum / (self.steer_quads as f32)
+        fn steer_arrow_absent(&self) -> bool {
+            self.legacy_steer_quads == 0
+        }
+
+        fn max_thrust_lit(&self) -> bool {
+            self.max_gold_quads >= 2
         }
     }
 
@@ -153,7 +160,7 @@ impl WireHudProbe {
 
     pub const fn empty() -> Self {
         Self::new(
-            CardQuadTally::new(0, 0, 0, Vec2::ZERO),
+            CardQuadTally::new(0, 0, 0, 0),
             CardBounds::new(Vec3::splat(f32::INFINITY), Vec3::splat(f32::NEG_INFINITY)),
         )
     }
@@ -170,8 +177,12 @@ impl WireHudProbe {
         self.bounds.within_card()
     }
 
-    pub fn mirrors_steer_x_against(&self, aft: &Self) -> bool {
-        self.tally.mean_steer().x > -0.60 && aft.tally.mean_steer().x < -0.70
+    pub fn steer_arrow_absent(&self) -> bool {
+        self.tally.steer_arrow_absent()
+    }
+
+    pub fn max_thrust_lit(&self) -> bool {
+        self.tally.max_thrust_lit()
     }
 }
 
@@ -196,7 +207,7 @@ impl LiftAndRollControls {
 
 impl KeyboardControls for LiftAndRollControls {
     fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
-        target.jump();
+        target.travel(Vec3::Y);
         target.roll(1.0);
     }
 }

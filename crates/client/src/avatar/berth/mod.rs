@@ -202,6 +202,16 @@ impl CockpitBerth {
             .step_driving(dt, cargo_mass, controls, span, posture, sight_line, world)
     }
 
+    pub(super) fn board_restored(
+        &mut self,
+        assembly: world::VehicleAssembly,
+        sight_line: &mut AvatarSight,
+        world: &dyn PlanetaryWorld,
+    ) -> Vec3 {
+        CockpitSeating::new(&mut self.pilot, &mut self.footing, &mut self.console)
+            .board_restored(assembly, sight_line, world)
+    }
+
     pub(super) fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
         if self.pilot.driving() {
             let _ = self.pilot.release_wheel(world);

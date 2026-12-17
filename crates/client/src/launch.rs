@@ -91,7 +91,7 @@ impl SessionAssembly for SessionLaunch {
 
         let vault = DiskWorldVault::live(self.cosmos.proportions);
         let world_blocks = self.cosmos.proportions.earth_blocks();
-        let planet: Box<dyn PlanetaryWorld> = if title_launch {
+        let mut planet: Box<dyn PlanetaryWorld> = if title_launch {
             world::CelestialSystem::barren_heliosphere(SolarProportions::true_scale(128), 1.0)
         } else {
             portal_cfg.assemble_planet(self.cosmos.proportions)
@@ -116,7 +116,7 @@ impl SessionAssembly for SessionLaunch {
         .with_starting_satchel(&ServerSatchel::assembled());
         {
             use crate::avatar::Avatar as _;
-            embodied.land_on_world(planet.as_ref());
+            embodied.land_on_world(planet.as_mut());
         }
         let slated = Box::new(crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(embodied), bindings));
         let tooled = Box::new(crate::multi_tool::MultiToolAvatar::wrapping(slated, bindings));

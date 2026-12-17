@@ -180,7 +180,7 @@ fn test_disk_world_vault_persists_blocks_and_inventory_and_seeded_decorators_var
     };
 
     {
-        let reloaded = vault.mount_solitary(&spec);
+        let mut reloaded = vault.mount_solitary(&spec);
         let after_ground = reloaded.constrain_to_surface(eye, 1.0);
         assert!(after_ground.y > baseline_ground.y + 0.3, "Placed block must persist across world reloads");
         let restored = reloaded
@@ -189,7 +189,7 @@ fn test_disk_world_vault_persists_blocks_and_inventory_and_seeded_decorators_var
             .expect("Survivor checkpoint must reload from disk");
         let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 70.0, 0.0));
         avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::EmptyPalm));
-        avatar.land_on_world(reloaded.as_ref());
+        avatar.land_on_world(reloaded.as_mut());
         assert!(
             restored.manifest().count_of(world::RelicCatalog::from_medium(BlockMedium::GoldOre)) >= 1,
             "Saved player inventory must persist across world reloads"

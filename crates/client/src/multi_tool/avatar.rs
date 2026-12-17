@@ -60,7 +60,7 @@ impl MultiToolAvatar {
     #[cfg(test)]
     pub(super) fn build_progress(&self) -> Option<f32> { self.deck.active_build().map(|(_, p)| p) }
 
-    pub(super) fn land_on_tooled_world(&mut self, world: &dyn PlanetaryWorld) {
+    pub(super) fn land_on_tooled_world(&mut self, world: &mut dyn PlanetaryWorld) {
         self.origin.land_on_world(world);
         self.deck = self.deck.reset_excavate();
         self.origin.turn_nozzle(self.deck.nozzle_spin());

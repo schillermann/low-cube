@@ -203,9 +203,9 @@ mod tests {
 
     #[test]
     fn test_holo_aura_stage_emits_soft_local_light_for_active_hologram() {
-        let world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
+        let mut world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
         let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
-        avatar.land_on_world(&world);
+        avatar.land_on_world(&mut world);
         avatar.apply_attire(
             EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::EmptyPalm),
         );
@@ -240,9 +240,9 @@ mod tests {
 
     #[test]
     fn test_physical_figure_stage_still_harvests_helmet_lamp_in_third_person() {
-        let world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
+        let mut world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
         let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
-        avatar.land_on_world(&world);
+        avatar.land_on_world(&mut world);
         avatar.apply_attire(EvaAttire::astronaut());
 
         let surface = headless_surface();

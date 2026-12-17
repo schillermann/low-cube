@@ -7,6 +7,9 @@ mod embodied;
 mod gear;
 mod helm_optics;
 mod ladder;
+mod landing;
+#[cfg(test)]
+mod landing_tests;
 #[cfg(test)]
 mod gesture;
 #[cfg(test)]
@@ -161,7 +164,7 @@ pub trait Avatar: AvatarMotor + AvatarOptics + AvatarPresence + PhotoPort + Blac
     fn accept_typed_text(&mut self, _text: &str) -> bool { false }
     fn blend_subtick(&mut self, _alpha: f32) {}
     fn reconcile_cosmic_frame(&mut self, _world: &mut dyn PlanetaryWorld) -> bool { false }
-    fn land_on_world(&mut self, _world: &dyn PlanetaryWorld) {}
+    fn land_on_world(&mut self, _world: &mut dyn PlanetaryWorld) {}
     fn flush_world_notes(&mut self, _world: &mut dyn PlanetaryWorld) {}
     fn solar_chart_snapshot(&self, world: &dyn PlanetaryWorld) -> (crate::drive::OrrerySnapshot, f32, bool) {
         (

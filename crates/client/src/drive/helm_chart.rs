@@ -6,24 +6,35 @@ use super::space_step::PadContact;
 use super::touchdown_trace::TouchdownTrace;
 use super::transfer_arc::{FlipBurnReadout, NavigationCourse};
 
-/// Immutable telemetry packet for the Solar-Chart modal and Nose-Camera flight director (`<= 4` fields).
+/// Immutable telemetry packet for the Solar-Chart modal and Nose-Camera flight director (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct OrrerySnapshot {
     atlas: CelestialAtlas,
-    ship_pos: Vec3,
-    ship_motion: (Vec3, Vec3),
+    kinematics: FlightKinematics,
     course: NavigationCourse,
 }
 
 impl OrrerySnapshot {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_kinematics(
+        atlas: CelestialAtlas,
+        kinematics: FlightKinematics,
+        course: NavigationCourse,
+    ) -> Self {
+        Self { atlas, kinematics, course }
+    }
+
     pub const fn new(
         atlas: CelestialAtlas,
         ship_pos: Vec3,
         ship_motion: (Vec3, Vec3),
         course: NavigationCourse,
     ) -> Self {
-        Self { atlas, ship_pos, ship_motion, course }
+        Self::with_kinematics(
+            atlas,
+            FlightKinematics::new(ship_pos, ship_motion.0, ship_motion.1),
+            course,
+        )
     }
 
     /// Transfers `(atlas, ship_pos, (nose_axis, velocity), course)` to a HUD view without getters.
@@ -31,7 +42,8 @@ impl OrrerySnapshot {
         self,
         f: impl FnOnce(CelestialAtlas, Vec3, (Vec3, Vec3), NavigationCourse) -> R,
     ) -> R {
-        f(self.atlas, self.ship_pos, self.ship_motion, self.course)
+        self.kinematics
+            .transfer(|pos, nose, vel| f(self.atlas, pos, (nose, vel), self.course))
     }
 
     /// Transfers `(atlas, FlightKinematics, course)` to Nose-Camera flight overlays without getters.
@@ -39,8 +51,7 @@ impl OrrerySnapshot {
         self,
         f: impl FnOnce(CelestialAtlas, FlightKinematics, NavigationCourse) -> R,
     ) -> R {
-        let (nose, vel) = self.ship_motion;
-        f(self.atlas, FlightKinematics::new(self.ship_pos, nose, vel), self.course)
+        f(self.atlas, self.kinematics, self.course)
     }
 }
 
@@ -77,9 +88,9 @@ impl BellySnapshot {
 #[derive(Clone, Copy, Debug)]
 pub enum OpticTelemetry {
     Silent,
-    Nose(OrrerySnapshot, HullWireframe),
-    Belly(BellySnapshot, HullWireframe),
-    Flank(HullWireframe),
+    Nose(OrrerySnapshot, HullWireframe, (f32, f32)),
+    Belly(BellySnapshot, HullWireframe, (f32, f32, f32)),
+    Flank(HullWireframe, (f32, f32, f32)),
 }
 
 /// Encapsulated celestial atlas, plotted `NavigationCourse`, ventral `PadClearance`, and `TouchdownTrace` (`<= 4` fields).
@@ -151,8 +162,21 @@ impl HelmChart {
     }
 
     pub fn cockpit_snapshot(&self, assembly: &VehicleAssembly, velocity: Vec3) -> OrrerySnapshot {
+        self.cockpit_snapshot_with_accel(assembly, velocity, 0.0)
+    }
+
+    pub fn cockpit_snapshot_with_accel(
+        &self,
+        assembly: &VehicleAssembly,
+        velocity: Vec3,
+        max_accel: f32,
+    ) -> OrrerySnapshot {
         let nose = assembly.normal().normalize_or_zero();
-        OrrerySnapshot::new(self.atlas, assembly.origin(), (nose, velocity), self.course)
+        OrrerySnapshot::with_kinematics(
+            self.atlas,
+            FlightKinematics::calibrated(assembly.origin(), nose, velocity, max_accel),
+            self.course,
+        )
     }
 
     pub fn flip_burn_readout(
@@ -175,21 +199,28 @@ impl HelmChart {
         assembly: &VehicleAssembly,
         velocity: Vec3,
         order: &PilotOrder,
+        dynamics: (f32, (f32, f32)),
     ) -> OpticTelemetry {
+        let (max_accel, (g_load, onset_g)) = dynamics;
         let pos = assembly.origin();
+        let speed = velocity.length();
         match mount {
             OpticMount::RocketNose => OpticTelemetry::Nose(
-                self.cockpit_snapshot(assembly, velocity),
+                self.cockpit_snapshot_with_accel(assembly, velocity, max_accel),
                 assembly.sample_wireframe(order),
+                (g_load, onset_g),
             ),
             OpticMount::RocketBelly => OpticTelemetry::Belly(
                 BellySnapshot::new(self.pad, self.trace, self.course, pos),
                 assembly.sample_wireframe(order),
+                (speed, g_load, onset_g),
             ),
             OpticMount::RocketSideLeft
             | OpticMount::RocketSideRight
             | OpticMount::RocketSideFore
-            | OpticMount::RocketSideAft => OpticTelemetry::Flank(assembly.sample_wireframe(order)),
+            | OpticMount::RocketSideAft => {
+                OpticTelemetry::Flank(assembly.sample_wireframe(order), (speed, g_load, onset_g))
+            }
             _ => OpticTelemetry::Silent,
         }
     }

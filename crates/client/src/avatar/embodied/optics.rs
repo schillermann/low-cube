@@ -236,7 +236,7 @@ impl Avatar for EmbodiedAvatar {
         self.gear.install_blueprint_archive(archive);
     }
     fn blend_subtick(&mut self, alpha: f32) { self.body.blend_subtick(alpha); }
-    fn land_on_world(&mut self, world: &dyn PlanetaryWorld) { self.land_from_world(world); }
+    fn land_on_world(&mut self, world: &mut dyn PlanetaryWorld) { self.land_from_world(world); }
     fn flush_world_notes(&mut self, world: &mut dyn PlanetaryWorld) { self.flush_world_notes(world); }
     fn reconcile_cosmic_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.body.reconcile_cosmic_frame(world)
