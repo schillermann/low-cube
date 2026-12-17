@@ -104,7 +104,7 @@ impl PreviewAtlas {
             self.draft.reset();
             {
                 let mut rel_pass = CameraRelativePass::new(&mut self.draft, anchor);
-                pipeline.render(&mut rel_pass, coarse_mesh, &nose_vp);
+                pipeline.render_monitor(&mut rel_pass, coarse_mesh, &nose_vp);
             }
             stage.submit_cockpit_screen(&mut self.draft, (Vec3::ZERO, up), &rel_lights);
         }
@@ -144,7 +144,7 @@ impl PreviewAtlas {
                 self.draft.reset();
                 {
                     let mut rel_pass = CameraRelativePass::new(&mut self.draft, anchor);
-                    pipeline.render(&mut rel_pass, coarse_mesh, &cam_views[cam_idx as usize]);
+                    pipeline.render_monitor(&mut rel_pass, coarse_mesh, &cam_views[cam_idx as usize]);
                 }
                 stage.submit_monitor_tile(u32::from(cam_idx), &mut self.draft, (Vec3::ZERO, viewer_up.1), &rel_lights);
             }

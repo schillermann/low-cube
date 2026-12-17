@@ -133,4 +133,8 @@ pub trait GraphicPipeline {
     }
 
     fn render(&self, pass: &mut dyn FramePass, mesh: &dyn Mesh, view_proj: &Mat4);
+
+    fn render_monitor(&self, pass: &mut dyn FramePass, mesh: &dyn Mesh, view_proj: &Mat4) {
+        self.render(pass, mesh, view_proj);
+    }
 }

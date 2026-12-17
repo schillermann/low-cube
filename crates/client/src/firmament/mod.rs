@@ -2,7 +2,7 @@ mod ephemeris;
 mod lut_sky;
 
 pub use self::ephemeris::{FirmamentEphemeris, VaultEphemeris};
-pub use self::lut_sky::LutSkyFirmament;
+pub use self::lut_sky::{BakedSkyFirmament, VaultBackdrop};
 
 use glam::{Vec3, Vec4};
 use engine::{FramePass, FrustumRayBasis};
@@ -56,7 +56,7 @@ impl VaultLuminance for VaultGlow {
     }
 }
 
-/// Focused contract for rendering the celestial sky vault via `128×64` `2 Hz` `AtmosphereSkyLut`.
+/// Focused contract for rendering the celestial sky vault via the `32×32×6` `SkyCubeCadence`.
 pub trait SkyFirmament: Send + Sync {
     fn draw_firmament(
         &self,
@@ -66,6 +66,17 @@ pub trait SkyFirmament: Send + Sync {
         glow_state: &VaultGlow,
         ephemeris: &VaultEphemeris,
     );
+
+    fn draw_cached_firmament(
+        &self,
+        pass: &mut dyn FramePass,
+        cam_pos: Vec3,
+        view: &VaultView,
+        glow_state: &VaultGlow,
+        ephemeris: &VaultEphemeris,
+    ) {
+        self.draw_firmament(pass, cam_pos, view, glow_state, ephemeris);
+    }
 }
 
 /// Null-object firmament performing no GPU operations (`0` fields).

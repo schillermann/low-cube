@@ -51,7 +51,7 @@ pub trait AtmosphericEnvelope: Copy {
     fn sky_illumination(&self, sun_dir: Vec3) -> (Vec3, Vec4, f32);
     fn sky_illumination_with_flux(&self, sun_dir: Vec3, solar_half_ang: f32) -> (Vec3, Vec4, f32);
     fn darkened(&self, overcast: f32) -> AtmosphericShell;
-    fn for_pass_camera(&self, cam_pos: Vec3) -> AtmosphericShell;
+    fn with_min_thickness(&self, min_thickness: f32) -> AtmosphericShell;
     fn sample_lut_ray(&self, ray_dir: Vec3, sun_dir: Vec3) -> [f32; 4];
     fn transfer_shell_quad<R>(&self, sink: impl FnOnce([[f32; 4]; 4]) -> R) -> R;
 }
@@ -206,16 +206,12 @@ impl AtmosphericEnvelope for AtmosphericShell {
         }
     }
 
-    fn for_pass_camera(&self, cam_pos: Vec3) -> AtmosphericShell {
+    fn with_min_thickness(&self, min_thickness: f32) -> AtmosphericShell {
         match self.state {
             ShellState::Vacuum => Self::vacuum(),
             ShellState::CubicBody { rel_cam, body_half, optics, magnetosphere } => {
-                let earth_limit = body_half * 42.0;
-                if rel_cam.length() < earth_limit && cam_pos.length() < earth_limit {
-                    Self::cubic(cam_pos, body_half, optics, magnetosphere)
-                } else {
-                    *self
-                }
+                let raised = ShellOptics::new(optics.day_tint, optics.thickness.max(min_thickness));
+                Self::cubic(rel_cam, body_half, raised, magnetosphere)
             }
         }
     }

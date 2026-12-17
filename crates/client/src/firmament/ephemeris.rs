@@ -5,7 +5,6 @@ use crate::rayleigh_shell::{
 
 /// Focused contract for polymorphic planetary ephemeris state (`CadenceFallback` vs. `HelioActive`).
 pub trait FirmamentEphemeris: Copy {
-    fn for_pass_camera(&self, cam_pos: Vec3) -> VaultEphemeris;
     fn sunbeam_transmittance(&self) -> f32;
     fn evaluate_illumination<R>(
         &self,
@@ -55,15 +54,6 @@ impl VaultEphemeris {
 }
 
 impl FirmamentEphemeris for VaultEphemeris {
-    fn for_pass_camera(&self, cam_pos: Vec3) -> VaultEphemeris {
-        match self.mode {
-            EphemerisMode::CadenceFallback => Self::dormant(),
-            EphemerisMode::HelioActive { planet_cubes, occluder, atmosphere } => {
-                Self::active(planet_cubes, occluder, atmosphere.for_pass_camera(cam_pos))
-            }
-        }
-    }
-
     fn sunbeam_transmittance(&self) -> f32 {
         match self.mode {
             EphemerisMode::CadenceFallback => 1.0,

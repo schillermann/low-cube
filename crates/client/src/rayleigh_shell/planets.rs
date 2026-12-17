@@ -1,7 +1,9 @@
 use glam::Vec3;
 use engine::GraphicPipeline;
 use world::{ApexSpin, BodyId, CelestialAtlas, PlanetarySpin};
-use super::catalog::{AirCatalog, SolarAirCatalog};
+use super::catalog::{
+    AirCatalog, NearestEnvelope, ShellHorizon, SolarAirCatalog, TroposphereEnvelope,
+};
 use super::{AtmosphericEnvelope, AtmosphericShell};
 
 /// Focused contract synchronizing projected planetary ephemeris state into a `GraphicPipeline`.
@@ -81,10 +83,10 @@ impl<C> AtlasSkyProjection<C> {
     }
 }
 
-impl AtlasSkyProjection<SolarAirCatalog> {
-    /// Secondary constructor pairing `atlas` with `SolarAirCatalog`.
+impl AtlasSkyProjection<TroposphereEnvelope<SolarAirCatalog>> {
+    /// Secondary constructor pairing `atlas` with `TroposphereEnvelope(SolarAirCatalog)`.
     pub const fn solar(atlas: CelestialAtlas) -> Self {
-        Self::new(atlas, SolarAirCatalog::new())
+        Self::new(atlas, TroposphereEnvelope::new(SolarAirCatalog::new()))
     }
 }
 
@@ -135,7 +137,11 @@ impl<C: AirCatalog> SkyProjection for AtlasSkyProjection<C> {
                 best_occ = (align, [dir.x, dir.y, dir.z, ((s.half_size() / dist) as f32).clamp(0.0005, 0.55)]);
             }
         }
-        FirmamentPlanets::new(cubes, best_occ.1, self.catalog.nearest_shell(&snaps, viewer_d))
+        FirmamentPlanets::new(
+            cubes,
+            best_occ.1,
+            NearestEnvelope::new(self.catalog).nearest_shell(&snaps, viewer_d),
+        )
     }
 }
 
@@ -153,7 +159,7 @@ impl<P> StormDarkenedProjection<P> {
     }
 }
 
-impl StormDarkenedProjection<AtlasSkyProjection<SolarAirCatalog>> {
+impl StormDarkenedProjection<AtlasSkyProjection<TroposphereEnvelope<SolarAirCatalog>>> {
     /// Secondary constructor decorating `AtlasSkyProjection::solar(atlas)` with live `TroposphereDeck` overcast.
     pub const fn solar(atlas: CelestialAtlas) -> Self {
         Self::new(AtlasSkyProjection::solar(atlas), atlas)

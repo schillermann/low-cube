@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.196.6] - 2026-12-17
+
+### Fixed
+- Eliminated sequential bright/dark sky-cubemap face flashing when panning the rocket Nose View Camera by decoupling offscreen monitor rendering from sky-LUT baking: split `LutSkyFirmament` into the stateless read-only `VaultBackdrop` core and the `BakedSkyFirmament<S>` `SkyFirmament` decorator (`crates/client/src/firmament/lut_sky.rs`), added `GraphicPipeline::render_monitor` (`crates/engine/src/lib.rs`, `crates/client/src/diurnal_pipeline/mod.rs`) wired into `PreviewAtlas` (`crates/client/src/preview_strip.rs`), and removed `for_pass_camera` from `VaultEphemeris` and `AtmosphericShell`.
+- Encapsulated cubemap cache invalidation in `SkySignature` implementing `CubemapKey` (`crates/client/src/firmament/lut_sky.rs`), hashing quantized altitude, `PlateauZenith` orientation, optics, and 3D `sun_dir` so camera switches, rocket ascents, and cube-edge crossings rebake all 6 sky faces atomically, while failing fast on mutex poisoning.
+- Added the `TroposphereEnvelope<C>` `AirCatalog` decorator and `NearestEnvelope<C>` (`ShellHorizon`) collaborator (`crates/client/src/rayleigh_shell/catalog.rs`, `planets.rs`), ensuring Earth's optical Rayleigh shell encloses its `CloudStratum` Cirrus ceiling so small-world (`size = 1`) launchpad rockets and clouds remain inside the blue daytime atmosphere instead of poking into vacuum.
+
 ## [0.196.5] - 2026-12-17
 
 ### Fixed
