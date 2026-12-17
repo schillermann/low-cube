@@ -1,5 +1,5 @@
 use glam::{Quat, Vec3};
-use world::{PilotOrder, PlanetaryWorld, VehicleAssembly};
+use world::{AttitudeGuidance, PlanetaryWorld, RigidImpulse, VehicleAssembly};
 use super::clearance::HullClearance;
 
 pub(crate) const MAX_COSMIC_SPEED: f32 = 45.0;
@@ -50,6 +50,33 @@ pub(super) trait SpaceStep {
     fn resolve(&self, dt: f32) -> SpaceState;
 }
 
+impl SpaceStep for SpaceState {
+    fn resolve(&self, _dt: f32) -> SpaceState {
+        *self
+    }
+}
+
+/// Polymorphic ground-contact outcome of a spacecraft touchdown probe (`Airborne` vs `Grounded`).
+#[derive(Clone, Copy, Debug)]
+pub(super) enum PadContact {
+    Airborne,
+    Grounded { surface_up: Vec3, gravity_mag: f32 },
+}
+
+impl PadContact {
+    pub(super) fn gravity_or(self, fallback: impl FnOnce() -> f32) -> f32 {
+        match self {
+            Self::Grounded { gravity_mag, .. } => gravity_mag,
+            Self::Airborne => fallback(),
+        }
+    }
+}
+
+/// Narrow 1-method contract resolving a `SpaceState` together with its polymorphic `PadContact`.
+pub(super) trait ContactStep {
+    fn resolve_contact(&self, dt: f32) -> (SpaceState, PadContact);
+}
+
 /// Base `SpaceStep` executing Newton's first law inertial drift in vacuum without drag.
 pub(super) struct InertialDrift {
     origin: Vec3,
@@ -96,11 +123,11 @@ impl<S: SpaceStep> SpaceStep for GravitationStep<'_, S> {
     }
 }
 
-/// `SpaceStep` decorator firing directional `RocketNozzle` and `RcsManifold` reaction thrust (`<= 4` fields).
+/// `SpaceStep` decorator firing directional `RocketNozzle` and `RcsManifold` reaction thrust (`4` fields).
 pub(super) struct NozzleThrustStep<'a, S> {
     origin: S,
-    assembly: &'a VehicleAssembly,
-    burn: (PilotOrder, f32),
+    impulse: RigidImpulse,
+    hull_flags: (bool, bool),
     world: &'a dyn PlanetaryWorld,
 }
 
@@ -108,20 +135,18 @@ impl<'a, S> NozzleThrustStep<'a, S> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
         origin: S,
-        assembly: &'a VehicleAssembly,
-        burn: (PilotOrder, f32),
+        impulse: RigidImpulse,
+        hull_flags: (bool, bool),
         world: &'a dyn PlanetaryWorld,
     ) -> Self {
-        Self { origin, assembly, burn, world }
+        Self { origin, impulse, hull_flags, world }
     }
 }
 
 impl<S: SpaceStep> SpaceStep for NozzleThrustStep<'_, S> {
     fn resolve(&self, dt: f32) -> SpaceState {
         let s = self.origin.resolve(dt);
-        let (order, cargo_mass) = self.burn;
-        let impulse = self.assembly.sample_loaded_impulse(&order, cargo_mass);
-        let fusion = self.assembly.fusion_equipped();
+        let (fusion, aerospace_framed) = self.hull_flags;
         let chem_cap = self
             .world
             .celestial_atlas()
@@ -129,9 +154,9 @@ impl<S: SpaceStep> SpaceStep for NozzleThrustStep<'_, S> {
             .map_or(MAX_COSMIC_SPEED, |e| e.proportions().chemical_speed_cap());
         let cap = if fusion { MAX_FUSION_SPEED } else { chem_cap };
         let raw_dv = if fusion {
-            impulse.keel_fusion_velocity_delta(self.assembly.aerospace_framed(), dt)
+            self.impulse.keel_fusion_velocity_delta(aerospace_framed, dt)
         } else {
-            impulse.velocity_delta(dt)
+            self.impulse.velocity_delta(dt)
         };
         let speed = s.velocity.length();
         let dv = if speed > 1e-4 {
@@ -152,35 +177,33 @@ impl<S: SpaceStep> SpaceStep for NozzleThrustStep<'_, S> {
     }
 }
 
-/// `SpaceStep` decorator integrating physical `r × F` lever moments and `FlightConsole` guidance.
-pub(super) struct GyroStep<'a, S> {
+/// `SpaceStep` decorator integrating physical `r × F` lever moments and `FlightConsole` guidance (`3` fields).
+pub(super) struct GyroStep<S> {
     origin: S,
-    assembly: &'a VehicleAssembly,
-    burn: (PilotOrder, f32),
+    impulse: RigidImpulse,
+    guidance: AttitudeGuidance,
 }
 
-impl<'a, S> GyroStep<'a, S> {
+impl<S> GyroStep<S> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: S, assembly: &'a VehicleAssembly, burn: (PilotOrder, f32)) -> Self {
-        Self { origin, assembly, burn }
+    pub(super) const fn new(origin: S, impulse: RigidImpulse, guidance: AttitudeGuidance) -> Self {
+        Self { origin, impulse, guidance }
     }
 }
 
-impl<S: SpaceStep> SpaceStep for GyroStep<'_, S> {
+impl<S: SpaceStep> SpaceStep for GyroStep<S> {
     fn resolve(&self, dt: f32) -> SpaceState {
         let s = self.origin.resolve(dt);
-        let (order, cargo_mass) = self.burn;
-        let impulse = self.assembly.sample_loaded_impulse(&order, cargo_mass);
-        let (next_omega, step_rot) = impulse.integrate_attitude(
+        let (next_omega, step_rot) = self.impulse.integrate_attitude(
             s.angular_velocity,
-            order.guidance(),
+            self.guidance,
             dt,
         );
         SpaceState::new(s.origin, s.velocity, next_omega, (step_rot * s.rotation).normalize())
     }
 }
 
-/// `SpaceStep` decorator arresting descent on planetary or lunar terrain and settling landing skids upright.
+/// `ContactStep` decorator arresting descent on planetary or lunar terrain and settling landing skids upright (`3` fields).
 pub(super) struct TouchdownStep<'a, S> {
     origin: S,
     assembly: &'a VehicleAssembly,
@@ -194,27 +217,31 @@ impl<'a, S> TouchdownStep<'a, S> {
     }
 }
 
-impl<S: SpaceStep> SpaceStep for TouchdownStep<'_, S> {
-    fn resolve(&self, dt: f32) -> SpaceState {
+impl<S: SpaceStep> ContactStep for TouchdownStep<'_, S> {
+    fn resolve_contact(&self, dt: f32) -> (SpaceState, PadContact) {
         let s = self.origin.resolve(dt);
-        if self.world.apply_pull(s.origin, 1.0).length_squared() <= 0.04 {
-            return s;
+        let g_mag = self.world.apply_pull(s.origin, 1.0).length();
+        if g_mag <= 0.2 {
+            return (s, PadContact::Airborne);
         }
         let probe = HullClearance::new(self.assembly, s.origin, s.velocity, s.rotation);
         let Some((ground, surf_up, alt, v_norm)) = probe.crust_contact(self.world) else {
-            return s;
+            return (s, PadContact::Airborne);
         };
         let rotated_up = (s.rotation * self.assembly.normal()).normalize_or_zero();
         let clearance = probe.span_projection(surf_up, rotated_up);
         if alt > 0.005 || (alt >= 0.0 && v_norm > 0.0) {
-            return s;
+            return (s, PadContact::Airborne);
         }
         if v_norm > 0.0 {
-            return SpaceState::new(
-                ground + surf_up * (clearance + 0.006),
-                s.velocity,
-                s.angular_velocity,
-                s.rotation,
+            return (
+                SpaceState::new(
+                    ground + surf_up * (clearance + 0.006),
+                    s.velocity,
+                    s.angular_velocity,
+                    s.rotation,
+                ),
+                PadContact::Airborne,
             );
         }
         let next_v = s.velocity - surf_up * v_norm.min(0.0);
@@ -233,6 +260,9 @@ impl<S: SpaceStep> SpaceStep for TouchdownStep<'_, S> {
         let next_rot = (settle_arc * s.rotation).normalize();
         let next_up = (next_rot * self.assembly.normal()).normalize_or_zero();
         let next_clear = probe.span_projection(surf_up, next_up);
-        SpaceState::new(ground + surf_up * next_clear, next_v, pad_omega, next_rot)
+        (
+            SpaceState::new(ground + surf_up * next_clear, next_v, pad_omega, next_rot),
+            PadContact::Grounded { surface_up: surf_up, gravity_mag: g_mag },
+        )
     }
 }

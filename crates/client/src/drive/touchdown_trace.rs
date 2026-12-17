@@ -98,6 +98,17 @@ pub enum TouchdownTrace {
 }
 
 impl TouchdownTrace {
+    pub fn grounded(assembly: &VehicleAssembly, surface_up: Vec3, velocity: Vec3) -> Self {
+        let origin = assembly.origin();
+        let (_, hull_r) = assembly.hull_envelope();
+        Self::Predicted(TouchdownFootprint::new(
+            [origin; TOUCHDOWN_NODES],
+            surface_up.normalize_or_zero(),
+            velocity,
+            hull_r.max(0.85),
+        ))
+    }
+
     pub fn sample(
         assembly: &VehicleAssembly,
         velocity: Vec3,

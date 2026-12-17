@@ -2,6 +2,7 @@ use glam::Vec3;
 use world::{CelestialAtlas, HullWireframe, OpticMount, PilotOrder, PlanetaryWorld, VehicleAssembly};
 use super::clearance::{HullClearance, PadClearance};
 use super::kinematics::FlightKinematics;
+use super::space_step::PadContact;
 use super::touchdown_trace::TouchdownTrace;
 use super::transfer_arc::{FlipBurnReadout, NavigationCourse};
 
@@ -119,14 +120,22 @@ impl HelmChart {
         self.course.sync_ephemeris(self.atlas);
     }
 
-    pub fn sync_flight(
+    pub(super) fn sync_flight(
         &mut self,
         assembly: &VehicleAssembly,
         velocity: Vec3,
+        contact: PadContact,
         world: &dyn PlanetaryWorld,
     ) {
         self.atlas = world.celestial_atlas();
         self.course.sync_ephemeris(self.atlas);
+        if let PadContact::Grounded { surface_up, .. } = contact {
+            if velocity.length_squared() <= 1e-4 {
+                self.pad = PadClearance::GravityWell { altitude: 0.0, range_rate: 0.0 };
+                self.trace = TouchdownTrace::grounded(assembly, surface_up, velocity);
+                return;
+            }
+        }
         self.pad = HullClearance::at_pose(assembly, velocity).sample_pad(self.atlas, world);
         self.trace = TouchdownTrace::sample(assembly, velocity, self.pad, world);
     }

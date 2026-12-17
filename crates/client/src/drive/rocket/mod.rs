@@ -15,7 +15,7 @@ use super::helm_chart::{HelmChart, OpticTelemetry, OrrerySnapshot};
 use super::pad_stiction::PadStictionStep;
 use super::reentry_step::AtmosphericEntryStep;
 use super::space_step::{
-    GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, SpaceStep, TouchdownStep,
+    ContactStep, GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, SpaceStep, TouchdownStep,
 };
 use super::transfer_arc::{FlipBurnReadout, NavigationCourse};
 use super::{CraftDrive, SEAT_EYE_SUPPORT};
@@ -195,47 +195,46 @@ impl CraftDrive for RocketDrive {
         let cargo = self.trim.cargo_ballast();
         self.trim.advance_burn(order, assembly, flipping, dt);
 
+        let aerospace = assembly.aerospace_framed();
         let imp = assembly.sample_loaded_impulse(&order, cargo);
         let thrust_dv = if fusion {
-            imp.keel_fusion_velocity_delta(assembly.aerospace_framed(), dt)
+            imp.keel_fusion_velocity_delta(aerospace, dt)
         } else {
             imp.velocity_delta(dt)
         };
         let proper_g = if dt > 1e-5 { thrust_dv.length() / (dt * 9.81) } else { 0.0 };
 
-        let burn = (order, cargo);
-        let pre_flight = AtmosphericEntryStep::new(
+        let pre = AtmosphericEntryStep::new(
             GyroStep::new(
                 NozzleThrustStep::new(
                     GravitationStep::new(
                         InertialDrift::new(assembly.origin(), lin_vel, ang_vel),
                         world,
                     ),
-                    assembly,
-                    burn,
+                    imp,
+                    (fusion, aerospace),
                     world,
                 ),
-                assembly,
-                burn,
+                imp,
+                order.guidance(),
             ),
-            assembly,
-            world,
-        );
-        let pre_vel = pre_flight.resolve(dt).transfer(|_, v, _, _| v);
-        let anchor = assembly.origin();
-        let stepped = PadStictionStep::new(
-            TouchdownStep::new(pre_flight, assembly, world),
-            anchor,
             assembly,
             world,
         )
         .resolve(dt);
+        let pre_vel = pre.transfer(|_, v, _, _| v);
+        let anchor = assembly.origin();
+        let (stepped, contact) = PadStictionStep::new(
+            TouchdownStep::new(pre, assembly, world),
+            anchor,
+        )
+        .resolve_contact(dt);
         let (next_origin, next_vel, next_omega, step_rot) = stepped.transfer(|o, v, w, r| (o, v, w, r));
         let fusion_lit = fusion && order.vertical_burn() > 0.35;
         self.trim.residue_mut().note_fusion_exhaust(fusion_lit, next_origin, world);
         self.trim.residue_mut().note_touchdown(next_origin, pre_vel, next_vel, world);
 
-        let gravity = world.apply_pull(next_origin, 1.0).length();
+        let gravity = contact.gravity_or(|| world.apply_pull(next_origin, 1.0).length());
         let readiness = assembly.launch_readiness(cargo, gravity);
         self.kinematics = self.kinematics.stepped(
             (next_vel, next_omega, proper_g),
@@ -247,7 +246,7 @@ impl CraftDrive for RocketDrive {
             assembly.rotate_3d(step_rot);
         }
         assembly.translate_to(next_origin);
-        self.chart.sync_flight(assembly, next_vel, world);
+        self.chart.sync_flight(assembly, next_vel, contact, world);
         let next_up = assembly.normal().normalize_or_zero();
         let seat_pos = next_origin + next_up * (SEAT_EYE_SUPPORT + 0.12 + assembly.seat_floor_offset());
         (seat_pos, next_up, 0.0)

@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.196.4] - 2026-12-17
+
+### Performance
+- Precomputed bottom-footprint sole indices (`sole_indices`) per `(ox, oy)` column in `HullDigest` (`crates/world/src/relief/craft_entity/blueprint/digest.rs`) so `PosedHull::visit_soles` probes only ground-contact columns instead of all ~360 parts on vertical rockets.
+- Introduced the polymorphic `PadContact` enum and `ContactStep` contract (`crates/client/src/drive/space_step.rs`), allowing `PadStictionStep` (`2` fields) and `HelmChart::sync_flight` to reuse `TouchdownStep`'s crust contact and grounded `TouchdownTrace::grounded` state without redundant 120 Hz terrain/ephemeris scans.
+- Evaluated `pre_flight.resolve(dt)` once per tick (via `impl SpaceStep for SpaceState`) and passed the pre-sampled `RigidImpulse` directly to `NozzleThrustStep` and `GyroStep`, cutting 120 Hz rocket physics CPU overhead and restoring smooth camera mouse panning toward the ground.
+
 ## [0.196.3] - 2026-12-17
 
 ### Fixed

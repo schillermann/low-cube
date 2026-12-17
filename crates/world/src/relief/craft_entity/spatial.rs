@@ -207,9 +207,9 @@ impl<'a> PosedHull<'a> {
         let car_frame = self.pose.surface_frame();
         let shift = self.pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
         let lift = self.blueprint.wheel_ground_lift();
-        for part in self.blueprint.parts() {
+        self.blueprint.visit_sole_parts(|part| {
             visitor(shift + part.world_sole_center(lift, &car_frame));
-        }
+        });
     }
 
     pub(in crate::relief) fn passenger_seat_along_ray(self, eye: Vec3, direction: Vec3) -> Option<Vec3> {

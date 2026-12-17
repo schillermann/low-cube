@@ -1,6 +1,6 @@
 [package]
 name = "world"
-version = "0.196.3"
+version = "0.196.4"
 edition = "2021"
 
 [dependencies]

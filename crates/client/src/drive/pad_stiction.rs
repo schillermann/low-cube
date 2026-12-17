@@ -1,7 +1,5 @@
 use glam::{Quat, Vec3};
-use world::{PlanetaryWorld, VehicleAssembly};
-use super::clearance::HullClearance;
-use super::space_step::{SpaceState, SpaceStep};
+use super::space_step::{ContactStep, PadContact, SpaceState};
 
 const PAD_FRICTION_MU: f32 = 0.85;
 const PAD_YAW_FRICTION_MU: f32 = 0.15;
@@ -53,43 +51,29 @@ impl PadGrip {
     }
 }
 
-/// `SpaceStep` decorator applying Coulomb static and kinetic landing-gear friction on solid crusts (`4` fields).
-pub(super) struct PadStictionStep<'a, S> {
+/// `ContactStep` decorator applying Coulomb static and kinetic landing-gear friction on solid crusts (`2` fields).
+pub(super) struct PadStictionStep<S> {
     origin: S,
     anchor: Vec3,
-    assembly: &'a VehicleAssembly,
-    world: &'a dyn PlanetaryWorld,
 }
 
-impl<'a, S> PadStictionStep<'a, S> {
+impl<S> PadStictionStep<S> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(
-        origin: S,
-        anchor: Vec3,
-        assembly: &'a VehicleAssembly,
-        world: &'a dyn PlanetaryWorld,
-    ) -> Self {
-        Self { origin, anchor, assembly, world }
+    pub(super) const fn new(origin: S, anchor: Vec3) -> Self {
+        Self { origin, anchor }
     }
 }
 
-impl<S: SpaceStep> SpaceStep for PadStictionStep<'_, S> {
-    fn resolve(&self, dt: f32) -> SpaceState {
-        let stepped = self.origin.resolve(dt);
-        stepped.transfer(|pos, vel, omega, rot| {
-            let g_mag = self.world.apply_pull(pos, 1.0).length();
-            if g_mag <= 0.2 {
-                return stepped;
-            }
-            let probe = HullClearance::new(self.assembly, pos, vel, rot);
-            let Some((_, surf_up, alt, v_norm)) = probe.crust_contact(self.world) else {
-                return stepped;
-            };
-            if alt > 0.005 || v_norm > 0.0 {
-                return stepped;
-            }
-            PadGrip::new(surf_up, g_mag, dt).arrest(self.anchor, pos, vel, omega, rot)
-        })
+impl<S: ContactStep> ContactStep for PadStictionStep<S> {
+    fn resolve_contact(&self, dt: f32) -> (SpaceState, PadContact) {
+        let (stepped, contact) = self.origin.resolve_contact(dt);
+        let PadContact::Grounded { surface_up, gravity_mag } = contact else {
+            return (stepped, contact);
+        };
+        let next = stepped.transfer(|pos, vel, omega, rot| {
+            PadGrip::new(surface_up, gravity_mag, dt).arrest(self.anchor, pos, vel, omega, rot)
+        });
+        (next, contact)
     }
 }
 
