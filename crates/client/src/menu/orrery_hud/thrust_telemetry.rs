@@ -1,14 +1,17 @@
 use glam::{Vec2, Vec3};
 use world::{HullWireframe, JetTone, MeshTarget, Quad};
 use super::holo_hull::ShipGlyph;
-use super::wire_stage::{AMBER_WIRE, FUSION_BLUE, SchematicStage};
+use super::phosphor::PhosphorTone;
+use super::wire_stage::SchematicStage;
 
-const WELL_DARK: Vec3 = Vec3::new(0.04, 0.10, 0.16);
-const BORDER_DIM: Vec3 = Vec3::new(0.28, 0.62, 0.82);
-const LABEL_DIM: Vec3 = Vec3::new(0.54, 0.78, 0.92);
-const LABEL_BRIGHT: Vec3 = Vec3::new(0.84, 0.96, 1.00);
+const WELL_DARK: Vec3 = PhosphorTone::BadgeWell.color();
+const BORDER_DIM: Vec3 = PhosphorTone::SpineRule.color();
+const LABEL_DIM: Vec3 = PhosphorTone::StationLabel.color();
+const LABEL_BRIGHT: Vec3 = PhosphorTone::NominalBeam.color();
+const THRUST_HUD: Vec3 = PhosphorTone::NominalBeam.color();
+const FUSION_HUD: Vec3 = PhosphorTone::CautionBeam.color();
 const MAX_GOLD: Vec3 = Vec3::new(1.00, 0.92, 0.44);
-const SAFE_GREEN: Vec3 = Vec3::new(0.32, 1.00, 0.64);
+const SAFE_GREEN: Vec3 = PhosphorTone::NominalBeam.color();
 const WARN_AMBER: Vec3 = Vec3::new(1.00, 0.76, 0.22);
 const DANGER_RED: Vec3 = Vec3::new(1.00, 0.26, 0.20);
 
@@ -75,6 +78,11 @@ impl GaugeWell {
             (Vec2::new(x0, y1), Vec2::new(x0, y0)),
         ] {
             stage.emit_beam(a, b, w, col, glow, target);
+        }
+        // Subtle 25% / 50% / 75% HUD graduation ticks along gauge edge
+        for frac in [0.25_f32, 0.50, 0.75] {
+            let y = y0 + (y1 - y0) * frac;
+            stage.emit_beam(Vec2::new(x1, y), Vec2::new(x1 + 0.005, y), 0.0011, BORDER_DIM, -0.64, target);
         }
     }
 
@@ -151,7 +159,7 @@ impl<G: ShipGlyph> ShipGlyph for ThrustBarLayer<'_, G> {
         let well = GaugeWell::new((bounds.0 + w * 0.61, bounds.1 + h * 0.22, bounds.0 + w * 0.72, bounds.1 + h * 0.80), 0.14);
 
         let full = main_thr >= 0.98;
-        let fill_col = if fusion_lit { FUSION_BLUE } else { AMBER_WIRE };
+        let fill_col = if fusion_lit { FUSION_HUD } else { THRUST_HUD };
         let cap_col = if fusion_lit { LABEL_BRIGHT } else { MAX_GOLD };
         let (border_col, border_glow) = if full { (cap_col, 0.98) } else { (BORDER_DIM, -0.74) };
         well.emit_frame(stage, border_col, border_glow, target);

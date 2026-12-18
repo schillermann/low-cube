@@ -2,11 +2,12 @@ use glam::{Vec2, Vec3};
 use world::MeshTarget;
 use crate::drive::FlightKinematics;
 use super::overlays::OpticOverlay;
+use super::phosphor::PhosphorTone;
 use super::sight_stage::{COMPASS_RADIUS, DirectionSight, HudSightStage};
 
-const PROGRADE_CYAN: Vec3 = Vec3::new(0.32, 0.96, 1.00);
+const PROGRADE_CYAN: Vec3 = PhosphorTone::NominalBeam.color();
 const RETRO_AMBER: Vec3 = Vec3::new(1.00, 0.68, 0.24);
-const TETHER_CYAN: Vec3 = Vec3::new(0.24, 0.80, 0.94);
+const TETHER_CYAN: Vec3 = PhosphorTone::NearBand.color();
 
 /// `OpticOverlay` decorator projecting the Newtonian `(o)` Prograde / `(x)` Retrograde flight-path vector (`<= 4` fields).
 #[derive(Clone, Copy, Debug)]

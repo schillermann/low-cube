@@ -34,8 +34,4 @@ impl ThrottleLever {
             self.level
         }
     }
-
-    pub fn active(self) -> bool {
-        self.level > 0.005
-    }
 }

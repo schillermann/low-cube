@@ -72,8 +72,10 @@ impl HelmedCraft {
     pub fn toggle_retro_flip(&mut self) -> bool { self.drive.toggle_retro_flip(&self.assembly) }
     pub fn toggle_flight_guidance(&mut self) -> bool { self.drive.toggle_flight_guidance(&self.assembly) }
     pub fn toggle_landing_gear(&mut self) -> bool { self.drive.toggle_landing_gear(&self.assembly) }
+    pub fn gear_stowed(&self) -> bool { self.drive.gear_stowed() }
     pub fn toggle_boarding_ladder(&mut self) -> bool { self.drive.toggle_boarding_ladder(&self.assembly) }
-    pub fn cutoff_throttle(&mut self) -> bool { self.drive.cutoff_throttle() }
+    pub fn toggle_engine(&mut self) -> bool { self.drive.toggle_engine() }
+    pub fn engine_ignition(&self) -> super::EngineIgnition { self.drive.engine_ignition() }
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout { self.drive.guidance_readout() }
     pub fn flip_burn_readout(&self) -> super::FlipBurnReadout { self.drive.flip_burn_readout(&self.assembly) }
     pub fn launch_caution(&self) -> super::LaunchCaution { self.drive.launch_caution() }

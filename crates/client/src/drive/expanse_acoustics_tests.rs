@@ -110,6 +110,8 @@ fn test_rcs_maneuvers_emit_teakettle_valve_hiss_instead_of_main_engine_roar() {
     let world = CelestialSystem::barren_authoritative(32, 1.0);
     let mut ship = commission_expanse_ship(true);
     let mut drive = RocketDrive::boarded(&ship, world.as_ref());
+    drive.toggle_engine();
+    drive.advance(&mut ship, 2.0, &KeyMotion::idle(), world.as_ref());
 
     let mut roll_input = KeyMotion::idle();
     roll_input.register_key(KeyCode::KeyQ, true);
@@ -128,11 +130,13 @@ fn test_main_burn_ignites_immediately_and_layers_hull_chorus_when_steering() {
     let world = CelestialSystem::barren_authoritative(32, 1.0);
     let mut fusion_ship = commission_expanse_ship(true);
     let mut fusion_drive = RocketDrive::boarded(&fusion_ship, world.as_ref());
+    fusion_drive.toggle_engine();
+    fusion_drive.advance(&mut fusion_ship, 2.0, &KeyMotion::idle(), world.as_ref());
 
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     let ignite_cues = HullWaveTrace::new(1).capture(|| {
-        fusion_drive.advance(&mut fusion_ship, 1.0 / 120.0, &burn, world.as_ref());
+        fusion_drive.advance(&mut fusion_ship, 0.1, &burn, world.as_ref());
     });
     assert_eq!(ignite_cues, vec![PropulsionCue::FusionIgnition]);
 
@@ -144,7 +148,7 @@ fn test_main_burn_ignites_immediately_and_layers_hull_chorus_when_steering() {
     assert!(sustain_cues.contains(&PropulsionCue::FusionSustained));
 
     let mut burn_and_steer = KeyMotion::idle();
-    burn_and_steer.register_key(KeyCode::Space, true);
+    burn_and_steer.register_key(KeyCode::KeyW, true);
     burn_and_steer.register_key(KeyCode::KeyQ, true);
     let chorus_cues = HullWaveTrace::new(1).capture(|| {
         fusion_drive.advance(&mut fusion_ship, 1.0 / 120.0, &burn_and_steer, world.as_ref());
@@ -157,8 +161,10 @@ fn test_main_burn_ignites_immediately_and_layers_hull_chorus_when_steering() {
 
     let mut chem_ship = commission_expanse_ship(false);
     let mut chem_drive = RocketDrive::boarded(&chem_ship, world.as_ref());
+    chem_drive.toggle_engine();
+    chem_drive.advance(&mut chem_ship, 2.0, &KeyMotion::idle(), world.as_ref());
     let bell_cues = HullWaveTrace::new(1).capture(|| {
-        chem_drive.advance(&mut chem_ship, 1.0 / 120.0, &burn, world.as_ref());
+        chem_drive.advance(&mut chem_ship, 0.1, &burn, world.as_ref());
     });
     assert_eq!(bell_cues, vec![PropulsionCue::BellIgnition]);
 }
@@ -168,17 +174,21 @@ fn test_retro_flip_emits_rcs_slew_and_retrograde_arrest_valve_burst() {
     let world = CelestialSystem::barren_authoritative(32, 1.0);
     let mut ship = commission_expanse_ship(true);
     let mut drive = RocketDrive::boarded(&ship, world.as_ref());
+    drive.toggle_engine();
+    drive.advance(&mut ship, 2.0, &KeyMotion::idle(), world.as_ref());
 
     let mut burn = KeyMotion::idle();
-    burn.register_key(KeyCode::Space, true);
+    burn.register_key(KeyCode::KeyW, true);
     for _ in 0..24 {
         drive.advance(&mut ship, 1.0 / 60.0, &burn, world.as_ref());
     }
 
-    let idle = KeyMotion::idle();
-    for _ in 0..20 {
-        drive.advance(&mut ship, 1.0 / 60.0, &idle, world.as_ref());
+    let mut cut = KeyMotion::idle();
+    cut.register_key(KeyCode::KeyS, true);
+    for _ in 0..90 {
+        drive.advance(&mut ship, 1.0 / 60.0, &cut, world.as_ref());
     }
+    let idle = KeyMotion::idle();
     assert!(drive.toggle_retro_flip(&ship));
 
     let flip_cues = HullWaveTrace::new(2).capture(|| {

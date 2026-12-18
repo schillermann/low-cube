@@ -108,11 +108,17 @@ impl CockpitConsole {
             .map(|b| b.lens_with_zoom(zoom))
     }
 
-    pub(super) const fn decorate_controls<'a>(
+    pub(super) fn decorate_controls<'a>(
         &self,
+        pilot: &VehiclePilot,
         origin: &'a dyn KeyboardControls,
     ) -> MouseFlightControls<'a> {
-        MouseFlightControls::new(origin, self.optics.mouse_stick())
+        let stick = if pilot.engine_ignition().live() {
+            self.optics.mouse_stick()
+        } else {
+            crate::controls::MouseStick::centered()
+        };
+        MouseFlightControls::new(origin, stick)
     }
 
     pub(super) fn rotate_view(
@@ -123,7 +129,9 @@ impl CockpitConsole {
         sight_line: &mut AvatarSight,
     ) {
         if pilot.driving() && self.optics.active() {
-            self.optics.rotate(dx, dy);
+            if pilot.engine_ignition().live() {
+                self.optics.rotate(dx, dy);
+            }
         } else {
             sight_line.rotate(dx, dy);
         }
@@ -205,7 +213,11 @@ impl CockpitConsole {
             return pilot.toggle_boarding_ladder();
         }
         if trigger == InputTrigger::Key(KeyCode::KeyX) {
-            return pilot.cutoff_throttle();
+            let toggled = pilot.toggle_engine();
+            if toggled && !pilot.engine_ignition().live() {
+                self.optics.center_stick();
+            }
+            return toggled;
         }
         if self.optics.active() && bindings.matches(ControlAction::MoldForm, trigger) {
             self.optics.cycle_zoom();

@@ -120,7 +120,8 @@ impl SlateContext {
         let b = bindings;
         match self {
             Self::Spacecraft => vec![
-                ("THRUST / BRAKE", format!("{} / {}", b.label_for(ControlAction::Jump), b.label_for(ControlAction::Sneak))),
+                ("ENGINE ON/OFF", "X".to_string()),
+                ("THRUST / BRAKE", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
                 ("PITCH", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
                 ("YAW", format!("{} / {}", b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
                 ("ROLL", format!("{} / {}", b.label_for(ControlAction::RollLeft), b.label_for(ControlAction::RollRight))),

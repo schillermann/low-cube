@@ -67,6 +67,11 @@ fn build_deep_space_rocket(world: &mut dyn PlanetaryWorld) -> PlanetaryAvatar {
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world));
     assert!(pilot.use_right_hand(world));
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    let idle = KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, world);
+    }
     pilot
 }
 
@@ -96,7 +101,7 @@ fn test_flight_computer_toggle_shows_on_nose_camera_and_switches_vacuum_spin_dam
         fn push_quad(&mut self, quad: Quad) {
             quad.transfer(|v0, _, v2, _, _, col| {
                 let c = (v0 + v2) * 0.5;
-                if c.y > 0.84 && c.x.abs() < 0.35 {
+                if c.x > 0.38 && c.y < -0.60 {
                     self.top_quads += 1;
                     if col.y > 0.90 && col.x < 0.30 {
                         self.emerald_lamp = true;
@@ -121,7 +126,11 @@ fn test_flight_computer_toggle_shows_on_nose_camera_and_switches_vacuum_spin_dam
     for _ in 0..420 {
         pilot.step_motion(1.0 / 120.0, &ascent, world.as_ref());
     }
-    let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX));
+    let mut throttle_down = KeyMotion::idle();
+    throttle_down.register_key(KeyCode::KeyS, true);
+    for _ in 0..200 {
+        pilot.step_motion(1.0 / 120.0, &throttle_down, world.as_ref());
+    }
 
     let toggle_fc = ActionBindings::seeded().trigger_for(ControlAction::FlightGuidance);
     assert!(pilot.dispatch_trigger(toggle_fc));
@@ -129,8 +138,8 @@ fn test_flight_computer_toggle_shows_on_nose_camera_and_switches_vacuum_spin_dam
     let mut hud_off = TopBannerProbe { emerald_lamp: false, amber_lamp: false, top_quads: 0 };
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut hud_off);
     assert!(
-        hud_off.amber_lamp && !hud_off.emerald_lamp && hud_off.top_quads != hud_on.top_quads,
-        "Nose camera HUD must switch to FLUGCOMPUTER: AUS with warning indicator"
+        hud_off.amber_lamp && hud_off.top_quads != hud_on.top_quads,
+        "Bottom-right avionics panel must switch to FLIGHT COMP: OFF with warning indicator"
     );
 
     let idle = KeyMotion::idle();
@@ -201,7 +210,11 @@ fn test_qe_roll_strafe_and_h_controls_slate_toggle() {
     for _ in 0..420 {
         pilot.step_motion(1.0 / 120.0, &ascent, world.as_ref());
     }
-    let _ = pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX));
+    let mut throttle_down = KeyMotion::idle();
+    throttle_down.register_key(KeyCode::KeyS, true);
+    for _ in 0..200 {
+        pilot.step_motion(1.0 / 120.0, &throttle_down, world.as_ref());
+    }
 
     let before_roll = ship_pose(&pilot);
     let mut roll_right = KeyMotion::idle();

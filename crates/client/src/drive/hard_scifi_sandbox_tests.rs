@@ -20,8 +20,8 @@ impl KeyboardControls for RestControls {
 
 struct FullVerticalBurn;
 impl KeyboardControls for FullVerticalBurn {
-    fn drive_locomotion(&self, _forward: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
-        target.jump();
+    fn drive_locomotion(&self, forward: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+        target.travel(forward);
     }
 }
 
@@ -151,9 +151,14 @@ fn test_fusion_torch_vitrifies_launchpad_crash_deposits_blackbox_pod_and_hand_re
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, &mut world));
     assert!(pilot.use_right_hand(&mut world));
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(winit::keyboard::KeyCode::KeyX)));
+    let idle = crate::controls::KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, &world);
+    }
 
     let mut vitrified = false;
-    for _ in 0..22 {
+    for _ in 0..55 {
         pilot.step_motion(1.0 / 60.0, &FullVerticalBurn, &world);
         vitrified |= pilot.step_digging(&mut world);
     }

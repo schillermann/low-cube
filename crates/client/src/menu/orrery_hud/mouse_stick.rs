@@ -3,10 +3,11 @@ use world::MeshTarget;
 use crate::controls::MouseStick;
 use super::hud_pen::HudPen;
 use super::overlays::OpticOverlay;
+use super::phosphor::PhosphorTone;
 
 const STICK_RADIUS: f32 = 0.22;
-const STICK_CYAN: Vec3 = Vec3::new(0.42, 0.94, 1.00);
-const STICK_TETHER: Vec3 = Vec3::new(0.26, 0.72, 0.88);
+const STICK_HUD: Vec3 = PhosphorTone::NominalBeam.color();
+const STICK_TETHER: Vec3 = PhosphorTone::SpineRule.color();
 
 /// `OpticOverlay` decorator projecting the virtual mouse-joystick steering pip around boresight (`3` fields).
 #[derive(Clone, Copy, Debug)]
@@ -37,8 +38,8 @@ impl<O: OpticOverlay> OpticOverlay for MouseStickOverlay<O> {
             let pen = HudPen::new(Vec2::ZERO, self.inv_aspect);
             let pip = pen.step_ndc(Vec2::ZERO, Vec2::new(yaw * STICK_RADIUS, pitch * STICK_RADIUS));
             pen.emit_anchor_tether(pip, (0.018, 0.014), 4, 0.0014, STICK_TETHER, target);
-            pen.emit_ring(pip, 0.011, 12, 0.0020, STICK_CYAN, 0.96, target);
-            pen.emit_ring(pip, 0.003, 6, 0.0018, Vec3::ONE, 0.98, target);
+            pen.emit_ring(pip, 0.011, 12, 0.0020, STICK_HUD, 0.96, target);
+            pen.emit_ring(pip, 0.003, 6, 0.0018, PhosphorTone::PeakPhosphor.color(), 0.96, target);
         });
     }
 }

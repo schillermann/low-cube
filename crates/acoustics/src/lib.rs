@@ -7,6 +7,7 @@ mod knuckle_wince;
 mod nozzle_roar;
 mod outbox;
 mod rain_patter;
+mod retro_boot;
 mod shutter;
 mod sink;
 mod spatial;
@@ -32,6 +33,7 @@ pub use self::rain_patter::{
     CanopyWash, MuffledCanopy, PatterDrops, PrecipitationCue, RainWaveTrace, ShowerDemand,
     WindSwell,
 };
+pub use self::retro_boot::RetroPcBoot;
 pub use self::shutter::ShutterClick;
 pub use self::spatial::{MonoSource, SpatialStage};
 pub use self::tape::TapeSample;

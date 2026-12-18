@@ -4,6 +4,7 @@ use crate::drive::FlipBurnReadout;
 use crate::menu::glyph::PixelStamp;
 use crate::menu::viewfinder::{StripDeck, ViewfinderHud};
 use crate::menu::widget::ScreenBounds;
+use super::phosphor::PhosphorTone;
 use super::spine::RangeScale;
 
 /// Focused spacecraft hull-camera HUD layer contract supporting decorator composition.
@@ -50,8 +51,8 @@ impl<T: OpticOverlay> OpticOverlay for TargetLockOverlay<T> {
         let (rx, ry) = (0.056 * ux, 0.056);
         let (ax, ay) = (0.021 * ux, 0.021);
         let (tx, ty) = (0.0034 * ux, 0.0034);
-        let bracket_col = Vec3::new(0.28, 0.96, 0.78);
-        let cross_col = Vec3::new(0.46, 0.96, 1.00);
+        let bracket_col = PhosphorTone::NominalBeam.color();
+        let cross_col = PhosphorTone::PeakPhosphor.color();
         for sx in [-1.0_f32, 1.0_f32] {
             for sy in [-1.0_f32, 1.0_f32] {
                 let (cx, cy) = (nx + sx * rx, ny + sy * ry);
@@ -116,8 +117,8 @@ impl<O: OpticOverlay> OpticOverlay for FlipBurnOverlay<O> {
             FlipBurnReadout::TimeToFlip(secs) => {
                 let s = secs.round().max(0.0) as u32;
                 (
-                    Vec3::new(0.26, 0.88, 1.00),
-                    Vec3::new(0.66, 0.96, 1.00),
+                    PhosphorTone::NominalBeam.color(),
+                    PhosphorTone::PeakPhosphor.color(),
                     format!("TIME TO FLIP {:02}:{:02}", s / 60, s % 60),
                 )
             }
@@ -137,7 +138,7 @@ impl<O: OpticOverlay> OpticOverlay for FlipBurnOverlay<O> {
         };
         let ux = self.inv_aspect;
         let (x0, y0, x1, y1) = (-0.365 * ux, 0.758, 0.365 * ux, 0.834);
-        ScreenBounds::new(x0, y0, x1, y1).emit_fill(Vec3::new(0.04, 0.08, 0.14), target);
+        ScreenBounds::new(x0, y0, x1, y1).emit_fill(PhosphorTone::GlassTint.color(), target);
         ScreenBounds::new(x0, y0, x1, y1).emit_outline(rim, 0.0038 * ux, 0.0038, target);
         PixelStamp::new(0.0058 * ux, 0.0080, text_col).emit_centered(&label, 0.0, (y0 + y1) * 0.5, target);
     }

@@ -55,15 +55,16 @@ pub use inspection_modal::InspectionModal;
 pub use inspection_modal::SplitStageTarget;
 pub use lobby_modal::LobbyGateModal;
 pub use orrery_hud::{
-    ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, MouseStickOverlay, OpticOverlay,
-    ShipOpticHud,
+    AvionicsPanelOverlay, AvionicsStatus, BoresightReticleOverlay, ChannelStripOverlay,
+    EngineBootOverlay, FlipBurnOverlay, MasterCautionOverlay, MouseStickOverlay, OpticOverlay,
+    ShipOpticHud, SilentOverlay, VectorTraceTarget,
 };
 #[cfg(test)]
 pub use orrery_hud::{
     BellyFlightHud, BoresightTape, BrakeCueOverlay, BrakeLineScale, BurnMagnetOverlay,
     COMPASS_RADIUS, CompassRingOverlay, CourseAlignmentOverlay, DirectionSight, GlassPlateScale,
     HudSightStage, LateralSlipOverlay, NoseFlightHud, PhosphorTone, ProgradeDriftOverlay,
-    RangeScale, ReticleStandoffScale, ScaleDomain, SilentOverlay,
+    RangeScale, ReticleStandoffScale, ScaleDomain,
     TestApproachZoneScale as ApproachZoneScale, TestChevronReadoutScale as ChevronReadoutScale,
     TestGraduatedSpine as GraduatedSpine, TestRangeTapeOverlay as RangeTapeOverlay,
     TestTargetLockOverlay as TargetLockOverlay, ThrustTelemetry, TouchdownGhostOverlay,

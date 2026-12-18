@@ -80,6 +80,18 @@ impl PixelStamp {
         self.emit_on_frame(text, center_x, center_y, 0.0, &ortho, target);
     }
 
+    /// Emits left-aligned text string at `(left_x, center_y)` in Normalized Device Coordinates.
+    pub fn emit_left(&self, text: &str, left_x: f32, center_y: f32, target: &mut dyn MeshTarget) {
+        let ortho = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
+        self.emit_left_on_frame(text, left_x, center_y, 0.0, &ortho, target);
+    }
+
+    /// Emits right-aligned text string at `(right_x, center_y)` in Normalized Device Coordinates.
+    pub fn emit_right(&self, text: &str, right_x: f32, center_y: f32, target: &mut dyn MeshTarget) {
+        let ortho = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
+        self.emit_right_on_frame(text, right_x, center_y, 0.0, &ortho, target);
+    }
+
     /// Emits right-aligned text string anchored by its bottom-right corner in Normalized Device Coordinates.
     pub fn emit_bottom_right(&self, text: &str, right_x: f32, bottom_y: f32, target: &mut dyn MeshTarget) {
         let Some(last_ch) = text.chars().last() else {

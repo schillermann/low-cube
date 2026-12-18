@@ -19,6 +19,25 @@ fn pos_of(avatar: &PlanetaryAvatar) -> Vec3 {
     probe.position()
 }
 
+fn board_and_boot_pilot(world: &mut dyn PlanetaryWorld) -> PlanetaryAvatar {
+    let spawn = world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
+    let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
+        spawn,
+        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
+        EvaAttire::astronaut(),
+        ActionBindings::seeded(),
+    );
+    pilot.rotate_degrees(-90.0, 10.0);
+    assert!(HandGesture::Sit.perform(&mut pilot, world));
+    assert!(pilot.use_right_hand(world));
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    let idle = KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, world);
+    }
+    pilot
+}
+
 fn build_expanse_ship(world: &mut dyn PlanetaryWorld) -> f32 {
     let g0 = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 0.0).y;
     let av_pos = Vec3::new(0.25, g0, 1.75);
@@ -73,16 +92,7 @@ fn build_expanse_ship(world: &mut dyn PlanetaryWorld) -> f32 {
 fn test_rocket_speed_converges_to_cosmic_cap_and_never_grows_unbounded() {
     let mut world = CelestialSystem::barren_authoritative(32, 1.0);
     let _ = build_expanse_ship(world.as_mut());
-    let spawn = world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
-    let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
-        spawn,
-        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
-        EvaAttire::astronaut(),
-        ActionBindings::seeded(),
-    );
-    pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
-    assert!(pilot.use_right_hand(world.as_mut()));
+    let mut pilot = board_and_boot_pilot(world.as_mut());
 
     let mut burn = KeyMotion::idle();
     burn.register_key(KeyCode::KeyW, true);
@@ -114,16 +124,7 @@ fn test_rocket_speed_converges_to_cosmic_cap_and_never_grows_unbounded() {
 fn test_outboard_cameras_orrery_and_flip_and_burn_maneuver() {
     let mut world = CelestialSystem::barren_authoritative(32, 1.0);
     let _ = build_expanse_ship(world.as_mut());
-    let spawn = world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
-    let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
-        spawn,
-        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
-        EvaAttire::astronaut(),
-        ActionBindings::seeded(),
-    );
-    pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
-    assert!(pilot.use_right_hand(world.as_mut()));
+    let mut pilot = board_and_boot_pilot(world.as_mut());
 
     struct GlowTally(usize);
     impl MeshTarget for GlowTally {
@@ -194,16 +195,7 @@ fn test_coop_thrust_gravity_grounds_crew_under_burn_and_floats_when_cut() {
         let _ = guest_world.step_surface(0.02);
     }
 
-    let host_spawn = host_world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
-    let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
-        host_spawn,
-        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
-        EvaAttire::astronaut(),
-        ActionBindings::seeded(),
-    );
-    pilot.rotate_degrees(-90.0, 10.0);
-    assert!(HandGesture::Sit.perform(&mut pilot, &mut host_world));
-    assert!(pilot.use_right_hand(&mut host_world));
+    let mut pilot = board_and_boot_pilot(&mut host_world);
 
     let dt = 1.0 / 120.0;
     let mut burn = KeyMotion::idle();
@@ -243,13 +235,16 @@ fn test_coop_thrust_gravity_grounds_crew_under_burn_and_floats_when_cut() {
         pos_of(&crew).y
     );
 
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    let mut hop = KeyMotion::idle();
+    hop.register_key(KeyCode::Space, true);
     for i in 0..60 {
         pilot.step_motion(dt, &idle, &host_world);
         pilot.sync_world_presence(&mut host_world);
         crew.sync_world_presence(&mut guest_world);
         let _ = host_world.step_surface(dt);
         let _ = guest_world.step_surface(dt);
-        crew.step_motion(dt, if i < 6 { &burn } else { &idle }, &guest_world);
+        crew.step_motion(dt, if i < 6 { &hop } else { &idle }, &guest_world);
     }
     let float_offset = pos_of(&crew).y - pos_of(&pilot).y;
     assert!(

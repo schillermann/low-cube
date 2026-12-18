@@ -105,6 +105,11 @@ impl LaunchpadRocket {
         pilot.rotate_degrees(-90.0, 10.0);
         assert!(HandGesture::Sit.perform(&mut pilot, world));
         assert!(pilot.use_right_hand(world));
+        assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(winit::keyboard::KeyCode::KeyX)));
+        let idle = KeyMotion::idle();
+        for _ in 0..120 {
+            pilot.step_motion(1.0 / 60.0, &idle, world);
+        }
         pilot
     }
 }
@@ -122,9 +127,12 @@ fn capture_reticle_and_scale(pilot: &PlanetaryAvatar) -> (Vec2, Vec<Vec2>, f32) 
                 if self.first.is_none() {
                     self.first = Some(c);
                 }
-                if (col - PhosphorTone::GlassTint.color()).length() < 1e-3
-                    || (col - PhosphorTone::SpineRule.color()).length() < 1e-3
-                    || (col - PhosphorTone::BadgeWell.color()).length() < 1e-3
+                if c.x > -0.34
+                    && c.y > -0.60
+                    && c.y < 0.70
+                    && ((col - PhosphorTone::GlassTint.color()).length() < 1e-3
+                        || (col - PhosphorTone::SpineRule.color()).length() < 1e-3
+                        || (col - PhosphorTone::BadgeWell.color()).length() < 1e-3)
                 {
                     self.scale_centers.push(c);
                     self.scale_min_x = self.scale_min_x.min(v0.x.min(v1.x).min(v2.x).min(v3.x));

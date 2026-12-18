@@ -49,8 +49,10 @@ impl VehiclePilot {
     pub fn toggle_retro_flip(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_retro_flip) }
     pub fn toggle_flight_guidance(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_flight_guidance) }
     pub fn toggle_landing_gear(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_landing_gear) }
+    pub fn gear_stowed(&self) -> bool { self.driving_map(false, HelmedCraft::gear_stowed) }
     pub fn toggle_boarding_ladder(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_boarding_ladder) }
-    pub fn cutoff_throttle(&mut self) -> bool { self.driving_toggle(HelmedCraft::cutoff_throttle) }
+    pub fn toggle_engine(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_engine) }
+    pub fn engine_ignition(&self) -> super::EngineIgnition { self.driving_map(super::EngineIgnition::Online, HelmedCraft::engine_ignition) }
 
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout {
         self.driving_map(crate::menu::GuidanceReadout::Absent, HelmedCraft::guidance_readout)

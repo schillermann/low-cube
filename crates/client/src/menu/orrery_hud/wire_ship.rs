@@ -1,6 +1,7 @@
 use glam::{Vec2, Vec3};
 use world::{CellRole, HullWireframe, JetTone, MeshTarget, MAX_EXHAUST_JETS};
 use super::holo_hull::{BlankShipCanvas, HoloHullLayer, ShipGlyph};
+use super::hull_detail::HullDetailLayer;
 use super::overlays::OpticOverlay;
 use super::thrust_telemetry::{GLoadBarLayer, SpeedReadoutLayer, ThrustBarLayer, ThrustTelemetry};
 use super::wire_stage::{AMBER_WIRE, FUSION_BLUE, IDLE_POD, SchematicStage};
@@ -27,7 +28,7 @@ impl<G: ShipGlyph> ShipGlyph for ThrusterStationsLayer<'_, G> {
                 stage.emit_bell_nozzle(pos, half, (IDLE_POD, -0.42), target);
             }
             CellRole::FusionBell => {
-                stage.emit_bell_nozzle(pos, half, (Vec3::new(0.26, 0.56, 0.78), -0.44), target);
+                stage.emit_bell_nozzle(pos, half, (IDLE_POD, -0.44), target);
             }
             CellRole::AttitudePod => {
                 stage.emit_idle_pod(pos, half.x * 0.95, target);
@@ -125,7 +126,10 @@ impl WireframeShipCard {
                     ThrustBarLayer::new(
                         ExhaustPlumesLayer::new(
                             ThrusterStationsLayer::new(
-                                HoloHullLayer::new(BlankShipCanvas::new(), wf),
+                                HullDetailLayer::new(
+                                    HoloHullLayer::new(BlankShipCanvas::new(), wf),
+                                    wf,
+                                ),
                                 wf,
                             ),
                             wf,

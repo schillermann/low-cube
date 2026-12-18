@@ -48,7 +48,11 @@ fn test_nose_first_moon_impact_keeps_rocket_and_pilot_outside_moon_and_settles_u
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX)));
     let (mut burn, idle) = (KeyMotion::idle(), KeyMotion::idle());
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+    }
     burn.register_key(KeyCode::KeyW, true);
     let mut touched = false;
     for tick in 0..1300 {

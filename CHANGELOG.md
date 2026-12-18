@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.199.0] - 2026-12-18
+
+### Added
+- Synthesized 1980s/90s retro-PC power-on (rocker switch clack, fan/HDD spindle spin-up, floppy stepper seek chatter, RAM relay clicks, BIOS POST beep) and power-down acoustic waveforms in `RetroPcBoot` (`crates/acoustics/src/retro_boot.rs`).
+- Added polymorphic `EngineIgnition` (`Offline`, `Booting(elapsed)`, `Online`) in `crates/client/src/drive/rocket/ignition.rs` toggled via `X`, gating all main and RCS nozzles — including cam-view `MouseStick` deflection — while the engine is offline or booting.
+- Added frameless center OS boot-log scrolling and the isometric **Low Cube** vector logo on POST completion (`EngineBootOverlay` in `crates/client/src/menu/orrery_hud/engine_boot.rs`), paired with smooth HUD fade-in (`VectorTraceTarget` in `crates/client/src/menu/orrery_hud/vector_trace.rs`).
+- Added the bottom-right `AvionicsPanelOverlay` (`crates/client/src/menu/orrery_hud/avionics_panel.rs`) displaying flush-left labels and flush-right values (`FLIGHT COMP`, `ENGINE`, `GEAR`, `OPTIC`) with 4 corner brackets expanding outward from the box center on engine startup.
+- Added the `HullDetailLayer` `ShipGlyph` decorator (`crates/client/src/menu/orrery_hud/hull_detail.rs`) enriching the bottom-left rocket schematic with a pointed nosecone fairing, pitot mast, twin viewport slits, longitudinal stringers, interstage truss bracing, and swept tail fins, plus cooling rings on engine bells and cardinal vents on RCS pods (`wire_stage.rs`).
+- Added the fighter-style `BoresightReticleOverlay` (`crates/client/src/menu/orrery_hud/boresight_reticle.rs`) and `PixelStamp::emit_left` / `emit_right` NDC alignment helpers (`crates/client/src/menu/glyph.rs`).
+
+### Changed
+- Unified the entire spacecraft flight HUD (rocket schematic, `THRUST`/`G-LOAD`/`SPEED` gauges with graduation ticks, `AVIONICS` panel, `CompassRingOverlay`, `ProgradeDriftOverlay`, `BoresightReticleOverlay`, `MouseStickOverlay`, `ViewfinderHud` camera strip, and `TargetLockOverlay`/`FlipBurnOverlay`) onto the monochromatic 129° Head-Up Display phosphor-green `PhosphorTone` palette.
+- Removed the prominent top-center `FLIGHT COMPUTER` banner and floating zoom badge from `ViewfinderHud` / `HelmOptics` in favor of the bottom-right `AVIONICS` status frame.
+
 ## [0.198.0] - 2026-12-17
 
 ### Added

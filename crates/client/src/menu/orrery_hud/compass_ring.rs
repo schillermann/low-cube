@@ -2,12 +2,13 @@ use std::f32::consts::TAU;
 use glam::{Vec2, Vec3};
 use world::{CelestialAtlas, MeshTarget};
 use super::overlays::OpticOverlay;
+use super::phosphor::PhosphorTone;
 use super::sight_stage::{COMPASS_RADIUS, DirectionSight, HudSightStage};
 
-const RING_CYAN: Vec3 = Vec3::new(0.22, 0.68, 0.84);
-const TICK_CYAN: Vec3 = Vec3::new(0.36, 0.86, 0.98);
-const HOME_TEAL: Vec3 = Vec3::new(0.26, 0.96, 0.72);
-const LUNA_ICE: Vec3 = Vec3::new(0.76, 0.92, 1.00);
+const RING_HUD: Vec3 = PhosphorTone::NearBand.color();
+const TICK_HUD: Vec3 = PhosphorTone::NominalBeam.color();
+const HOME_HUD: Vec3 = PhosphorTone::CautionBeam.color();
+const LUNA_HUD: Vec3 = PhosphorTone::PeakPhosphor.color();
 
 /// `OpticOverlay` decorator projecting the 360-degree *Expanse*-style boresight compass ring and off-axis worlds (`<= 4` fields).
 #[derive(Clone, Copy, Debug)]
@@ -31,16 +32,17 @@ impl<O> CompassRingOverlay<O> {
 
     fn emit_compass_dial(&self, target: &mut dyn MeshTarget) {
         let pen = self.stage.pen();
-        pen.emit_anchor_ring(COMPASS_RADIUS, 48, 0.0014, RING_CYAN, -0.46, target);
+        pen.emit_anchor_ring(COMPASS_RADIUS, 48, 0.0014, RING_HUD, -0.52, target);
         for step in 0..24 {
             let ang = (step as f32) * TAU / 24.0;
             let dir = Vec2::new(ang.cos(), ang.sin());
             let cardinal = step % 6 == 0;
-            let inner = if cardinal { COMPASS_RADIUS - 0.022 } else { COMPASS_RADIUS - 0.011 };
-            let width = if cardinal { 0.0022 } else { 0.0013 };
-            let col = if cardinal { TICK_CYAN } else { RING_CYAN };
-            let glow = if cardinal { 0.92 } else { -0.40 };
-            pen.emit_anchor_spoke(dir, (inner, COMPASS_RADIUS), width, col, glow, target);
+            let inner = if cardinal { COMPASS_RADIUS - 0.024 } else { COMPASS_RADIUS - 0.011 };
+            let outer = if cardinal { COMPASS_RADIUS + 0.009 } else { COMPASS_RADIUS };
+            let width = if cardinal { 0.0020 } else { 0.0012 };
+            let col = if cardinal { TICK_HUD } else { RING_HUD };
+            let glow = if cardinal { 0.92 } else { -0.44 };
+            pen.emit_anchor_spoke(dir, (inner, outer), width, col, glow, target);
         }
     }
 
@@ -96,8 +98,8 @@ impl<O: OpticOverlay> OpticOverlay for CompassRingOverlay<O> {
         self.origin.emit(target);
         self.emit_compass_dial(target);
         self.atlas.transfer(|home_half, moon_center, moon_half| {
-            self.emit_world_bearing(Vec3::ZERO, home_half, "HOME", HOME_TEAL, target);
-            self.emit_world_bearing(moon_center, moon_half, "LUNA", LUNA_ICE, target);
+            self.emit_world_bearing(Vec3::ZERO, home_half, "HOME", HOME_HUD, target);
+            self.emit_world_bearing(moon_center, moon_half, "LUNA", LUNA_HUD, target);
         });
     }
 }

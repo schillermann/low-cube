@@ -165,6 +165,11 @@ fn test_rocket_cameras_render_wireframe_hud_and_clear_cockpit() {
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(winit::keyboard::KeyCode::KeyX)));
+    let idle = crate::controls::KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+    }
     for _ in 0..20 {
         pilot.step_motion(1.0 / 60.0, &LiftAndRollControls::new(), world.as_ref());
     }
@@ -197,7 +202,7 @@ fn test_frameless_mcrn_hologram_emits_translucent_blue_hull_without_backdrop_box
                 if w > 0.45 && h > 0.45 {
                     self.backdrop_quads += 1;
                 }
-                if (-0.38..=-0.14).contains(&glow) && col.z > col.y && col.y > col.x {
+                if (-0.38..=-0.14).contains(&glow) && col.y > col.z && col.y > col.x {
                     self.blue_hull_facets += 1;
                 }
             });

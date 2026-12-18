@@ -1,6 +1,7 @@
 mod acoustics;
 mod caution;
 mod controls;
+mod ignition;
 mod residue;
 mod throttle;
 mod vitrification;
@@ -23,6 +24,7 @@ use super::{CraftDrive, SEAT_EYE_SUPPORT};
 pub use self::caution::LaunchCaution;
 use self::caution::SpaceKinematics;
 use self::controls::{ConsolePedals, HelmTrim};
+pub use self::ignition::EngineIgnition;
 
 /// 6-DOF spacecraft propulsion composing `SpaceKinematics`, cockpit controls, `HelmTrim`, and `HelmChart`.
 pub struct RocketDrive {
@@ -57,7 +59,7 @@ impl RocketDrive {
         Self::new(
             SpaceKinematics::boarded(linear_vel, angular_vel),
             RocketControls::neutral(),
-            HelmTrim::pad_engaged(),
+            HelmTrim::pad_engaged(EngineIgnition::for_boarding(linear_vel, angular_vel)),
             HelmChart::boarded(assembly, world),
         )
     }
@@ -114,12 +116,20 @@ impl CraftDrive for RocketDrive {
         self.trim.toggle_landing_gear(assembly.spacefaring())
     }
 
+    fn gear_stowed(&self) -> bool {
+        self.trim.gear_stowed()
+    }
+
     fn toggle_boarding_ladder(&mut self, assembly: &VehicleAssembly) -> bool {
         self.trim.toggle_boarding_ladder(assembly.spacefaring())
     }
 
-    fn cutoff_throttle(&mut self) -> bool {
-        self.trim.cutoff_throttle()
+    fn toggle_engine(&mut self) -> bool {
+        self.trim.toggle_engine()
+    }
+
+    fn engine_ignition(&self) -> EngineIgnition {
+        self.trim.engine_ignition()
     }
 
     fn guidance_readout(&self) -> GuidanceReadout {
@@ -188,19 +198,28 @@ impl CraftDrive for RocketDrive {
         controls: &dyn KeyboardControls,
         world: &dyn PlanetaryWorld,
     ) -> (Vec3, Vec3, f32) {
-        let mut pedals = ConsolePedals::idle();
-        controls.drive_locomotion(Vec3::Y, Vec3::X, &mut pedals);
-        let throttle = self.trim.adjust_throttle(pedals.throttle_delta(), dt);
-        let axes = CockpitAxes::from_pose(assembly.pose());
+        self.trim.advance_ignition(dt);
         let (lin_vel, ang_vel) = self.kinematics.transfer(|l, a| (l, a));
-        let omega_local = axes.to_local(ang_vel);
-        let order = pedals.to_order(throttle, omega_local, self.trim.attitude_guidance());
-        if order.manual_input() {
-            self.trim.cancel_flip();
-        }
-        let flipping = self.kinematics.step_retro_flip(&mut self.trim, assembly, dt);
-        let (stick_x, stick_z, vert) = pedals.stick_channels(flipping, throttle);
-        let target_controls = RocketControls::clamped(stick_x, stick_z, vert);
+        let (order, flipping, target_controls) = if self.trim.engine_live() {
+            let mut pedals = ConsolePedals::idle();
+            controls.drive_locomotion(Vec3::Y, Vec3::X, &mut pedals);
+            let throttle = self.trim.adjust_throttle(pedals.throttle_delta(), dt);
+            let axes = CockpitAxes::from_pose(assembly.pose());
+            let omega_local = axes.to_local(ang_vel);
+            let order = pedals.to_order(throttle, omega_local, self.trim.attitude_guidance());
+            if order.manual_input() {
+                self.trim.cancel_flip();
+            }
+            let flipping = self.kinematics.step_retro_flip(&mut self.trim, assembly, dt);
+            let (stick_x, stick_z, vert) = pedals.stick_channels(flipping, throttle);
+            (order, flipping, RocketControls::clamped(stick_x, stick_z, vert))
+        } else {
+            (
+                PilotOrder::from_channels(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, AttitudeGuidance::Manual),
+                false,
+                self.trim.engine_ignition().cockpit_controls(),
+            )
+        };
         self.controls = self.controls.blended(target_controls, 14.0 * dt);
         let fusion = assembly.fusion_equipped();
         let cargo = self.trim.cargo_ballast();
@@ -261,36 +280,5 @@ impl CraftDrive for RocketDrive {
         let next_up = assembly.normal().normalize_or_zero();
         let seat_pos = next_origin + next_up * (SEAT_EYE_SUPPORT + 0.12 + assembly.seat_floor_offset());
         (seat_pos, next_up, 0.0)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use glam::Vec3;
-    use world::{CelestialSystem, CraftPose, GearFold, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
-    use crate::controls::KeyMotion;
-    use super::super::CraftDrive;
-    use super::RocketDrive;
-
-    #[test]
-    fn toggle_landing_gear_smoothly_folds_and_redeploys_during_flight() {
-        let world = CelestialSystem::barren_authoritative(32, 1.0);
-        let pose = CraftPose::parked(Vec3::new(0.0, 22.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
-        let mut ship = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
-        let mut drive = RocketDrive::boarded(&ship, world.as_ref());
-        let idle = KeyMotion::idle();
-        assert_eq!(GearFold::from_steer_channel(drive.motion_channels().1).eased(), 0.0);
-
-        assert!(drive.toggle_landing_gear(&ship));
-        drive.advance(&mut ship, 0.30, &idle, world.as_ref());
-        let mid = GearFold::from_steer_channel(drive.motion_channels().1).eased();
-        assert!(mid > 0.15 && mid < 0.85, "Expected intermediate hydraulic fold, got {mid}");
-
-        drive.advance(&mut ship, 0.80, &idle, world.as_ref());
-        assert!(GearFold::from_steer_channel(drive.motion_channels().1).stowed_flush());
-
-        assert!(drive.toggle_landing_gear(&ship));
-        drive.advance(&mut ship, 0.90, &idle, world.as_ref());
-        assert_eq!(GearFold::from_steer_channel(drive.motion_channels().1).eased(), 0.0);
     }
 }

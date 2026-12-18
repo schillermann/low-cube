@@ -83,6 +83,11 @@ fn assemble_nose_rocket(world: &mut dyn PlanetaryWorld) -> PlanetaryAvatar {
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world));
     assert!(pilot.use_right_hand(world));
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX)));
+    let idle = KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, world);
+    }
     pilot
 }
 
@@ -171,7 +176,7 @@ fn test_nose_camera_marks_lunar_target_without_releasing_console_and_renders_fli
             quad.transfer(|v0, _, v2, _, _, col| {
                 let c = (v0 + v2) * 0.5;
                 if c.x.abs() < 0.45 && c.y.abs() < 0.55 {
-                    if col.z > 0.78 && col.y > 0.60 && col.x < 0.45 {
+                    if col.y > 0.50 && col.y > col.x && col.y > col.z {
                         self.compass_quads += 1;
                     }
                     if col.x > 0.94 && col.y > 0.70 && col.z < 0.35 {

@@ -1,10 +1,12 @@
 use glam::{Mat4, Vec3};
 use world::{HullOptic, MeshTarget};
 use crate::controls::MouseStick;
-use crate::drive::{OpticTelemetry, VehiclePilot};
+use crate::drive::{EngineIgnition, OpticTelemetry, VehiclePilot};
 use crate::menu::{
-    ActiveChannel, ChannelStripOverlay, FlipBurnOverlay, MasterCautionOverlay, MouseStickOverlay,
-    OpticOverlay, PixelStamp, ScreenPoint, ShipOpticHud, StripDeck, ViewfinderHud,
+    ActiveChannel, AvionicsPanelOverlay, AvionicsStatus, BoresightReticleOverlay,
+    ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay, MasterCautionOverlay,
+    MouseStickOverlay, OpticOverlay, ScreenPoint, ShipOpticHud, StripDeck, VectorTraceTarget,
+    ViewfinderHud,
 };
 use crate::posture::AvatarPosture;
 use super::sight::AvatarSight;
@@ -31,14 +33,6 @@ impl OpticZoom {
             Self::Wide => 1.0,
             Self::Medium => 6.0,
             Self::Telephoto => 24.0,
-        }
-    }
-
-    pub(super) const fn badge(self) -> Option<&'static str> {
-        match self {
-            Self::Wide => None,
-            Self::Medium => Some("OPTIC 6X"),
-            Self::Telephoto => Some("OPTIC 24X"),
         }
     }
 }
@@ -127,6 +121,10 @@ impl HelmOptics {
         self.stick = self.stick.nudged(dx * s, dy * s);
     }
 
+    pub(super) fn center_stick(&mut self) {
+        self.stick = MouseStick::centered();
+    }
+
     pub(super) const fn mouse_stick(&self) -> MouseStick {
         if self.active() {
             self.stick
@@ -196,6 +194,52 @@ impl HelmOptics {
         pilot.optic_telemetry(selected.transfer(|_, _, _, m| m))
     }
 
+    fn emit_flight_layers(
+        &self,
+        pilot: &VehiclePilot,
+        posture: AvatarPosture,
+        sight: &AvatarSight,
+        vp: Mat4,
+        aspect: f32,
+        target: &mut dyn MeshTarget,
+    ) {
+        let views = pilot.collected_views();
+        let aim = self
+            .resolve_boresight(&views)
+            .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
+        if pilot.guidance_readout() != crate::menu::GuidanceReadout::Absent {
+            BoresightReticleOverlay::new(crate::menu::SilentOverlay, aim, aspect).emit(target);
+        } else {
+            posture.emit_reticle_at(aim, target);
+        }
+        let ship_hud = ShipOpticHud::new(self.optic_telemetry(&views, pilot), vp, aim, aspect);
+        let active_stick = if pilot.engine_ignition().live() {
+            self.mouse_stick()
+        } else {
+            MouseStick::centered()
+        };
+        let stick_hud = MouseStickOverlay::new(ship_hud, active_stick, aspect);
+        let bannered = FlipBurnOverlay::new(stick_hud, pilot.flip_burn_readout(), aspect);
+        let caution = pilot.launch_caution();
+        if let Some(active) = self.active_channel(&views) {
+            let strip = pilot.optic_strip(views.len().min(u8::MAX as usize) as u8);
+            let hud = ViewfinderHud::new(strip, active, aspect);
+            MasterCautionOverlay::new(ChannelStripOverlay::new(bannered, hud), caution, aspect).emit(target);
+        } else {
+            MasterCautionOverlay::new(bannered, caution, aspect).emit(target);
+        }
+    }
+
+    fn emit_avionics(&self, pilot: &VehiclePilot, aspect: f32, target: &mut dyn MeshTarget) {
+        let status = AvionicsStatus::new(
+            pilot.guidance_readout(),
+            pilot.engine_ignition(),
+            pilot.gear_stowed(),
+            self.zoom.factor(),
+        );
+        AvionicsPanelOverlay::new(crate::menu::SilentOverlay, status, aspect).emit(target);
+    }
+
     pub(super) fn emit_hud(
         &self,
         pilot: &VehiclePilot,
@@ -209,26 +253,22 @@ impl HelmOptics {
             posture.emit_reticle_at(ScreenPoint::center(), target);
             return;
         }
-        let views = pilot.collected_views();
-        let aim = self
-            .resolve_boresight(&views)
-            .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
-        posture.emit_reticle_at(aim, target);
-        let ship_hud = ShipOpticHud::new(self.optic_telemetry(&views, pilot), vp, aim, aspect);
-        let stick_hud = MouseStickOverlay::new(ship_hud, self.mouse_stick(), aspect);
-        let bannered = FlipBurnOverlay::new(stick_hud, pilot.flip_burn_readout(), aspect);
-        let caution = pilot.launch_caution();
-        if let Some(active) = self.active_channel(&views) {
-            let strip = pilot.optic_strip(views.len().min(u8::MAX as usize) as u8);
-            let hud = ViewfinderHud::new(strip, active, pilot.guidance_readout(), aspect);
-            MasterCautionOverlay::new(ChannelStripOverlay::new(bannered, hud), caution, aspect).emit(target);
-        } else {
-            MasterCautionOverlay::new(bannered, caution, aspect).emit(target);
-        }
-        if let Some(badge) = self.zoom.badge().filter(|_| self.active()) {
-            let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
-            PixelStamp::new(0.0052 * ux, 0.0076, Vec3::new(0.42, 1.00, 0.78))
-                .emit_centered(badge, 0.0, 0.88, target);
+        let ignition = pilot.engine_ignition();
+        match ignition {
+            EngineIgnition::Offline => {
+                EngineBootOverlay::new(crate::menu::SilentOverlay, ignition, aspect).emit(target);
+            }
+            EngineIgnition::Booting(_) => {
+                let mut trace = VectorTraceTarget::new(ignition.progress());
+                self.emit_flight_layers(pilot, posture, sight, vp, aspect, &mut trace);
+                trace.flush(target);
+                self.emit_avionics(pilot, aspect, target);
+                EngineBootOverlay::new(crate::menu::SilentOverlay, ignition, aspect).emit(target);
+            }
+            EngineIgnition::Online => {
+                self.emit_flight_layers(pilot, posture, sight, vp, aspect, target);
+                self.emit_avionics(pilot, aspect, target);
+            }
         }
     }
 

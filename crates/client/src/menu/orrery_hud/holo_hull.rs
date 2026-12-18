@@ -1,10 +1,11 @@
 use glam::Vec3;
 use world::{HullWireframe, MeshTarget, Quad, MAX_WIRE_EDGES};
+use super::phosphor::PhosphorTone;
 use super::wire_stage::{HULL_EDGE, SchematicStage};
 
-const HOLO_BODY: Vec3 = Vec3::new(0.08, 0.30, 0.56);
-const HOLO_CORE: Vec3 = Vec3::new(0.18, 0.46, 0.72);
-const RIB_BLUE: Vec3 = Vec3::new(0.20, 0.48, 0.72);
+const HOLO_BODY: Vec3 = PhosphorTone::FarBand.color();
+const HOLO_CORE: Vec3 = PhosphorTone::NearBand.color();
+const RIB_HUD: Vec3 = PhosphorTone::SpineRule.color();
 
 /// Focused 1-method contract for composable static 2D spacecraft schematic layers.
 pub(super) trait ShipGlyph {
@@ -26,7 +27,7 @@ impl ShipGlyph for BlankShipCanvas {
     fn paint(&self, _stage: SchematicStage, _bounds: (f32, f32, f32, f32), _target: &mut dyn MeshTarget) {}
 }
 
-/// `ShipGlyph` decorator layering the translucent 2D hull silhouette, core highlight, and contour (`2` fields).
+/// `ShipGlyph` decorator layering the HUD-green translucent 2D hull silhouette, core highlight, and contour (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HoloHullLayer<'a, G> {
     origin: G,
@@ -119,13 +120,13 @@ impl<G: ShipGlyph> ShipGlyph for HoloHullLayer<'_, G> {
 
             let (bl, br) = (stage.clamped_xy(bx0, by, bounds), stage.clamped_xy(bx1, by, bounds));
             let (tl, tr) = (stage.clamped_xy(tx0, ty, bounds), stage.clamped_xy(tx1, ty, bounds));
-            stage.emit_beam(bl, tl, 0.0015, HULL_EDGE, -0.58, target);
-            stage.emit_beam(br, tr, 0.0015, HULL_EDGE, -0.58, target);
+            stage.emit_beam(bl, tl, 0.0016, HULL_EDGE, -0.62, target);
+            stage.emit_beam(br, tr, 0.0016, HULL_EDGE, -0.62, target);
             if band == 0 {
-                stage.emit_beam(bl, br, 0.0014, HULL_EDGE, -0.52, target);
+                stage.emit_beam(bl, br, 0.0015, HULL_EDGE, -0.56, target);
             }
-            let (rib_col, rib_glow) = if band + 1 == bands { (HULL_EDGE, -0.58) } else { (RIB_BLUE, -0.30) };
-            stage.emit_beam(tl, tr, 0.0012, rib_col, rib_glow, target);
+            let (rib_col, rib_glow) = if band + 1 == bands { (HULL_EDGE, -0.62) } else { (RIB_HUD, -0.34) };
+            stage.emit_beam(tl, tr, 0.0013, rib_col, rib_glow, target);
         }
     }
 }

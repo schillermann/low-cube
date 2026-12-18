@@ -95,6 +95,27 @@ fn test_ws_throttle_lever_holds_thrust_space_stays_silent_and_x_cuts_off() {
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
 
+    // Before pressing X, engine is Offline: W and mouse deflection in cam view must keep nozzles silent
+    let mut throttle_up = KeyMotion::idle();
+    throttle_up.register_key(KeyCode::KeyW, true);
+    pilot.rotate_degrees(120.0, 60.0);
+    for _ in 0..20 {
+        pilot.step_motion(1.0 / 60.0, &throttle_up, world.as_ref());
+    }
+    let mut offline_probe = WireHudProbe::empty();
+    pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut offline_probe);
+    assert!(
+        !offline_probe.active_telemetry(1),
+        "Engine offline must block W throttle and cam-view mouse nozzles"
+    );
+
+    // Press X to start retro-PC boot sequence and wait until Online
+    let idle = KeyMotion::idle();
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+    }
+
     let mut space_only = KeyMotion::idle();
     space_only.register_key(KeyCode::Space, true);
     for _ in 0..10 {
@@ -104,12 +125,9 @@ fn test_ws_throttle_lever_holds_thrust_space_stays_silent_and_x_cuts_off() {
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut space_probe);
     assert!(!space_probe.active_telemetry(1), "Space must no longer ignite main thrust");
 
-    let mut throttle_up = KeyMotion::idle();
-    throttle_up.register_key(KeyCode::KeyW, true);
     for _ in 0..40 {
         pilot.step_motion(1.0 / 60.0, &throttle_up, world.as_ref());
     }
-    let idle = KeyMotion::idle();
     pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
     let mut coast_probe = WireHudProbe::empty();
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut coast_probe);
@@ -119,5 +137,30 @@ fn test_ws_throttle_lever_holds_thrust_space_stays_silent_and_x_cuts_off() {
     pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
     let mut cut_probe = WireHudProbe::empty();
     pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut cut_probe);
-    assert!(!cut_probe.active_telemetry(1), "X key must immediately cut off main thrust");
+    assert!(!cut_probe.active_telemetry(1), "X key must immediately shut down engine and cut thrust");
+
+    // Moving the mouse in cam view after engine shutdown must NOT activate any nozzles
+    pilot.rotate_degrees(180.0, -90.0);
+    for _ in 0..20 {
+        pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+    }
+    let mut post_off_probe = WireHudProbe::empty();
+    pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut post_off_probe);
+    assert!(
+        !post_off_probe.active_telemetry(1),
+        "Mouse movement in cam view while engine is OFF must never activate nozzles"
+    );
+
+    // Pressing X again starts the boot sequence (nozzles stay silent mid-boot, then come online)
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    pilot.rotate_degrees(140.0, 50.0);
+    for _ in 0..30 {
+        pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+    }
+    let mut booting_probe = WireHudProbe::empty();
+    pilot.emit_reticle_for_aspect(16.0 / 9.0, &mut booting_probe);
+    assert!(
+        !booting_probe.active_telemetry(1),
+        "Nozzles must stay inactive during retro-PC boot sequence"
+    );
 }

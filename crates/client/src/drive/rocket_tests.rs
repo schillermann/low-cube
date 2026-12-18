@@ -68,11 +68,16 @@ fn test_crane_rocket_launches_without_wheels_coasts_zero_g_and_allows_eva_spacew
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()), "FlightConsole must release rocket without wheels");
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX)));
+    let boot_idle = KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &boot_idle, world.as_ref());
+    }
 
     let mut burn = KeyMotion::idle();
     burn.register_key(KeyCode::KeyW, true);
     let dt = 1.0 / 120.0;
-    for _ in 0..600 {
+    for _ in 0..660 {
         pilot.step_motion(dt, &burn, world.as_ref());
     }
     let space_pos = avatar_pos(&pilot);

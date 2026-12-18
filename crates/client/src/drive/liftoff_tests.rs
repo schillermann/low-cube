@@ -32,9 +32,13 @@ fn board_and_test_yaw_then_liftoff(mut world: Box<dyn PlanetaryWorld>, seat_x: f
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX)));
+    let idle = KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+    }
 
     let (_, yaw_initial) = pilot_snapshot(&pilot);
-    let idle = KeyMotion::idle();
     let yaw_left = crate::controls::MouseFlightControls::new(
         &idle,
         crate::controls::MouseStick::new(-0.90, 0.0),

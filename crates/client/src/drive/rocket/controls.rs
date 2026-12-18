@@ -3,6 +3,7 @@ use world::{AttitudeGuidance, GearFold, PilotOrder, VehicleAssembly};
 use crate::controls::LocomotionTarget;
 use crate::menu::GuidanceReadout;
 use super::acoustics::HullBurnPulse;
+use super::ignition::EngineIgnition;
 use super::residue::FlightResidue;
 use super::throttle::ThrottleLever;
 
@@ -108,12 +109,12 @@ impl GearHydraulic {
     }
 }
 
-/// Encapsulated flight guidance + retro-flip + gear/ladder state, `HullBurnPulse`, `(PilotOrder, cargo_mass, ThrottleLever)`, and `FlightResidue`.
+/// Encapsulated flight guidance + retro-flip + gear/ladder state, `HullBurnPulse`, propulsion trim, and `FlightResidue`.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HelmTrim {
     flags: (AttitudeGuidance, bool, GearHydraulic, bool),
     pulse: HullBurnPulse,
-    order_ballast: (PilotOrder, f32, ThrottleLever),
+    order_ballast: (PilotOrder, f32, ThrottleLever, EngineIgnition),
     residue: FlightResidue,
 }
 
@@ -122,17 +123,17 @@ impl HelmTrim {
     pub(super) const fn new(
         flags: (AttitudeGuidance, bool, GearHydraulic, bool),
         pulse: HullBurnPulse,
-        order_ballast: (PilotOrder, f32, ThrottleLever),
+        order_ballast: (PilotOrder, f32, ThrottleLever, EngineIgnition),
         residue: FlightResidue,
     ) -> Self {
         Self { flags, pulse, order_ballast, residue }
     }
 
-    pub(super) const fn pad_engaged() -> Self {
+    pub(super) const fn pad_engaged(ignition: EngineIgnition) -> Self {
         Self::new(
             (AttitudeGuidance::Engaged, false, GearHydraulic::deployed(), false),
             HullBurnPulse::silent(),
-            (PilotOrder::idle(), 0.0, ThrottleLever::off()),
+            (PilotOrder::idle(), 0.0, ThrottleLever::off(), ignition),
             FlightResidue::clean(),
         )
     }
@@ -161,10 +162,24 @@ impl HelmTrim {
         self.order_ballast.2
     }
 
-    pub(super) fn cutoff_throttle(&mut self) -> bool {
-        let was_lit = self.order_ballast.2.active();
+    pub(super) fn toggle_engine(&mut self) -> bool {
+        self.order_ballast.3 = self.order_ballast.3.toggled();
         self.order_ballast.2 = self.order_ballast.2.cutoff();
-        was_lit
+        self.order_ballast.0 = PilotOrder::from_channels(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, AttitudeGuidance::Manual);
+        self.flags.1 = false;
+        true
+    }
+
+    pub(super) const fn engine_ignition(self) -> EngineIgnition {
+        self.order_ballast.3
+    }
+
+    pub(super) const fn engine_live(self) -> bool {
+        self.order_ballast.3.live()
+    }
+
+    pub(super) fn advance_ignition(&mut self, dt: f32) {
+        self.order_ballast.3 = self.order_ballast.3.advanced(dt);
     }
 
     pub(super) fn residue_mut(&mut self) -> &mut FlightResidue {
@@ -208,6 +223,10 @@ impl HelmTrim {
         }
         self.flags.2 = self.flags.2.toggled();
         true
+    }
+
+    pub(super) fn gear_stowed(self) -> bool {
+        self.flags.2.gear_fold().stowed_flush()
     }
 
     pub(super) fn toggle_boarding_ladder(&mut self, spacefaring: bool) -> bool {

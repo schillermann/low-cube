@@ -98,6 +98,11 @@ fn test_rocket_camera_moves_within_small_radius_on_nose_and_belly_channels_witho
         pilot.rotate_degrees(-90.0, 10.0);
         assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
         assert!(pilot.use_right_hand(world.as_mut()));
+        assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+        let idle = KeyMotion::idle();
+        for _ in 0..120 {
+            pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+        }
         if belly_channel {
             assert!(pilot.dispatch_trigger(InputTrigger::WheelDown));
         }
@@ -172,6 +177,11 @@ fn test_side_rocket_camera_stays_in_small_radius_while_cockpit_and_handheld_orbi
         pilot.rotate_degrees(-90.0, 10.0);
         assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
         assert!(pilot.use_right_hand(world.as_mut()));
+        assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+        let idle = KeyMotion::idle();
+        for _ in 0..120 {
+            pilot.step_motion(1.0 / 60.0, &idle, world.as_ref());
+        }
         assert_eq!(pilot.collect_camera_previews(1.62, &mut previews), 1);
         assert_eq!(previews.len(), 1, "Only hull cameras are rendered into the coarse preview atlas");
         assert!(pilot.emit_intercom_bust(1.62, &mut bust_a).is_some() && bust_a.0.len() > 80);

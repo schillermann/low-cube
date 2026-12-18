@@ -1,12 +1,13 @@
 use glam::{Vec2, Vec3};
 use world::{JetTone, MeshTarget, Quad};
 use crate::menu::glyph::PixelStamp;
+use super::phosphor::PhosphorTone;
 
-pub(super) const HULL_EDGE: Vec3 = Vec3::new(0.46, 0.72, 0.90);
-pub(super) const IDLE_POD: Vec3 = Vec3::new(0.22, 0.52, 0.74);
-pub(super) const CYAN_WIRE: Vec3 = Vec3::new(0.36, 0.94, 1.00);
+pub(super) const HULL_EDGE: Vec3 = PhosphorTone::NominalBeam.color();
+pub(super) const IDLE_POD: Vec3 = PhosphorTone::NearBand.color();
+pub(super) const CYAN_WIRE: Vec3 = PhosphorTone::CautionBeam.color();
 pub(super) const AMBER_WIRE: Vec3 = Vec3::new(1.00, 0.62, 0.14);
-pub(super) const FUSION_BLUE: Vec3 = Vec3::new(0.38, 0.88, 1.00);
+pub(super) const FUSION_BLUE: Vec3 = PhosphorTone::CautionBeam.color();
 
 /// Static upright 2D orthographic stage projecting ship-local MCRN schematics and thruster plumes (`2` fields).
 #[derive(Clone, Copy, Debug)]
@@ -123,6 +124,12 @@ impl SchematicStage {
         for i in 0..4 {
             self.emit_beam(pts[i], pts[(i + 1) & 3], style.2, style.0, style.1, target);
         }
+        // Miniature cardinal RCS vent ticks around the pod housing
+        let tick = r * 0.45;
+        self.emit_beam(pts[0], Vec2::new(c.x, c.y + r + tick), style.2 * 0.75, style.0, style.1, target);
+        self.emit_beam(pts[2], Vec2::new(c.x, c.y - r - tick), style.2 * 0.75, style.0, style.1, target);
+        self.emit_beam(pts[1], Vec2::new(c.x + (r + tick) * ux, c.y), style.2 * 0.75, style.0, style.1, target);
+        self.emit_beam(pts[3], Vec2::new(c.x - (r + tick) * ux, c.y), style.2 * 0.75, style.0, style.1, target);
         r
     }
 
@@ -156,6 +163,10 @@ impl SchematicStage {
         self.emit_beam(tr, br, w, col, glow, target);
         self.emit_beam(br, bl, w, col, glow, target);
         self.emit_beam(bl, tl, w, col, glow, target);
+        // Regenerative cooling rings across the diverging bell
+        for frac in [0.36_f32, 0.68] {
+            self.emit_beam(tl.lerp(bl, frac), tr.lerp(br, frac), w * 0.62, col, glow * 0.82, target);
+        }
     }
 
     pub(super) fn emit_jet(

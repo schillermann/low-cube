@@ -130,7 +130,7 @@ impl<'a> CockpitSeating<'a> {
     ) -> Option<(BodySpan, AvatarPosture, bool)> {
         self.pilot.sync_cargo_ballast(cargo_mass);
         let was_riding = self.pilot.riding();
-        let flight_controls = self.console.decorate_controls(controls);
+        let flight_controls = self.console.decorate_controls(&self.pilot, controls);
         let (seat_pos, seat_up, steer_px) = self.pilot.step(dt, &flight_controls, world)?;
         let next_span = if was_riding && self.pilot.riding() {
             span.advanced(seat_pos)

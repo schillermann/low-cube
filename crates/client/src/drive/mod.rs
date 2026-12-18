@@ -74,7 +74,7 @@ pub use self::pilot::VehiclePilot;
 pub use self::transfer_arc::{
     ARC_NODES, CourseMode, FlipBurnReadout, NavigationCourse, TransferArc,
 };
-pub use self::rocket::LaunchCaution;
+pub use self::rocket::{EngineIgnition, LaunchCaution};
 #[cfg(test)]
 pub use self::transfer_arc::{BrachistochroneArc, CourseProfile, SymplecticOrbit};
 
@@ -92,8 +92,10 @@ pub trait CraftDrive: Send + Sync {
     fn toggle_retro_flip(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_flight_guidance(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_landing_gear(&mut self, _assembly: &VehicleAssembly) -> bool { false }
+    fn gear_stowed(&self) -> bool { false }
     fn toggle_boarding_ladder(&mut self, _assembly: &VehicleAssembly) -> bool { false }
-    fn cutoff_throttle(&mut self) -> bool { false }
+    fn toggle_engine(&mut self) -> bool { false }
+    fn engine_ignition(&self) -> EngineIgnition { EngineIgnition::Online }
     fn guidance_readout(&self) -> crate::menu::GuidanceReadout { crate::menu::GuidanceReadout::Absent }
     fn flip_burn_readout(&self, _assembly: &VehicleAssembly) -> FlipBurnReadout { FlipBurnReadout::Inactive }
     fn launch_caution(&self) -> LaunchCaution { LaunchCaution::Clear }

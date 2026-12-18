@@ -99,6 +99,11 @@ fn test_live_rocket_cockpit_and_character_studio_animate_stick_and_throttle() {
     pilot.rotate_degrees(-90.0, 10.0);
     assert!(HandGesture::Sit.perform(&mut pilot, world.as_mut()));
     assert!(pilot.use_right_hand(world.as_mut()));
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(winit::keyboard::KeyCode::KeyX)));
+    let idle_boot = KeyMotion::idle();
+    for _ in 0..120 {
+        pilot.step_motion(1.0 / 60.0, &idle_boot, world.as_ref());
+    }
 
     let mut idle_mesh = MeshTrace(Vec::new());
     pilot.emit_appearance(&mut idle_mesh);
