@@ -10,10 +10,10 @@ const FALLBACK_ACCEL: f32 = 5.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum BrakePhase {
     Silent,
-    Coasting { time_secs: f32, brake_dist_m: f32 },
-    FlipReady { time_secs: f32, brake_dist_m: f32 },
-    Braking { brake_dist_m: f32, required_ratio: f32, aligned: bool },
-    Overspeed { brake_dist_m: f32, required_ratio: f32 },
+    Coasting { time_secs: f32 },
+    FlipReady { time_secs: f32 },
+    Braking { required_ratio: f32, aligned: bool },
+    Overspeed { required_ratio: f32 },
 }
 
 impl BrakePhase {
@@ -27,35 +27,24 @@ impl BrakePhase {
         let brake_dist_m = BRAKE_MARGIN * raw_stop;
         let required_ratio = raw_stop / rem_dist_m.max(1.0);
         if required_ratio > 1.0 {
-            return Self::Overspeed { brake_dist_m, required_ratio };
+            return Self::Overspeed { required_ratio };
         }
         if rem_dist_m <= brake_dist_m {
             return Self::Braking {
-                brake_dist_m,
                 required_ratio: (required_ratio * BRAKE_MARGIN).min(1.0),
                 aligned: nose_dot_retro >= 0.70,
             };
         }
         let time_secs = ((rem_dist_m - brake_dist_m) / v_close_mps).max(0.0);
         if time_secs <= FLIP_LEAD_SECS {
-            Self::FlipReady { time_secs, brake_dist_m }
+            Self::FlipReady { time_secs }
         } else {
-            Self::Coasting { time_secs, brake_dist_m }
+            Self::Coasting { time_secs }
         }
     }
 
     pub const fn flip_active(self) -> bool {
         matches!(self, Self::FlipReady { .. } | Self::Braking { .. } | Self::Overspeed { .. })
-    }
-
-    pub const fn brake_distance_m(self) -> f32 {
-        match self {
-            Self::Silent => 0.0,
-            Self::Coasting { brake_dist_m, .. }
-            | Self::FlipReady { brake_dist_m, .. }
-            | Self::Braking { brake_dist_m, .. }
-            | Self::Overspeed { brake_dist_m, .. } => brake_dist_m,
-        }
     }
 
     pub const fn brake_demand(self) -> f32 {
@@ -69,15 +58,15 @@ impl BrakePhase {
     pub fn present<R>(self, main_throttle: f32, f: impl FnOnce(String, Vec3) -> R) -> Option<R> {
         let (label, color) = match self {
             Self::Silent => return None,
-            Self::Coasting { time_secs, .. } => (
+            Self::Coasting { time_secs } => (
                 format!("BRAKE IN {}", Self::format_time(time_secs)),
                 Vec3::new(0.62, 0.94, 1.00),
             ),
-            Self::FlipReady { time_secs, .. } => (
+            Self::FlipReady { time_secs } => (
                 format!("TURN TO BRAKE - {}", Self::format_time(time_secs)),
                 Vec3::new(1.00, 0.80, 0.22),
             ),
-            Self::Braking { required_ratio, aligned, .. } => {
+            Self::Braking { required_ratio, aligned } => {
                 if aligned && main_throttle >= (required_ratio - 0.06).max(0.15) {
                     ("BRAKING OK".to_string(), Vec3::new(0.32, 1.00, 0.64))
                 } else {
@@ -90,17 +79,6 @@ impl BrakePhase {
             ),
         };
         Some(f(label, color))
-    }
-
-    /// Accent color for the braking-distance line projected onto the `BoresightTape`.
-    pub const fn line_color(self) -> Vec3 {
-        match self {
-            Self::Silent => Vec3::ZERO,
-            Self::Coasting { .. } => Vec3::new(0.56, 0.92, 1.00),
-            Self::FlipReady { .. } => Vec3::new(1.00, 0.80, 0.22),
-            Self::Braking { .. } => Vec3::new(1.00, 0.46, 0.18),
-            Self::Overspeed { .. } => Vec3::new(1.00, 0.24, 0.20),
-        }
     }
 
     fn format_time(secs: f32) -> String {

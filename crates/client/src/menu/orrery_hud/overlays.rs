@@ -5,7 +5,6 @@ use crate::menu::glyph::PixelStamp;
 use crate::menu::viewfinder::{StripDeck, ViewfinderHud};
 use crate::menu::widget::ScreenBounds;
 use super::phosphor::PhosphorTone;
-use super::spine::RangeScale;
 
 /// Focused spacecraft hull-camera HUD layer contract supporting decorator composition.
 pub trait OpticOverlay {
@@ -66,27 +65,6 @@ impl<T: OpticOverlay> OpticOverlay for TargetLockOverlay<T> {
             .emit_fill(cross_col, target);
         ScreenBounds::new(nx - 0.0022 * ux, ny - 0.013, nx + 0.0022 * ux, ny + 0.013)
             .emit_fill(cross_col, target);
-    }
-}
-
-/// `OpticOverlay` decorator uniting an inner HUD overlay with a decorated `RangeScale` spine.
-#[derive(Clone, Copy, Debug)]
-pub struct RangeTapeOverlay<O, S> {
-    origin: O,
-    scale: S,
-}
-
-impl<O, S> RangeTapeOverlay<O, S> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: O, scale: S) -> Self {
-        Self { origin, scale }
-    }
-}
-
-impl<O: OpticOverlay, S: RangeScale> OpticOverlay for RangeTapeOverlay<O, S> {
-    fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
-        self.scale.emit_scale(target);
     }
 }
 

@@ -1,10 +1,9 @@
 use glam::{Mat4, Quat, Vec3};
 use world::{BlockMedium, BlockMold, CelestialAtlas, CelestialSystem, MeshTarget, PlanetaryWorld, Quad};
 use crate::menu::{
-    BellyFlightHud, BoresightTape, BrakeCueOverlay, BrakeLineScale, BurnMagnetOverlay,
-    CompassRingOverlay, CourseAlignmentOverlay, HudSightStage, LateralSlipOverlay, NoseFlightHud,
-    OpticOverlay, ProgradeDriftOverlay, RangeScale, ScreenPoint, SilentOverlay,
-    TouchdownGhostOverlay,
+    BellyFlightHud, BrakeCueOverlay, BurnMagnetOverlay, CompassRingOverlay, CourseAlignmentOverlay,
+    HudSightStage, LateralSlipOverlay, NoseFlightHud, OpticOverlay, ProgradeDriftOverlay,
+    PropulsionArcsOverlay, ScreenPoint, SilentOverlay, ThrustTelemetry, TouchdownGhostOverlay,
 };
 use super::{
     ARC_NODES, BellySnapshot, BrakePhase, BurnVector, FlightKinematics, HullClearance,
@@ -143,7 +142,7 @@ fn test_nose_flight_director_decorators_compose_compass_prograde_magnet_and_cour
     let snap = OrrerySnapshot::new(atlas, ship_pos, (Vec3::NEG_Z, vel), NavigationCourse::Charted(arc));
     let mut nose_probe = ColorProbe::empty();
     NoseFlightHud::new(snap, vp, ScreenPoint::center(), 9.0 / 16.0).emit(&mut nose_probe);
-    assert!(nose_probe.total > aligned_probe.total + 40);
+    assert!(nose_probe.total > aligned_probe.total + 15);
 }
 
 #[test]
@@ -202,7 +201,7 @@ fn test_belly_touchdown_ghost_and_lateral_slip_classify_safe_caution_and_crash_d
     let belly_snap = BellySnapshot::new(pad_safe, safe_trace, NavigationCourse::Uncharted, hover_pos);
     let mut belly_probe = ColorProbe::empty();
     BellyFlightHud::new(belly_snap, vp, ScreenPoint::center(), 9.0 / 16.0).emit(&mut belly_probe);
-    assert!(belly_probe.total > safe_probe.total + 40);
+    assert!(belly_probe.total > safe_probe.total + 10);
 
     let shifted = crash_trace.shifted_by(Vec3::new(100.0, -50.0, 25.0));
     shifted.visit_predicted(|fp| {
@@ -218,7 +217,7 @@ fn test_brake_phase_classifies_coasting_flip_braking_and_overspeed() {
     assert_eq!(BrakePhase::assess(5.0, 25.0, 10.0, -1.0), BrakePhase::Silent);
 
     let coast = BrakePhase::assess(2_000.0, 40.0, 10.0, -1.0);
-    assert!(matches!(coast, BrakePhase::Coasting { time_secs, brake_dist_m } if time_secs > 30.0 && (brake_dist_m - 96.0).abs() < 0.5));
+    assert!(matches!(coast, BrakePhase::Coasting { time_secs } if time_secs > 30.0));
     assert!(!coast.flip_active());
 
     let flip = BrakePhase::assess(450.0, 40.0, 10.0, -1.0);
@@ -236,7 +235,7 @@ fn test_brake_phase_classifies_coasting_flip_braking_and_overspeed() {
 }
 
 #[test]
-fn test_brake_cue_overlay_and_brake_line_scale_emit_visual_markers() {
+fn test_brake_cue_overlay_and_dual_track_arc_emit_braking_markers() {
     let vp = Mat4::perspective_rh(65.0_f32.to_radians(), 16.0 / 9.0, 0.03, 65_536.0)
         * Mat4::look_to_rh(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y);
     let stage = HudSightStage::new(vp, ScreenPoint::center(), 9.0 / 16.0);
@@ -250,11 +249,22 @@ fn test_brake_cue_overlay_and_brake_line_scale_emit_visual_markers() {
     BrakeCueOverlay::new(SilentOverlay, stage, flip, 0.0).emit(&mut flip_probe);
     assert!(flip_probe.total >= 10);
 
-    let tape = BoresightTape::nose(ScreenPoint::center(), 500.0, -40.0, 9.0 / 16.0);
-    let mut plain_probe = ColorProbe::empty();
-    tape.emit_scale(&mut plain_probe);
+    let mut idle_arc = ColorProbe::empty();
+    PropulsionArcsOverlay::from_parts(
+        SilentOverlay,
+        ThrustTelemetry::new(120.0, 0.0, 0.0, 4.0),
+        (ScreenPoint::center(), 9.0 / 16.0),
+        (0.5, false),
+    )
+    .emit(&mut idle_arc);
 
-    let mut marked_probe = ColorProbe::empty();
-    BrakeLineScale::new(tape, flip.brake_distance_m(), flip.line_color()).emit_scale(&mut marked_probe);
-    assert!(marked_probe.total >= plain_probe.total + 4);
+    let mut braked_arc = ColorProbe::empty();
+    PropulsionArcsOverlay::from_parts(
+        SilentOverlay,
+        ThrustTelemetry::new(120.0, 0.65, 0.0, 4.0),
+        (ScreenPoint::center(), 9.0 / 16.0),
+        (0.5, false),
+    )
+    .emit(&mut braked_arc);
+    assert!(braked_arc.total > idle_arc.total, "Active brake demand must add radial brake tick on dual-track arc");
 }

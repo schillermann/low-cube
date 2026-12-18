@@ -132,7 +132,7 @@ fn test_wireframe_ship_overlay_replaces_steer_arrow_with_max_thrust_and_speed_te
     )
     .emit(&mut lift_probe);
     assert!(lift_probe.active_telemetry(1) && lift_probe.steer_arrow_absent());
-    assert!(lift_probe.max_thrust_lit() && lift_probe.confined_within_card());
+    assert!(lift_probe.confined_within_card());
 }
 
 #[test]
@@ -188,30 +188,111 @@ fn test_rocket_cameras_render_wireframe_hud_and_clear_cockpit() {
 }
 
 #[test]
-fn test_frameless_mcrn_hologram_emits_translucent_blue_hull_without_backdrop_box() {
-    struct HoloScan {
+fn test_framed_mcrn_hologram_expands_four_corners_on_boot_then_fades_in_hull() {
+    struct BootScan {
+        quads: usize,
+        min_x: f32,
+        max_x: f32,
         backdrop_quads: usize,
-        blue_hull_facets: usize,
+        backdrop_max_x: f32,
+        hull_facets: usize,
     }
-    impl world::MeshTarget for HoloScan {
+    impl world::MeshTarget for BootScan {
         fn push_quad(&mut self, quad: world::Quad) {
             let glow = quad.radiate(|g| g);
             quad.transfer(|v0, v1, v2, v3, _, col| {
+                self.quads += 1;
+                self.min_x = self.min_x.min(v0.x.min(v2.x));
+                self.max_x = self.max_x.max(v0.x.max(v2.x));
                 let w = (v1.x - v0.x).abs().max((v2.x - v0.x).abs());
                 let h = (v2.y - v0.y).abs().max((v3.y - v0.y).abs());
-                if w > 0.45 && h > 0.45 {
+                if w > 0.25 && h > 0.45 {
                     self.backdrop_quads += 1;
+                    self.backdrop_max_x = self.backdrop_max_x.max(v0.x.max(v2.x));
                 }
                 if (-0.38..=-0.14).contains(&glow) && col.y > col.z && col.y > col.x {
-                    self.blue_hull_facets += 1;
+                    self.hull_facets += 1;
                 }
             });
         }
     }
 
     let wf = QuadRcsCraft::new().assembly().sample_wireframe(&PilotOrder::idle());
-    let mut scan = HoloScan { backdrop_quads: 0, blue_hull_facets: 0 };
-    WireframeShipOverlay::new(SilentOverlay, wf, 0.5625).emit(&mut scan);
-    assert_eq!(scan.backdrop_quads, 0, "MCRN ship hologram must be frameless without a backdrop box");
-    assert!(scan.blue_hull_facets >= 2, "MCRN ship hologram must emit translucent blue hull layers");
+    let scan_at = |ignition: crate::drive::EngineIgnition| {
+        let mut scan = BootScan {
+            quads: 0,
+            min_x: f32::INFINITY,
+            max_x: f32::NEG_INFINITY,
+            backdrop_quads: 0,
+            backdrop_max_x: f32::NEG_INFINITY,
+            hull_facets: 0,
+        };
+        WireframeShipOverlay::with_ignition(
+            SilentOverlay,
+            wf,
+            ThrustTelemetry::idle(),
+            ignition,
+            0.5625,
+        )
+        .emit(&mut scan);
+        scan
+    };
+
+    let offline = scan_at(crate::drive::EngineIgnition::Offline);
+    assert_eq!(offline.quads, 0);
+
+    let boot_start = scan_at(crate::drive::EngineIgnition::Booting(0.05));
+    assert_eq!(boot_start.quads, 8, "Initial boot must emit only the 4 expanding corner brackets");
+
+    let boot_mid = scan_at(crate::drive::EngineIgnition::Booting(0.80));
+    assert!(
+        (boot_mid.max_x - boot_mid.min_x) > (boot_start.max_x - boot_start.min_x) + 0.12
+            && boot_mid.quads > 40,
+        "Rocket frame corners must expand outward and fade in schematic details"
+    );
+
+    let online = scan_at(crate::drive::EngineIgnition::Online);
+    assert_eq!(online.backdrop_quads, 1, "Rocket schematic must render inside its translucent phosphor frame");
+    assert!(
+        online.backdrop_max_x < -0.55 && online.max_x <= online.backdrop_max_x + 0.01,
+        "Bottom-left frame must hold only the rocket schematic without detached side gauges"
+    );
+    assert!(online.hull_facets >= 2, "MCRN ship hologram must emit translucent hull layers");
+}
+
+#[test]
+fn test_nozzle_output_renders_in_monochromatic_hud_phosphor_design() {
+    struct PlumeScan {
+        orange_quads: usize,
+        phosphor_plume_quads: usize,
+    }
+    impl world::MeshTarget for PlumeScan {
+        fn push_quad(&mut self, quad: world::Quad) {
+            let glow = quad.radiate(|g| g);
+            quad.transfer(|v0, _, v2, _, _, col| {
+                let cx = (v0.x + v2.x) * 0.5;
+                if cx < -0.60 {
+                    if col.x > col.y {
+                        self.orange_quads += 1;
+                    }
+                    if col.y >= col.x && col.y >= col.z && (glow > 0.90 || glow < -0.50) {
+                        self.phosphor_plume_quads += 1;
+                    }
+                }
+            });
+        }
+    }
+
+    let craft = QuadRcsCraft::new().assembly();
+    let wf = craft.sample_wireframe(&PilotOrder::from_channels(
+        Vec3::new(1.0, 1.0, 0.0).normalize(),
+        Vec3::ZERO,
+        Vec3::ZERO,
+        AttitudeGuidance::Engaged,
+    ));
+    let mut scan = PlumeScan { orange_quads: 0, phosphor_plume_quads: 0 };
+    WireframeShipOverlay::with_telemetry(SilentOverlay, wf, ThrustTelemetry::idle(), 0.5625)
+        .emit(&mut scan);
+    assert_eq!(scan.orange_quads, 0, "Nozzle output must use HUD phosphor green rather than orange");
+    assert!(scan.phosphor_plume_quads >= 10, "Active main and RCS plumes must emit HUD vector beams");
 }

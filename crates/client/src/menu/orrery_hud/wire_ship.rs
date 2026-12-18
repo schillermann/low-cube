@@ -1,10 +1,12 @@
 use glam::{Vec2, Vec3};
 use world::{CellRole, HullWireframe, JetTone, MeshTarget, MAX_EXHAUST_JETS};
+use crate::drive::EngineIgnition;
 use super::holo_hull::{BlankShipCanvas, HoloHullLayer, ShipGlyph};
 use super::hull_detail::HullDetailLayer;
 use super::overlays::OpticOverlay;
-use super::thrust_telemetry::{GLoadBarLayer, SpeedReadoutLayer, ThrustBarLayer, ThrustTelemetry};
-use super::wire_stage::{AMBER_WIRE, FUSION_BLUE, IDLE_POD, SchematicStage};
+use super::panel_frame::BootFrameOverlay;
+use super::thrust_telemetry::{SpeedReadoutLayer, ThrustTelemetry};
+use super::wire_stage::{FUSION_BELL_HUD, IDLE_POD, MAIN_BELL_HUD, SchematicStage};
 
 /// `ShipGlyph` decorator layering idle and active main bells and RCS pods over the hull (`2` fields).
 #[derive(Clone, Copy, Debug)]
@@ -45,10 +47,10 @@ impl<G: ShipGlyph> ShipGlyph for ThrusterStationsLayer<'_, G> {
 
         self.wireframe.visit_cells(|role, pos, half| match role {
             CellRole::ActiveMainBell => {
-                stage.emit_bell_nozzle(pos, half, (AMBER_WIRE, 0.99), target);
+                stage.emit_bell_nozzle(pos, half, (MAIN_BELL_HUD, 0.99), target);
             }
             CellRole::ActiveFusionBell => {
-                stage.emit_bell_nozzle(pos, half, (FUSION_BLUE, 0.99), target);
+                stage.emit_bell_nozzle(pos, half, (FUSION_BELL_HUD, 0.99), target);
             }
             CellRole::ActivePod if strong_rcs => {
                 stage.emit_active_pod(pos, half.x * 1.05, target);
@@ -93,90 +95,116 @@ impl<G: ShipGlyph> ShipGlyph for ExhaustPlumesLayer<'_, G> {
     }
 }
 
-/// Frameless static upright 2D spacecraft thruster & propulsion-telemetry HUD (`3` fields).
+/// Inner `OpticOverlay` painting the 2D spacecraft hologram `ShipGlyph` chain inside `BootFrameOverlay` (`4` fields).
+#[derive(Clone, Copy, Debug)]
+struct ShipSchematicContent<'a> {
+    wireframe: &'a HullWireframe,
+    speed_mps: f32,
+    stage: SchematicStage,
+    bounds: (f32, f32, f32, f32),
+}
+
+impl<'a> ShipSchematicContent<'a> {
+    const fn new(
+        wireframe: &'a HullWireframe,
+        speed_mps: f32,
+        stage: SchematicStage,
+        bounds: (f32, f32, f32, f32),
+    ) -> Self {
+        Self { wireframe, speed_mps, stage, bounds }
+    }
+}
+
+impl OpticOverlay for ShipSchematicContent<'_> {
+    fn emit(&self, target: &mut dyn MeshTarget) {
+        let wf = self.wireframe;
+        let ship = SpeedReadoutLayer::new(
+            ExhaustPlumesLayer::new(
+                ThrusterStationsLayer::new(
+                    HullDetailLayer::new(HoloHullLayer::new(BlankShipCanvas::new(), wf), wf),
+                    wf,
+                ),
+                wf,
+            ),
+            self.speed_mps,
+        );
+        ship.paint(self.stage, self.bounds, target);
+    }
+}
+
+/// Framed upright 2D spacecraft thruster & propulsion-telemetry HUD animating on boot (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct WireframeShipCard {
     wireframe: HullWireframe,
     telemetry: ThrustTelemetry,
+    ignition: EngineIgnition,
     inv_aspect: f32,
 }
 
 impl WireframeShipCard {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_telemetry(
+    pub const fn new(
         wireframe: HullWireframe,
         telemetry: ThrustTelemetry,
+        ignition: EngineIgnition,
         inv_aspect: f32,
     ) -> Self {
-        Self { wireframe, telemetry, inv_aspect }
+        Self { wireframe, telemetry, ignition, inv_aspect }
     }
 
     pub fn emit(self, target: &mut dyn MeshTarget) {
         let ux = self.inv_aspect.max(0.25);
         let (x0, y0, y1) = (-0.945, -0.920, -0.300);
-        let x1 = (x0 + 1.02 * ux).min(-0.345);
+        let x1 = (x0 + 0.60 * ux).min(-0.560);
         let bounds = (x0, y0, x1, y1);
-        let center = Vec2::new(x0 + (x1 - x0) * 0.33, y0 + (y1 - y0) * 0.54);
+        let center = Vec2::new((x0 + x1) * 0.5, y0 + (y1 - y0) * 0.54);
         let stage = SchematicStage::upright(center, 0.195, ux);
 
-        let wf = &self.wireframe;
-        self.telemetry.transfer(|speed_mps, brake_demand, g_load, onset_g| {
-            let glyph = SpeedReadoutLayer::new(
-                GLoadBarLayer::new(
-                    ThrustBarLayer::new(
-                        ExhaustPlumesLayer::new(
-                            ThrusterStationsLayer::new(
-                                HullDetailLayer::new(
-                                    HoloHullLayer::new(BlankShipCanvas::new(), wf),
-                                    wf,
-                                ),
-                                wf,
-                            ),
-                            wf,
-                        ),
-                        wf,
-                        brake_demand,
-                    ),
-                    g_load,
-                    onset_g,
-                ),
-                speed_mps,
-            );
-            glyph.paint(stage, bounds, target);
+        self.telemetry.transfer(|speed_mps, _, _, _| {
+            let content = ShipSchematicContent::new(&self.wireframe, speed_mps, stage, bounds);
+            BootFrameOverlay::new(content, bounds, self.ignition, ux).emit(target);
         });
     }
 }
 
-/// `OpticOverlay` decorator layering the upright 2D spacecraft thruster & propulsion HUD (`4` fields).
+/// `OpticOverlay` decorator layering the framed upright 2D spacecraft thruster & propulsion HUD (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct WireframeShipOverlay<O> {
     origin: O,
-    wireframe: HullWireframe,
-    telemetry: ThrustTelemetry,
-    inv_aspect: f32,
+    card: WireframeShipCard,
 }
 
 impl<O> WireframeShipOverlay<O> {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn from_card(origin: O, card: WireframeShipCard) -> Self {
+        Self { origin, card }
+    }
+
+    #[cfg(test)]
     pub const fn with_telemetry(
         origin: O,
         wireframe: HullWireframe,
         telemetry: ThrustTelemetry,
         inv_aspect: f32,
     ) -> Self {
-        Self { origin, wireframe, telemetry, inv_aspect }
+        Self::from_card(origin, WireframeShipCard::new(wireframe, telemetry, EngineIgnition::Online, inv_aspect))
     }
 
     #[cfg(test)]
-    pub const fn new(origin: O, wireframe: HullWireframe, inv_aspect: f32) -> Self {
-        Self::with_telemetry(origin, wireframe, ThrustTelemetry::idle(), inv_aspect)
+    pub const fn with_ignition(
+        origin: O,
+        wireframe: HullWireframe,
+        telemetry: ThrustTelemetry,
+        ignition: EngineIgnition,
+        inv_aspect: f32,
+    ) -> Self {
+        Self::from_card(origin, WireframeShipCard::new(wireframe, telemetry, ignition, inv_aspect))
     }
 }
 
 impl<O: OpticOverlay> OpticOverlay for WireframeShipOverlay<O> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         self.origin.emit(target);
-        WireframeShipCard::with_telemetry(self.wireframe, self.telemetry, self.inv_aspect)
-            .emit(target);
+        self.card.emit(target);
     }
 }

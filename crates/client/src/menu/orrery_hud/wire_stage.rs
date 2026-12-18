@@ -5,9 +5,10 @@ use super::phosphor::PhosphorTone;
 
 pub(super) const HULL_EDGE: Vec3 = PhosphorTone::NominalBeam.color();
 pub(super) const IDLE_POD: Vec3 = PhosphorTone::NearBand.color();
-pub(super) const CYAN_WIRE: Vec3 = PhosphorTone::CautionBeam.color();
-pub(super) const AMBER_WIRE: Vec3 = Vec3::new(1.00, 0.62, 0.14);
-pub(super) const FUSION_BLUE: Vec3 = PhosphorTone::CautionBeam.color();
+pub(super) const RCS_HUD: Vec3 = PhosphorTone::NominalBeam.color();
+pub(super) const MAIN_BELL_HUD: Vec3 = PhosphorTone::CautionBeam.color();
+pub(super) const FUSION_BELL_HUD: Vec3 = PhosphorTone::CautionBeam.color();
+const PHOSPHOR_CORE: Vec3 = Vec3::new(0.82, 1.00, 0.847);
 
 /// Static upright 2D orthographic stage projecting ship-local MCRN schematics and thruster plumes (`2` fields).
 #[derive(Clone, Copy, Debug)]
@@ -90,7 +91,7 @@ impl SchematicStage {
     }
 
     pub(super) fn emit_active_pod(self, center: Vec3, radius: f32, target: &mut dyn MeshTarget) {
-        let r = self.emit_pod_outline(center, radius, (CYAN_WIRE, -0.82, 0.0017), target);
+        let r = self.emit_pod_outline(center, radius, (MAIN_BELL_HUD, -0.82, 0.0017), target);
         let ux = self.scale_ux.1;
         let c = self.project(center);
         let fill_r = r * 0.72;
@@ -100,7 +101,7 @@ impl SchematicStage {
             Vec3::new(c.x, c.y - fill_r, 0.0),
             Vec3::new(c.x - fill_r * ux, c.y, 0.0),
             Vec3::new(0.0, 1.0, 1.0),
-            CYAN_WIRE,
+            MAIN_BELL_HUD,
             -0.66,
         ));
     }
@@ -216,42 +217,55 @@ impl SchematicStage {
             JetTone::BellAmber | JetTone::FusionBlue => 0.015 + 0.009 * t,
         };
         let side = Vec2::new(-u.y * ux, u.x);
-        let (sheath, core, spark) = match tone {
-            JetTone::VernierCyan => (CYAN_WIRE, Vec3::new(0.94, 1.00, 1.00), Vec3::new(0.96, 1.00, 1.00)),
-            JetTone::BellAmber => (AMBER_WIRE, Vec3::new(1.00, 0.96, 0.78), Vec3::new(1.00, 0.99, 0.90)),
-            JetTone::FusionBlue => (FUSION_BLUE, Vec3::new(0.95, 0.99, 1.00), Vec3::ONE),
+        let (sheath, rim, sheath_glow) = match tone {
+            JetTone::VernierCyan => (IDLE_POD, RCS_HUD, -0.30),
+            JetTone::BellAmber => (RCS_HUD, MAIN_BELL_HUD, -0.38),
+            JetTone::FusionBlue => (MAIN_BELL_HUD, PHOSPHOR_CORE, -0.44),
         };
         let sp = match tone {
-            JetTone::VernierCyan => 0.0060 + 0.0028 * t,
-            JetTone::BellAmber | JetTone::FusionBlue => 0.0095 + 0.0035 * t,
+            JetTone::VernierCyan => 0.0056 + 0.0024 * t,
+            JetTone::BellAmber | JetTone::FusionBlue => 0.0088 + 0.0032 * t,
         };
+        let bl = p0 - side * base_w;
+        let br = p0 + side * base_w;
+        let tr = tip + side * (base_w * 0.14);
+        let tl = tip - side * (base_w * 0.14);
         target.push_quad(Quad::glowing(
-            Vec3::new(p0.x, p0.y + sp, 0.0),
-            Vec3::new(p0.x + sp * ux, p0.y, 0.0),
-            Vec3::new(p0.x, p0.y - sp, 0.0),
-            Vec3::new(p0.x - sp * ux, p0.y, 0.0),
-            Vec3::Z,
-            spark,
-            0.99,
-        ));
-        target.push_quad(Quad::glowing(
-            Vec3::new(p0.x - side.x * base_w, p0.y - side.y * base_w, 0.0),
-            Vec3::new(p0.x + side.x * base_w, p0.y + side.y * base_w, 0.0),
-            Vec3::new(tip.x + side.x * base_w * 0.14, tip.y + side.y * base_w * 0.14, 0.0),
-            Vec3::new(tip.x - side.x * base_w * 0.14, tip.y - side.y * base_w * 0.14, 0.0),
+            Vec3::new(bl.x, bl.y, 0.0),
+            Vec3::new(br.x, br.y, 0.0),
+            Vec3::new(tr.x, tr.y, 0.0),
+            Vec3::new(tl.x, tl.y, 0.0),
             Vec3::new(0.0, 1.0, 1.0),
             sheath,
-            -0.94,
+            sheath_glow,
         ));
-        let ctip = p0.lerp(tip, 0.78);
-        let cw = base_w * 0.54;
+        self.emit_beam(bl, tl, 0.0014, rim, -0.78, target);
+        self.emit_beam(br, tr, 0.0014, rim, -0.78, target);
+        let ribs: &[f32] = match tone {
+            JetTone::VernierCyan => &[0.48],
+            JetTone::BellAmber | JetTone::FusionBlue => &[0.32, 0.64],
+        };
+        for &frac in ribs {
+            self.emit_beam(bl.lerp(tl, frac), br.lerp(tr, frac), 0.0010, rim, -0.56, target);
+        }
+        let ctip = p0.lerp(tip, 0.76);
+        let cw = base_w * 0.42;
         target.push_quad(Quad::glowing(
             Vec3::new(p0.x - side.x * cw, p0.y - side.y * cw, 0.0),
             Vec3::new(p0.x + side.x * cw, p0.y + side.y * cw, 0.0),
             Vec3::new(ctip.x, ctip.y, 0.0),
             Vec3::new(ctip.x, ctip.y, 0.0),
             Vec3::Z,
-            core,
+            PHOSPHOR_CORE,
+            0.99,
+        ));
+        target.push_quad(Quad::glowing(
+            Vec3::new(p0.x, p0.y + sp, 0.0),
+            Vec3::new(p0.x + sp * ux, p0.y, 0.0),
+            Vec3::new(p0.x, p0.y - sp, 0.0),
+            Vec3::new(p0.x - sp * ux, p0.y, 0.0),
+            Vec3::Z,
+            PHOSPHOR_CORE,
             0.99,
         ));
     }

@@ -4,9 +4,9 @@ use crate::controls::MouseStick;
 use crate::drive::{EngineIgnition, OpticTelemetry, VehiclePilot};
 use crate::menu::{
     ActiveChannel, AvionicsPanelOverlay, AvionicsStatus, BoresightReticleOverlay,
-    ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay, MasterCautionOverlay,
-    MouseStickOverlay, OpticOverlay, ScreenPoint, ShipOpticHud, StripDeck, VectorTraceTarget,
-    ViewfinderHud,
+    ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay, HullSchematicHud,
+    MasterCautionOverlay, MouseStickOverlay, OpticOverlay, ScreenPoint, ShipOpticHud, StripDeck,
+    VectorTraceTarget, ViewfinderHud,
 };
 use crate::posture::AvatarPosture;
 use super::sight::AvatarSight;
@@ -201,22 +201,22 @@ impl HelmOptics {
     fn emit_flight_layers(
         &self,
         pilot: &VehiclePilot,
+        views: &[HullOptic],
         posture: AvatarPosture,
         sight: &AvatarSight,
         vp: Mat4,
         aspect: f32,
         target: &mut dyn MeshTarget,
     ) {
-        let views = pilot.collected_views();
         let aim = self
-            .resolve_boresight(&views)
+            .resolve_boresight(views)
             .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
         if pilot.guidance_readout() != crate::menu::GuidanceReadout::Absent {
             BoresightReticleOverlay::new(crate::menu::SilentOverlay, aim, aspect).emit(target);
         } else {
             posture.emit_reticle_at(aim, target);
         }
-        let ship_hud = ShipOpticHud::new(self.optic_telemetry(&views, pilot), vp, aim, aspect);
+        let ship_hud = ShipOpticHud::new(self.optic_telemetry(views, pilot), vp, aim, aspect);
         let active_stick = if pilot.engine_ignition().live() {
             self.mouse_stick()
         } else {
@@ -225,7 +225,7 @@ impl HelmOptics {
         let stick_hud = MouseStickOverlay::new(ship_hud, active_stick, aspect);
         let bannered = FlipBurnOverlay::new(stick_hud, pilot.flip_burn_readout(), aspect);
         let caution = pilot.launch_caution();
-        if let Some(active) = self.active_channel(&views) {
+        if let Some(active) = self.active_channel(views) {
             let strip = pilot.optic_strip(views.len().min(u8::MAX as usize) as u8);
             let hud = ViewfinderHud::new(strip, active, aspect);
             MasterCautionOverlay::new(ChannelStripOverlay::new(bannered, hud), caution, aspect).emit(target);
@@ -234,10 +234,18 @@ impl HelmOptics {
         }
     }
 
-    fn emit_avionics(&self, pilot: &VehiclePilot, aspect: f32, target: &mut dyn MeshTarget) {
+    fn emit_boot_panels(
+        &self,
+        pilot: &VehiclePilot,
+        views: &[HullOptic],
+        aspect: f32,
+        target: &mut dyn MeshTarget,
+    ) {
+        let ignition = pilot.engine_ignition();
+        HullSchematicHud::new(self.optic_telemetry(views, pilot), ignition, aspect).emit(target);
         let status = AvionicsStatus::new(
             pilot.guidance_readout(),
-            pilot.engine_ignition(),
+            ignition,
             pilot.gear_stowed(),
             self.zoom.factor(),
         );
@@ -263,15 +271,17 @@ impl HelmOptics {
                 EngineBootOverlay::new(crate::menu::SilentOverlay, ignition, aspect).emit(target);
             }
             EngineIgnition::Booting(_) => {
+                let views = pilot.collected_views();
                 let mut trace = VectorTraceTarget::new(ignition.progress());
-                self.emit_flight_layers(pilot, posture, sight, vp, aspect, &mut trace);
+                self.emit_flight_layers(pilot, &views, posture, sight, vp, aspect, &mut trace);
                 trace.flush(target);
-                self.emit_avionics(pilot, aspect, target);
+                self.emit_boot_panels(pilot, &views, aspect, target);
                 EngineBootOverlay::new(crate::menu::SilentOverlay, ignition, aspect).emit(target);
             }
             EngineIgnition::Online => {
-                self.emit_flight_layers(pilot, posture, sight, vp, aspect, target);
-                self.emit_avionics(pilot, aspect, target);
+                let views = pilot.collected_views();
+                self.emit_flight_layers(pilot, &views, posture, sight, vp, aspect, target);
+                self.emit_boot_panels(pilot, &views, aspect, target);
             }
         }
     }

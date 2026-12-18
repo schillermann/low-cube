@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.200.0] - 2026-12-18
+
+### Added
+- Extracted the reusable `BootFrameOverlay<O>` `OpticOverlay` decorator and zero-allocation `FadedQuadTarget` (`crates/client/src/menu/orrery_hud/panel_frame.rs`) so both the bottom-left rocket schematic (`HullSchematicHud` / `WireframeShipCard`) and bottom-right `AvionicsPanelOverlay` animate expanding 4-corner brackets and smooth inner fade-in in lockstep during `EngineIgnition::Booting`.
+- Added concentric dual-track `THRUST` (left, inner brake-demand track) and `G-LOAD` (right, inner biological G-reserve track) HUD arcs flanking the central compass ring via `PropulsionArcsOverlay` (`crates/client/src/menu/orrery_hud/propulsion_arcs.rs`) composed from `ArcLayer` decorators (`ArcCaptions(ThresholdTickArc(InnerTrackArc(SegmentedArc(ArcRail))))` in `crates/client/src/menu/orrery_hud/curved_arc.rs`).
+- Added diegetic `TargetRangeTagOverlay` (distance + radial `CLS` closing rate directly beneath 3D target-lock brackets in Nose Cam) and `BellyAltitudeTagOverlay` (altitude + sink rate beneath the Belly-Cam touchdown marker) in `crates/client/src/menu/orrery_hud/target_tag.rs`.
+
+### Changed
+- Redesigned active rocket bell nozzles and exhaust plumes (`crates/client/src/menu/orrery_hud/wire_stage.rs` & `wire_ship.rs`) into monochromatic 129° HUD phosphor-green vector cones with crisp rim edges, Mach/graduation ribs, and a white-hot phosphor throat core.
+- Removed the obsolete straight vertical `BoresightTape` range bar (`spine.rs`, `standoff.rs`, `scale_decorators.rs`, `RangeTapeOverlay`) and detached side thrust/G-load bars so the center HUD stays clean and geometrically unified around the compass ring.
+
 ## [0.199.1] - 2026-12-18
 
 ### Fixed

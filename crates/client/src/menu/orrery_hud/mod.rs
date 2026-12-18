@@ -5,6 +5,7 @@ mod burn_magnet;
 mod caution;
 mod compass_ring;
 mod course_alignment;
+mod curved_arc;
 mod engine_boot;
 mod holo_hull;
 mod hud_pen;
@@ -13,12 +14,12 @@ mod hull_detail;
 mod lateral_slip;
 mod mouse_stick;
 mod overlays;
+mod panel_frame;
 mod phosphor;
 mod prograde_drift;
-mod scale_decorators;
+mod propulsion_arcs;
 mod sight_stage;
-mod spine;
-mod standoff;
+mod target_tag;
 mod thrust_telemetry;
 mod touchdown_ghost;
 mod vector_trace;
@@ -29,7 +30,7 @@ pub use self::avionics_panel::{AvionicsPanelOverlay, AvionicsStatus};
 pub use self::boresight_reticle::BoresightReticleOverlay;
 pub use self::caution::MasterCautionOverlay;
 pub use self::engine_boot::EngineBootOverlay;
-pub use self::hull_channels::ShipOpticHud;
+pub use self::hull_channels::{HullSchematicHud, ShipOpticHud};
 pub use self::mouse_stick::MouseStickOverlay;
 pub use self::overlays::{ChannelStripOverlay, FlipBurnOverlay, OpticOverlay, SilentOverlay};
 pub use self::phosphor::PhosphorTone;
@@ -47,23 +48,17 @@ pub use self::hull_channels::{BellyFlightHud, NoseFlightHud};
 #[cfg(test)]
 pub use self::lateral_slip::LateralSlipOverlay;
 #[cfg(test)]
-pub use self::overlays::{
-    RangeTapeOverlay as TestRangeTapeOverlay,
-    TargetLockOverlay as TestTargetLockOverlay,
-};
+pub use self::overlays::TargetLockOverlay as TestTargetLockOverlay;
+#[cfg(test)]
+pub use self::phosphor::ClosureKinematics;
 #[cfg(test)]
 pub use self::prograde_drift::ProgradeDriftOverlay;
 #[cfg(test)]
-pub use self::scale_decorators::{
-    ApproachZoneScale as TestApproachZoneScale, BrakeLineScale,
-    ChevronReadoutScale as TestChevronReadoutScale, GlassPlateScale,
-};
+pub use self::propulsion_arcs::PropulsionArcsOverlay;
 #[cfg(test)]
 pub use self::sight_stage::{COMPASS_RADIUS, DirectionSight, HudSightStage};
 #[cfg(test)]
-pub use self::spine::{GraduatedSpine as TestGraduatedSpine, RangeScale, ScaleDomain};
-#[cfg(test)]
-pub use self::standoff::{BoresightTape, ReticleStandoffScale};
+pub use self::target_tag::TargetRangeTagOverlay;
 #[cfg(test)]
 pub use self::thrust_telemetry::ThrustTelemetry;
 #[cfg(test)]

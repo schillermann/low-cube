@@ -1,13 +1,13 @@
 use glam::{Vec2, Vec3};
-use world::{MeshTarget, Quad};
+use world::MeshTarget;
 use crate::drive::EngineIgnition;
 use crate::menu::glyph::PixelStamp;
 use crate::menu::viewfinder::GuidanceReadout;
 use super::hud_pen::HudPen;
 use super::overlays::OpticOverlay;
+use super::panel_frame::BootFrameOverlay;
 use super::phosphor::PhosphorTone;
 
-const WELL_HUD: Vec3 = PhosphorTone::GlassTint.color();
 const RIM_HUD: Vec3 = PhosphorTone::SpineRule.color();
 const CORNER_HUD: Vec3 = PhosphorTone::NominalBeam.color();
 const LABEL_HUD: Vec3 = PhosphorTone::StationLabel.color();
@@ -41,6 +41,60 @@ impl AvionicsStatus {
     }
 }
 
+/// Inner `OpticOverlay` rendering the flush-aligned avionics table rows inside `BootFrameOverlay` (`3` fields).
+#[derive(Clone, Copy, Debug)]
+struct AvionicsRows {
+    status: AvionicsStatus,
+    bounds: (f32, f32, f32, f32),
+    inv_aspect: f32,
+}
+
+impl AvionicsRows {
+    const fn new(status: AvionicsStatus, bounds: (f32, f32, f32, f32), inv_aspect: f32) -> Self {
+        Self { status, bounds, inv_aspect }
+    }
+
+    fn emit_row(&self, y: f32, label: &str, value: &str, value_col: Vec3, target: &mut dyn MeshTarget) {
+        let ux = self.inv_aspect;
+        let pad = 0.028 * ux;
+        PixelStamp::new(0.0040 * ux, 0.0056, LABEL_HUD).emit_left(label, self.bounds.0 + pad, y, target);
+        PixelStamp::new(0.0040 * ux, 0.0056, value_col).emit_right(value, self.bounds.2 - pad, y, target);
+    }
+}
+
+impl OpticOverlay for AvionicsRows {
+    fn emit(&self, target: &mut dyn MeshTarget) {
+        let (x0, _, x1, y1) = self.bounds;
+        let ux = self.inv_aspect;
+        self.status.transfer(|guidance, ignition, gear_stowed, zoom_factor| {
+            let fc_engaged = matches!(guidance, GuidanceReadout::Engaged);
+            PixelStamp::new(0.0042 * ux, 0.0058, CORNER_HUD)
+                .emit_centered("AVIONICS", (x0 + x1) * 0.5, y1 - 0.026, target);
+            HudPen::new(Vec2::ZERO, ux).emit_beam(
+                Vec2::new(x0 + 0.018 * ux, y1 - 0.048),
+                Vec2::new(x1 - 0.018 * ux, y1 - 0.048),
+                0.0010,
+                RIM_HUD,
+                -0.65,
+                target,
+            );
+            let (fc_val, fc_col) = if fc_engaged { ("ON", VALUE_ON) } else { ("OFF", VALUE_WARN) };
+            self.emit_row(y1 - 0.082, "FLIGHT COMP", fc_val, fc_col, target);
+            let (eng_val, eng_col) = match ignition {
+                EngineIgnition::Online => ("ONLINE", VALUE_ON),
+                EngineIgnition::Booting(_) => ("BOOTING", CORNER_HUD),
+                EngineIgnition::Offline => ("OFFLINE", VALUE_DIM),
+            };
+            self.emit_row(y1 - 0.136, "ENGINE", eng_val, eng_col, target);
+            let (gear_val, gear_col) = if gear_stowed { ("STOWED", LABEL_HUD) } else { ("DEPLOYED", VALUE_ON) };
+            self.emit_row(y1 - 0.190, "GEAR", gear_val, gear_col, target);
+            let zoom_val = format!("{}X", zoom_factor.round() as u32);
+            let zoom_col = if zoom_factor > 1.5 { VALUE_ON } else { LABEL_HUD };
+            self.emit_row(y1 - 0.244, "OPTIC", &zoom_val, zoom_col, target);
+        });
+    }
+}
+
 /// `OpticOverlay` decorator framing spacecraft avionics status (`FLIGHT COMP`, `ENGINE`, `GEAR`, `OPTIC`)
 /// in the bottom-right corner with expanding corner brackets on boot and flush-aligned columns (`3` fields).
 #[derive(Clone, Copy, Debug)]
@@ -59,133 +113,20 @@ impl<O> AvionicsPanelOverlay<O> {
     pub fn new(origin: O, status: AvionicsStatus, aspect: f32) -> Self {
         Self::from_parts(origin, status, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5))
     }
-
-    fn smoothstep(&self, t: f32) -> f32 {
-        let _ = self.inv_aspect;
-        let c = t.clamp(0.0, 1.0);
-        c * c * (3.0 - 2.0 * c)
-    }
-
-    fn emit_corners(&self, bounds: (f32, f32, f32, f32), expand: f32, target: &mut dyn MeshTarget) {
-        let (x0, y0, x1, y1) = bounds;
-        let ux = self.inv_aspect;
-        let (mx, my) = ((x0 + x1) * 0.5, (y0 + y1) * 0.5);
-        let (hx, hy) = ((x1 - x0) * 0.5 * expand, (y1 - y0) * 0.5 * expand);
-        let (cx, cy) = (0.024 * ux * (0.45 + 0.55 * expand), 0.024 * (0.45 + 0.55 * expand));
-        let pen = HudPen::new(Vec2::ZERO, ux);
-        for (sx, sy) in [(-1.0_f32, -1.0_f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-            let px = mx + sx * hx;
-            let py = my + sy * hy;
-            pen.emit_beam(Vec2::new(px, py), Vec2::new(px - sx * cx, py), 0.0022, CORNER_HUD, 0.94, target);
-            pen.emit_beam(Vec2::new(px, py), Vec2::new(px, py - sy * cy), 0.0022, CORNER_HUD, 0.94, target);
-        }
-    }
-
-    fn emit_inner_frame(&self, bounds: (f32, f32, f32, f32), fade: f32, target: &mut dyn MeshTarget) {
-        let (x0, y0, x1, y1) = bounds;
-        let ux = self.inv_aspect;
-        target.push_quad(Quad::glowing(
-            Vec3::new(x0, y0, 0.0),
-            Vec3::new(x1, y0, 0.0),
-            Vec3::new(x1, y1, 0.0),
-            Vec3::new(x0, y1, 0.0),
-            Vec3::new(0.0, 1.0, 1.0),
-            WELL_HUD * fade,
-            -0.46 * fade,
-        ));
-        let pen = HudPen::new(Vec2::ZERO, ux);
-        for (a, b) in [
-            (Vec2::new(x0, y0), Vec2::new(x1, y0)),
-            (Vec2::new(x1, y0), Vec2::new(x1, y1)),
-            (Vec2::new(x1, y1), Vec2::new(x0, y1)),
-            (Vec2::new(x0, y1), Vec2::new(x0, y0)),
-        ] {
-            pen.emit_beam(a, b, 0.0014, RIM_HUD * fade, -0.72 * fade, target);
-        }
-    }
-
-    fn emit_row(
-        &self,
-        bounds: (f32, f32, f32, f32),
-        y: f32,
-        label: &str,
-        value: &str,
-        value_col: Vec3,
-        fade: f32,
-        target: &mut dyn MeshTarget,
-    ) {
-        let ux = self.inv_aspect;
-        let pad = 0.028 * ux;
-        PixelStamp::new(0.0040 * ux, 0.0056, LABEL_HUD * fade)
-            .emit_left(label, bounds.0 + pad, y, target);
-        PixelStamp::new(0.0040 * ux, 0.0056, value_col * fade)
-            .emit_right(value, bounds.2 - pad, y, target);
-    }
 }
 
 impl<O: OpticOverlay> OpticOverlay for AvionicsPanelOverlay<O> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         self.origin.emit(target);
-        self.status.transfer(|guidance, ignition, gear_stowed, zoom_factor| {
-            let fc_engaged = match guidance {
-                GuidanceReadout::Absent => return,
-                GuidanceReadout::Engaged => true,
-                GuidanceReadout::Manual => false,
-            };
+        self.status.transfer(|guidance, ignition, _, _| {
+            if guidance == GuidanceReadout::Absent {
+                return;
+            }
             let ux = self.inv_aspect;
             let x1 = 0.945;
-            let x0 = (x1 - 0.66 * ux).max(0.42);
-            let (y0, y1) = (-0.920, -0.645);
-            let bounds = (x0, y0, x1, y1);
-
-            let (expand, fade) = match ignition {
-                EngineIgnition::Offline => return,
-                EngineIgnition::Online => (1.0, 1.0),
-                EngineIgnition::Booting(_) => {
-                    let p = ignition.progress();
-                    let exp_raw = (p / 0.34).clamp(0.0, 1.0);
-                    let exp = 0.14 + 0.86 * (1.0 - (1.0 - exp_raw).powi(3));
-                    let content_fade = self.smoothstep((p - 0.28) / 0.64);
-                    (exp, content_fade)
-                }
-            };
-
-            if fade > 0.01 {
-                self.emit_inner_frame(bounds, fade, target);
-                let mid_x = (x0 + x1) * 0.5;
-                PixelStamp::new(0.0042 * ux, 0.0058, CORNER_HUD * fade)
-                    .emit_centered("AVIONICS", mid_x, y1 - 0.026, target);
-                HudPen::new(Vec2::ZERO, ux).emit_beam(
-                    Vec2::new(x0 + 0.018 * ux, y1 - 0.048),
-                    Vec2::new(x1 - 0.018 * ux, y1 - 0.048),
-                    0.0010,
-                    RIM_HUD * fade,
-                    -0.65 * fade,
-                    target,
-                );
-
-                let (fc_val, fc_col) = if fc_engaged { ("ON", VALUE_ON) } else { ("OFF", VALUE_WARN) };
-                self.emit_row(bounds, y1 - 0.082, "FLIGHT COMP", fc_val, fc_col, fade, target);
-
-                let (eng_val, eng_col) = match ignition {
-                    EngineIgnition::Online => ("ONLINE", VALUE_ON),
-                    EngineIgnition::Booting(_) => ("BOOTING", CORNER_HUD),
-                    EngineIgnition::Offline => ("OFFLINE", VALUE_DIM),
-                };
-                self.emit_row(bounds, y1 - 0.136, "ENGINE", eng_val, eng_col, fade, target);
-
-                let (gear_val, gear_col) = if gear_stowed {
-                    ("STOWED", LABEL_HUD)
-                } else {
-                    ("DEPLOYED", VALUE_ON)
-                };
-                self.emit_row(bounds, y1 - 0.190, "GEAR", gear_val, gear_col, fade, target);
-
-                let zoom_val = format!("{}X", zoom_factor.round() as u32);
-                let zoom_col = if zoom_factor > 1.5 { VALUE_ON } else { LABEL_HUD };
-                self.emit_row(bounds, y1 - 0.244, "OPTIC", &zoom_val, zoom_col, fade, target);
-            }
-            self.emit_corners(bounds, expand, target);
+            let bounds = ((x1 - 0.66 * ux).max(0.42), -0.920, x1, -0.645);
+            let rows = AvionicsRows::new(self.status, bounds, ux);
+            BootFrameOverlay::new(rows, bounds, ignition, ux).emit(target);
         });
     }
 }

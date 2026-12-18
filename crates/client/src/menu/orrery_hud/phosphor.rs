@@ -1,6 +1,4 @@
 use glam::Vec3;
-use world::MeshTarget;
-use super::spine::RangeScale;
 
 /// Monochromatic avionics Head-Up Display phosphor-green luminance tiers sharing a constant 129° hue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -8,7 +6,6 @@ pub enum PhosphorTone {
     GlassTint,
     BadgeWell,
     FarBand,
-    MinorTick,
     NearBand,
     SpineRule,
     StationLabel,
@@ -27,7 +24,6 @@ impl PhosphorTone {
             Self::GlassTint => Self::pair(0.012, 0.080),
             Self::BadgeWell => Self::pair(0.020, 0.130),
             Self::FarBand => Self::pair(0.048, 0.320),
-            Self::MinorTick => Self::pair(0.066, 0.440),
             Self::NearBand => Self::pair(0.084, 0.560),
             Self::SpineRule => Self::pair(0.099, 0.660),
             Self::StationLabel => Self::pair(0.117, 0.780),
@@ -82,14 +78,6 @@ impl ClosureKinematics {
         }
     }
 
-    pub fn zone_tones(self, danger_sink: f32) -> (PhosphorTone, PhosphorTone) {
-        if self.range_rate < -danger_sink {
-            (PhosphorTone::PeakPhosphor, PhosphorTone::CautionBeam)
-        } else {
-            (PhosphorTone::NearBand, PhosphorTone::FarBand)
-        }
-    }
-
     pub fn chevron_tone(self, danger_sink: f32) -> PhosphorTone {
         if self.range_rate < -danger_sink && self.meters < danger_sink * 4.5 {
             PhosphorTone::PeakPhosphor
@@ -100,9 +88,5 @@ impl ClosureKinematics {
         } else {
             PhosphorTone::NominalBeam
         }
-    }
-
-    pub fn project_onto<S: RangeScale>(self, scale: &S, danger_sink: f32, target: &mut dyn MeshTarget) {
-        scale.project_chevron(self.meters, self.range_rate, self.chevron_tone(danger_sink), target);
     }
 }
