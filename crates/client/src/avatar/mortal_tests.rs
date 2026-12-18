@@ -157,9 +157,10 @@ fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
     use super::AvatarOptics as _;
 
     let world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let pad = world.constrain_to_surface(Vec3::new(0.25, 24.0, 0.25), 0.0);
     let dart = McrnDartBlueprint::new().craft();
-    let pose = CraftPose::parked(Vec3::new(0.0, 24.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
-    let mut body = AvatarBody::new(Vec3::new(0.0, 24.0, 0.0), Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::crouching());
+    let pose = CraftPose::parked(pad, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let mut body = AvatarBody::new(pad, Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::crouching());
     let look = SensitivityLook::calibrated(Box::new(ShaftLook::unobstructed(Box::new(MouseLook::idle()))));
     let mut sight = AvatarSight::new(Quat::IDENTITY, Quat::IDENTITY, look, PerspectiveLens::human_eye());
     body.board_restored(VehicleAssembly::from_blueprint(dart, pose), 0, &mut sight, &world);

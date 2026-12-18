@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.202.4] - 2026-12-18
+
+### Fixed
+- Derived live rocket `proper_g` in `RocketDrive::advance` (`crates/client/src/drive/rocket/mod.rs`) from the actual non-gravitational velocity delta after `NozzleThrustStep` tapering, `AtmosphericEntryStep` aerobraking, and `TouchdownStep` impacts, capturing real reentry and crash G-loads while eliminating ghost G-loads at `MAX_FUSION_SPEED`.
+
 ## [0.202.3] - 2026-12-18
 
 ### Fixed

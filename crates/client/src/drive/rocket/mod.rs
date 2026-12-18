@@ -20,8 +20,8 @@ use super::helm_chart::{HelmChart, OpticTelemetry, OrrerySnapshot};
 use super::pad_stiction::PadStictionStep;
 use super::reentry_step::AtmosphericEntryStep;
 use super::space_step::{
-    ContactStep, GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, PropulsionEnvelope,
-    SpaceStep, TouchdownStep,
+    ContactStep, GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, PadContact,
+    PropulsionEnvelope, SpaceStep, TouchdownStep,
 };
 use super::transfer_arc::{FlipBurnReadout, NavigationCourse};
 use super::{CraftDrive, SEAT_EYE_SUPPORT};
@@ -232,21 +232,16 @@ impl CraftDrive for RocketDrive {
         let aerospace = assembly.aerospace_framed();
         let overdrive = self.trim.overdrive_active();
         let imp = assembly.sample_loaded_impulse(&order, cargo);
-        let thrust_dv = if fusion {
-            imp.overdrive_fusion_velocity_delta(aerospace, overdrive, dt)
-        } else {
-            imp.velocity_delta(dt)
-        };
-        let proper_g = if dt > 1e-5 { thrust_dv.length() / (dt * 9.81) } else { 0.0 };
-        self.trim.advance_burn(order, assembly, proper_g, flipping, dt);
-
+        let freefall = GravitationStep::new(
+            InertialDrift::new(assembly.origin(), lin_vel, ang_vel),
+            world,
+        )
+        .resolve(dt);
+        let freefall_vel = freefall.transfer(|_, v, _, _| v);
         let pre = AtmosphericEntryStep::new(
             GyroStep::new(
                 NozzleThrustStep::new(
-                    GravitationStep::new(
-                        InertialDrift::new(assembly.origin(), lin_vel, ang_vel),
-                        world,
-                    ),
+                    freefall,
                     imp,
                     PropulsionEnvelope::from_hull(fusion, aerospace, overdrive),
                     world,
@@ -266,11 +261,19 @@ impl CraftDrive for RocketDrive {
         )
         .resolve_contact(dt);
         let (next_origin, next_vel, next_omega, step_rot) = stepped.transfer(|o, v, w, r| (o, v, w, r));
+        let gravity = contact.gravity_or(|| world.apply_pull(next_origin, 1.0).length());
+        let non_grav_dv = if matches!(contact, PadContact::Grounded { .. }) {
+            let impact_dv = ((next_vel - pre_vel).length() - gravity * dt).max(0.0);
+            (pre_vel - freefall_vel).length().max(impact_dv)
+        } else {
+            (next_vel - freefall_vel).length()
+        };
+        let proper_g = if dt > 1e-5 { non_grav_dv / (dt * 9.81) } else { 0.0 };
+        self.trim.advance_burn(order, assembly, proper_g, flipping, dt);
         let fusion_lit = fusion && order.vertical_burn() > 0.35;
         self.trim.residue_mut().note_fusion_exhaust(fusion_lit, next_origin, world);
         self.trim.residue_mut().note_touchdown(next_origin, pre_vel, next_vel, world);
 
-        let gravity = contact.gravity_or(|| world.apply_pull(next_origin, 1.0).length());
         let readiness = assembly.launch_readiness(cargo, gravity);
         self.kinematics = self.kinematics.stepped(
             (next_vel, next_omega, proper_g),

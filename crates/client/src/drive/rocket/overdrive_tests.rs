@@ -71,3 +71,33 @@ fn thermal_fins_extend_overdrive_duration_and_overheat_triggers_scram() {
     assert!(finned.overdrive_active() && (finned.applied(0.0) - 1.50).abs() < 1e-4);
     assert!(partial.overdrive_active() && (partial.applied(0.0) - 1.25).abs() < 0.02);
 }
+
+#[test]
+fn proper_g_measures_reentry_aerobraking_and_eliminates_speed_cap_ghost_g() {
+    use glam::Vec3;
+    use winit::keyboard::KeyCode;
+    use world::{CelestialSystem, CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use crate::controls::{KeyMotion, KeyboardControls as _};
+    use crate::drive::space_step::MAX_FUSION_SPEED;
+    use crate::drive::CraftDrive as _;
+    use super::RocketDrive;
+
+    let world = CelestialSystem::barren_authoritative(32, 1.0);
+    let ground = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 0.0);
+    let entry_pos = ground + Vec3::Y * 6.0;
+    let dart = McrnDartBlueprint::new().craft();
+    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let mut reentry_ship = VehicleAssembly::from_blueprint(dart.clone(), CraftPose::parked(entry_pos, axes, Vec3::Z));
+    let mut reentry = RocketDrive::boarded_with_momentum(&reentry_ship, Vec3::new(0.0, -90.0, 0.0), Vec3::ZERO, world.as_ref());
+    reentry.advance(&mut reentry_ship, 0.02, &KeyMotion::idle(), world.as_ref());
+    assert!(reentry.proper_g_load() > 10.0, "Steep reentry aerobraking must register real deceleration G, got {:.2}", reentry.proper_g_load());
+
+    let mut capped_ship = VehicleAssembly::from_blueprint(dart, CraftPose::parked(Vec3::new(0.0, 5_000.0, 0.0), axes, Vec3::Z));
+    let mut capped = RocketDrive::boarded_with_momentum(&capped_ship, Vec3::Y * MAX_FUSION_SPEED, Vec3::ZERO, world.as_ref());
+    let mut burn = KeyMotion::idle();
+    burn.register_key(KeyCode::KeyW, true);
+    for _ in 0..80 {
+        capped.advance(&mut capped_ship, 0.02, &burn, world.as_ref());
+    }
+    assert!(capped.proper_g_load() < 0.2, "Burning at MAX_FUSION_SPEED taper must report ~0 G, got {:.2}", capped.proper_g_load());
+}
