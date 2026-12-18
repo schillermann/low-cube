@@ -28,6 +28,7 @@ impl ThrustTelemetry {
         Self { speed_mps, brake_demand, g_envelope, overdrive }
     }
 
+    #[cfg(test)]
     pub const fn new(speed_mps: f32, brake_demand: f32, g_load: f32, onset_g: f32) -> Self {
         Self::with_overdrive(speed_mps, brake_demand, (g_load, onset_g), OverdriveReadout::nominal())
     }

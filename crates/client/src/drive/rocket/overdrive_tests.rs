@@ -1,0 +1,63 @@
+use super::overdrive::{DriveThrottle, OverdriveThrottle, ReactorOverdrive};
+use super::throttle::ThrottleLever;
+
+#[test]
+fn toggle_requires_fusion_drive_and_live_engine() {
+    let (state, ok) = ReactorOverdrive::nominal().toggled(false, true);
+    assert!(!ok && !state.engaged());
+    let (state, ok) = ReactorOverdrive::nominal().toggled(true, false);
+    assert!(!ok && !state.engaged());
+    let (armed, ok) = OverdriveThrottle::nominal(ThrottleLever::at(0.70)).toggle_overdrive(true, true);
+    assert!(ok && armed.overdrive_active());
+    assert!((armed.applied(0.0) - 0.70).abs() < 1e-4);
+    assert!((armed.applied(-1.0) + 1.0).abs() < 1e-4);
+}
+
+#[test]
+fn toggling_overdrive_unlocks_ceiling_without_jumping_and_reclamps_on_disengage() {
+    let (armed, ok) = OverdriveThrottle::nominal(ThrottleLever::at(0.70)).toggle_overdrive(true, true);
+    assert!(ok && (armed.applied(0.0) - 0.70).abs() < 1e-4);
+    let pushed = armed.adjusted(1.0, 2.0);
+    assert!((pushed.applied(0.0) - 1.50).abs() < 1e-4);
+    let (nominal, off_ok) = pushed.toggle_overdrive(true, true);
+    assert!(off_ok && !nominal.overdrive_active() && (nominal.applied(0.0) - 1.00).abs() < 1e-4);
+}
+
+#[test]
+fn overdrive_at_or_below_nominal_cools_instead_of_overheating() {
+    let (mut armed, _) = OverdriveThrottle::nominal(ThrottleLever::at(0.85)).toggle_overdrive(true, true);
+    for _ in 0..200 {
+        armed = armed.advance_thermal(true, 0, 0.1);
+    }
+    assert!(armed.overdrive_active());
+    assert!((armed.applied(0.0) - 0.85).abs() < 1e-4);
+    armed.readout().transfer(|_, heat, _| assert!(heat < 1e-4));
+}
+
+#[test]
+fn crash_couch_juice_raises_g_onset_while_plain_seat_stays_at_four_g() {
+    let (mut state, _) = ReactorOverdrive::nominal().toggled(true, true);
+    for _ in 0..30 {
+        state = state.advanced(1.0, true, 0, 0.05);
+    }
+    assert!(state.onset_g(true) > 13.0);
+    assert!((state.onset_g(false) - 4.0).abs() < 1e-4);
+}
+
+#[test]
+fn thermal_fins_extend_overdrive_duration_and_overheat_triggers_scram() {
+    let (mut bare, _) = OverdriveThrottle::nominal(ThrottleLever::at(1.0)).toggle_overdrive(true, true);
+    bare = bare.adjusted(1.0, 1.0);
+    let (mut finned, _) = OverdriveThrottle::nominal(ThrottleLever::at(1.0)).toggle_overdrive(true, true);
+    finned = finned.adjusted(1.0, 1.0);
+    let (mut partial, _) = OverdriveThrottle::nominal(ThrottleLever::at(1.0)).toggle_overdrive(true, true);
+    partial = partial.adjusted(1.0, 0.3333);
+    for _ in 0..120 {
+        bare = bare.advance_thermal(true, 0, 0.1);
+        finned = finned.advance_thermal(true, 6, 0.1);
+        partial = partial.advance_thermal(true, 0, 0.1);
+    }
+    assert!(!bare.overdrive_active() && (bare.applied(0.0) - 0.0).abs() < 1e-4);
+    assert!(finned.overdrive_active() && (finned.applied(0.0) - 1.50).abs() < 1e-4);
+    assert!(partial.overdrive_active() && (partial.applied(0.0) - 1.25).abs() < 0.02);
+}

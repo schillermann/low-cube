@@ -235,7 +235,7 @@ impl<'a> PartPropulsion<'a> {
         let med = self.shape.block_medium();
         if med == BlockMedium::FusionTorch {
             let up = frame.normal().normalize_or_zero();
-            let thr = order.bell_throttle(up, axes);
+            let thr = order.fusion_throttle(up, axes);
             let role = if thr > 0.02 { CellRole::ActiveFusionBell } else { CellRole::FusionBell };
             push_cell(local_center, Vec3::splat(0.24), role);
             push_jet(local_center - Vec3::Y * 0.24, Vec3::NEG_Y, JetTone::FusionBlue, thr);

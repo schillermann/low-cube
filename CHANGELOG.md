@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.201.1] - 2026-12-18
+
+### Fixed
+- Refactored Epstein overdrive throttle handling around immutable `ThrustDemand` and the `AdjustableThrottle` interface (`crates/client/src/drive/rocket/throttle.rs` & `overdrive.rs`) so pressing `O` unlocks the reactor throttle ceiling (`100% -> 150%`) without jumping current thrust, smoothly clamps back to `<= 100%` on disengage, and drives core heating strictly proportional to actual overload above `100%` (cooling instead of overheating when armed at or below nominal thrust).
+- Eliminated HUD double-scaling and `1.0` clamping on `FusionTorch` jets by feeding `PilotOrder::fusion_throttle` into `ExhaustJet` with lossless `0..=255%` (`1%`) quantization (`crates/world/src/relief/craft_entity/blueprint/wire_primitives.rs` & `part/propulsion.rs`), removing `OverdrivePhase::throttle_scale` from `PropulsionArcsOverlay` (`crates/client/src/menu/orrery_hud/propulsion_arcs.rs`), and aligning `RigidImpulse::overdrive_fusion_velocity_delta` to `1.50×`.
+
 ## [0.201.0] - 2026-12-18
 
 ### Added

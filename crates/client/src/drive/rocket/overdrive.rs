@@ -1,4 +1,7 @@
-const OVERDRIVE_SCALE: f32 = 1.50;
+use super::throttle::AdjustableThrottle;
+
+const NOMINAL_CEILING: f32 = 1.0;
+const OVERDRIVE_CEILING: f32 = 1.50;
 const HEAT_RISE_RATE: f32 = 0.095;
 const HEAT_COOL_RATE: f32 = 0.12;
 const SCRAM_COOL_RATE: f32 = 0.22;
@@ -9,27 +12,17 @@ const COUCH_BASE_G: f32 = 8.5;
 const COUCH_JUICE_BONUS_G: f32 = 5.0;
 const PLAIN_SEAT_G: f32 = 4.0;
 
-/// Focused 1-method contract for composable spacecraft throttle levers and overdrive decorators.
+/// Focused 1-method contract for composable spacecraft throttle levers and overdrive gates.
 pub trait DriveThrottle {
     fn applied(&self, retro_override: f32) -> f32;
 }
 
-/// Polymorphic HUD phase of the Epstein reactor safety limiter.
+/// Polymorphic HUD phase of the Epstein reactor safety gate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OverdrivePhase {
     Nominal,
     Overdrive,
     Scram,
-}
-
-impl OverdrivePhase {
-    pub const fn throttle_scale(self) -> f32 {
-        match self {
-            Self::Nominal => 1.0,
-            Self::Overdrive => OVERDRIVE_SCALE,
-            Self::Scram => 0.0,
-        }
-    }
 }
 
 /// Immutable rocket-HUD snapshot of Epstein `OverdrivePhase`, core heat, and Crash-Couch Juice (`3` fields).
@@ -46,6 +39,7 @@ impl OverdriveReadout {
         Self { phase, core_heat, juice_active }
     }
 
+    #[cfg(test)]
     pub const fn nominal() -> Self {
         Self::new(OverdrivePhase::Nominal, 0.0, false)
     }
@@ -56,7 +50,7 @@ impl OverdriveReadout {
     }
 }
 
-/// Polymorphic internal reactor regime preventing impossible `(engaged && scrammed)` states.
+/// Polymorphic internal reactor regime governing throttle ceiling and SCRAM lockout.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum ReactorRegime {
     Nominal,
@@ -64,7 +58,17 @@ enum ReactorRegime {
     Scram(f32),
 }
 
-/// Immutable Epstein-drive safety-override state governing core heat, thermal SCRAM, and Crash-Couch Juice (`3` fields).
+impl ReactorRegime {
+    const fn throttle_ceiling(self) -> f32 {
+        match self {
+            Self::Nominal => NOMINAL_CEILING,
+            Self::Overdrive => OVERDRIVE_CEILING,
+            Self::Scram(_) => 0.0,
+        }
+    }
+}
+
+/// Immutable Epstein-drive safety-override state governing ceiling, core heat, thermal SCRAM, and Juice (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ReactorOverdrive {
     regime: ReactorRegime,
@@ -84,6 +88,10 @@ impl ReactorOverdrive {
 
     pub const fn engaged(self) -> bool {
         matches!(self.regime, ReactorRegime::Overdrive)
+    }
+
+    pub const fn throttle_ceiling(self) -> f32 {
+        self.regime.throttle_ceiling()
     }
 
     pub fn toggled(self, fusion_equipped: bool, engine_live: bool) -> (Self, bool) {
@@ -111,14 +119,6 @@ impl ReactorOverdrive {
         }
     }
 
-    pub fn shape_throttle(self, forward_lever: f32) -> f32 {
-        match self.regime {
-            ReactorRegime::Scram(_) => 0.0,
-            ReactorRegime::Overdrive => (forward_lever * OVERDRIVE_SCALE).clamp(0.0, OVERDRIVE_SCALE),
-            ReactorRegime::Nominal => forward_lever.clamp(0.0, 1.0),
-        }
-    }
-
     pub fn onset_g(self, crash_couch: bool) -> f32 {
         if crash_couch {
             COUCH_BASE_G + COUCH_JUICE_BONUS_G * self.juice_level
@@ -129,12 +129,13 @@ impl ReactorOverdrive {
 
     pub fn advanced(
         self,
-        burning: bool,
+        overload: f32,
         crash_couch: bool,
         thermal_fins: u32,
         dt: f32,
     ) -> Self {
         let step = dt.max(0.0);
+        let load = overload.clamp(0.0, 1.0);
         let fin_factor = 1.0 + (thermal_fins.min(8) as f32) * 0.15;
         let (next_regime, next_heat) = match self.regime {
             ReactorRegime::Scram(rem) => {
@@ -143,8 +144,8 @@ impl ReactorOverdrive {
                 let next = if left > 0.0 { ReactorRegime::Scram(left) } else { ReactorRegime::Nominal };
                 (next, cooled)
             }
-            ReactorRegime::Overdrive if burning => {
-                let heated = self.core_heat + (HEAT_RISE_RATE / fin_factor) * step;
+            ReactorRegime::Overdrive if load > 1e-4 => {
+                let heated = self.core_heat + (HEAT_RISE_RATE * load / fin_factor) * step;
                 if heated >= 1.0 {
                     (ReactorRegime::Scram(SCRAM_DURATION), 1.0)
                 } else {
@@ -157,7 +158,7 @@ impl ReactorOverdrive {
             }
         };
 
-        let next_juice = if matches!(next_regime, ReactorRegime::Overdrive) && burning && crash_couch {
+        let next_juice = if matches!(next_regime, ReactorRegime::Overdrive) && load > 1e-4 && crash_couch {
             (self.juice_level + JUICE_RAMP_RATE * step).min(1.0)
         } else {
             (self.juice_level - JUICE_DECAY_RATE * step).max(0.0)
@@ -175,7 +176,7 @@ impl ReactorOverdrive {
     }
 }
 
-/// `DriveThrottle` decorator layering Epstein `ReactorOverdrive`, thermal SCRAM, and Juice over any throttle origin (`2` fields).
+/// `DriveThrottle` decorator bounding any `AdjustableThrottle` by Epstein `ReactorOverdrive` ceiling and SCRAM (`2` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OverdriveThrottle<T> {
     origin: T,
@@ -203,75 +204,38 @@ impl<T> OverdriveThrottle<T> {
     pub fn readout(&self) -> OverdriveReadout {
         self.overdrive.readout()
     }
+}
 
-    pub fn map_origin(self, f: impl FnOnce(T) -> T) -> Self {
-        Self::new(f(self.origin), self.overdrive)
+impl<T: AdjustableThrottle> OverdriveThrottle<T> {
+    pub fn adjusted(self, delta_cmd: f32, dt: f32) -> Self {
+        let ceiling = self.overdrive.throttle_ceiling();
+        Self::new(self.origin.adjusted(delta_cmd, ceiling, dt), self.overdrive)
     }
 
-    pub fn cutoff_with(self, f: impl FnOnce(T) -> T) -> Self {
-        Self::new(f(self.origin), self.overdrive.cutoff())
+    pub fn cutoff(self) -> Self {
+        Self::new(self.origin.cutoff(), self.overdrive.cutoff())
     }
 
     pub fn toggle_overdrive(self, fusion_equipped: bool, engine_live: bool) -> (Self, bool) {
         let (next, changed) = self.overdrive.toggled(fusion_equipped, engine_live);
-        (Self::new(self.origin, next), changed)
+        let bounded = self.origin.bounded(next.throttle_ceiling());
+        (Self::new(bounded, next), changed)
     }
-}
 
-impl<T: DriveThrottle> OverdriveThrottle<T> {
     pub fn advance_thermal(self, crash_couch: bool, thermal_fins: u32, dt: f32) -> Self {
-        let burning = self.origin.applied(0.0) > 0.15;
-        let next = self.overdrive.advanced(burning, crash_couch, thermal_fins, dt);
-        Self::new(self.origin, next)
+        let overload = self.origin.overload_fraction(NOMINAL_CEILING, OVERDRIVE_CEILING);
+        let next = self.overdrive.advanced(overload, crash_couch, thermal_fins, dt);
+        let bounded = self.origin.bounded(next.throttle_ceiling());
+        Self::new(bounded, next)
     }
 }
 
-impl<T: DriveThrottle> DriveThrottle for OverdriveThrottle<T> {
+impl<T: AdjustableThrottle> DriveThrottle for OverdriveThrottle<T> {
     fn applied(&self, retro_override: f32) -> f32 {
         if retro_override < -0.01 {
             self.origin.applied(retro_override)
         } else {
-            self.overdrive.shape_throttle(self.origin.applied(0.0))
+            self.origin.bounded(self.overdrive.throttle_ceiling()).applied(0.0)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{DriveThrottle, OverdriveThrottle, ReactorOverdrive};
-    use super::super::throttle::ThrottleLever;
-
-    #[test]
-    fn toggle_requires_fusion_drive_and_live_engine() {
-        let (state, ok) = ReactorOverdrive::nominal().toggled(false, true);
-        assert!(!ok && !state.engaged());
-        let (state, ok) = ReactorOverdrive::nominal().toggled(true, false);
-        assert!(!ok && !state.engaged());
-        let (decorated, ok) = OverdriveThrottle::nominal(ThrottleLever::new(1.0)).toggle_overdrive(true, true);
-        assert!(ok && decorated.overdrive_active());
-        assert!((decorated.applied(0.0) - 1.50).abs() < 1e-4);
-        assert!((decorated.applied(-1.0) + 1.0).abs() < 1e-4);
-    }
-
-    #[test]
-    fn crash_couch_juice_raises_g_onset_while_plain_seat_stays_at_four_g() {
-        let (mut state, _) = ReactorOverdrive::nominal().toggled(true, true);
-        for _ in 0..30 {
-            state = state.advanced(true, true, 0, 0.05);
-        }
-        assert!(state.onset_g(true) > 13.0);
-        assert!((state.onset_g(false) - 4.0).abs() < 1e-4);
-    }
-
-    #[test]
-    fn thermal_fins_extend_overdrive_duration_and_overheat_triggers_scram() {
-        let (mut bare, _) = OverdriveThrottle::nominal(ThrottleLever::new(1.0)).toggle_overdrive(true, true);
-        let (mut finned, _) = OverdriveThrottle::nominal(ThrottleLever::new(1.0)).toggle_overdrive(true, true);
-        for _ in 0..120 {
-            bare = bare.advance_thermal(true, 0, 0.1);
-            finned = finned.advance_thermal(true, 6, 0.1);
-        }
-        assert!(!bare.overdrive_active() && (bare.applied(0.0) - 0.0).abs() < 1e-4);
-        assert!(finned.overdrive_active() && (finned.applied(0.0) - 1.50).abs() < 1e-4);
     }
 }

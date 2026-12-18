@@ -125,7 +125,7 @@ impl ExhaustJet {
         let qm = |v: f32| ((v * scale).clamp(-1.24, 1.24) * 100.0).round().clamp(-125.0, 125.0) as i8;
         let u = local_dir.normalize_or_zero();
         let qd = |v: f32| (v.clamp(-1.0, 1.0) * 100.0).round() as i8;
-        let thr = (throttle.clamp(0.0, 1.0) * 255.0).round() as u8;
+        let thr = (throttle.clamp(0.0, 2.55) * 100.0).round() as u8;
         Self::new(
             [qm(local_mouth.x), qm(local_mouth.y), qm(local_mouth.z)],
             [qd(u.x), qd(u.y), qd(u.z)],
@@ -146,6 +146,20 @@ impl ExhaustJet {
             f32::from(self.dir[2]) * 0.01,
         )
         .normalize_or_zero();
-        (tone, m, d, f32::from(thr) / 255.0)
+        (tone, m, d, f32::from(thr) * 0.01)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+    use super::{ExhaustJet, JetTone};
+
+    #[test]
+    fn exhaust_jet_preserves_nominal_and_overdrive_fusion_throttle_losslessly() {
+        let nominal = ExhaustJet::active(Vec3::ZERO, 1.0, Vec3::NEG_Y, JetTone::FusionBlue, 0.70);
+        let overdrive = ExhaustJet::active(Vec3::ZERO, 1.0, Vec3::NEG_Y, JetTone::FusionBlue, 1.50);
+        assert!((nominal.unpack().3 - 0.70).abs() < 1e-4);
+        assert!((overdrive.unpack().3 - 1.50).abs() < 1e-4);
     }
 }

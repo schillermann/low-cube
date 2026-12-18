@@ -94,7 +94,7 @@ impl<O> PropulsionArcsOverlay<O> {
             }
             JetTone::VernierCyan => {}
         });
-        Self::from_parts(origin, telemetry, (reticle, inv_aspect), (main_thr.clamp(0.0, 1.0), fusion_lit))
+        Self::from_parts(origin, telemetry, (reticle, inv_aspect), (main_thr.clamp(0.0, 1.6), fusion_lit))
     }
 
     fn emit_thrust_arc(
@@ -111,6 +111,9 @@ impl<O> PropulsionArcsOverlay<O> {
         overdrive.transfer(|phase, core_heat, _| {
             let hot = core_heat >= 0.72;
             let full = main_thr >= 0.98;
+            let overloaded = main_thr > 1.005;
+            let bar_level = main_thr.clamp(0.0, 1.0);
+            let pct = (main_thr * 100.0).round() as u32;
             let (bar_thr, fill_col, cap_col, rail_lit, top, bot_text) = match phase {
                 OverdrivePhase::Scram => (
                     0.0,
@@ -120,17 +123,19 @@ impl<O> PropulsionArcsOverlay<O> {
                     ("SCRAM", DANGER_RED),
                     String::from("COOL"),
                 ),
-                OverdrivePhase::Overdrive if main_thr > 0.02 => {
+                OverdrivePhase::Overdrive if overloaded => {
                     let col = if hot { DANGER_RED } else { WARN_AMBER };
-                    let pct = (main_thr * phase.throttle_scale() * 100.0).round() as u32;
-                    (main_thr, col, col, true, ("OVR", col), format!("{pct}%"))
+                    (bar_level, col, col, true, ("OVR", col), format!("{pct}%"))
                 }
-                _ => {
+                OverdrivePhase::Overdrive => {
+                    let fill = if fusion_lit { FUSION_HUD } else { THRUST_HUD };
+                    (bar_level, fill, WARN_AMBER, full, ("OVR", WARN_AMBER), format!("{pct}%"))
+                }
+                OverdrivePhase::Nominal => {
                     let fill = if fusion_lit { FUSION_HUD } else { THRUST_HUD };
                     let cap = if full { if fusion_lit { LABEL_BRIGHT } else { MAX_GOLD } } else { fill };
-                    let pct = (main_thr * 100.0).round() as u32;
                     let top = if full { ("MAX", cap) } else { ("THR", LABEL_DIM) };
-                    (main_thr, fill, cap, full, top, format!("{pct}%"))
+                    (bar_level, fill, cap, full, top, format!("{pct}%"))
                 }
             };
             let (rail_col, rail_glow) = if rail_lit { (cap_col, 0.96) } else { (RAIL_HUD, -0.68) };
@@ -221,77 +226,5 @@ impl<O: OpticOverlay> OpticOverlay for PropulsionArcsOverlay<O> {
             self.emit_thrust_arc(pen, center, brake_demand, overdrive, target);
             self.emit_gload_arc(pen, center, g_load, onset_g, juice_active, target);
         });
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use glam::Vec3;
-    use world::{MeshTarget, Quad};
-    use crate::menu::widget::ScreenPoint;
-    use super::super::overlays::{OpticOverlay, SilentOverlay};
-    use super::super::thrust_telemetry::ThrustTelemetry;
-    use super::PropulsionArcsOverlay;
-
-    struct ArcProbe {
-        left_quads: usize,
-        right_quads: usize,
-        max_gold: usize,
-        danger_red: usize,
-    }
-    impl MeshTarget for ArcProbe {
-        fn push_quad(&mut self, quad: Quad) {
-            let glow = quad.radiate(|g| g);
-            quad.transfer(|v0, _, v2, _, _, col| {
-                let cx = (v0.x + v2.x) * 0.5;
-                if cx < -0.20 {
-                    self.left_quads += 1;
-                } else if cx > 0.20 {
-                    self.right_quads += 1;
-                }
-                if glow > 0.95 && (col - Vec3::new(1.00, 0.92, 0.44)).length() < 0.03 {
-                    self.max_gold += 1;
-                }
-                if cx < -0.20 && glow > 0.90 && (col - super::DANGER_RED).length() < 0.03 {
-                    self.danger_red += 1;
-                }
-            });
-        }
-    }
-
-    #[test]
-    fn concentric_dual_track_thrust_and_gload_arcs_flank_compass_ring_and_light_max() {
-        let mut probe = ArcProbe { left_quads: 0, right_quads: 0, max_gold: 0, danger_red: 0 };
-        PropulsionArcsOverlay::from_parts(
-            SilentOverlay,
-            ThrustTelemetry::new(1_420.0, 0.75, 5.2, 4.0),
-            (ScreenPoint::center(), 0.5625),
-            (1.0, false),
-        )
-        .emit(&mut probe);
-        assert!(probe.left_quads >= 30 && probe.right_quads >= 30 && probe.max_gold >= 2);
-    }
-
-    #[test]
-    fn overdrive_and_juice_project_thermal_inner_track_and_relabel_arcs_without_extra_widgets() {
-        let mut nominal = ArcProbe { left_quads: 0, right_quads: 0, max_gold: 0, danger_red: 0 };
-        PropulsionArcsOverlay::from_parts(
-            SilentOverlay,
-            ThrustTelemetry::new(900.0, 0.0, 6.0, 8.5),
-            (ScreenPoint::center(), 0.5625),
-            (1.0, true),
-        )
-        .emit(&mut nominal);
-
-        let mut overdrive = ArcProbe { left_quads: 0, right_quads: 0, max_gold: 0, danger_red: 0 };
-        let ovr = crate::drive::OverdriveReadout::new(crate::drive::OverdrivePhase::Overdrive, 0.80, true);
-        PropulsionArcsOverlay::from_parts(
-            SilentOverlay,
-            ThrustTelemetry::with_overdrive(900.0, 0.0, (11.5, 13.5), ovr),
-            (ScreenPoint::center(), 0.5625),
-            (1.0, true),
-        )
-        .emit(&mut overdrive);
-        assert!(nominal.danger_red == 0 && overdrive.danger_red > 4 && overdrive.right_quads >= 30);
     }
 }

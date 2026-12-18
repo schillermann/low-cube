@@ -159,13 +159,13 @@ impl HelmTrim {
     }
 
     pub(super) fn adjust_throttle(&mut self, delta_cmd: f32, dt: f32) -> OverdriveThrottle<ThrottleLever> {
-        self.order_ballast.2 = self.order_ballast.2.map_origin(|lever| lever.adjusted(delta_cmd, dt));
+        self.order_ballast.2 = self.order_ballast.2.adjusted(delta_cmd, dt);
         self.order_ballast.2
     }
 
     pub(super) fn toggle_engine(&mut self) -> bool {
         self.order_ballast.3 = self.order_ballast.3.toggled();
-        self.order_ballast.2 = self.order_ballast.2.cutoff_with(ThrottleLever::cutoff);
+        self.order_ballast.2 = self.order_ballast.2.cutoff();
         self.order_ballast.0 = PilotOrder::from_channels(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, AttitudeGuidance::Manual);
         self.flags.1 = false;
         true

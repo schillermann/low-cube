@@ -3,6 +3,8 @@ mod caution;
 mod controls;
 mod ignition;
 mod overdrive;
+#[cfg(test)]
+mod overdrive_tests;
 mod residue;
 mod throttle;
 mod vitrification;

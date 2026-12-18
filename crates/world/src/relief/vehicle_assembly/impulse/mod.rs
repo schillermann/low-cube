@@ -224,7 +224,7 @@ impl RigidImpulse {
         self.overdrive_fusion_velocity_delta(aerospace_keel, false, dt)
     }
 
-    /// Epstein fusion velocity delta unlocking 1.45× high-G overdrive burns when safety limiters are bypassed.
+    /// Epstein fusion velocity delta unlocking 1.50× high-G overdrive burns when safety limiters are bypassed.
     pub fn overdrive_fusion_velocity_delta(
         &self,
         aerospace_keel: bool,
@@ -232,7 +232,7 @@ impl RigidImpulse {
         dt: f32,
     ) -> Vec3 {
         let base = if aerospace_keel { MAX_KEEL_FUSION_ACCEL } else { MAX_FUSION_ACCEL };
-        let cap = if overdrive { base * 1.45 } else { base };
+        let cap = if overdrive { base * 1.50 } else { base };
         self.capped_velocity_delta(dt, cap)
     }
 

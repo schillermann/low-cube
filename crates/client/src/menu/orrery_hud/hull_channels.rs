@@ -165,7 +165,7 @@ impl ShipOpticHud {
                 max_thr = max_thr.max(thr);
             }
         });
-        max_thr.clamp(0.0, 1.0)
+        max_thr.clamp(0.0, 1.6)
     }
 }
 

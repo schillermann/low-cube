@@ -18,6 +18,8 @@ mod panel_frame;
 mod phosphor;
 mod prograde_drift;
 mod propulsion_arcs;
+#[cfg(test)]
+mod propulsion_arcs_tests;
 mod sight_stage;
 mod target_tag;
 mod thrust_telemetry;
