@@ -28,7 +28,7 @@
 ---
 
 ## 4. Audio-, HUD- & Savegame-Feinschliff (Priorität 3)
-- [ ] **Pre-Blackout-Herzschlag & Belastungs-Feedback**: Akustisches Herzschlag-Warnsignal (`MonitoredPulse`) bereits in der kritischen Vor-Phase (`burden >= 0.50`) auslösen, nicht erst nach unumkehrbarem `perish()`.
+- [x] **Pre-Blackout-Herzschlag & Belastungs-Feedback**: Akustisches Herzschlag-Warnsignal (`MonitoredPulse`) bereits in der kritischen Vor-Phase (`burden >= 0.50`) auslösen, nicht erst nach unumkehrbarem `perish()`.
 - [ ] **Overdrive-Akustik (101–150 %) hörbar machen**: In [`acoustics/src/deck.rs`](crates/acoustics/src/deck.rs) klemmen `ep_gain` (`.clamp(0.0, 0.66)`) und `ep_rate` (`.clamp(0.0, 1.0)`) den Epstein-Loop exakt bei 100 % – 150 % Overdrive klingt akustisch identisch zu 100 %. Headroom für Gain & Pitch-Anstieg bis `1.50` freigeben.
 - [ ] **Satchel/Controls-Tablet-Freeze im Flug (`SatchelAvatar`)**: In [`satchel_guard.rs`](crates/client/src/avatar/satchel_guard.rs) stoppt ein offenes Inventar oder Controls-Tablet `step_motion` komplett (friert also im Flug auch Schub & G-Belastung ein). Prüfen, ob im Flug (`driving()`) Physik & High-G weiterlaufen sollten.
 - [ ] **Physik-Konstanten zentralisieren**: Duplizierte Konstanten (`MIN_CRAFT_MASS`, `MAX_THRUST_ACCEL`, `MAX_FUSION_ACCEL`, `MAX_KEEL_FUSION_ACCEL`) zwischen [`impulse/mod.rs`](crates/world/src/relief/vehicle_assembly/impulse/mod.rs) und [`readiness.rs`](crates/world/src/relief/craft_entity/blueprint/readiness.rs) auf eine einzige Quelle zusammenführen.

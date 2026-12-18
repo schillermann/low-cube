@@ -111,8 +111,13 @@ impl AvatarBearing {
     pub fn step_perish_pulse(&mut self, dt: f32, beat: bool) {
         self.tilt_perish(dt);
         if beat {
-            use acoustics::AcousticWave;
-            acoustics::MonitoredPulse::clinical().thump();
+            self.thump_strain_pulse();
         }
+    }
+
+    pub fn thump_strain_pulse(&self) {
+        use acoustics::AcousticWave;
+        let _ = self.tilt_radians;
+        acoustics::MonitoredPulse::clinical().thump();
     }
 }

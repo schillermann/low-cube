@@ -230,11 +230,16 @@ impl AvatarMotor for EmbodiedAvatar {
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
         self.tick_ambient(dt);
         let pos = self.body.position();
+        let prev_posture = self.body.posture();
         let terrain_up = world.surface_up_at(pos);
         let cargo = self.gear.cargo_ballast();
         if self.body.step_driving(dt, cargo, controls, &mut self.sight_line, world) {
             let cur = self.body.position();
-            self.sight_line.advance_lens(&LocomotionOrder::idle(), self.body.posture(), dt);
+            let posture = self.body.posture();
+            if posture.strain_warning_beat(prev_posture) {
+                self.bearing.thump_strain_pulse();
+            }
+            self.sight_line.advance_lens(&LocomotionOrder::idle(), posture, dt);
             self.bearing.step_vehicle_stride(self.body.driving(), cur, world.surface_up_at(cur), dt);
             return;
         }
@@ -243,9 +248,13 @@ impl AvatarMotor for EmbodiedAvatar {
         self.sight_line.drive_order(controls, &mut order);
         let order = self.gear.encumber_order(order);
         if let Some((deck_pos, deck_up)) = self.body.step_ship_deck(&order, dt, world) {
+            let posture = self.body.posture();
+            if posture.strain_warning_beat(prev_posture) {
+                self.bearing.thump_strain_pulse();
+            }
             self.sight_line.reorient_surface(deck_up, dt);
             self.bearing.decay_tilt(dt);
-            self.sight_line.advance_lens(&order, self.body.posture(), dt);
+            self.sight_line.advance_lens(&order, posture, dt);
             self.bearing.advance_stride(pos, deck_pos, deck_up, dt);
             self.body.relocate(deck_pos);
             self.sight_line.constrain_shoulders(false, 0.0);

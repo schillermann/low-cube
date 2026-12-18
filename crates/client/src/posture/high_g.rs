@@ -5,22 +5,24 @@ use world::{MeshTarget, Quad};
 const LINEAR_DOSE_RATE: f32 = 0.022;
 const QUADRATIC_DOSE_RATE: f32 = 0.010;
 const RECOVERY_RATE: f32 = 0.14;
+const CRITICAL_BURDEN: f32 = 0.50;
 
-/// Sustained spacecraft proper-acceleration vascular tunnel vision and cumulative lethal G-LOC burden (`2` fields).
+/// Sustained spacecraft proper-acceleration vascular tunnel vision, cumulative G-LOC burden, and warning pulse (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct HighGStrain {
     constriction: f32,
     burden: f32,
+    pulse_phase: f32,
 }
 
 impl HighGStrain {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(constriction: f32, burden: f32) -> Self {
-        Self { constriction, burden }
+    pub const fn new(constriction: f32, burden: f32, pulse_phase: f32) -> Self {
+        Self { constriction, burden, pulse_phase }
     }
 
     pub const fn relaxed() -> Self {
-        Self::new(0.0, 0.0)
+        Self::new(0.0, 0.0, 0.0)
     }
 
     pub const fn constriction(self) -> f32 {
@@ -29,6 +31,12 @@ impl HighGStrain {
 
     pub const fn collapsed(self) -> bool {
         self.burden >= 1.0
+    }
+
+    pub const fn warning_beat(self, previous: Self) -> bool {
+        self.burden >= CRITICAL_BURDEN
+            && (previous.burden < CRITICAL_BURDEN
+                || (previous.pulse_phase as u32) < (self.pulse_phase as u32))
     }
 
     pub fn sustain_with_onset(self, proper_g: f32, onset_g: f32, dt: f32) -> Self {
@@ -44,7 +52,12 @@ impl HighGStrain {
             (burden, (burden * 0.45).clamp(0.0, 0.96), 2.40)
         };
         let next = self.constriction + (target - self.constriction) * (rate * step).clamp(0.0, 1.0);
-        Self::new(next.clamp(0.0, 0.96), next_burden)
+        let next_phase = if next_burden >= CRITICAL_BURDEN {
+            self.pulse_phase + (1.4 + 1.6 * next_burden) * step
+        } else {
+            0.0
+        };
+        Self::new(next.clamp(0.0, 0.96), next_burden, next_phase)
     }
 
     pub fn fov_narrowing_rad(self) -> f32 {
@@ -129,5 +142,22 @@ mod tests {
         }
         let stood = strained.stand_up_recovering(0.05);
         assert!(stood.cardiac_constriction() > 0.25, "Standing up must not instantly erase high-G burden");
+    }
+
+    #[test]
+    fn critical_pre_blackout_burden_emits_warning_heartbeats_before_collapse() {
+        let mut posture = AvatarPosture::crouching();
+        let mut beats = 0u32;
+        for _ in 0..200 {
+            let prev = posture;
+            posture = posture.sustain_high_g(16.5, 13.5, 0.05);
+            if posture.strain_warning_beat(prev) {
+                beats += 1;
+            }
+            if posture.perished() {
+                break;
+            }
+        }
+        assert!(posture.perished() && beats >= 5, "Expected >= 5 warning heartbeats before collapse, got {beats}");
     }
 }

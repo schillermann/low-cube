@@ -124,6 +124,10 @@ impl AvatarPosture {
         self.vital.perished()
     }
 
+    pub const fn strain_warning_beat(self, previous: Self) -> bool {
+        !self.perished() && self.high_g.warning_beat(previous.high_g)
+    }
+
     pub fn blackout_complete(&self) -> bool {
         self.vital.blackout_complete()
     }

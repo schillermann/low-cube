@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.203.0] - 2026-12-18
+
+### Added
+- Added accelerating pre-blackout cardiac heartbeat warning cues (`HighGStrain::warning_beat`, `AvatarPosture::strain_warning_beat`, `AvatarBearing::thump_strain_pulse`) triggered once cumulative G-burden reaches `>= 0.50` during seated or standing-deck high-G exposure, warning pilots before irreversible G-LOC collapse.
+
 ## [0.202.6] - 2026-12-18
 
 ### Fixed
