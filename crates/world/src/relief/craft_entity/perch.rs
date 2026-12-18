@@ -73,11 +73,11 @@ impl<'a, P> DedicatedSeatPerch<'a, P> {
             })
     }
 
-    fn dedicated_seat_world(&self, hit_world: Vec3) -> Option<Vec3> {
+    fn dedicated_seat_assembly(&self, hit_world: Vec3) -> Option<VehicleAssembly> {
         let lift = self.blueprint.wheel_ground_lift();
         let car_frame = self.pose.surface_frame();
         let shift = self.pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
-        let mut best: Option<(Vec3, f32)> = None;
+        let mut best: Option<(VehicleAssembly, f32)> = None;
         for part in self.blueprint.parts() {
             if !matches!(
                 part.block_medium(),
@@ -85,12 +85,13 @@ impl<'a, P> DedicatedSeatPerch<'a, P> {
             ) {
                 continue;
             }
-            let (off, floor_off, _) = part.seat_slot();
+            let (off, floor_off, heading) = part.seat_slot();
             let (cx, cy) = GridCell::new(off.0, off.1).center();
             let seat_world = shift + car_frame.point_at(cx, cy, floor_off + lift);
             let dist = (seat_world - hit_world).length();
-            if best.is_none_or(|(_, cur)| dist < cur) {
-                best = Some((seat_world, dist));
+            if best.as_ref().is_none_or(|(_, cur)| dist < *cur) {
+                let facing = heading.forward_vector(&car_frame);
+                best = Some((VehicleAssembly::new(seat_world, self.pose.axes(), facing, Vec::new()), dist));
             }
         }
         best.map(|(seat, _)| seat)
@@ -100,13 +101,8 @@ impl<'a, P> DedicatedSeatPerch<'a, P> {
 impl<P: HullPerch> HullPerch for DedicatedSeatPerch<'_, P> {
     fn resolve(&self, hit_world: Vec3) -> Option<VehicleAssembly> {
         if self.hits_cockpit_control(hit_world) {
-            if let Some(seat_world) = self.dedicated_seat_world(hit_world) {
-                return Some(VehicleAssembly::new(
-                    seat_world,
-                    self.pose.axes(),
-                    self.pose.heading(),
-                    Vec::new(),
-                ));
+            if let Some(seat) = self.dedicated_seat_assembly(hit_world) {
+                return Some(seat);
             }
         }
         self.origin.resolve(hit_world)
@@ -188,7 +184,7 @@ mod tests {
         let pose = CraftPose::parked(
             Vec3::new(0.25, 8.0, 0.25),
             VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
-            Vec3::X,
+            Vec3::NEG_Z,
         );
         let screen = BlueprintScreen::new(&bp).resolve(pose).expect("MCRN Dart must expose cockpit screen");
         let c = screen.corners();
@@ -220,6 +216,11 @@ mod tests {
             (screen_center.y - seated.origin().y).abs() < 2.0,
             "CrashCouch must sit directly beneath the cockpit flatscreen"
         );
+        assert!(
+            seated.heading().dot(Vec3::X) > 0.99,
+            "CrashCouch must face East toward the cockpit monitor regardless of pose heading, got {:?}",
+            seated.heading()
+        );
     }
 
     #[test]
@@ -228,7 +229,7 @@ mod tests {
         let pose = CraftPose::parked(
             Vec3::new(0.25, 8.0, 0.25),
             VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
-            Vec3::X,
+            Vec3::NEG_Z,
         );
         let car_frame = pose.surface_frame();
         let shift = pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);

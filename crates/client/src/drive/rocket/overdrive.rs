@@ -2,8 +2,9 @@ use super::throttle::AdjustableThrottle;
 
 const NOMINAL_CEILING: f32 = 1.0;
 const OVERDRIVE_CEILING: f32 = 1.50;
-const HEAT_RISE_RATE: f32 = 0.095;
-const HEAT_COOL_RATE: f32 = 0.12;
+const HEAT_RISE_RATE: f32 = 0.040;
+const HEAT_COOL_RATE: f32 = 0.08;
+const FIN_COOLING_STEP: f32 = 0.25;
 const SCRAM_COOL_RATE: f32 = 0.22;
 const SCRAM_DURATION: f32 = 4.0;
 const JUICE_RAMP_RATE: f32 = 2.20;
@@ -23,6 +24,17 @@ pub enum OverdrivePhase {
     Nominal,
     Overdrive,
     Scram,
+}
+
+impl OverdrivePhase {
+    /// Normalizes live thrust demand `[0..=ceiling]` against this regime's active throttle ceiling.
+    pub fn ceiling_fraction(self, thrust: f32) -> f32 {
+        match self {
+            Self::Nominal => thrust.clamp(0.0, NOMINAL_CEILING),
+            Self::Overdrive => (thrust / OVERDRIVE_CEILING).clamp(0.0, 1.0),
+            Self::Scram => 0.0,
+        }
+    }
 }
 
 /// Immutable rocket-HUD snapshot of Epstein `OverdrivePhase`, core heat, and Crash-Couch Juice (`3` fields).
@@ -136,7 +148,7 @@ impl ReactorOverdrive {
     ) -> Self {
         let step = dt.max(0.0);
         let load = overload.clamp(0.0, 1.0);
-        let fin_factor = 1.0 + (thermal_fins.min(8) as f32) * 0.15;
+        let fin_factor = 1.0 + (thermal_fins.min(8) as f32) * FIN_COOLING_STEP;
         let (next_regime, next_heat) = match self.regime {
             ReactorRegime::Scram(rem) => {
                 let cooled = (self.core_heat - SCRAM_COOL_RATE * fin_factor * step).max(0.0);

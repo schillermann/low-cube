@@ -125,3 +125,29 @@ impl McrnDartBlueprint {
         CraftBlueprint::commission(Vec3::ZERO, parts)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::block::BlockMedium;
+    use super::sections::{DriveStage, PinchedWaist, PropulsionSkirt, StealthNose, TacticalCockpit};
+    use super::{HullSection, McrnDartBlueprint};
+
+    #[test]
+    fn mcrn_dart_conceals_four_thermal_fins_inside_drive_belly() {
+        let mut parts = Vec::new();
+        StealthNose::new(TacticalCockpit::new(PinchedWaist::new(DriveStage::new(
+            PropulsionSkirt::new(),
+        ))))
+        .assemble(&mut parts);
+        let fins: Vec<_> = parts
+            .iter()
+            .filter(|part| part.block_medium() == BlockMedium::ThermalFin)
+            .collect();
+        assert_eq!(fins.len(), 4);
+        for fin in fins {
+            let (ox, oy, elev_q, _) = fin.canonical_key();
+            assert!(ox.abs() <= 1 && oy.abs() <= 1 && elev_q == 24, "ThermalFin must sit inside drive belly, got ({ox}, {oy}, {elev_q})");
+        }
+        assert_eq!(McrnDartBlueprint::new().craft().part_count(), parts.len());
+    }
+}

@@ -10,7 +10,7 @@ const DANGER_RED: Vec3 = Vec3::new(1.00, 0.26, 0.20);
 const MAX_GOLD: Vec3 = Vec3::new(1.00, 0.92, 0.44);
 
 struct ArcProbe {
-    left_quads: usize,
+    left: (usize, usize),
     right_quads: usize,
     max_gold: usize,
     danger_red: usize,
@@ -18,7 +18,7 @@ struct ArcProbe {
 
 impl ArcProbe {
     const fn empty() -> Self {
-        Self { left_quads: 0, right_quads: 0, max_gold: 0, danger_red: 0 }
+        Self { left: (0, 0), right_quads: 0, max_gold: 0, danger_red: 0 }
     }
 }
 
@@ -28,7 +28,10 @@ impl MeshTarget for ArcProbe {
         quad.transfer(|v0, _, v2, _, _, col| {
             let cx = (v0.x + v2.x) * 0.5;
             if cx < -0.20 {
-                self.left_quads += 1;
+                self.left.0 += 1;
+                if glow > 0.50 {
+                    self.left.1 += 1;
+                }
             } else if cx > 0.20 {
                 self.right_quads += 1;
             }
@@ -52,7 +55,7 @@ fn concentric_dual_track_thrust_and_gload_arcs_flank_compass_ring_and_light_max(
         (1.0, false),
     )
     .emit(&mut probe);
-    assert!(probe.left_quads >= 30 && probe.right_quads >= 30 && probe.max_gold >= 2);
+    assert!(probe.left.0 >= 30 && probe.right_quads >= 30 && probe.max_gold >= 2);
 }
 
 #[test]
@@ -88,4 +91,30 @@ fn overdrive_and_juice_project_thermal_inner_track_and_relabel_arcs_without_extr
 
     assert!(nominal.danger_red == 0 && armed_below_max.danger_red == 0);
     assert!(overloaded.danger_red > 4 && overloaded.right_quads >= 30);
+}
+
+#[test]
+fn overdrive_arc_grows_visibly_from_hundred_to_one_fifty_percent() {
+    let ovr = OverdriveReadout::new(OverdrivePhase::Overdrive, 0.25, true);
+    let mut at_100 = ArcProbe::empty();
+    PropulsionArcsOverlay::from_parts(
+        SilentOverlay,
+        ThrustTelemetry::with_overdrive(900.0, 0.0, (8.0, 13.5), ovr),
+        (ScreenPoint::center(), 0.5625),
+        (1.00, true),
+    )
+    .emit(&mut at_100);
+
+    let mut at_150 = ArcProbe::empty();
+    PropulsionArcsOverlay::from_parts(
+        SilentOverlay,
+        ThrustTelemetry::with_overdrive(900.0, 0.0, (12.0, 13.5), ovr),
+        (ScreenPoint::center(), 0.5625),
+        (1.50, true),
+    )
+    .emit(&mut at_150);
+
+    assert!(OverdrivePhase::Overdrive.ceiling_fraction(1.00) < 0.70);
+    assert!((OverdrivePhase::Overdrive.ceiling_fraction(1.50) - 1.0).abs() < 1e-4);
+    assert!(at_150.left.1 > at_100.left.1);
 }

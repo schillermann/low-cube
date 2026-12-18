@@ -52,7 +52,7 @@ fn thermal_fins_extend_overdrive_duration_and_overheat_triggers_scram() {
     finned = finned.adjusted(1.0, 1.0);
     let (mut partial, _) = OverdriveThrottle::nominal(ThrottleLever::at(1.0)).toggle_overdrive(true, true);
     partial = partial.adjusted(1.0, 0.3333);
-    for _ in 0..120 {
+    for _ in 0..270 {
         bare = bare.advance_thermal(true, 0, 0.1);
         finned = finned.advance_thermal(true, 6, 0.1);
         partial = partial.advance_thermal(true, 0, 0.1);

@@ -48,6 +48,29 @@ impl<L: ArcLayer> ArcLayer for ThermalArcLayer<L> {
     }
 }
 
+/// `ArcLayer` decorator projecting a `100%` nominal safety tick whenever `OverdrivePhase::Overdrive` expands the scale (`2` fields).
+struct NominalTickLayer<L> {
+    origin: L,
+    phase: OverdrivePhase,
+}
+
+impl<L> NominalTickLayer<L> {
+    const fn new(origin: L, phase: OverdrivePhase) -> Self {
+        Self { origin, phase }
+    }
+}
+
+impl<L: ArcLayer> ArcLayer for NominalTickLayer<L> {
+    fn paint(&self, frame: ArcFrame, target: &mut dyn MeshTarget) {
+        if self.phase == OverdrivePhase::Overdrive {
+            ThresholdTickArc::new(&self.origin, self.phase.ceiling_fraction(1.0), WARN_AMBER, 0.96)
+                .paint(frame, target);
+        } else {
+            self.origin.paint(frame, target);
+        }
+    }
+}
+
 impl<L: ArcLayer> ArcLayer for &L {
     fn paint(&self, frame: ArcFrame, target: &mut dyn MeshTarget) {
         (*self).paint(frame, target);
@@ -112,7 +135,7 @@ impl<O> PropulsionArcsOverlay<O> {
             let hot = core_heat >= 0.72;
             let full = main_thr >= 0.98;
             let overloaded = main_thr > 1.005;
-            let bar_level = main_thr.clamp(0.0, 1.0);
+            let bar_level = phase.ceiling_fraction(main_thr);
             let pct = (main_thr * 100.0).round() as u32;
             let (bar_thr, fill_col, cap_col, rail_lit, top, bot_text) = match phase {
                 OverdrivePhase::Scram => (
@@ -147,14 +170,15 @@ impl<O> PropulsionArcsOverlay<O> {
                 cap_col,
             );
             if brake_demand > 0.01 {
-                let req = brake_demand.clamp(0.0, 1.0);
-                let enough = brake_demand <= 1.0 && main_thr >= req - 0.06;
+                let req = phase.ceiling_fraction(brake_demand);
+                let enough = main_thr >= brake_demand - 0.06;
                 let track = InnerTrackArc::new(segs, (0.0, req), if enough { FUSION_HUD } else { DANGER_RED }, 0.94);
                 let ticked = ThresholdTickArc::new(track, req, if enough { SAFE_GREEN } else { DANGER_RED }, 0.99);
                 ArcCaptions::new(ticked, top, (bot_text.as_str(), bot_col)).paint(frame, target);
             } else {
                 let thermal = ThermalArcLayer::new(segs, core_heat, phase == OverdrivePhase::Scram);
-                ArcCaptions::new(thermal, top, (bot_text.as_str(), bot_col)).paint(frame, target);
+                let marked = NominalTickLayer::new(thermal, phase);
+                ArcCaptions::new(marked, top, (bot_text.as_str(), bot_col)).paint(frame, target);
             }
         });
     }

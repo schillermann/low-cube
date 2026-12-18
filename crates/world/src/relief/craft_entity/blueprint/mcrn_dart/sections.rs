@@ -45,6 +45,14 @@ impl<S: HullSection> HullSection for DriveStage<S> {
                 parts.push(HullRing::part(ox, oy, 1, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CarbonSilicate));
             }
         }
+        for &(ox, oy, heading) in &[
+            (-1, 0, WedgeHeading::East),
+            (1, 0, WedgeHeading::West),
+            (0, -1, WedgeHeading::South),
+            (0, 1, WedgeHeading::North),
+        ] {
+            parts.push(HullRing::part(ox, oy, 3, MoldArchetype::FullCube, heading, BlockMedium::ThermalFin));
+        }
         for layer in 1..=5 {
             let band = layer == 1 || layer == 5;
             let flank = if band { or } else { ch };

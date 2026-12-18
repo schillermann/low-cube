@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.201.2] - 2026-12-18
+
+### Fixed
+- Scaled the rocket thrust arc across `0..150%` during `OverdrivePhase::Overdrive` via `OverdrivePhase::ceiling_fraction` and the `NominalTickLayer` `ArcLayer` decorator (`crates/client/src/drive/rocket/overdrive.rs` & `crates/client/src/menu/orrery_hud/propulsion_arcs.rs`) so pushing thrust from `100%` to `150%` visibly grows the arc past the `100%` safety tick.
+- Tuned overdrive thermal buildup (`25 s` bare at `150%`, `+25%` cooling per `ThermalFin` up to `75 s` with 8 fins) and concealed 4 internal `ThermalFin` cooling modules inside the hollow drive belly of `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart/sections.rs`, ~`50 s` overdrive out of the box).
+- Derived seated cockpit facing in `DedicatedSeatPerch` (`crates/world/src/relief/craft_entity/perch.rs`) directly from the `CrashCouch`/`CrewBerth` block's `WedgeHeading` instead of `CraftPose::heading()`, ensuring pilots always face the cockpit monitor regardless of parked craft heading.
+
 ## [0.201.1] - 2026-12-18
 
 ### Fixed
