@@ -24,10 +24,10 @@ const CONSOLE_GYRO_TRIM: f32 = 6.20;
 const CONSOLE_STEER_TORQUE: f32 = 4.50;
 const MAX_ENGAGED_RATE: f32 = 1.65;
 const MAX_MANUAL_RATE: f32 = 3.20;
-const MAX_THRUST_ACCEL: f32 = 32.0;
-const MAX_FUSION_ACCEL: f32 = 78.5;
-const MAX_KEEL_FUSION_ACCEL: f32 = 108.0;
-const MIN_CRAFT_MASS: f32 = 3.0;
+pub(in crate::relief) const MAX_THRUST_ACCEL: f32 = 32.0;
+pub(in crate::relief) const MAX_FUSION_ACCEL: f32 = 78.5;
+pub(in crate::relief) const MAX_KEEL_FUSION_ACCEL: f32 = 108.0;
+pub(in crate::relief) const MIN_CRAFT_MASS: f32 = 3.0;
 const MIN_AXIS_INERTIA: f32 = 0.70;
 
 /// Polymorphic spacecraft flight-guidance computer state (`Engaged` SAS + gyro vs. `Manual` raw vacuum inertia).

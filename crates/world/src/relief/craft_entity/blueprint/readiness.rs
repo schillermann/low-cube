@@ -2,7 +2,10 @@ use glam::Vec3;
 use crate::block::{BlockMedium, GridCell, WedgeHeading};
 use crate::frame::SurfaceFrame;
 use crate::GravityField;
-use super::super::super::vehicle_assembly::{AttitudeGuidance, PilotOrder};
+use super::super::super::vehicle_assembly::{
+    AttitudeGuidance, PilotOrder, MAX_FUSION_ACCEL, MAX_KEEL_FUSION_ACCEL, MAX_THRUST_ACCEL,
+    MIN_CRAFT_MASS,
+};
 use super::super::pose::CraftPose;
 use super::screen::CockpitScreen;
 use super::CraftBlueprint;
@@ -15,10 +18,6 @@ const FACE_Y_TOP: f32 = 0.054;
 const GLASS_INSET_X: f32 = 0.012;
 const GLASS_INSET_Z: f32 = 0.014;
 const OVERLAY_LIFT: f32 = 0.007;
-const MIN_CRAFT_MASS: f32 = 3.0;
-const MAX_THRUST_ACCEL: f32 = 32.0;
-const MAX_FUSION_ACCEL: f32 = 78.5;
-const MAX_KEEL_FUSION_ACCEL: f32 = 108.0;
 
 /// Live vertical liftoff telemetry comparing spacecraft thrust against total mass and local gravity (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]

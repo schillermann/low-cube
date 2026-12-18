@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.203.2] - 2026-12-18
+
+### Changed
+- Centralized `MIN_CRAFT_MASS`, `MAX_THRUST_ACCEL`, `MAX_FUSION_ACCEL`, and `MAX_KEEL_FUSION_ACCEL` in `crates/world/src/relief/vehicle_assembly/impulse/mod.rs` and re-exported them to `readiness.rs`, removing duplicated propulsion constants.
+
 ## [0.203.1] - 2026-12-18
 
 ### Fixed
