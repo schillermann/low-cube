@@ -56,8 +56,12 @@ impl VehiclePilot {
         self.driving_map(crate::menu::GuidanceReadout::Absent, HelmedCraft::guidance_readout)
     }
 
-    pub fn proper_g_load(&self) -> f32 {
-        self.driving_map(0.0, HelmedCraft::proper_g_load)
+    pub fn proper_g_load(&self, world: &dyn PlanetaryWorld) -> f32 {
+        match self {
+            Self::Driving(craft) => craft.proper_g_load(),
+            Self::Passenger(berth) => berth.proper_g_load(world),
+            _ => 0.0,
+        }
     }
 
     pub fn sync_cargo_ballast(&mut self, cargo_mass: f32) {
@@ -73,16 +77,9 @@ impl VehiclePilot {
         }
     }
 
-    pub fn flip_burn_readout(&self) -> super::FlipBurnReadout {
-        self.driving_map(super::FlipBurnReadout::Inactive, HelmedCraft::flip_burn_readout)
-    }
-    pub fn launch_caution(&self) -> super::LaunchCaution {
-        self.driving_map(super::LaunchCaution::Clear, HelmedCraft::launch_caution)
-    }
-
-    pub fn solar_chart_snapshot(&self) -> Option<(super::OrrerySnapshot, f32, bool)> {
-        self.driving_map(None, HelmedCraft::solar_chart_snapshot)
-    }
+    pub fn flip_burn_readout(&self) -> super::FlipBurnReadout { self.driving_map(super::FlipBurnReadout::Inactive, HelmedCraft::flip_burn_readout) }
+    pub fn launch_caution(&self) -> super::LaunchCaution { self.driving_map(super::LaunchCaution::Clear, HelmedCraft::launch_caution) }
+    pub fn solar_chart_snapshot(&self) -> Option<(super::OrrerySnapshot, f32, bool)> { self.driving_map(None, HelmedCraft::solar_chart_snapshot) }
 
     pub fn install_course(&mut self, course: super::NavigationCourse) {
         if let Self::Driving(craft) = self {

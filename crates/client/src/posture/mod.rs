@@ -92,6 +92,10 @@ impl AvatarPosture {
         self.transition_to(CROUCHING_EYE_OFFSET, dt)
     }
 
+    pub fn stand_up_recovering(self, dt: f32) -> Self {
+        self.transition_to(STANDING_EYE_OFFSET, dt).step_vital_recovery(dt)
+    }
+
     pub fn crouch_drop(&self) -> f32 {
         (STANDING_EYE_OFFSET - self.eye_elevation()).clamp(0.0, MAX_CROUCH_DROP)
     }

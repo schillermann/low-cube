@@ -149,14 +149,14 @@ impl<'a> CockpitSeating<'a> {
                     *self.footing = DeckFooting::boarded(frame.craft(), frame.local_pos());
                 }
             }
-            (AvatarPosture::standing(), true)
+            (posture.stand_up_recovering(dt), true)
         } else {
             sight_line.constrain_shoulders(!self.pilot.free_look(), 1.42);
             if steer_px.abs() > 1e-5 {
                 sight_line.steer_vehicle(steer_px);
             }
             sight_line.reorient_cockpit(seat_up, dt);
-            let (g_load, onset_g) = (self.pilot.proper_g_load(), self.pilot.high_g_onset());
+            let (g_load, onset_g) = (self.pilot.proper_g_load(world), self.pilot.high_g_onset());
             (posture.crouch_down(dt).sustain_high_g(g_load, onset_g, dt), false)
         };
         Some((next_span, next_posture, ground_flight))

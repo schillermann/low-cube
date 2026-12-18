@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.202.6] - 2026-12-18
+
+### Fixed
+- Propagated live ship proper acceleration to seated passengers (`PassengerBerth::proper_g_load` & `VehiclePilot::proper_g_load`) and standing ship-deck crew (`DeckStep::Aboard` & `AvatarBody::step_ship_deck`), raised `DeckFrame::thrust_from_pose` ceiling to `162.0 m/s²`, and preserved lingering high-G strain on dismount via `AvatarPosture::stand_up_recovering`.
+
 ## [0.202.5] - 2026-12-18
 
 ### Fixed

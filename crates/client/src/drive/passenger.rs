@@ -34,6 +34,12 @@ impl PassengerBerth {
         self.craft
     }
 
+    pub fn proper_g_load(&self, world: &dyn PlanetaryWorld) -> f32 {
+        world
+            .resolve_deck_dynamics(self.craft)
+            .map_or(0.0, |(_, dyn_, _)| dyn_.local_proper_accel().length() / 9.81)
+    }
+
     pub fn apply_handoff(self, handoff: world::FrameHandoff) -> (Self, Vec3) {
         let next_seat = self.seat_pos + handoff.pos_shift();
         let up = self.orientation.1.normalize_or_zero();

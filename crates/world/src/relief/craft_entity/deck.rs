@@ -74,7 +74,7 @@ impl DeckFrame {
     pub fn thrust_from_pose(pose: CraftPose) -> f32 {
         let burn = pose.wheel_spin();
         if burn > 0.05 {
-            (burn * 9.81).clamp(0.0, 14.0)
+            (burn * 9.81).clamp(0.0, 162.0)
         } else {
             0.0
         }

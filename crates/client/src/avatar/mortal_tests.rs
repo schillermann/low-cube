@@ -252,3 +252,34 @@ fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
         "Dead-man switch must cut rocket thrust to 0 G before parking, got {thrust_g:.2} m/s^2"
     );
 }
+
+#[test]
+fn passenger_and_standing_deck_crew_suffer_high_g_strain_during_burn() {
+    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use crate::drive::VehiclePilot;
+    use crate::order::LocomotionOrder;
+    use crate::posture::AvatarPosture;
+    use super::body::AvatarBody;
+
+    let mut world = CelestialSystem::barren_authoritative(32, 1.0);
+    let dart = McrnDartBlueprint::new().craft();
+    let craft_id = dart.identity();
+    let origin = Vec3::new(0.0, 500.0, 0.0);
+    let pose = CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(dart, pose), Vec3::ZERO, Vec3::ZERO, Vec3::Y * 98.1));
+
+    let mut passenger = VehiclePilot::Pedestrian;
+    passenger.mount_passenger(craft_id, Vec3::new(0.0, 5.0, 0.0), (origin + Vec3::Y * 5.0, Vec3::Z, Vec3::Y));
+    assert!(
+        (passenger.proper_g_load(world.as_ref()) - 10.0).abs() < 0.2,
+        "Passenger must feel real ship acceleration (~10 G), got {:.2}",
+        passenger.proper_g_load(world.as_ref())
+    );
+
+    let deck_pos = origin + Vec3::Y * 6.0;
+    let mut crew = AvatarBody::new(deck_pos, Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::standing());
+    for _ in 0..80 {
+        let _ = crew.step_ship_deck(&LocomotionOrder::idle(), 0.05, world.as_ref());
+    }
+    assert!(crew.perished(), "Standing crew on a 10 G burning ship must collapse from high-G strain");
+}

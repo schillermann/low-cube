@@ -17,7 +17,7 @@ use self::kinematics::{
 /// Polymorphic outcome of advancing ship-local deck footing (`Aboard`, Newtonian `Disembarked`, or `Planetary`).
 #[derive(Clone, Copy, Debug)]
 pub(in crate::avatar) enum DeckStep {
-    Aboard { position: Vec3, deck_up: Vec3 },
+    Aboard { position: Vec3, deck_up: Vec3, proper_g: f32 },
     Disembarked { position: Vec3, deck_up: Vec3, world_vel: Vec3 },
     Planetary,
 }
@@ -102,7 +102,8 @@ impl ShipDeckFrame {
                 local_pos: next_frame.local_pos(),
                 local_vel: handoff_vel,
             };
-            (footing, DeckStep::Aboard { position: final_world, deck_up: world_up })
+            let proper_g = self.dynamics.local_proper_accel().length() / 9.81;
+            (footing, DeckStep::Aboard { position: final_world, deck_up: world_up, proper_g })
         } else {
             let world_omega = hull_rot * self.dynamics.local_omega();
             let arm = final_world - self.pose.origin();

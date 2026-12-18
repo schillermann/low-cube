@@ -120,4 +120,14 @@ mod tests {
         assert!(juiced.perished(), "Sustained 16.5 G even with Crash-Couch Juice (13.5 G) must end fatally");
         assert!(juiced_secs > plain_secs * 4.0 && juiced_secs < 10.0);
     }
+
+    #[test]
+    fn standing_up_preserves_lingering_high_g_strain_instead_of_instant_reset() {
+        let mut strained = AvatarPosture::crouching();
+        for _ in 0..40 {
+            strained = strained.sustain_high_g(16.5, 13.5, 0.05);
+        }
+        let stood = strained.stand_up_recovering(0.05);
+        assert!(stood.cardiac_constriction() > 0.25, "Standing up must not instantly erase high-G burden");
+    }
 }

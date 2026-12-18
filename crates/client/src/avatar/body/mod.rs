@@ -246,7 +246,7 @@ impl AvatarBody {
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> Option<(Vec3, Vec3)> {
-        let (final_pos, deck_up) = match self.berth.step_aboard(
+        let (final_pos, deck_up, deck_g) = match self.berth.step_aboard(
             self.span.current(),
             order,
             6.0,
@@ -254,15 +254,20 @@ impl AvatarBody {
             dt,
             world,
         ) {
-            DeckStep::Aboard { position, deck_up } => (position, deck_up),
+            DeckStep::Aboard { position, deck_up, proper_g } => (position, deck_up, Some(proper_g)),
             DeckStep::Disembarked { position, deck_up, world_vel } => {
                 self.flight.inherit_velocity(world_vel);
-                (position, deck_up)
+                (position, deck_up, None)
             }
             DeckStep::Planetary => return None,
         };
-        self.posture = order.advance_posture(self.posture, dt);
-        self.posture = self.posture.advance_leap(self.span.current(), final_pos, deck_up, dt).step_vital_recovery(dt);
+        let next = order
+            .advance_posture(self.posture, dt)
+            .advance_leap(self.span.current(), final_pos, deck_up, dt);
+        self.posture = match deck_g {
+            Some(proper_g) => next.sustain_high_g(proper_g, 4.0, dt),
+            None => next.step_vital_recovery(dt),
+        };
         Some((final_pos, deck_up))
     }
 
