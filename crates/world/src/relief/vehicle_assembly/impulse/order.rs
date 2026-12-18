@@ -104,7 +104,7 @@ impl PilotOrder {
             | (q(eff.y) << 12)
             | (q(eff.z) << 16)
             | (u32::from(self.guidance.engaged()) << 20);
-        (self.linear.y.clamp(-1.0, 1.0), 4.0 + (code as f32))
+        (self.linear.y.clamp(-1.0, 1.6), 4.0 + (code as f32))
     }
 
     /// Reconstructs `PilotOrder` from `CraftPose`'s `(wheel_spin, steer_turn)` channels.
@@ -122,18 +122,33 @@ impl PilotOrder {
                 AttitudeGuidance::Manual
             };
             Self::from_channels(
-                Vec3::new(dq(0), spin.clamp(-1.0, 1.0), dq(4)),
+                Vec3::new(dq(0), spin.clamp(-1.0, 1.6), dq(4)),
                 Vec3::new(dq(8), dq(12), dq(16)),
                 Vec3::ZERO,
                 guidance,
             )
         } else {
             Self::from_channels(
-                Vec3::new(0.0, spin.clamp(-1.0, 1.0), turn.clamp(-1.0, 1.0) * 0.90),
+                Vec3::new(0.0, spin.clamp(-1.0, 1.6), turn.clamp(-1.0, 1.0) * 0.90),
                 Vec3::new(-turn.clamp(-1.0, 1.0), 0.0, 0.0),
                 Vec3::ZERO,
                 AttitudeGuidance::Engaged,
             )
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+    use super::{AttitudeGuidance, PilotOrder};
+
+    #[test]
+    fn pose_motion_preserves_overdrive_vertical_burn_above_nominal() {
+        let overdrive = PilotOrder::from_channels(Vec3::Y * 1.50, Vec3::ZERO, Vec3::ZERO, AttitudeGuidance::Engaged);
+        let (spin, turn) = overdrive.pose_motion();
+        let restored = PilotOrder::from_pose_motion(spin, turn);
+        assert!((restored.vertical_burn() - 1.50).abs() < 1e-4);
+        assert!(restored.guidance_engaged());
     }
 }

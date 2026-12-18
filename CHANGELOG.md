@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.202.5] - 2026-12-18
+
+### Fixed
+- Expanded `PilotOrder::pose_motion` and `from_pose_motion` vertical throttle bounds from `[-1.0, 1.0]` to `[-1.0, 1.6]` (`crates/world/src/relief/vehicle_assembly/impulse/order.rs`) so `101..150%` Epstein overdrive burns propagate losslessly through `CraftPose` to exterior plumes and multiplayer craft sync.
+
 ## [0.202.4] - 2026-12-18
 
 ### Fixed
