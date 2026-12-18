@@ -107,7 +107,7 @@ impl AvatarPresence for PlanetaryAvatar {
         self.core().drain_meadow(world, ring, target)
     }
     fn sync_world_presence(&self, world: &mut dyn PlanetaryWorld) { self.core().sync_world_presence(world); }
-    fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) { self.core_mut().park_helmed_craft(world); }
+    fn seal_world_presence(&mut self, world: &mut dyn PlanetaryWorld) { self.core_mut().seal_world_presence(world); }
     fn report_presence(&self, sink: &mut dyn crate::black_box::PresenceSink) { self.core().report_presence(sink); }
     fn helm_occupied(&self) -> bool { self.core().helm_occupied() }
 }

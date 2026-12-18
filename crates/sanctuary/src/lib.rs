@@ -94,7 +94,9 @@ pub use sim_kernel::{
     SIM_KERNEL_DT, SIM_KERNEL_HZ,
 };
 pub use standby_link::StandbyLink;
-pub use survivor_ledger::{DiskVaultSurvivors, MemorySurvivors, RosterSheet, SurvivorStore};
+pub use survivor_ledger::{
+    DiskVaultSurvivors, MemorySurvivors, RosterSheet, SurvivorStore, ThrottledSurvivors,
+};
 pub use ticket::{JoinPreview, JoinTarget, PortalTicket};
 pub use ward::{GuestWard, WardCredential, WardVitals};
 pub use warded_planet::WardedPlanet;

@@ -110,7 +110,7 @@ impl AvatarPresence for BlackBoxAvatar {
         self.origin.drain_meadow(world, ring, target)
     }
     fn sync_world_presence(&self, world: &mut dyn PlanetaryWorld) { self.origin.sync_world_presence(world); }
-    fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) { self.origin.park_helmed_craft(world); }
+    fn seal_world_presence(&mut self, world: &mut dyn PlanetaryWorld) { self.origin.seal_world_presence(world); }
     fn report_presence(&self, sink: &mut dyn PresenceSink) { self.origin.report_presence(sink); }
     fn helm_occupied(&self) -> bool { self.origin.helm_occupied() }
 }

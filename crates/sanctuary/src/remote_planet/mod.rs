@@ -180,6 +180,9 @@ impl WorldEarthworks for RemotePlanet {
             self.world.board_vehicle(eye, direction, false)
         }
     }
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        self.with_chronicled(|w| w.board_craft_by_id(craft, near))
+    }
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool { self.with_chronicled(|w| w.park_vehicle(assembly)) }
     fn park_moving_vehicle(
         &mut self,

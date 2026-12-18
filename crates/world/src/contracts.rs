@@ -28,6 +28,7 @@ pub trait WorldEarthworks {
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
     fn lower_rig(&mut self, _eye: Vec3, _direction: Vec3) -> bool { false }
     fn board_vehicle(&mut self, _eye: Vec3, _direction: Vec3, _holding_block: bool) -> Option<VehicleAssembly> { None }
+    fn board_craft_by_id(&mut self, _craft: CraftIdentity, _near: Vec3) -> Option<VehicleAssembly> { None }
     fn park_vehicle(&mut self, _assembly: VehicleAssembly) -> bool { false }
     fn park_moving_vehicle(
         &mut self,
@@ -140,13 +141,8 @@ pub trait CompanionPortal {
     fn drain_utterances(&mut self, _out: &mut Vec<ProximityUtterance>) {}
     fn note_crafted_recipe(&mut self, _recipe_index: u8) {}
     fn note_consumed_provision(&mut self, _relic_code: u8) {}
-    fn commit_local_survivor(
-        &mut self,
-        _frame: crate::CosmicFrame,
-        _position: Vec3,
-        _manifest: crate::SatchelManifest,
-    ) {
-    }
+    fn commit_local_survivor(&mut self, _locus: crate::SurvivorLocus, _manifest: crate::SatchelManifest) {}
+    fn seal_local_survivor(&mut self, _locus: crate::SurvivorLocus, _manifest: crate::SatchelManifest) {}
 }
 
 /// Composite planetary body interface uniting physical relief with segregated mesh, vessel, and portal contracts.

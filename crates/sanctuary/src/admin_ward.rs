@@ -222,6 +222,10 @@ impl<W: WorldEarthworks> WorldEarthworks for AdminBlockWard<W> {
         self.origin.board_vehicle(eye, direction, holding_block)
     }
 
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        self.origin.board_craft_by_id(craft, near)
+    }
+
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
         self.origin.park_vehicle(assembly)
     }

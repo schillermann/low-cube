@@ -61,6 +61,13 @@ impl CockpitConsole {
         self.optics.select_channel(channel);
     }
 
+    pub(super) fn survivor_stance(&self, pilot: &VehiclePilot) -> world::SurvivorStance {
+        match pilot.pilot_craft() {
+            world::PilotCraft::Driving(driven) => self.optics.helmed_stance(driven.identity()),
+            world::PilotCraft::Pedestrian => world::SurvivorStance::Pedestrian,
+        }
+    }
+
     pub(super) fn push_hull_camera_rays(
         &self,
         pilot: &VehiclePilot,

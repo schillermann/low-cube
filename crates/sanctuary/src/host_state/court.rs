@@ -122,7 +122,7 @@ impl<'a> StandbyCourt<'a> {
                     ward.update_sky_watch(sky_watch);
                     ward.absorb_standby_pulse(cid, ack_seq, now, frame, berth, presence, vetted, bubble);
                 }
-                self.cohort.commit_survivor(cid, self.aura, false);
+                self.cohort.note_survivor(cid, self.aura);
             }
             Some(SanctuaryEnvelope::GuestPetition { fact }) => {
                 if deferred.len() < 64 {
@@ -164,7 +164,7 @@ impl<'a> StandbyCourt<'a> {
                     ward.update_sky_watch(sky_watch);
                     ward.absorb_pulse(cid, ack_seq, now, frame, berth, presence, vetted, bubble, world);
                 }
-                state.cohort.commit_survivor(cid, &state.aura, false);
+                state.cohort.note_survivor(cid, &state.aura);
                 false
             }
             SanctuaryEnvelope::GuestPetition { fact } => state.enact_guest_petition(cid, fact, world),

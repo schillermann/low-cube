@@ -10,7 +10,7 @@ use crate::chronicle_decorators::{CompactedChronicle, DiskVaultChronicle};
 use crate::chronicle_log::{ChronicleLog, ChronicleStore};
 use crate::seal::HandshakeIdentity;
 use crate::snapshot_chronicle::SnapshottedChronicle;
-use crate::survivor_ledger::{DiskVaultSurvivors, MemorySurvivors, SurvivorStore};
+use crate::survivor_ledger::{DiskVaultSurvivors, MemorySurvivors, SurvivorStore, ThrottledSurvivors};
 use crate::SanctuaryHost;
 use self::cosmos::ServerCosmosScale;
 
@@ -95,7 +95,9 @@ impl SanctuaryEndpoint {
                 let base = CompactedChronicle::wrapping(ChronicleLog::empty());
                 let disk = DiskVaultChronicle::replay_and_open(path, base, world.as_mut())?;
                 let chronicle = Box::new(SnapshottedChronicle::wrapping(disk));
-                let ledger = Box::new(DiskVaultSurvivors::replay_and_open(surv_path, mem_survivors)?);
+                let ledger = Box::new(ThrottledSurvivors::wrapping(
+                    DiskVaultSurvivors::replay_and_open(surv_path, mem_survivors)?,
+                ));
                 (keys, chronicle, ledger)
             }
             VaultPersistence::Ephemeral => (

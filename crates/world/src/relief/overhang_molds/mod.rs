@@ -252,6 +252,10 @@ impl OverhangMolds {
             .embark(strata, shafts, frame, (u, v, layer_elev), ray)
     }
 
+    pub fn board_craft_by_id(&mut self, craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
+        self.fleet.board_by_id(craft)
+    }
+
     pub fn park_vehicle(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, frame: &SurfaceFrame, assembly: VehicleAssembly) -> (i32, i32) { self.fleet.park_settled(strata, shafts, frame, assembly) }
     pub fn capture_blueprint(&self, frame: &SurfaceFrame, u: i32, v: i32, layer_elev: f32, ray: SurfaceSightRay) -> Option<CraftBlueprint> { BlueprintSite::new(&self.rigs, &self.fleet).capture(frame, u, v, layer_elev, ray) }
     #[allow(clippy::too_many_arguments)]

@@ -126,11 +126,18 @@ impl SanctuaryHost {
     pub fn ticket(&self) -> PortalTicket { self.read_wire(HostWire::ticket) }
     pub fn punch_nat_peer(&mut self, peer: SocketAddr) { self.write_wire(|w| w.punch_peer(peer)); }
     pub fn sync_host_presence(&mut self, presence: CompanionPresence) { self.write_wire(|w| w.state_mut().occupy_host(presence)); }
-    pub fn commit_host_survivor(&mut self, frame: world::CosmicFrame, position: Vec3, manifest: world::SatchelManifest) {
+    pub fn note_host_survivor(&mut self, locus: world::SurvivorLocus, manifest: world::SatchelManifest) {
         self.write_wire(|w| {
             let pk = w.identity().keys().public_bytes();
             let cs = w.identity().callsign();
-            w.state_mut().commit_host_owner(pk, world::SurvivorRecord::with_callsign(frame, position, manifest, cs), false);
+            w.state_mut().note_host_owner(pk, world::SurvivorRecord::at_locus(locus, manifest, cs));
+        });
+    }
+    pub fn seal_host_survivor(&mut self, locus: world::SurvivorLocus, manifest: world::SatchelManifest) {
+        self.write_wire(|w| {
+            let pk = w.identity().keys().public_bytes();
+            let cs = w.identity().callsign();
+            w.state_mut().seal_host_owner(pk, world::SurvivorRecord::at_locus(locus, manifest, cs));
         });
     }
     pub fn host_welcome(&self) -> Option<world::SurvivorWelcome> {

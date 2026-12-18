@@ -1,5 +1,5 @@
 use glam::Vec3;
-use crate::relief::CraftIdentity;
+use crate::relief::{CraftIdentity, VehicleAssembly};
 use super::docking::DockingClamp;
 use super::GridBody;
 
@@ -82,5 +82,38 @@ impl<'a> FleetDockyard<'a> {
                 (self.bodies[guest_idx].pose().origin() - h.pose().origin()).normalize_or_zero()
             });
         self.bodies[guest_idx].undock(sep_dir * 0.40)
+    }
+
+    /// Removes and returns a drivable `VehicleAssembly` matching `craft` by exact `CraftIdentity`.
+    pub fn board_by_id(&mut self, craft: CraftIdentity) -> Option<VehicleAssembly> {
+        let idx = self
+            .bodies
+            .iter()
+            .position(|b| b.identity() == craft && b.blueprint().drivable())?;
+        Some(self.bodies.swap_remove(idx).into_assembly())
+    }
+}
+
+/// Read-only collaborator querying passenger seats across a fleet of `GridBody`s (`1` field).
+pub struct FleetPassengerQuery<'a> {
+    bodies: &'a [GridBody],
+}
+
+impl<'a> FleetPassengerQuery<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(bodies: &'a [GridBody]) -> Self {
+        Self { bodies }
+    }
+
+    pub fn seat_along_ray(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
+        self.bodies.iter().find_map(|body| {
+            let local = body.blueprint().passenger_seat_along_ray(body.pose(), eye, direction)?;
+            Some((body.identity(), local, body.pose().world_seat_at(local)))
+        })
+    }
+
+    pub fn seat_frame(&self, id: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
+        let body = self.bodies.iter().find(|b| b.identity() == id)?;
+        Some(body.pose().world_seat_at(local_seat))
     }
 }

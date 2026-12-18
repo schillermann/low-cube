@@ -53,6 +53,7 @@ impl CockpitBerth {
     pub(super) fn blend_subtick(&mut self, alpha: f32) { self.pilot.blend_subtick(alpha); }
     pub(super) fn shape_pose(&self, pose: BodyPose) -> BodyPose { self.pilot.shape_pose(pose) }
     pub(super) fn pilot_craft(&self) -> world::PilotCraft { self.pilot.pilot_craft() }
+    pub(super) fn survivor_stance(&self) -> world::SurvivorStance { self.console.survivor_stance(&self.pilot) }
 
     pub(super) fn active_hull(&self, world: &dyn PlanetaryWorld) -> Option<(world::CraftIdentity, world::CraftPose)> {
         self.pilot.active_hull(world).or_else(|| self.footing.active_hull(world))
@@ -205,11 +206,12 @@ impl CockpitBerth {
     pub(super) fn board_restored(
         &mut self,
         assembly: world::VehicleAssembly,
+        optic_channel: u8,
         sight_line: &mut AvatarSight,
         world: &dyn PlanetaryWorld,
     ) -> Vec3 {
         CockpitSeating::new(&mut self.pilot, &mut self.footing, &mut self.console)
-            .board_restored(assembly, sight_line, world)
+            .board_restored(assembly, optic_channel, sight_line, world)
     }
 
     pub(super) fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {

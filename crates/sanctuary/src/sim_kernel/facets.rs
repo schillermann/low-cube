@@ -94,8 +94,11 @@ impl CompanionPortal for LoopbackPlanet {
     fn sync_pilot_craft(&mut self, craft: PilotCraft) { self.track_piloted(craft); }
     fn active_companions(&self, _out: &mut Vec<CompanionPresence>) {}
     fn active_crafts(&self, _out: &mut Vec<DrivenCraft>) {}
-    fn commit_local_survivor(&mut self, frame: CosmicFrame, position: Vec3, manifest: SatchelManifest) {
-        self.commit_owner_checkpoint(frame, position, manifest);
+    fn commit_local_survivor(&mut self, locus: world::SurvivorLocus, manifest: SatchelManifest) {
+        self.note_owner_checkpoint(locus, manifest);
+    }
+    fn seal_local_survivor(&mut self, locus: world::SurvivorLocus, manifest: SatchelManifest) {
+        self.seal_owner_checkpoint(locus, manifest);
     }
 }
 
@@ -194,6 +197,9 @@ impl WorldEarthworks for LoopbackPlanet {
         } else {
             self.kernel_mut().world_mut().board_vehicle(eye, direction, false)
         }
+    }
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        self.with_chronicled(|w| w.board_craft_by_id(craft, near))
     }
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
         self.with_chronicled(|w| w.park_vehicle(assembly))

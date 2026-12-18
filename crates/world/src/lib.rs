@@ -118,7 +118,8 @@ pub use seed::WorldSeed;
 pub use sight_cone::SightCone;
 pub use surface_contact::SurfaceContact;
 pub use survivor::{
-    RelicCatalog, SatchelManifest, SurvivorRecord, SurvivorWelcome, RELIC_SLOT_COUNT,
+    RelicCatalog, SatchelManifest, StancePort, SurvivorLocus, SurvivorRecord, SurvivorStance,
+    SurvivorWelcome, RELIC_SLOT_COUNT,
 };
 pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,
@@ -217,6 +218,7 @@ pub trait Face: Send + Sync {
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
     fn lower_rig(&mut self, _eye: Vec3, _direction: Vec3) -> bool { false }
     fn board_vehicle(&mut self, _eye: Vec3, _direction: Vec3, _holding_block: bool) -> Option<VehicleAssembly> { None }
+    fn board_craft_by_id(&mut self, _craft: CraftIdentity) -> Option<VehicleAssembly> { None }
     fn park_vehicle(&mut self, _assembly: VehicleAssembly) -> bool { false }
     fn capture_vehicle_blueprint(&self, _eye: Vec3, _direction: Vec3) -> Option<CraftBlueprint> { None }
     fn aimed_empty_rig(&self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3) -> bool { false }

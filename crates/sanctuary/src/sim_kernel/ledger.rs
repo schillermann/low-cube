@@ -1,57 +1,54 @@
-use glam::Vec3;
 use world::{
-    Callsign, CosmicFrame, CraftBlueprint, CraftIdentity, CraftPose, PlanetaryWorld,
-    SatchelManifest, SurvivorRecord, SurvivorWelcome, WorldFact,
+    Callsign, CraftBlueprint, CraftIdentity, CraftPose, PlanetaryWorld, SatchelManifest,
+    SurvivorLocus, SurvivorRecord, SurvivorWelcome, WorldFact,
 };
 use crate::chronicle_log::ChronicleStore;
 use crate::chronicled_planet::FactJournal;
 use crate::fleet_ledger::FleetLedger;
 use crate::survivor_ledger::SurvivorStore;
 
-/// Polymorphic local checkpoint state eliminating nullable `Option<(CosmicFrame, Vec3, SatchelManifest)>`.
-#[derive(Clone, Copy, Debug)]
-pub enum SurvivorDraft {
-    Settled,
-    Pending {
-        frame: CosmicFrame,
-        position: Vec3,
-        manifest: SatchelManifest,
-    },
-}
-
-/// Authoritative host survivor checkpoint persisted through `SurvivorStore` (`4` fields).
+/// Authoritative host survivor checkpoint persisted through `SurvivorStore` (`3` fields).
 pub struct HostSurvivor {
     pubkey: [u8; 32],
     callsign: Callsign,
     welcome: SurvivorWelcome,
-    draft: SurvivorDraft,
 }
 
 impl HostSurvivor {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(
-        pubkey: [u8; 32],
-        callsign: Callsign,
-        welcome: SurvivorWelcome,
-        draft: SurvivorDraft,
-    ) -> Self {
-        Self { pubkey, callsign, welcome, draft }
+    pub const fn new(pubkey: [u8; 32], callsign: Callsign, welcome: SurvivorWelcome) -> Self {
+        Self { pubkey, callsign, welcome }
     }
 
     pub const fn welcome(&self) -> SurvivorWelcome {
         self.welcome
     }
 
-    pub fn stage(&mut self, frame: CosmicFrame, position: Vec3, manifest: SatchelManifest) {
-        self.draft = SurvivorDraft::Pending { frame, position, manifest };
+    pub fn note_checkpoint(
+        &mut self,
+        locus: SurvivorLocus,
+        manifest: SatchelManifest,
+        survivors: &mut dyn SurvivorStore,
+    ) {
+        let record = SurvivorRecord::at_locus(locus, manifest, self.callsign);
+        survivors.note(self.pubkey, record);
+        self.welcome = SurvivorWelcome::Restored(record);
     }
 
-    pub fn commit(&mut self, survivors: &mut dyn SurvivorStore, final_checkpoint: bool) {
-        if let SurvivorDraft::Pending { frame, position, manifest } = self.draft {
-            let record = SurvivorRecord::with_callsign(frame, position, manifest, self.callsign);
-            survivors.commit(self.pubkey, record, final_checkpoint);
-            self.welcome = SurvivorWelcome::Restored(record);
-            self.draft = SurvivorDraft::Settled;
+    pub fn seal_checkpoint(
+        &mut self,
+        locus: SurvivorLocus,
+        manifest: SatchelManifest,
+        survivors: &mut dyn SurvivorStore,
+    ) {
+        let record = SurvivorRecord::at_locus(locus, manifest, self.callsign);
+        survivors.seal(self.pubkey, record);
+        self.welcome = SurvivorWelcome::Restored(record);
+    }
+
+    pub fn seal_latest(&mut self, survivors: &mut dyn SurvivorStore) {
+        if let SurvivorWelcome::Restored(record) = self.welcome {
+            survivors.seal(self.pubkey, record);
         }
     }
 }

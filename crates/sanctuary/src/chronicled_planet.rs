@@ -29,6 +29,36 @@ impl<'a> ChronicledPlanet<'a> {
         let scoped = fact.scoped_to(self.origin.offworld_frame(probe));
         self.journal.inscribe_fact(scoped);
     }
+
+    fn claim_and_record(
+        &mut self,
+        assembly: VehicleAssembly,
+        eye: Vec3,
+        direction: Vec3,
+    ) -> Option<VehicleAssembly> {
+        let slot = self.journal.local_slot();
+        if assembly.identity().assigned() {
+            if self.journal.register_local_blueprint(assembly.blueprint().clone()) {
+                self.journal.inscribe_fact(WorldFact::CraftCommissioned {
+                    blueprint: assembly.blueprint().clone(),
+                });
+            }
+            if !self.journal.claim_local_helm(assembly.identity(), slot) {
+                let _ = self.origin.park_vehicle(assembly);
+                return None;
+            }
+        }
+        self.record_scoped(
+            eye,
+            WorldFact::HelmClaimed {
+                craft: assembly.identity(),
+                pilot_slot: slot,
+                eye,
+                direction,
+            },
+        );
+        Some(assembly)
+    }
 }
 
 impl WorldEarthworks for ChronicledPlanet<'_> {
@@ -142,29 +172,16 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
     fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {
         let assembly = self.origin.board_vehicle(eye, direction, holding_block)?;
         if holding_block {
-            let slot = self.journal.local_slot();
-            if assembly.identity().assigned() {
-                if self.journal.register_local_blueprint(assembly.blueprint().clone()) {
-                    self.journal.inscribe_fact(WorldFact::CraftCommissioned {
-                        blueprint: assembly.blueprint().clone(),
-                    });
-                }
-                if !self.journal.claim_local_helm(assembly.identity(), slot) {
-                    let _ = self.origin.park_vehicle(assembly);
-                    return None;
-                }
-            }
-            self.record_scoped(
-                eye,
-                WorldFact::HelmClaimed {
-                    craft: assembly.identity(),
-                    pilot_slot: slot,
-                    eye,
-                    direction,
-                },
-            );
+            self.claim_and_record(assembly, eye, direction)
+        } else {
+            Some(assembly)
         }
-        Some(assembly)
+    }
+
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        let assembly = self.origin.board_craft_by_id(craft, near)?;
+        let (eye, direction) = (assembly.origin(), assembly.heading());
+        self.claim_and_record(assembly, eye, direction)
     }
 
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {

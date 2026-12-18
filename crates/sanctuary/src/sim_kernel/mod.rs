@@ -5,8 +5,8 @@ mod facets;
 mod ledger;
 mod loopback_planet;
 
-use world::{PlanetaryWorld, WorldEarthworks as _, WorldFact};
-use crate::chronicled_planet::ChronicledPlanet;
+use world::{PlanetaryWorld, WorldFact};
+use crate::chronicled_planet::{ChronicledPlanet, FactJournal as _};
 use crate::envelope::SanctuaryEnvelope;
 
 pub use self::blackbox::{BlackboxBus, BlackboxTape};
@@ -125,7 +125,11 @@ impl SimKernel {
     /// Parks a registered vehicle by identity and records the resulting `HelmReleased` fact.
     pub fn park_registered_craft(&mut self, id: world::CraftIdentity, pose: world::CraftPose) -> bool {
         if self.ledger.park_by_id(id, pose, self.world.as_mut()) {
-            self.enact_chronicled(|w| w.park_craft_by_id(id, pose))
+            let scoped = WorldFact::HelmReleased { craft: id, pose }
+                .scoped_to(self.world.offworld_frame(pose.origin()));
+            self.ledger.inscribe_fact(scoped);
+            self.ledger.flush_tick();
+            true
         } else {
             false
         }

@@ -7,7 +7,7 @@ use crate::relief::{
     CraftBlueprint, CraftCluster, CraftIdentity, CraftPose, DeckFrame, NaturalStrata,
     ShaftExcavation, SurfaceSightRay, VehicleAssembly, VesselSink,
 };
-use super::fleet_docking::FleetDockyard;
+use super::fleet_docking::{FleetDockyard, FleetPassengerQuery};
 use super::fleet_surface::SurfaceFleetView;
 use super::motion::BodyMooring;
 use super::GridBody;
@@ -277,6 +277,10 @@ impl GridFleet {
         Some(self.bodies.swap_remove(idx).into_assembly())
     }
 
+    pub fn board_by_id(&mut self, craft: CraftIdentity) -> Option<VehicleAssembly> {
+        FleetDockyard::new(&mut self.bodies).board_by_id(craft)
+    }
+
     pub fn capture_blueprint_at(&self, u: i32, v: i32, layer_elev: f32, ray: SurfaceSightRay) -> Option<CraftBlueprint> {
         if let Some(b) = self.bodies.iter().find(|b| SurfaceFleetView::body_occupies_layer(b, u, v, layer_elev)) {
             return Some(b.blueprint().clone());
@@ -288,13 +292,9 @@ impl GridFleet {
     }
 
     pub fn find_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
-        self.bodies.iter().find_map(|body| {
-            let local = body.blueprint().passenger_seat_along_ray(body.pose(), eye, direction)?;
-            Some((body.identity(), local, body.pose().world_seat_at(local)))
-        })
+        FleetPassengerQuery::new(&self.bodies).seat_along_ray(eye, direction)
     }
-
     pub fn passenger_seat_frame(&self, id: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
-        Some(self.find(id)?.pose().world_seat_at(local_seat))
+        FleetPassengerQuery::new(&self.bodies).seat_frame(id, local_seat)
     }
 }

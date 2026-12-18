@@ -30,10 +30,13 @@ impl<'a> CockpitSeating<'a> {
     pub(super) fn board_restored(
         &mut self,
         assembly: VehicleAssembly,
+        optic_channel: u8,
         sight_line: &mut AvatarSight,
         world: &dyn PlanetaryWorld,
     ) -> Vec3 {
-        self.mount_with_momentum(assembly, (Vec3::ZERO, Vec3::ZERO), sight_line, world)
+        let pos = self.mount_with_momentum(assembly, (Vec3::ZERO, Vec3::ZERO), sight_line, world);
+        self.console.select_channel(optic_channel);
+        pos
     }
 
     fn mount_with_momentum(

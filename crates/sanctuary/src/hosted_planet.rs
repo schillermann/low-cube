@@ -112,8 +112,11 @@ impl CompanionPortal for HostedPlanet {
     }
     fn utter_nearby(&mut self, text: &str) { self.host.utter_host_nearby(text); }
     fn drain_utterances(&mut self, out: &mut Vec<world::ProximityUtterance>) { self.host.drain_host_utterances(out); }
-    fn commit_local_survivor(&mut self, frame: world::CosmicFrame, position: Vec3, manifest: world::SatchelManifest) {
-        self.host.commit_host_survivor(frame, position, manifest);
+    fn commit_local_survivor(&mut self, locus: world::SurvivorLocus, manifest: world::SatchelManifest) {
+        self.host.note_host_survivor(locus, manifest);
+    }
+    fn seal_local_survivor(&mut self, locus: world::SurvivorLocus, manifest: world::SatchelManifest) {
+        self.host.seal_host_survivor(locus, manifest);
     }
 }
 
@@ -191,6 +194,9 @@ impl WorldEarthworks for HostedPlanet {
         } else {
             self.host.world_mut().board_vehicle(eye, direction, false)
         }
+    }
+    fn board_craft_by_id(&mut self, craft: world::CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        self.host.with_chronicled(|w| w.board_craft_by_id(craft, near))
     }
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool { self.host.with_chronicled(|w| w.park_vehicle(assembly)) }
     fn park_moving_vehicle(

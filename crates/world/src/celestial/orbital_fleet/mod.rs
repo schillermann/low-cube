@@ -167,6 +167,12 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
             .or_else(|| self.origin.board_vehicle(eye, direction, holding_block))
     }
 
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        self.fleet
+            .board_by_id(craft)
+            .or_else(|| self.origin.board_craft_by_id(craft, near))
+    }
+
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
         if self.above_surface(assembly.origin()) {
             let quiet = VehicleAssembly::from_blueprint(

@@ -44,6 +44,7 @@ impl AvatarBody {
     pub fn settle_span(&mut self) { self.span = self.span.settled(); }
     pub fn shape_pose(&self, pose: BodyPose) -> BodyPose { self.berth.shape_pose(pose) }
     pub fn pilot_craft(&self) -> world::PilotCraft { self.berth.pilot_craft() }
+    pub fn survivor_stance(&self) -> world::SurvivorStance { self.berth.survivor_stance() }
     pub fn berth_presence(
         &self,
         world_presence: world::CompanionPresence,
@@ -219,11 +220,12 @@ impl AvatarBody {
     pub fn board_restored(
         &mut self,
         assembly: world::VehicleAssembly,
+        optic_channel: u8,
         sight_line: &mut AvatarSight,
         world: &dyn PlanetaryWorld,
     ) {
         let up = assembly.normal().normalize_or_zero();
-        let pos = self.berth.board_restored(assembly, sight_line, world);
+        let pos = self.berth.board_restored(assembly, optic_channel, sight_line, world);
         self.span = BodySpan::anchored(pos);
         self.flight.ground();
         self.posture = AvatarPosture::crouching();

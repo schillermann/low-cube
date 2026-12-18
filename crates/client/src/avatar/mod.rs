@@ -88,7 +88,7 @@ pub trait AvatarPresence {
         None
     }
     fn sync_world_presence(&self, _world: &mut dyn PlanetaryWorld) {}
-    fn park_helmed_craft(&mut self, _world: &mut dyn PlanetaryWorld) {}
+    fn seal_world_presence(&mut self, _world: &mut dyn PlanetaryWorld) {}
     fn report_presence(&self, _sink: &mut dyn PresenceSink) {}
     fn helm_occupied(&self) -> bool { false }
 }

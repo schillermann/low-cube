@@ -96,6 +96,10 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
         self.origin.board_vehicle(eye, direction, holding_block)
     }
 
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        self.origin.board_craft_by_id(craft, near)
+    }
+
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
         self.origin.park_vehicle(assembly)
     }
@@ -118,8 +122,11 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
         self.fleet.register_blueprint(blueprint)
     }
 
-    fn claim_vehicle_helm(&mut self, _craft: CraftIdentity, _pilot_slot: u32, eye: Vec3, direction: Vec3) -> bool {
-        self.origin.board_vehicle(eye, direction, true).is_some()
+    fn claim_vehicle_helm(&mut self, craft: CraftIdentity, _pilot_slot: u32, eye: Vec3, direction: Vec3) -> bool {
+        self.origin
+            .board_craft_by_id(craft, eye)
+            .or_else(|| self.origin.board_vehicle(eye, direction, true))
+            .is_some()
     }
 
     fn park_craft_by_id(&mut self, craft: CraftIdentity, pose: CraftPose) -> bool {

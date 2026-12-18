@@ -225,6 +225,10 @@ impl Face for ForestedFace {
         self.origin.board_vehicle(eye, direction, holding_block)
     }
 
+    fn board_craft_by_id(&mut self, craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
+        self.origin.board_craft_by_id(craft)
+    }
+
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool { self.origin.park_vehicle(assembly) }
 
     fn capture_vehicle_blueprint(&self, eye: Vec3, direction: Vec3) -> Option<CraftBlueprint> {

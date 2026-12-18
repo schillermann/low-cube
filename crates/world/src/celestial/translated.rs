@@ -121,6 +121,11 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
         assembly.translate_to(assembly.origin() + self.center);
         Some(assembly)
     }
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        let mut assembly = self.origin.board_craft_by_id(craft, near - self.center)?;
+        assembly.translate_to(assembly.origin() + self.center);
+        Some(assembly)
+    }
     fn park_vehicle(&mut self, mut assembly: VehicleAssembly) -> bool {
         assembly.translate_to(assembly.origin() - self.center);
         self.origin.park_vehicle(assembly)

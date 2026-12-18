@@ -131,6 +131,21 @@ impl WorldEarthworks for CubePlanet {
         None
     }
 
+    fn board_craft_by_id(&mut self, craft: crate::CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        let primary = self.matching_index(near);
+        if let Some(out) = self.faces.get_mut(primary).and_then(|f| f.board_craft_by_id(craft)) {
+            return Some(out);
+        }
+        for (idx, face) in self.faces.iter_mut().enumerate() {
+            if idx != primary {
+                if let Some(out) = face.board_craft_by_id(craft) {
+                    return Some(out);
+                }
+            }
+        }
+        None
+    }
+
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
         let idx = self.matching_index(assembly.origin());
         if let Some(face) = self.faces.get_mut(idx) {

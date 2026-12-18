@@ -203,7 +203,7 @@ impl CohortGate for GuestCohort {
         let (cid, survivor_pub, minted_secret, knock_retry) =
             self.identities.resolve_knock(knock, self.survivors.as_ref());
         if self.wards.get(&cid).is_some_and(|(w, _)| w.established_traffic()) {
-            self.commit_survivor(cid, aura, true);
+            self.seal_survivor(cid, aura);
             let _ = self.wards.remove(&cid);
         }
         let active: Vec<([u8; 32], Callsign)> = self
@@ -224,12 +224,12 @@ impl CohortGate for GuestCohort {
         if minted_secret.is_some() && !knock_retry {
             let spawn_pos = kin.transfer(|p, _, _, _, _| p);
             let initial = SurvivorRecord::with_callsign(CosmicFrame::earth(), spawn_pos, welcome.manifest(), callsign);
-            self.survivors.commit(survivor_pub, initial, true);
+            self.survivors.seal(survivor_pub, initial);
             #[cfg(not(test))]
             println!("[SANCTUARY] Issued identity #{} to '{}' (slot P{cid})", HexKey::new(survivor_pub).short_tag(), callsign.as_str());
         } else if let Some(prev) = self.survivors.lookup(survivor_pub) {
             if prev.callsign() != callsign {
-                self.survivors.commit(survivor_pub, prev.renamed(callsign), true);
+                self.survivors.seal(survivor_pub, prev.renamed(callsign));
             }
             #[cfg(not(test))]
             println!("[SANCTUARY] Restored survivor '{}' (#{}, slot P{cid})", callsign.as_str(), HexKey::new(survivor_pub).short_tag());

@@ -9,10 +9,10 @@ use crate::chronicle_log::ChronicleLog;
 use crate::chronicled_planet::ChronicledPlanet;
 use crate::seal::HandshakeIdentity;
 use crate::snapshot_chronicle::SnapshottedChronicle;
-use crate::survivor_ledger::{DiskVaultSurvivors, MemorySurvivors};
+use crate::survivor_ledger::{DiskVaultSurvivors, MemorySurvivors, ThrottledSurvivors};
 use super::bus::{KernelBus, RingBus};
 use super::clock::SimClock;
-use super::ledger::{KernelLedger, HostSurvivor, SurvivorDraft};
+use super::ledger::{HostSurvivor, KernelLedger};
 use super::SimKernel;
 
 /// Zero-difference solitary `PlanetaryWorld` decorator routed through the unified `120 Hz` `SimKernel` + `RingBus` (`4` fields).
@@ -56,10 +56,9 @@ impl LoopbackPlanet {
             world.as_mut(),
         )?;
         let chronicle = Box::new(SnapshottedChronicle::wrapping(disk));
-        let survivors = Box::new(DiskVaultSurvivors::replay_and_open(
-            surv_path,
-            MemorySurvivors::with_starter(starter_kit),
-        )?);
+        let survivors = Box::new(ThrottledSurvivors::wrapping(
+            DiskVaultSurvivors::replay_and_open(surv_path, MemorySurvivors::with_starter(starter_kit))?,
+        ));
         let mut ledger = KernelLedger::from_stores(chronicle, survivors);
         let welcome = ledger.admit_owner(keys.public_bytes());
         if let Some(rec) = welcome.restored_record() {
@@ -68,7 +67,7 @@ impl LoopbackPlanet {
         let mut beacons = SpawnBeacons::empty();
         beacons.refresh_from(world.as_ref());
         let kernel = SimKernel::new(world, ledger, Box::new(RingBus::local_loopback()), SimClock::fixed_120hz());
-        let owner = HostSurvivor::new(keys.public_bytes(), callsign, welcome, SurvivorDraft::Settled);
+        let owner = HostSurvivor::new(keys.public_bytes(), callsign, welcome);
         Ok(Self::new(kernel, owner, PilotCraft::Pedestrian, beacons))
     }
 
@@ -89,7 +88,7 @@ impl LoopbackPlanet {
         let mut beacons = SpawnBeacons::empty();
         beacons.refresh_from(world.as_ref());
         let kernel = SimKernel::new(world, ledger, bus, SimClock::fixed_120hz());
-        let owner = HostSurvivor::new(pubkey, callsign, welcome, SurvivorDraft::Settled);
+        let owner = HostSurvivor::new(pubkey, callsign, welcome);
         Self::new(kernel, owner, PilotCraft::Pedestrian, beacons)
     }
 
@@ -128,14 +127,12 @@ impl LoopbackPlanet {
         &self.owner
     }
 
-    pub(super) fn commit_owner_checkpoint(
-        &mut self,
-        frame: world::CosmicFrame,
-        position: Vec3,
-        manifest: SatchelManifest,
-    ) {
-        self.owner.stage(frame, position, manifest);
-        self.owner.commit(self.kernel.ledger_mut().survivors_mut(), false);
+    pub(super) fn note_owner_checkpoint(&mut self, locus: world::SurvivorLocus, manifest: SatchelManifest) {
+        self.owner.note_checkpoint(locus, manifest, self.kernel.ledger_mut().survivors_mut());
+    }
+
+    pub(super) fn seal_owner_checkpoint(&mut self, locus: world::SurvivorLocus, manifest: SatchelManifest) {
+        self.owner.seal_checkpoint(locus, manifest, self.kernel.ledger_mut().survivors_mut());
     }
 
     pub(super) fn track_piloted(&mut self, craft: PilotCraft) {
@@ -148,7 +145,7 @@ impl Drop for LoopbackPlanet {
         if let PilotCraft::Driving(driven) = self.piloted {
             let _ = self.kernel.park_registered_craft(driven.identity(), driven.pose());
         }
-        self.owner.commit(self.kernel.ledger_mut().survivors_mut(), true);
+        self.owner.seal_latest(self.kernel.ledger_mut().survivors_mut());
         self.kernel.ledger_mut().survivors_mut().flush_tick();
         self.kernel.ledger_mut().flush_tick();
     }

@@ -119,8 +119,7 @@ impl SessionStage {
     pub(super) fn ctrl_active(&self) -> bool { self.overlay.ctrl_active() }
 
     fn activate_remote_world(&mut self, remote: Box<dyn PlanetaryWorld>, display: &mut SessionDisplay) {
-        self.avatar.park_helmed_craft(self.world.as_mut());
-        self.avatar.sync_world_presence(self.world.as_mut());
+        self.avatar.seal_world_presence(self.world.as_mut());
         self.realm.unbind();
         self.world = remote;
         self.avatar.land_on_world(self.world.as_mut());
@@ -132,8 +131,7 @@ impl SessionStage {
         match transition {
             OverlayTransition::Unchanged => ModalDirective::ContinueSession,
             OverlayTransition::ActivateWorld(spec) => {
-                self.avatar.park_helmed_craft(self.world.as_mut());
-                self.avatar.sync_world_presence(self.world.as_mut());
+                self.avatar.seal_world_presence(self.world.as_mut());
                 self.world = Box::new(world::BiomedCubeWorld::barren(4));
                 self.world = self.realm.mount_solitary(spec);
                 self.avatar.land_on_world(self.world.as_mut());
@@ -149,7 +147,7 @@ impl SessionStage {
                 ModalDirective::ContinueSession
             }
             OverlayTransition::OpenLivePortal => {
-                self.avatar.sync_world_presence(self.world.as_mut());
+                self.avatar.seal_world_presence(self.world.as_mut());
                 let current = std::mem::replace(&mut self.world, Box::new(world::BiomedCubeWorld::of_size(4)));
                 if let Some((hosted, invite)) = self.realm.mount_hosted_if_local() {
                     drop(current);
@@ -171,7 +169,11 @@ impl SessionStage {
                 let _ = self.world.punch_nat_peer(peer);
                 ModalDirective::ContinueSession
             }
-            OverlayTransition::ExitSession => ModalDirective::ExitGame,
+            OverlayTransition::ExitSession => {
+                self.avatar.seal_world_presence(self.world.as_mut());
+                self.world = Box::new(world::BiomedCubeWorld::barren(4));
+                ModalDirective::ExitGame
+            }
         }
     }
 
@@ -269,7 +271,6 @@ impl SessionStage {
 
 impl Drop for SessionStage {
     fn drop(&mut self) {
-        self.avatar.park_helmed_craft(self.world.as_mut());
-        self.avatar.sync_world_presence(self.world.as_mut());
+        self.avatar.seal_world_presence(self.world.as_mut());
     }
 }

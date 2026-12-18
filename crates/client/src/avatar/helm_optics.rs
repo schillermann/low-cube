@@ -93,6 +93,10 @@ impl HelmOptics {
         self.channel > 0
     }
 
+    pub(super) const fn helmed_stance(&self, craft: world::CraftIdentity) -> world::SurvivorStance {
+        world::SurvivorStance::helmed(craft, self.channel)
+    }
+
     pub(super) const fn zoom(&self) -> OpticZoom {
         self.zoom
     }

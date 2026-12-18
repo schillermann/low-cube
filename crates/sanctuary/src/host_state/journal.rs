@@ -79,7 +79,7 @@ impl AuthoredChronicle for HostState {
                     stamped.enact_on(&mut guarded)
                 });
                 if enacted {
-                    self.cohort.commit_survivor(cid, &self.aura, true);
+                    self.cohort.seal_survivor(cid, &self.aura);
                     self.record_authored_fact(cid, stamped);
                 }
                 enacted

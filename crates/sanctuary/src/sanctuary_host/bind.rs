@@ -61,10 +61,12 @@ impl<'a> HostSocket<'a> {
             world.as_mut(),
         )?;
         let chronicle = Box::new(SnapshottedChronicle::wrapping(disk));
-        let survivors = Box::new(crate::survivor_ledger::DiskVaultSurvivors::replay_and_open(
-            surv_path,
-            MemorySurvivors::with_starter(starter_kit),
-        )?);
+        let survivors = Box::new(crate::survivor_ledger::ThrottledSurvivors::wrapping(
+            crate::survivor_ledger::DiskVaultSurvivors::replay_and_open(
+                surv_path,
+                MemorySurvivors::with_starter(starter_kit),
+            )?,
+        ));
         if let Some(rec) = survivors.lookup(keys.public_bytes()) {
             world.anchor_to_frame(rec.frame(), rec.position());
         }

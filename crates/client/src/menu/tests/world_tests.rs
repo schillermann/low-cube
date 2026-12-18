@@ -175,7 +175,10 @@ fn test_disk_world_vault_persists_blocks_and_inventory_and_seeded_decorators_var
         assert!(world.place_molded_surface_block(ground + Vec3::Y * 1.6, Vec3::NEG_Y, ground + Vec3::X * 2.0, mold));
         let mut custom_kit = world::SatchelManifest::starter_kit();
         custom_kit.credit_medium(BlockMedium::GoldOre);
-        world.commit_local_survivor(world::CosmicFrame::earth(), ground + Vec3::X * 6.0, custom_kit);
+        world.seal_local_survivor(
+            world::SurvivorLocus::pedestrian(world::CosmicFrame::earth(), ground + Vec3::X * 6.0),
+            custom_kit,
+        );
         ground
     };
 

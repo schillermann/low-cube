@@ -1,18 +1,12 @@
 use glam::Vec3;
-use world::{CosmicFrame, PlanetaryWorld, SatchelManifest, SurvivorWelcome, VehicleAssembly};
+use world::{
+    CosmicFrame, CraftIdentity, PlanetaryWorld, SatchelManifest, StancePort, SurvivorWelcome,
+    VehicleAssembly,
+};
 use super::body::AvatarBody;
 use super::gear::AvatarGear;
 use super::sight::AvatarSight;
 use super::span::BodySpan;
-
-const PROBE_OFFSETS: [Vec3; 6] = [
-    Vec3::Y,
-    Vec3::NEG_Y,
-    Vec3::X,
-    Vec3::NEG_X,
-    Vec3::Z,
-    Vec3::NEG_Z,
-];
 
 /// Focused 1-method contract restoring an avatar's arrival locus, cosmic frame, manifest, and parked helm.
 pub(super) trait WorldLanding {
@@ -47,8 +41,8 @@ impl<'a> LandingState<'a> {
         self.gear.calm_hands();
     }
 
-    fn board_helm(&mut self, assembly: VehicleAssembly, world: &dyn PlanetaryWorld) {
-        self.body.board_restored(assembly, self.sight, world);
+    fn board_helm(&mut self, assembly: VehicleAssembly, optic_channel: u8, world: &dyn PlanetaryWorld) {
+        self.body.board_restored(assembly, optic_channel, self.sight, world);
     }
 }
 
@@ -122,7 +116,30 @@ impl<L: WorldLanding> WorldLanding for ManifestLanding<L> {
     }
 }
 
-/// `WorldLanding` decorator re-seating a restored survivor into a parked spacecraft console at their checkpoint (`1` field).
+/// Tell-Don't-Ask `StancePort` re-boarding a restored survivor's persisted craft and optic channel (`2` fields).
+struct RestoredBerth<'a, 'b> {
+    state: &'a mut LandingState<'b>,
+    world: &'a mut dyn PlanetaryWorld,
+}
+
+impl<'a, 'b> RestoredBerth<'a, 'b> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    fn new(state: &'a mut LandingState<'b>, world: &'a mut dyn PlanetaryWorld) -> Self {
+        Self { state, world }
+    }
+}
+
+impl StancePort for RestoredBerth<'_, '_> {
+    fn stand_pedestrian(&mut self) {}
+
+    fn occupy_helm(&mut self, craft: CraftIdentity, optic_channel: u8, near: Vec3) {
+        if let Some(assembly) = self.world.board_craft_by_id(craft, near) {
+            self.state.board_helm(assembly, optic_channel, self.world);
+        }
+    }
+}
+
+/// `WorldLanding` decorator re-seating a restored survivor into their persisted spacecraft helm and optic channel (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HelmReboardLanding<L> {
     origin: L,
@@ -133,25 +150,6 @@ impl<L> HelmReboardLanding<L> {
     pub(super) const fn new(origin: L) -> Self {
         Self { origin }
     }
-
-    fn probe_parked_helm(&self, pos: Vec3, world: &mut dyn PlanetaryWorld) -> Option<VehicleAssembly> {
-        if let Some(deck) = world.sample_deck_frame(pos, 1.5) {
-            let up = deck.pose().normal().normalize_or_zero();
-            if up.length_squared() > 0.25 {
-                for dist in [0.95_f32, 0.45, 1.45] {
-                    if let Some(craft) = world.board_vehicle(pos + up * dist, -up, true) {
-                        return Some(craft);
-                    }
-                }
-            }
-        }
-        for axis in PROBE_OFFSETS {
-            if let Some(craft) = world.board_vehicle(pos + axis * 0.90, -axis, true) {
-                return Some(craft);
-            }
-        }
-        None
-    }
 }
 
 impl<L: WorldLanding> WorldLanding for HelmReboardLanding<L> {
@@ -160,8 +158,7 @@ impl<L: WorldLanding> WorldLanding for HelmReboardLanding<L> {
         let Some(SurvivorWelcome::Restored(record)) = world.assigned_survivor() else {
             return;
         };
-        if let Some(craft) = self.probe_parked_helm(record.position(), world) {
-            state.board_helm(craft, world);
-        }
+        let mut port = RestoredBerth::new(state, world);
+        record.enact_stance(&mut port);
     }
 }

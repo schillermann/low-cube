@@ -42,6 +42,10 @@ impl CraftIdentity {
         out.extend_from_slice(&self.code.to_le_bytes());
     }
 
+    pub fn inscribe_hex(self, out: &mut String) {
+        out.push_str(&format!("{:016x}", self.code));
+    }
+
     pub fn decode(bytes: &[u8]) -> Option<(Self, usize)> {
         if bytes.len() < 8 {
             return None;

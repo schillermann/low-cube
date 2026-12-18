@@ -51,15 +51,25 @@ impl GuestWard {
     pub const fn manifest(&self) -> SatchelManifest { self.vitals.manifest() }
     pub fn manifest_mut(&mut self) -> &mut SatchelManifest { self.vitals.manifest_mut() }
 
-    pub fn commit_checkpoint(
+    pub fn note_checkpoint(
         &self,
         frame: CosmicFrame,
         position: Vec3,
-        final_checkpoint: bool,
         store: &mut dyn SurvivorStore,
     ) {
         if self.seal.established_traffic() {
-            self.vitals.commit_checkpoint(frame, position, final_checkpoint, store);
+            self.vitals.note_checkpoint(frame, position, store);
+        }
+    }
+
+    pub fn seal_checkpoint(
+        &self,
+        frame: CosmicFrame,
+        position: Vec3,
+        store: &mut dyn SurvivorStore,
+    ) {
+        if self.seal.established_traffic() {
+            self.vitals.seal_checkpoint(frame, position, store);
         }
     }
     pub const fn cosmic_frame(&self) -> CosmicFrame { self.locus.1 }

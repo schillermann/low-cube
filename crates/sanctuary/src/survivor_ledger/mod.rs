@@ -1,12 +1,14 @@
 mod roster;
+mod throttled;
+mod vault;
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use world::{Callsign, SatchelManifest, SurvivorRecord, SurvivorWelcome};
-use crate::chronicle_decorators::{CleanHeaderTape, Lz4VaultTape, VaultJournal, VaultStream, VaultTape};
 pub use self::roster::RosterSheet;
+pub use self::throttled::ThrottledSurvivors;
+pub use self::vault::DiskVaultSurvivors;
 
-/// Authoritative per-identity survivor inventory, position, and disambiguated callsign store.
+/// Authoritative per-identity survivor inventory, locus, and disambiguated callsign store.
 pub trait SurvivorStore: Send {
     fn admit_or_restore(&self, pubkey: [u8; 32]) -> SurvivorWelcome;
     fn lookup(&self, pubkey: [u8; 32]) -> Option<SurvivorRecord>;
@@ -16,12 +18,13 @@ pub trait SurvivorStore: Send {
         desired: Callsign,
         active: &[([u8; 32], Callsign)],
     ) -> Callsign;
-    fn commit(&mut self, pubkey: [u8; 32], record: SurvivorRecord, final_checkpoint: bool);
+    fn note(&mut self, pubkey: [u8; 32], record: SurvivorRecord);
+    fn seal(&mut self, pubkey: [u8; 32], record: SurvivorRecord);
     fn export_roster(&self, _out: &mut Vec<([u8; 32], SurvivorRecord)>) {}
     fn flush_tick(&mut self) {}
 }
 
-/// In-memory `SurvivorStore` mapping `[u8; 32]` public keys to `SurvivorRecord`s (`<= 4` fields).
+/// In-memory `SurvivorStore` mapping `[u8; 32]` public keys to `SurvivorRecord`s (`2` fields).
 pub struct MemorySurvivors {
     records: HashMap<[u8; 32], SurvivorRecord>,
     starter_kit: SatchelManifest,
@@ -99,130 +102,19 @@ impl SurvivorStore for MemorySurvivors {
         desired
     }
 
-    fn commit(&mut self, pubkey: [u8; 32], record: SurvivorRecord, _final_checkpoint: bool) {
+    fn note(&mut self, pubkey: [u8; 32], record: SurvivorRecord) {
         if pubkey != [0u8; 32] {
             self.records.insert(pubkey, record);
         }
+    }
+
+    fn seal(&mut self, pubkey: [u8; 32], record: SurvivorRecord) {
+        self.note(pubkey, record);
     }
 
     fn export_roster(&self, out: &mut Vec<([u8; 32], SurvivorRecord)>) {
         out.clear();
         out.extend(self.records.iter().map(|(&k, &v)| (k, v)));
         out.sort_by(|a, b| a.1.callsign().as_str().cmp(b.1.callsign().as_str()).then_with(|| a.0.cmp(&b.0)));
-    }
-}
-
-/// Buffered SSD write-ahead `SurvivorStore` decorator persisting survivor checkpoints and TOML roster (`<= 4` fields).
-pub struct DiskVaultSurvivors<S> {
-    origin: S,
-    vault_path: PathBuf,
-    stream: VaultStream,
-    dirty: bool,
-}
-
-impl<S> DiskVaultSurvivors<S> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_stream(origin: S, vault_path: PathBuf, stream: VaultStream, dirty: bool) -> Self {
-        Self { origin, vault_path, stream, dirty }
-    }
-
-    pub const fn new(origin: S, vault_path: PathBuf) -> Self {
-        Self::with_stream(origin, vault_path, VaultStream::Dormant, false)
-    }
-}
-
-impl<S: SurvivorStore> DiskVaultSurvivors<S> {
-    fn sync_roster_sheet(&self) {
-        let mut entries = Vec::new();
-        self.origin.export_roster(&mut entries);
-        RosterSheet::for_vault(&self.vault_path).write(&entries);
-    }
-
-    /// Replays LZ4-compressed `LCWAL03` `[pubkey (32B), SurvivorRecord]` frames into `origin` and opens `path` for append.
-    pub fn replay_and_open(path: impl AsRef<Path>, mut origin: S) -> std::io::Result<Self> {
-        let vault_path = path.as_ref().to_path_buf();
-        let tape = CleanHeaderTape::new(Lz4VaultTape::new(vault_path.clone()), vault_path.clone());
-        if let VaultJournal::Frames(frames) = tape.read_journal()? {
-            for slice in frames {
-                if slice.len() > 32 {
-                    let mut pubkey = [0u8; 32];
-                    pubkey.copy_from_slice(&slice[..32]);
-                    if let Some((record, _)) = SurvivorRecord::decode(&slice[32..]) {
-                        origin.commit(pubkey, record, false);
-                    }
-                }
-            }
-        }
-        let stream = tape.open_stream()?;
-        let built = Self::with_stream(origin, vault_path, stream, false);
-        built.sync_roster_sheet();
-        Ok(built)
-    }
-}
-
-impl<S> Drop for DiskVaultSurvivors<S> {
-    fn drop(&mut self) {
-        self.stream.flush_pending();
-    }
-}
-
-impl<S: SurvivorStore> SurvivorStore for DiskVaultSurvivors<S> {
-    fn admit_or_restore(&self, pubkey: [u8; 32]) -> SurvivorWelcome {
-        self.origin.admit_or_restore(pubkey)
-    }
-
-    fn lookup(&self, pubkey: [u8; 32]) -> Option<SurvivorRecord> {
-        self.origin.lookup(pubkey)
-    }
-
-    fn resolve_callsign(
-        &self,
-        pubkey: [u8; 32],
-        desired: Callsign,
-        active: &[([u8; 32], Callsign)],
-    ) -> Callsign {
-        self.origin.resolve_callsign(pubkey, desired, active)
-    }
-
-    fn commit(&mut self, pubkey: [u8; 32], record: SurvivorRecord, final_checkpoint: bool) {
-        if pubkey == [0u8; 32] {
-            return;
-        }
-        let significant = match self.origin.lookup(pubkey) {
-            None => true,
-            Some(prev) => {
-                final_checkpoint
-                    || prev.manifest() != record.manifest()
-                    || prev.frame() != record.frame()
-                    || prev.callsign() != record.callsign()
-                    || (prev.position() - record.position()).length_squared() >= 64.0
-            }
-        };
-        self.origin.commit(pubkey, record, final_checkpoint);
-        if significant {
-            let mut payload = Vec::with_capacity(112);
-            payload.extend_from_slice(&pubkey);
-            record.inscribe(&mut payload);
-            self.stream.write_frame(&self.vault_path, &payload);
-            self.dirty = true;
-            if final_checkpoint {
-                self.stream.flush_pending();
-                self.sync_roster_sheet();
-                self.dirty = false;
-            }
-        }
-    }
-
-    fn export_roster(&self, out: &mut Vec<([u8; 32], SurvivorRecord)>) {
-        self.origin.export_roster(out);
-    }
-
-    fn flush_tick(&mut self) {
-        if self.dirty {
-            self.stream.flush_pending();
-            self.sync_roster_sheet();
-            self.dirty = false;
-        }
-        self.origin.flush_tick();
     }
 }

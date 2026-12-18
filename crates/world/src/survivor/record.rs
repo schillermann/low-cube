@@ -1,38 +1,59 @@
 use glam::Vec3;
 use crate::{Callsign, CosmicFrame};
-use super::SatchelManifest;
+use super::{SatchelManifest, SurvivorLocus, SurvivorStance};
 
-/// Persistent survivor checkpoint uniting Hill-bubble `CosmicFrame`, local `Vec3`, `SatchelManifest`, and `Callsign` (`<= 4` fields).
+/// Persistent survivor checkpoint uniting `SurvivorLocus`, `SatchelManifest`, and `Callsign` (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SurvivorRecord {
-    frame: CosmicFrame,
-    position: Vec3,
+    locus: SurvivorLocus,
     manifest: SatchelManifest,
     callsign: Callsign,
 }
 
 impl SurvivorRecord {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn at_locus(
+        locus: SurvivorLocus,
+        manifest: SatchelManifest,
+        callsign: Callsign,
+    ) -> Self {
+        Self { locus, manifest, callsign }
+    }
+
+    /// Secondary constructor for a pedestrian checkpoint with callsign.
     pub const fn with_callsign(
         frame: CosmicFrame,
         position: Vec3,
         manifest: SatchelManifest,
         callsign: Callsign,
     ) -> Self {
-        Self { frame, position, manifest, callsign }
+        Self::at_locus(SurvivorLocus::pedestrian(frame, position), manifest, callsign)
     }
 
-    /// Secondary constructor initializing an unnamed checkpoint.
+    /// Secondary constructor initializing an unnamed pedestrian checkpoint.
     pub const fn new(frame: CosmicFrame, position: Vec3, manifest: SatchelManifest) -> Self {
         Self::with_callsign(frame, position, manifest, Callsign::unnamed())
     }
 
+    pub const fn locus(&self) -> SurvivorLocus {
+        self.locus
+    }
+
     pub const fn frame(&self) -> CosmicFrame {
-        self.frame
+        self.locus.frame()
     }
 
     pub const fn position(&self) -> Vec3 {
-        self.position
+        self.locus.position()
+    }
+
+    pub const fn stance(&self) -> SurvivorStance {
+        self.locus.stance()
+    }
+
+    /// Dispatches this checkpoint's persisted berth stance to `port` ("Tell, Don't Ask").
+    pub fn enact_stance<P: super::StancePort>(&self, port: &mut P) {
+        self.locus.enact_stance(port);
     }
 
     pub const fn manifest(&self) -> SatchelManifest {
@@ -43,16 +64,27 @@ impl SurvivorRecord {
         self.callsign
     }
 
+    /// Reports whether this checkpoint changed manifest, callsign, stance, frame, or moved beyond `min_dist_sq`.
+    pub fn diverged_from(&self, previous: &Self, min_dist_sq: f32) -> bool {
+        self.manifest != previous.manifest
+            || self.callsign != previous.callsign
+            || self.locus.diverged_from(&previous.locus, min_dist_sq)
+    }
+
     pub const fn with_locus(self, frame: CosmicFrame, position: Vec3) -> Self {
-        Self::with_callsign(frame, position, self.manifest, self.callsign)
+        Self::at_locus(
+            SurvivorLocus::new(frame, position, self.locus.stance()),
+            self.manifest,
+            self.callsign,
+        )
     }
 
     pub const fn with_manifest(self, manifest: SatchelManifest) -> Self {
-        Self::with_callsign(self.frame, self.position, manifest, self.callsign)
+        Self::at_locus(self.locus, manifest, self.callsign)
     }
 
     pub const fn renamed(self, callsign: Callsign) -> Self {
-        Self::with_callsign(self.frame, self.position, self.manifest, callsign)
+        Self::at_locus(self.locus, self.manifest, callsign)
     }
 
     pub fn inscribe_roster_entry(&self, short_tag: &str, pubkey_hex: &str, out: &mut String) {
@@ -61,27 +93,31 @@ impl SurvivorRecord {
         } else {
             "unnamed"
         };
-        let locus = match self.frame {
+        let locus = match self.locus.frame() {
             CosmicFrame::Body(id) => format!("body_{}", id.raw_code()),
             CosmicFrame::BeltAsteroid { id, .. } => format!("belt_rock_{}", id.raw_code()),
             CosmicFrame::DeepSpace(sec) => format!("deep_space_{}_{}_{}", sec[0], sec[1], sec[2]),
         };
+        let pos = self.locus.position();
         out.push_str(&format!(
             "\n[survivor.{short_tag}]\nname = \"{name}\"\nidentity_pub = \"{pubkey_hex}\"\nframe = \"{locus}\"\nposition = [{:.2}, {:.2}, {:.2}]\nitems = \"{}\"\n",
-            self.position.x,
-            self.position.y,
-            self.position.z,
+            pos.x,
+            pos.y,
+            pos.z,
             self.manifest.inventory_summary(),
         ));
+        self.locus.stance().inscribe_roster_line(out);
     }
 
     pub fn inscribe(&self, out: &mut Vec<u8>) {
-        self.frame.inscribe(out);
-        for c in [self.position.x, self.position.y, self.position.z] {
+        self.locus.frame().inscribe(out);
+        let pos = self.locus.position();
+        for c in [pos.x, pos.y, pos.z] {
             out.extend_from_slice(&c.to_le_bytes());
         }
         self.manifest.inscribe_sparse(out);
         self.callsign.inscribe(out);
+        self.locus.stance().inscribe(out);
     }
 
     pub fn decode(bytes: &[u8]) -> Option<(Self, usize)> {
@@ -99,10 +135,10 @@ impl SurvivorRecord {
         let (manifest, m_used) = SatchelManifest::decode_sparse(&bytes[f_used + 12..])?;
         let manifest_end = f_used + 12 + m_used;
         let (callsign, c_used) = Callsign::decode(&bytes[manifest_end..])?;
-        Some((
-            Self::with_callsign(frame, position, manifest, callsign),
-            manifest_end + c_used,
-        ))
+        let callsign_end = manifest_end + c_used;
+        let (stance, s_used) = SurvivorStance::decode_trailing(&bytes[callsign_end..]);
+        let locus = SurvivorLocus::new(frame, position, stance);
+        Some((Self::at_locus(locus, manifest, callsign), callsign_end + s_used))
     }
 }
 

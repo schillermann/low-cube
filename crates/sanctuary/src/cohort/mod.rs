@@ -95,8 +95,12 @@ impl GuestCohort {
         self.wards.get(&cid).map(|(w, _)| (w.cosmic_frame(), w.anchor_position()))
     }
 
-    pub fn commit_owner_record(&mut self, pubkey: [u8; 32], record: world::SurvivorRecord, final_checkpoint: bool) {
-        self.survivors.commit(pubkey, record, final_checkpoint);
+    pub fn note_owner_record(&mut self, pubkey: [u8; 32], record: world::SurvivorRecord) {
+        self.survivors.note(pubkey, record);
+    }
+
+    pub fn seal_owner_record(&mut self, pubkey: [u8; 32], record: world::SurvivorRecord) {
+        self.survivors.seal(pubkey, record);
     }
 
     pub fn lookup_owner(&self, pubkey: [u8; 32]) -> Option<world::SurvivorWelcome> {
@@ -114,10 +118,17 @@ impl GuestCohort {
         Some((ward.cosmic_frame(), raw))
     }
 
-    pub fn commit_survivor(&mut self, cid: u32, aura: &HostAura, final_checkpoint: bool) {
+    pub fn note_survivor(&mut self, cid: u32, aura: &HostAura) {
         let Some((wf, wpos)) = self.ward_world_locus(cid, aura) else { return };
         if let Some((ward, _)) = self.wards.get(&cid) {
-            ward.commit_checkpoint(wf, wpos, final_checkpoint, self.survivors.as_mut());
+            ward.note_checkpoint(wf, wpos, self.survivors.as_mut());
+        }
+    }
+
+    pub fn seal_survivor(&mut self, cid: u32, aura: &HostAura) {
+        let Some((wf, wpos)) = self.ward_world_locus(cid, aura) else { return };
+        if let Some((ward, _)) = self.wards.get(&cid) {
+            ward.seal_checkpoint(wf, wpos, self.survivors.as_mut());
         }
     }
 
@@ -141,7 +152,7 @@ impl GuestCohort {
             InventoryNotice::Consumed { relic_code } => ward.manifest_mut().consume_edible(relic_code),
         });
         if applied {
-            self.commit_survivor(cid, aura, true);
+            self.seal_survivor(cid, aura);
         }
         applied
     }
@@ -177,7 +188,7 @@ impl GuestCohort {
         }
         let expired: Vec<u32> = self.wards.iter().filter_map(|(&cid, (w, _))| (!w.alive()).then_some(cid)).collect();
         for cid in expired {
-            self.commit_survivor(cid, aura, true);
+            self.seal_survivor(cid, aura);
             if let Some((dead, _)) = self.wards.remove(&cid) {
                 abandoned_out.push((cid, dead.cosmic_frame(), dead.into_pilot_craft()));
             }

@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.199.1] - 2026-12-18
+
+### Fixed
+- Persisted explicit `SurvivorLocus` and polymorphic `SurvivorStance` (`Pedestrian` / `Helmed { craft, optic_channel }`) with Tell-Don't-Ask `StancePort` dispatch (`crates/world/src/survivor/stance.rs`), replacing blind raycast helm guessing in `HelmReboardLanding` with deterministic `board_craft_by_id` re-boarding that restores the exact MCRN Dart cockpit seat and active Nose/Belly optic channel across reloads.
+- Separated live tick `note()` updates from binding shutdown `seal()` checkpoints across `SurvivorStore`, `HostSurvivor`, `LoopbackPlanet`, `SanctuaryHost`, and `SessionStage` (`seal_world_presence`), eliminating the `SurvivorDraft::Settled` bug that silently dropped final checkpoints on quit or world transitions.
+- Extracted the `ThrottledSurvivors` decorator (`crates/sanctuary/src/survivor_ledger/throttled.rs`) comparing live movement against the last persisted disk watermark rather than frame-overwritten RAM, and added automatic startup WAL compaction to `DiskVaultSurvivors::replay_and_open` (`crates/sanctuary/src/survivor_ledger/vault.rs`).
+- Removed duplicate parking in `SimKernel::park_registered_craft` (`crates/sanctuary/src/sim_kernel/mod.rs`).
+
 ## [0.199.0] - 2026-12-18
 
 ### Added

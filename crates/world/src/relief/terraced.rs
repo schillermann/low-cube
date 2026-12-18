@@ -221,6 +221,10 @@ impl ReliefElevation for TerracedRelief {
         self.board_vehicle_on_face(frame, u, v, layer_elev, ray, engage_engine).0
     }
 
+    fn board_craft_by_id(&mut self, craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
+        self.molds.board_craft_by_id(craft)
+    }
+
     fn park_vehicle_at(&mut self, frame: &SurfaceFrame, assembly: VehicleAssembly) -> (i32, i32) {
         self.molds.park_vehicle(&self.strata, &self.shafts, frame, assembly)
     }
@@ -260,11 +264,9 @@ impl ReliefElevation for TerracedRelief {
     fn exposed_ore_at(&self, u: i32, v: i32, step: i32) -> Option<BlockMedium> {
         self.shafts.exposed_ore_at(u, v, step)
     }
-
     fn accept_disclosure(&mut self, stratum: ExposedStratum) {
         self.shafts.accept_disclosure(stratum);
     }
-
     fn drain_disclosures(&mut self, out: &mut Vec<ExposedStratum>) {
         self.shafts.drain_disclosures(out);
     }

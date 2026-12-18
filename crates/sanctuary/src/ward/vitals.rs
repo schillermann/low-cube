@@ -36,16 +36,17 @@ impl WardCredential {
         &mut self.manifest
     }
 
-    pub fn commit_to(
-        &self,
-        frame: CosmicFrame,
-        position: Vec3,
-        final_checkpoint: bool,
-        store: &mut dyn SurvivorStore,
-    ) {
+    pub fn note_to(&self, frame: CosmicFrame, position: Vec3, store: &mut dyn SurvivorStore) {
         if self.pubkey != [0u8; 32] {
             let record = SurvivorRecord::with_callsign(frame, position, self.manifest, self.callsign);
-            store.commit(self.pubkey, record, final_checkpoint);
+            store.note(self.pubkey, record);
+        }
+    }
+
+    pub fn seal_to(&self, frame: CosmicFrame, position: Vec3, store: &mut dyn SurvivorStore) {
+        if self.pubkey != [0u8; 32] {
+            let record = SurvivorRecord::with_callsign(frame, position, self.manifest, self.callsign);
+            store.seal(self.pubkey, record);
         }
     }
 }
@@ -138,13 +139,11 @@ impl WardVitals {
     pub const fn manifest(&self) -> SatchelManifest { self.credential.manifest() }
     pub fn manifest_mut(&mut self) -> &mut SatchelManifest { self.credential.manifest_mut() }
 
-    pub fn commit_checkpoint(
-        &self,
-        frame: CosmicFrame,
-        position: Vec3,
-        final_checkpoint: bool,
-        store: &mut dyn SurvivorStore,
-    ) {
-        self.credential.commit_to(frame, position, final_checkpoint, store);
+    pub fn note_checkpoint(&self, frame: CosmicFrame, position: Vec3, store: &mut dyn SurvivorStore) {
+        self.credential.note_to(frame, position, store);
+    }
+
+    pub fn seal_checkpoint(&self, frame: CosmicFrame, position: Vec3, store: &mut dyn SurvivorStore) {
+        self.credential.seal_to(frame, position, store);
     }
 }

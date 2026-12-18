@@ -178,6 +178,11 @@ pub trait ReliefElevation: Send + Sync {
         None
     }
 
+    /// Boards a parked drivable craft matching `craft` by exact `CraftIdentity`.
+    fn board_craft_by_id(&mut self, _craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
+        None
+    }
+
     /// Deposits a driven vehicle assembly back into the terrain grid on dismount.
     fn park_vehicle_at(&mut self, _frame: &SurfaceFrame, _assembly: VehicleAssembly) -> (i32, i32) {
         (0, 0)

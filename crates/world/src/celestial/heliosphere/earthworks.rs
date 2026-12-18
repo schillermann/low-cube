@@ -5,6 +5,25 @@ use crate::{
 };
 use super::HeliosphereWorld;
 
+struct NearBody<'a> {
+    world: &'a mut HeliosphereWorld,
+}
+
+impl<'a> NearBody<'a> {
+    const fn new(world: &'a mut HeliosphereWorld) -> Self {
+        Self { world }
+    }
+
+    fn enact<R>(self, probe: Vec3, op: impl FnOnce(&mut dyn WorldEarthworks) -> R) -> R {
+        let mut vic = self.world.vicinity.borrow_mut();
+        if let Some(body) = vic.ensure_near_mut(probe, self.world.ephemeris) {
+            return op(body.planet_mut());
+        }
+        drop(vic);
+        op(&mut self.world.earth)
+    }
+}
+
 impl WorldEarthworks for HeliosphereWorld {
     fn harvest_surface(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
         let mut vic = self.vicinity.borrow_mut();
@@ -130,12 +149,7 @@ impl WorldEarthworks for HeliosphereWorld {
     }
 
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(world_pos, self.ephemeris) {
-            return body.planet_mut().apply_signal_at(world_pos, command);
-        }
-        drop(vic);
-        self.earth.apply_signal_at(world_pos, command)
+        NearBody::new(self).enact(world_pos, |w| w.apply_signal_at(world_pos, command))
     }
 
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
@@ -167,31 +181,26 @@ impl WorldEarthworks for HeliosphereWorld {
     }
 
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().build_rig_blueprint(eye, direction, blueprint);
-        }
-        drop(vic);
-        self.earth.build_rig_blueprint(eye, direction, blueprint)
+        NearBody::new(self).enact(eye, |w| w.build_rig_blueprint(eye, direction, blueprint))
     }
 
     fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {
+        NearBody::new(self).enact(eye, |w| w.board_vehicle(eye, direction, holding_block))
+    }
+
+    fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
         let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().board_vehicle(eye, direction, holding_block);
+        if let Some(body) = vic.ensure_near_mut(near, self.ephemeris) {
+            if let Some(out) = body.planet_mut().board_craft_by_id(craft, near) {
+                return Some(out);
+            }
         }
         drop(vic);
-        self.earth.board_vehicle(eye, direction, holding_block)
+        self.earth.board_craft_by_id(craft, near)
     }
 
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
-        let pos = assembly.origin();
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(pos, self.ephemeris) {
-            return body.planet_mut().park_vehicle(assembly);
-        }
-        drop(vic);
-        self.earth.park_vehicle(assembly)
+        NearBody::new(self).enact(assembly.origin(), |w| w.park_vehicle(assembly))
     }
 
     fn register_craft_blueprint(&mut self, blueprint: CraftBlueprint) -> bool {
@@ -206,21 +215,11 @@ impl WorldEarthworks for HeliosphereWorld {
     }
 
     fn claim_vehicle_helm(&mut self, craft: CraftIdentity, pilot_slot: u32, eye: Vec3, direction: Vec3) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().claim_vehicle_helm(craft, pilot_slot, eye, direction);
-        }
-        drop(vic);
-        self.earth.claim_vehicle_helm(craft, pilot_slot, eye, direction)
+        NearBody::new(self).enact(eye, |w| w.claim_vehicle_helm(craft, pilot_slot, eye, direction))
     }
 
     fn park_craft_by_id(&mut self, craft: CraftIdentity, pose: CraftPose) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(pose.origin(), self.ephemeris) {
-            return body.planet_mut().park_craft_by_id(craft, pose);
-        }
-        drop(vic);
-        self.earth.park_craft_by_id(craft, pose)
+        NearBody::new(self).enact(pose.origin(), |w| w.park_craft_by_id(craft, pose))
     }
 
     fn disclose_stratum(&mut self, face_index: usize, stratum: ExposedStratum) {

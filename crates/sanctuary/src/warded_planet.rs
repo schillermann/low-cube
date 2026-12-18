@@ -170,7 +170,11 @@ impl WorldEarthworks for WardedPlanet<'_> {
         if craft.assigned() && !self.fleet.claim_helm(craft, self.slot) {
             return false;
         }
-        let Some(assembly) = self.origin.board_vehicle(eye, direction, true) else {
+        let Some(assembly) = self
+            .origin
+            .board_craft_by_id(craft, eye)
+            .or_else(|| self.origin.board_vehicle(eye, direction, true))
+        else {
             if craft.assigned() {
                 let _ = self.fleet.release_helm(craft, self.slot);
             }

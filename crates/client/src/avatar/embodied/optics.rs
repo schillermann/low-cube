@@ -184,11 +184,23 @@ impl AvatarPresence for EmbodiedAvatar {
         world.sync_sky_watch(sky_watch);
         let (pres, berth) = self.body.berth_presence(self.current_presence(), world);
         world.sync_berth_presence(pres, berth);
-        world.commit_local_survivor(world.cosmic_frame(), self.body.position(), self.gear.survivor_manifest());
+        let locus = world::SurvivorLocus::new(
+            world.cosmic_frame(),
+            self.body.position(),
+            self.body.survivor_stance(),
+        );
+        world.commit_local_survivor(locus, self.gear.survivor_manifest());
     }
 
-    fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
+    fn seal_world_presence(&mut self, world: &mut dyn PlanetaryWorld) {
+        let stance = self.body.survivor_stance();
+        let position = self.body.position();
         self.body.park_helmed_craft(world);
+        world.sync_pilot_craft(self.body.pilot_craft());
+        let (pres, berth) = self.body.berth_presence(self.current_presence(), world);
+        world.sync_berth_presence(pres, berth);
+        let locus = world::SurvivorLocus::new(world.cosmic_frame(), position, stance);
+        world.seal_local_survivor(locus, self.gear.survivor_manifest());
     }
 
     fn report_presence(&self, sink: &mut dyn crate::black_box::PresenceSink) {

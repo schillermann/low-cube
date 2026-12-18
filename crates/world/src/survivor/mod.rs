@@ -1,9 +1,11 @@
 mod catalog;
 mod record;
+mod stance;
 
 use crate::{BlockMedium, CompanionPresence, CraftBlueprint, SurfaceFind};
 pub use self::catalog::{RelicCatalog, RELIC_SLOT_COUNT};
 pub use self::record::{SurvivorRecord, SurvivorWelcome};
+pub use self::stance::{StancePort, SurvivorLocus, SurvivorStance};
 
 /// Authoritative per-survivor Space-Age inventory totals (`0..=29`) and equipped `(right, left)` palm codes (`<= 4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

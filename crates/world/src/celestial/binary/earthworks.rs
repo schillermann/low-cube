@@ -134,6 +134,14 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn board_craft_by_id(&mut self, craft: crate::CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
+        if self.near_moon(near) {
+            self.moon.board_craft_by_id(craft, near)
+        } else {
+            self.home.board_craft_by_id(craft, near)
+        }
+    }
+
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
         if self.near_moon(assembly.origin()) {
             self.moon.park_vehicle(assembly)
