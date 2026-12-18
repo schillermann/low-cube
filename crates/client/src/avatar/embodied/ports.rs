@@ -37,6 +37,7 @@ impl AvatarCondition for EmbodiedAvatar {
     }
 
     fn park_craft(&mut self, world: &mut dyn PlanetaryWorld) {
+        self.body.cutoff_engine();
         self.body.park_helmed_craft(world);
     }
 

@@ -91,9 +91,10 @@ impl AvatarSight {
     }
 
     pub fn advance_lens(&mut self, order: &LocomotionOrder, posture: AvatarPosture, dt: f32) {
-        self.lens = order.advance_lens(self.lens, dt);
         if posture.cardiac_constriction() > 0.0 {
             self.lens = self.lens.transition_with_rate(posture.cardiac_fov(), 8.0, dt);
+        } else {
+            self.lens = order.advance_lens(self.lens, dt);
         }
     }
 

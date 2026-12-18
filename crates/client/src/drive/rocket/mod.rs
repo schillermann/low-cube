@@ -129,25 +129,17 @@ impl CraftDrive for RocketDrive {
         self.trim.toggle_boarding_ladder(assembly.spacefaring())
     }
 
-    fn toggle_engine(&mut self) -> bool {
-        self.trim.toggle_engine()
+    fn toggle_engine(&mut self) -> bool { self.trim.toggle_engine() }
+
+    fn cutoff_engine(&mut self) {
+        self.trim.cutoff_engine();
+        self.kinematics = self.kinematics.with_zero_proper_g();
     }
 
-    fn toggle_overdrive(&mut self, assembly: &VehicleAssembly) -> bool {
-        self.trim.toggle_overdrive(assembly.fusion_equipped())
-    }
-
-    fn high_g_onset(&self, assembly: &VehicleAssembly) -> f32 {
-        self.trim.onset_g(assembly.crash_couch_equipped())
-    }
-
-    fn engine_ignition(&self) -> EngineIgnition {
-        self.trim.engine_ignition()
-    }
-
-    fn guidance_readout(&self) -> GuidanceReadout {
-        self.trim.readout()
-    }
+    fn toggle_overdrive(&mut self, assembly: &VehicleAssembly) -> bool { self.trim.toggle_overdrive(assembly.fusion_equipped()) }
+    fn high_g_onset(&self, assembly: &VehicleAssembly) -> f32 { self.trim.onset_g(assembly.crash_couch_equipped()) }
+    fn engine_ignition(&self) -> EngineIgnition { self.trim.engine_ignition() }
+    fn guidance_readout(&self) -> GuidanceReadout { self.trim.readout() }
 
     fn flip_burn_readout(&self, assembly: &VehicleAssembly) -> FlipBurnReadout {
         let accel = Self::peak_burn_accel(assembly, self.trim.cargo_ballast());

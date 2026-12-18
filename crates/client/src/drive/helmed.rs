@@ -75,6 +75,7 @@ impl HelmedCraft {
     pub fn gear_stowed(&self) -> bool { self.drive.gear_stowed() }
     pub fn toggle_boarding_ladder(&mut self) -> bool { self.drive.toggle_boarding_ladder(&self.assembly) }
     pub fn toggle_engine(&mut self) -> bool { self.drive.toggle_engine() }
+    pub fn cutoff_engine(&mut self) { self.drive.cutoff_engine(); }
     pub fn toggle_overdrive(&mut self) -> bool { self.drive.toggle_overdrive(&self.assembly) }
     pub fn engine_ignition(&self) -> super::EngineIgnition { self.drive.engine_ignition() }
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout { self.drive.guidance_readout() }

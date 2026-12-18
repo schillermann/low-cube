@@ -171,6 +171,13 @@ impl HelmTrim {
         true
     }
 
+    pub(super) fn cutoff_engine(&mut self) {
+        self.order_ballast.3 = EngineIgnition::Offline;
+        self.order_ballast.2 = self.order_ballast.2.cutoff();
+        self.order_ballast.0 = PilotOrder::from_channels(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, AttitudeGuidance::Manual);
+        self.flags.1 = false;
+    }
+
     pub(super) const fn engine_ignition(self) -> EngineIgnition {
         self.order_ballast.3
     }

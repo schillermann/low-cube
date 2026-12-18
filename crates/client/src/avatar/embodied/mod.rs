@@ -102,6 +102,7 @@ impl EmbodiedAvatar {
     }
 
     pub(super) fn advance_blackout(&mut self, dt: f32) -> BlackoutStep {
+        self.body.cutoff_engine();
         let step = self.body.advance_perish(dt);
         if step == BlackoutStep::Revive {
             return BlackoutStep::Revive;
@@ -233,6 +234,7 @@ impl AvatarMotor for EmbodiedAvatar {
         let cargo = self.gear.cargo_ballast();
         if self.body.step_driving(dt, cargo, controls, &mut self.sight_line, world) {
             let cur = self.body.position();
+            self.sight_line.advance_lens(&LocomotionOrder::idle(), self.body.posture(), dt);
             self.bearing.step_vehicle_stride(self.body.driving(), cur, world.surface_up_at(cur), dt);
             return;
         }

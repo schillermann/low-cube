@@ -214,6 +214,10 @@ impl CockpitBerth {
             .board_restored(assembly, optic_channel, sight_line, world)
     }
 
+    pub(super) fn cutoff_engine(&mut self) {
+        self.pilot.cutoff_engine();
+    }
+
     pub(super) fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
         if self.pilot.driving() {
             let _ = self.pilot.release_wheel(world);

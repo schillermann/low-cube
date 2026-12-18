@@ -134,7 +134,8 @@ impl AvatarPosture {
 
     #[cfg(test)]
     pub fn emit_reticle(&self, target: &mut dyn world::MeshTarget) {
-        self.emit_reticle_at(crate::menu::ScreenPoint::center(), target);
+        self.emit_crosshair_at(crate::menu::ScreenPoint::center(), target);
+        self.emit_vital_overlay(target);
     }
 
     pub fn emit_crosshair_at(&self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
@@ -146,11 +147,6 @@ impl AvatarPosture {
         if !self.perished() {
             self.high_g.emit_tunnel_vision(target);
         }
-    }
-
-    pub fn emit_reticle_at(&self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
-        self.emit_crosshair_at(crosshair, target);
-        self.emit_vital_overlay(target);
     }
 
     pub fn advance_perish(self, dt: f32) -> (Self, bool) {

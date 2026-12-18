@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.202.1] - 2026-12-18
+
+### Fixed
+- Wired `AvatarSight::advance_lens` into `EmbodiedAvatar::step_motion` during vehicle driving and removed the idle-FOV tug-of-war in `crates/client/src/avatar/sight.rs` so high-G FOV narrowing actively engages during rocket flight and relaxes cleanly after thrust cutoff.
+- Added a dead-man engine cutoff (`CraftDrive::cutoff_engine`, `RocketDrive::cutoff_engine`, `HelmTrim::cutoff_engine`, `SpaceKinematics::with_zero_proper_g`) invoked on `EmbodiedAvatar::advance_blackout` and `park_craft` so abandoned rockets coast ballistically at `0 G` after pilot G-LOC death instead of accelerating indefinitely.
+
 ## [0.202.0] - 2026-12-18
 
 ### Added

@@ -88,6 +88,10 @@ impl SpaceKinematics {
         Self::new(next_vel, self.angular, self.proper_g, self.caution)
     }
 
+    pub(super) const fn with_zero_proper_g(self) -> Self {
+        Self::new(self.linear, self.angular, 0.0, self.caution)
+    }
+
     pub(super) fn stepped(
         self,
         motion: (Vec3, Vec3, f32),

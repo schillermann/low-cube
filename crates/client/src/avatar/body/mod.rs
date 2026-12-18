@@ -232,6 +232,10 @@ impl AvatarBody {
         sight_line.reorient_cockpit(if up.length_squared() > 0.25 { up } else { Vec3::Y }, 32.0);
     }
 
+    pub fn cutoff_engine(&mut self) {
+        self.berth.cutoff_engine();
+    }
+
     pub fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
         self.berth.park_helmed_craft(world);
     }

@@ -138,3 +138,116 @@ fn offworld_single_tick_blackout_stays_perished_until_earth_reanchor() {
         probe.position()
     );
 }
+
+#[test]
+fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
+    use glam::Quat;
+    use winit::keyboard::KeyCode;
+    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use crate::attire::{SightMode, StrideRhythm};
+    use crate::controls::{InputTrigger, KeyboardControls as _};
+    use crate::earthworks::PalmEarthworks;
+    use crate::lens::PerspectiveLens;
+    use crate::orientation::{MouseLook, SensitivityLook, ShaftLook};
+    use crate::posture::AvatarPosture;
+    use super::bearing::AvatarBearing;
+    use super::body::AvatarBody;
+    use super::gear::AvatarGear;
+    use super::sight::AvatarSight;
+    use super::AvatarOptics as _;
+
+    let world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let dart = McrnDartBlueprint::new().craft();
+    let pose = CraftPose::parked(Vec3::new(0.0, 24.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let mut body = AvatarBody::new(Vec3::new(0.0, 24.0, 0.0), Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::crouching());
+    let look = SensitivityLook::calibrated(Box::new(ShaftLook::unobstructed(Box::new(MouseLook::idle()))));
+    let mut sight = AvatarSight::new(Quat::IDENTITY, Quat::IDENTITY, look, PerspectiveLens::human_eye());
+    body.board_restored(VehicleAssembly::from_blueprint(dart, pose), 0, &mut sight, &world);
+    let attire = EvaAttire::astronaut();
+    let gear = AvatarGear::new(attire, PalmEarthworks::empty().reconcile_attire(attire), ActionBindings::seeded());
+    let mut pilot = EmbodiedAvatar::new(body, sight, AvatarBearing::new(0.0, StrideRhythm::idle(), SightMode::FirstPersonSight), gear);
+
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    for _ in 0..160 {
+        pilot.step_motion(0.02, &KeyMotion::idle(), &world);
+    }
+    let calm_scale = pilot.view_projection_matrix(16.0 / 9.0).y_axis.length();
+
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyO)));
+    let mut burn = KeyMotion::idle();
+    burn.register_key(KeyCode::KeyW, true);
+    for _ in 0..200 {
+        pilot.step_motion(0.02, &burn, &world);
+    }
+    let strained_scale = pilot.view_projection_matrix(16.0 / 9.0).y_axis.length();
+    assert!(
+        strained_scale > calm_scale * 1.15,
+        "High-G overdrive burn must narrow live cockpit FOV (calm={calm_scale:.3}, strained={strained_scale:.3})"
+    );
+
+    assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    for _ in 0..200 {
+        pilot.step_motion(0.02, &KeyMotion::idle(), &world);
+    }
+    let recovered_scale = pilot.view_projection_matrix(16.0 / 9.0).y_axis.length();
+    assert!(
+        recovered_scale < strained_scale - 0.10,
+        "Cutting engine must relax cockpit FOV back toward nominal (strained={strained_scale:.3}, recovered={recovered_scale:.3})"
+    );
+}
+
+#[test]
+fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
+    use glam::Quat;
+    use winit::keyboard::KeyCode;
+    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use crate::attire::{SightMode, StrideRhythm};
+    use crate::controls::{InputTrigger, KeyboardControls as _};
+    use crate::earthworks::PalmEarthworks;
+    use crate::lens::PerspectiveLens;
+    use crate::orientation::{MouseLook, SensitivityLook, ShaftLook};
+    use crate::posture::AvatarPosture;
+    use super::bearing::AvatarBearing;
+    use super::body::AvatarBody;
+    use super::gear::AvatarGear;
+    use super::sight::AvatarSight;
+
+    let mut world = CelestialSystem::barren_authoritative(32, 1.0);
+    let dart = McrnDartBlueprint::new().craft();
+    let craft_id = dart.identity();
+    let pose = CraftPose::parked(Vec3::new(0.0, 24.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let mut body = AvatarBody::new(Vec3::new(0.0, 24.0, 0.0), Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::crouching());
+    let look = SensitivityLook::calibrated(Box::new(ShaftLook::unobstructed(Box::new(MouseLook::idle()))));
+    let mut sight = AvatarSight::new(Quat::IDENTITY, Quat::IDENTITY, look, PerspectiveLens::human_eye());
+    body.board_restored(VehicleAssembly::from_blueprint(dart, pose), 0, &mut sight, world.as_ref());
+    let attire = EvaAttire::astronaut();
+    let gear = AvatarGear::new(attire, PalmEarthworks::empty().reconcile_attire(attire), ActionBindings::seeded());
+    let mut core = EmbodiedAvatar::new(body, sight, AvatarBearing::new(0.0, StrideRhythm::idle(), SightMode::FirstPersonSight), gear);
+    assert!(core.dispatch_trigger(InputTrigger::Key(KeyCode::KeyX)));
+    for _ in 0..160 {
+        core.step_motion(0.02, &KeyMotion::idle(), world.as_ref());
+    }
+    assert!(core.dispatch_trigger(InputTrigger::Key(KeyCode::KeyO)));
+    let spawn = Vec3::new(2.25, 9.0, -1.75);
+    let mut motor = MortalMotor::with_spawn(core, FixedLocus::new(spawn));
+
+    let mut burn = KeyMotion::idle();
+    burn.register_key(KeyCode::KeyW, true);
+    let mut collapsed = false;
+    for _ in 0..700 {
+        motor.step_motion(0.02, &burn, world.as_ref());
+        if motor.perished() {
+            collapsed = true;
+        }
+        if motor.reconcile_cosmic_frame(world.as_mut()) {
+            break;
+        }
+    }
+    assert!(collapsed && !motor.perished(), "Sustained 16.5 G overdrive must kill and then revive pilot");
+    assert!((motor.ear_locus() - spawn).length() < 1e-3, "Pilot must revive at spawn locus");
+    let (_, thrust_g) = world.resolve_deck_pose(craft_id).expect("Abandoned rocket must remain parked in world");
+    assert!(
+        thrust_g < 0.05,
+        "Dead-man switch must cut rocket thrust to 0 G before parking, got {thrust_g:.2} m/s^2"
+    );
+}
