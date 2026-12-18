@@ -112,7 +112,7 @@ impl<'a> PartPropulsion<'a> {
         let (uc, vc) = self.cell.center();
         let mass_center = frame.point_at(uc, vc, self.floor_elev + 0.25);
         let thrust_dir = frame.normal().normalize_or_zero();
-        let throttle = order.bell_throttle(thrust_dir, axes);
+        let throttle = order.fusion_throttle(thrust_dir, axes);
         impulse.with_fusion_burn(mass_center - center_of_mass, thrust_dir, throttle)
     }
 
@@ -173,7 +173,7 @@ impl<'a> PartPropulsion<'a> {
             return true;
         }
         if self.shape.block_medium() == BlockMedium::FusionTorch {
-            let glow = order.vertical_burn().max(0.0).clamp(0.0, 1.2);
+            let glow = order.vertical_burn().max(0.0).clamp(0.0, 1.5);
             let arch = MoldArchetype::from_code(self.shape.shape_stamp()[0]);
             FusionTorchMesh::for_archetype(arch, glow).emit(self.cell, self.floor_elev, frame, out);
             return true;

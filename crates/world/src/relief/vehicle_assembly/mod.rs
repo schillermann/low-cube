@@ -179,6 +179,14 @@ impl VehicleAssembly {
         self.blueprint.parts().iter().any(|p| p.block_medium() == crate::block::BlockMedium::CrashCouch)
     }
 
+    pub fn thermal_fin_count(&self) -> u32 {
+        self.blueprint
+            .parts()
+            .iter()
+            .filter(|p| p.block_medium() == crate::block::BlockMedium::ThermalFin)
+            .count() as u32
+    }
+
     pub fn emit(&self, target: &mut dyn MeshTarget) {
         self.blueprint.emit_at(self.pose.with_motion(0.0, 0.0), target);
     }

@@ -61,7 +61,7 @@ impl HelmedCraft {
     }
     pub fn free_look(&self) -> bool { self.drive.free_look() }
     pub fn proper_g_load(&self) -> f32 { self.drive.proper_g_load() }
-    pub fn crash_couch_equipped(&self) -> bool { self.assembly.crash_couch_equipped() }
+    pub fn high_g_onset(&self) -> f32 { self.drive.high_g_onset(&self.assembly) }
     pub fn sync_cargo_ballast(&mut self, cargo_mass: f32) { self.drive.sync_cargo_ballast(cargo_mass); }
     pub fn drain_flight_residue(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.drive.drain_flight_residue(world)
@@ -75,6 +75,7 @@ impl HelmedCraft {
     pub fn gear_stowed(&self) -> bool { self.drive.gear_stowed() }
     pub fn toggle_boarding_ladder(&mut self) -> bool { self.drive.toggle_boarding_ladder(&self.assembly) }
     pub fn toggle_engine(&mut self) -> bool { self.drive.toggle_engine() }
+    pub fn toggle_overdrive(&mut self) -> bool { self.drive.toggle_overdrive(&self.assembly) }
     pub fn engine_ignition(&self) -> super::EngineIgnition { self.drive.engine_ignition() }
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout { self.drive.guidance_readout() }
     pub fn flip_burn_readout(&self) -> super::FlipBurnReadout { self.drive.flip_burn_readout(&self.assembly) }

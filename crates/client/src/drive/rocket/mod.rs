@@ -2,6 +2,7 @@ mod acoustics;
 mod caution;
 mod controls;
 mod ignition;
+mod overdrive;
 mod residue;
 mod throttle;
 mod vitrification;
@@ -17,7 +18,8 @@ use super::helm_chart::{HelmChart, OpticTelemetry, OrrerySnapshot};
 use super::pad_stiction::PadStictionStep;
 use super::reentry_step::AtmosphericEntryStep;
 use super::space_step::{
-    ContactStep, GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, SpaceStep, TouchdownStep,
+    ContactStep, GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, PropulsionEnvelope,
+    SpaceStep, TouchdownStep,
 };
 use super::transfer_arc::{FlipBurnReadout, NavigationCourse};
 use super::{CraftDrive, SEAT_EYE_SUPPORT};
@@ -25,6 +27,7 @@ pub use self::caution::LaunchCaution;
 use self::caution::SpaceKinematics;
 use self::controls::{ConsolePedals, HelmTrim};
 pub use self::ignition::EngineIgnition;
+pub use self::overdrive::{OverdrivePhase, OverdriveReadout};
 
 /// 6-DOF spacecraft propulsion composing `SpaceKinematics`, cockpit controls, `HelmTrim`, and `HelmChart`.
 pub struct RocketDrive {
@@ -128,6 +131,14 @@ impl CraftDrive for RocketDrive {
         self.trim.toggle_engine()
     }
 
+    fn toggle_overdrive(&mut self, assembly: &VehicleAssembly) -> bool {
+        self.trim.toggle_overdrive(assembly.fusion_equipped())
+    }
+
+    fn high_g_onset(&self, assembly: &VehicleAssembly) -> f32 {
+        self.trim.onset_g(assembly.crash_couch_equipped())
+    }
+
     fn engine_ignition(&self) -> EngineIgnition {
         self.trim.engine_ignition()
     }
@@ -184,10 +195,11 @@ impl CraftDrive for RocketDrive {
     fn optic_telemetry(&self, mount: OpticMount, assembly: &VehicleAssembly) -> OpticTelemetry {
         let order = self.trim.active_order();
         let max_accel = Self::peak_burn_accel(assembly, self.trim.cargo_ballast());
-        let onset_g = if assembly.crash_couch_equipped() { 8.5 } else { 4.0 };
+        let onset_g = self.trim.onset_g(assembly.crash_couch_equipped());
         let g_pair = (self.kinematics.proper_g(), onset_g);
+        let overdrive = self.trim.overdrive_readout();
         self.kinematics.transfer(|vel, _| {
-            self.chart.optic_telemetry(mount, assembly, vel, &order, (max_accel, g_pair))
+            self.chart.optic_telemetry(mount, assembly, vel, &order, (max_accel, g_pair, overdrive))
         })
     }
 
@@ -206,12 +218,12 @@ impl CraftDrive for RocketDrive {
             let throttle = self.trim.adjust_throttle(pedals.throttle_delta(), dt);
             let axes = CockpitAxes::from_pose(assembly.pose());
             let omega_local = axes.to_local(ang_vel);
-            let order = pedals.to_order(throttle, omega_local, self.trim.attitude_guidance());
+            let order = pedals.to_order(&throttle, omega_local, self.trim.attitude_guidance());
             if order.manual_input() {
                 self.trim.cancel_flip();
             }
             let flipping = self.kinematics.step_retro_flip(&mut self.trim, assembly, dt);
-            let (stick_x, stick_z, vert) = pedals.stick_channels(flipping, throttle);
+            let (stick_x, stick_z, vert) = pedals.stick_channels(flipping, &throttle);
             (order, flipping, RocketControls::clamped(stick_x, stick_z, vert))
         } else {
             (
@@ -226,9 +238,10 @@ impl CraftDrive for RocketDrive {
         self.trim.advance_burn(order, assembly, flipping, dt);
 
         let aerospace = assembly.aerospace_framed();
+        let overdrive = self.trim.overdrive_active();
         let imp = assembly.sample_loaded_impulse(&order, cargo);
         let thrust_dv = if fusion {
-            imp.keel_fusion_velocity_delta(aerospace, dt)
+            imp.overdrive_fusion_velocity_delta(aerospace, overdrive, dt)
         } else {
             imp.velocity_delta(dt)
         };
@@ -242,7 +255,7 @@ impl CraftDrive for RocketDrive {
                         world,
                     ),
                     imp,
-                    (fusion, aerospace),
+                    PropulsionEnvelope::from_hull(fusion, aerospace, overdrive),
                     world,
                 ),
                 imp,

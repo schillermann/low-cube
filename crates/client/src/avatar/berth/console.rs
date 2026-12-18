@@ -219,6 +219,9 @@ impl CockpitConsole {
         if bindings.matches(ControlAction::BoardingLadder, trigger) {
             return pilot.toggle_boarding_ladder();
         }
+        if bindings.matches(ControlAction::DriveOverdrive, trigger) {
+            return pilot.toggle_overdrive();
+        }
         if trigger == InputTrigger::Key(KeyCode::KeyX) {
             let toggled = pilot.toggle_engine();
             if toggled && !pilot.engine_ignition().live() {

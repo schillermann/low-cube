@@ -4,6 +4,7 @@ use super::clearance::{HullClearance, PadClearance};
 use super::kinematics::FlightKinematics;
 use super::space_step::PadContact;
 use super::touchdown_trace::TouchdownTrace;
+use super::rocket::OverdriveReadout;
 use super::transfer_arc::{FlipBurnReadout, NavigationCourse};
 
 /// Immutable telemetry packet for the Solar-Chart modal and Nose-Camera flight director (`3` fields).
@@ -88,9 +89,9 @@ impl BellySnapshot {
 #[derive(Clone, Copy, Debug)]
 pub enum OpticTelemetry {
     Silent,
-    Nose(OrrerySnapshot, HullWireframe, (f32, f32)),
-    Belly(BellySnapshot, HullWireframe, (f32, f32, f32)),
-    Flank(HullWireframe, (f32, f32, f32)),
+    Nose(OrrerySnapshot, HullWireframe, (f32, f32, OverdriveReadout)),
+    Belly(BellySnapshot, HullWireframe, (f32, f32, f32, OverdriveReadout)),
+    Flank(HullWireframe, (f32, f32, f32, OverdriveReadout)),
 }
 
 /// Encapsulated celestial atlas, plotted `NavigationCourse`, ventral `PadClearance`, and `TouchdownTrace` (`<= 4` fields).
@@ -199,27 +200,27 @@ impl HelmChart {
         assembly: &VehicleAssembly,
         velocity: Vec3,
         order: &PilotOrder,
-        dynamics: (f32, (f32, f32)),
+        dynamics: (f32, (f32, f32), OverdriveReadout),
     ) -> OpticTelemetry {
-        let (max_accel, (g_load, onset_g)) = dynamics;
+        let (max_accel, (g_load, onset_g), overdrive) = dynamics;
         let pos = assembly.origin();
         let speed = velocity.length();
         match mount {
             OpticMount::RocketNose => OpticTelemetry::Nose(
                 self.cockpit_snapshot_with_accel(assembly, velocity, max_accel),
                 assembly.sample_wireframe(order),
-                (g_load, onset_g),
+                (g_load, onset_g, overdrive),
             ),
             OpticMount::RocketBelly => OpticTelemetry::Belly(
                 BellySnapshot::new(self.pad, self.trace, self.course, pos),
                 assembly.sample_wireframe(order),
-                (speed, g_load, onset_g),
+                (speed, g_load, onset_g, overdrive),
             ),
             OpticMount::RocketSideLeft
             | OpticMount::RocketSideRight
             | OpticMount::RocketSideFore
             | OpticMount::RocketSideAft => {
-                OpticTelemetry::Flank(assembly.sample_wireframe(order), (speed, g_load, onset_g))
+                OpticTelemetry::Flank(assembly.sample_wireframe(order), (speed, g_load, onset_g, overdrive))
             }
             _ => OpticTelemetry::Silent,
         }

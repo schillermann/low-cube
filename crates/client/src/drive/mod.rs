@@ -74,7 +74,7 @@ pub use self::pilot::VehiclePilot;
 pub use self::transfer_arc::{
     ARC_NODES, CourseMode, FlipBurnReadout, NavigationCourse, TransferArc,
 };
-pub use self::rocket::{EngineIgnition, LaunchCaution};
+pub use self::rocket::{EngineIgnition, LaunchCaution, OverdrivePhase, OverdriveReadout};
 #[cfg(test)]
 pub use self::transfer_arc::{BrachistochroneArc, CourseProfile, SymplecticOrbit};
 
@@ -95,6 +95,10 @@ pub trait CraftDrive: Send + Sync {
     fn gear_stowed(&self) -> bool { false }
     fn toggle_boarding_ladder(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_engine(&mut self) -> bool { false }
+    fn toggle_overdrive(&mut self, _assembly: &VehicleAssembly) -> bool { false }
+    fn high_g_onset(&self, assembly: &VehicleAssembly) -> f32 {
+        if assembly.crash_couch_equipped() { 8.5 } else { 4.0 }
+    }
     fn engine_ignition(&self) -> EngineIgnition { EngineIgnition::Online }
     fn guidance_readout(&self) -> crate::menu::GuidanceReadout { crate::menu::GuidanceReadout::Absent }
     fn flip_burn_readout(&self, _assembly: &VehicleAssembly) -> FlipBurnReadout { FlipBurnReadout::Inactive }

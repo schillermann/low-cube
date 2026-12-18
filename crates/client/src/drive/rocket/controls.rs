@@ -4,6 +4,7 @@ use crate::controls::LocomotionTarget;
 use crate::menu::GuidanceReadout;
 use super::acoustics::HullBurnPulse;
 use super::ignition::EngineIgnition;
+use super::overdrive::{DriveThrottle, OverdriveReadout, OverdriveThrottle};
 use super::residue::FlightResidue;
 use super::throttle::ThrottleLever;
 
@@ -34,7 +35,7 @@ impl ConsolePedals {
         self.planar.1
     }
 
-    pub(super) fn stick_channels(&self, flipping: bool, throttle: ThrottleLever) -> (f32, f32, f32) {
+    pub(super) fn stick_channels(&self, flipping: bool, throttle: &dyn DriveThrottle) -> (f32, f32, f32) {
         let stick_z = if flipping && self.stick.1.abs() < 0.85 { 0.85 } else { self.stick.1 };
         let stick_x = if self.stick.0.abs() >= self.roll.abs() { self.stick.0 } else { self.roll };
         (stick_x, stick_z, throttle.applied(self.vertical))
@@ -42,7 +43,7 @@ impl ConsolePedals {
 
     pub(super) fn to_order(
         &self,
-        throttle: ThrottleLever,
+        throttle: &dyn DriveThrottle,
         omega_local: Vec3,
         guidance: AttitudeGuidance,
     ) -> PilotOrder {
@@ -114,7 +115,7 @@ impl GearHydraulic {
 pub(super) struct HelmTrim {
     flags: (AttitudeGuidance, bool, GearHydraulic, bool),
     pulse: HullBurnPulse,
-    order_ballast: (PilotOrder, f32, ThrottleLever, EngineIgnition),
+    order_ballast: (PilotOrder, f32, OverdriveThrottle<ThrottleLever>, EngineIgnition),
     residue: FlightResidue,
 }
 
@@ -123,7 +124,7 @@ impl HelmTrim {
     pub(super) const fn new(
         flags: (AttitudeGuidance, bool, GearHydraulic, bool),
         pulse: HullBurnPulse,
-        order_ballast: (PilotOrder, f32, ThrottleLever, EngineIgnition),
+        order_ballast: (PilotOrder, f32, OverdriveThrottle<ThrottleLever>, EngineIgnition),
         residue: FlightResidue,
     ) -> Self {
         Self { flags, pulse, order_ballast, residue }
@@ -133,7 +134,7 @@ impl HelmTrim {
         Self::new(
             (AttitudeGuidance::Engaged, false, GearHydraulic::deployed(), false),
             HullBurnPulse::silent(),
-            (PilotOrder::idle(), 0.0, ThrottleLever::off(), ignition),
+            (PilotOrder::idle(), 0.0, OverdriveThrottle::nominal(ThrottleLever::off()), ignition),
             FlightResidue::clean(),
         )
     }
@@ -157,14 +158,14 @@ impl HelmTrim {
         self.order_ballast.1 = cargo_mass.max(0.0);
     }
 
-    pub(super) fn adjust_throttle(&mut self, delta_cmd: f32, dt: f32) -> ThrottleLever {
-        self.order_ballast.2 = self.order_ballast.2.adjusted(delta_cmd, dt);
+    pub(super) fn adjust_throttle(&mut self, delta_cmd: f32, dt: f32) -> OverdriveThrottle<ThrottleLever> {
+        self.order_ballast.2 = self.order_ballast.2.map_origin(|lever| lever.adjusted(delta_cmd, dt));
         self.order_ballast.2
     }
 
     pub(super) fn toggle_engine(&mut self) -> bool {
         self.order_ballast.3 = self.order_ballast.3.toggled();
-        self.order_ballast.2 = self.order_ballast.2.cutoff();
+        self.order_ballast.2 = self.order_ballast.2.cutoff_with(ThrottleLever::cutoff);
         self.order_ballast.0 = PilotOrder::from_channels(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, AttitudeGuidance::Manual);
         self.flags.1 = false;
         true
@@ -245,6 +246,24 @@ impl HelmTrim {
         }
     }
 
+    pub(super) fn toggle_overdrive(&mut self, fusion_equipped: bool) -> bool {
+        let (next, changed) = self.order_ballast.2.toggle_overdrive(fusion_equipped, self.engine_live());
+        self.order_ballast.2 = next;
+        changed
+    }
+
+    pub(super) const fn overdrive_active(self) -> bool {
+        self.order_ballast.2.overdrive_active()
+    }
+
+    pub(super) fn onset_g(self, crash_couch: bool) -> f32 {
+        self.order_ballast.2.onset_g(crash_couch)
+    }
+
+    pub(super) fn overdrive_readout(self) -> OverdriveReadout {
+        self.order_ballast.2.readout()
+    }
+
     pub(super) fn advance_burn(
         &mut self,
         order: PilotOrder,
@@ -253,6 +272,11 @@ impl HelmTrim {
         dt: f32,
     ) {
         self.flags.2 = self.flags.2.advanced(dt);
+        self.order_ballast.2 = self.order_ballast.2.advance_thermal(
+            assembly.crash_couch_equipped(),
+            assembly.thermal_fin_count(),
+            dt,
+        );
         self.order_ballast.0 = order;
         let jets = assembly.sample_thruster_jets(&order);
         let flip_capable = assembly.attitude_capable() && self.flags.0.engaged();

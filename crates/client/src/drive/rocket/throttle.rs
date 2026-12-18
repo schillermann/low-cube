@@ -1,3 +1,5 @@
+use super::overdrive::DriveThrottle;
+
 const THROTTLE_SLEW_RATE: f32 = 0.75;
 
 /// Immutable continuous spacecraft throttle lever `[0.0..=1.0]` with `X`-key instant cutoff (`1` field).
@@ -26,8 +28,10 @@ impl ThrottleLever {
     pub const fn cutoff(self) -> Self {
         Self::new(0.0)
     }
+}
 
-    pub fn applied(self, retro_override: f32) -> f32 {
+impl DriveThrottle for ThrottleLever {
+    fn applied(&self, retro_override: f32) -> f32 {
         if retro_override < -0.01 {
             retro_override.clamp(-1.0, 0.0)
         } else {

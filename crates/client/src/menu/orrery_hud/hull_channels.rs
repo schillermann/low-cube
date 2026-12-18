@@ -175,7 +175,7 @@ impl OpticOverlay for ShipOpticHud {
         let vp = self.view_proj;
         match self.telemetry {
             OpticTelemetry::Silent => SilentOverlay.emit(target),
-            OpticTelemetry::Nose(nose, wireframe, (g_load, onset_g)) => {
+            OpticTelemetry::Nose(nose, wireframe, (g_load, onset_g, overdrive)) => {
                 let main_thr = self.main_throttle(&wireframe);
                 let (speed_mps, brake_demand) = nose.transfer_flight(|_, kin, course| {
                     let speed = kin.transfer(|_, _, vel| vel.length());
@@ -186,18 +186,18 @@ impl OpticOverlay for ShipOpticHud {
                     (speed, demand)
                 });
                 let hud = NoseFlightHud::with_throttle(nose, vp, self.reticle, ux, main_thr);
-                let readout = ThrustTelemetry::new(speed_mps, brake_demand, g_load, onset_g);
+                let readout = ThrustTelemetry::with_overdrive(speed_mps, brake_demand, (g_load, onset_g), overdrive);
                 PropulsionArcsOverlay::from_wireframe(hud, &wireframe, readout, self.reticle, ux)
                     .emit(target);
             }
-            OpticTelemetry::Belly(belly, wireframe, (speed_mps, g_load, onset_g)) => {
+            OpticTelemetry::Belly(belly, wireframe, (speed_mps, g_load, onset_g, overdrive)) => {
                 let hud = BellyFlightHud::new(belly, vp, self.reticle, ux);
-                let readout = ThrustTelemetry::new(speed_mps, 0.0, g_load, onset_g);
+                let readout = ThrustTelemetry::with_overdrive(speed_mps, 0.0, (g_load, onset_g), overdrive);
                 PropulsionArcsOverlay::from_wireframe(hud, &wireframe, readout, self.reticle, ux)
                     .emit(target);
             }
-            OpticTelemetry::Flank(wireframe, (speed_mps, g_load, onset_g)) => {
-                let readout = ThrustTelemetry::new(speed_mps, 0.0, g_load, onset_g);
+            OpticTelemetry::Flank(wireframe, (speed_mps, g_load, onset_g, overdrive)) => {
+                let readout = ThrustTelemetry::with_overdrive(speed_mps, 0.0, (g_load, onset_g), overdrive);
                 PropulsionArcsOverlay::from_wireframe(
                     SilentOverlay,
                     &wireframe,
@@ -239,7 +239,7 @@ impl OpticOverlay for HullSchematicHud {
         let ux = self.inv_aspect;
         let (wireframe, readout) = match self.telemetry {
             OpticTelemetry::Silent => return,
-            OpticTelemetry::Nose(nose, wireframe, (g_load, onset_g)) => {
+            OpticTelemetry::Nose(nose, wireframe, (g_load, onset_g, overdrive)) => {
                 let (speed_mps, brake_demand) = nose.transfer_flight(|_, kin, course| {
                     let speed = kin.transfer(|_, _, vel| vel.length());
                     let demand = match course {
@@ -248,11 +248,11 @@ impl OpticOverlay for HullSchematicHud {
                     };
                     (speed, demand)
                 });
-                (wireframe, ThrustTelemetry::new(speed_mps, brake_demand, g_load, onset_g))
+                (wireframe, ThrustTelemetry::with_overdrive(speed_mps, brake_demand, (g_load, onset_g), overdrive))
             }
-            OpticTelemetry::Belly(_, wireframe, (speed_mps, g_load, onset_g))
-            | OpticTelemetry::Flank(wireframe, (speed_mps, g_load, onset_g)) => {
-                (wireframe, ThrustTelemetry::new(speed_mps, 0.0, g_load, onset_g))
+            OpticTelemetry::Belly(_, wireframe, (speed_mps, g_load, onset_g, overdrive))
+            | OpticTelemetry::Flank(wireframe, (speed_mps, g_load, onset_g, overdrive)) => {
+                (wireframe, ThrustTelemetry::with_overdrive(speed_mps, 0.0, (g_load, onset_g), overdrive))
             }
         };
         let card = WireframeShipCard::new(wireframe, readout, self.ignition, ux);

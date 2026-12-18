@@ -70,6 +70,11 @@ impl PilotOrder {
         world_thrust.normalize_or_zero().dot(axes.up_axis() * self.linear.y.max(0.0)).clamp(0.0, 1.0)
     }
 
+    /// Evaluates `[0.0..=1.6]` Epstein magnetic-nozzle throttle permitting safety-override overdrive burns.
+    pub fn fusion_throttle(&self, world_thrust: Vec3, axes: CockpitAxes) -> f32 {
+        world_thrust.normalize_or_zero().dot(axes.up_axis() * self.linear.y.max(0.0)).clamp(0.0, 1.6)
+    }
+
     pub fn active_burn(&self) -> bool {
         self.linear.length_squared() > 0.01 || self.effective_angular().length_squared() > 0.01
     }

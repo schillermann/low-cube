@@ -123,11 +123,53 @@ impl<S: SpaceStep> SpaceStep for GravitationStep<'_, S> {
     }
 }
 
+/// Polymorphic spacecraft propulsion envelope eliminating boolean flag tuples in `NozzleThrustStep`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PropulsionEnvelope {
+    Chemical,
+    Fusion,
+    KeelFusion,
+    OverdriveFusion,
+    KeelOverdriveFusion,
+}
+
+impl PropulsionEnvelope {
+    pub(super) const fn from_hull(fusion: bool, aerospace_keel: bool, overdrive: bool) -> Self {
+        match (fusion, aerospace_keel, overdrive) {
+            (false, _, _) => Self::Chemical,
+            (true, false, false) => Self::Fusion,
+            (true, true, false) => Self::KeelFusion,
+            (true, false, true) => Self::OverdriveFusion,
+            (true, true, true) => Self::KeelOverdriveFusion,
+        }
+    }
+
+    fn velocity_delta(self, impulse: RigidImpulse, dt: f32) -> Vec3 {
+        match self {
+            Self::Chemical => impulse.velocity_delta(dt),
+            Self::Fusion => impulse.overdrive_fusion_velocity_delta(false, false, dt),
+            Self::KeelFusion => impulse.overdrive_fusion_velocity_delta(true, false, dt),
+            Self::OverdriveFusion => impulse.overdrive_fusion_velocity_delta(false, true, dt),
+            Self::KeelOverdriveFusion => impulse.overdrive_fusion_velocity_delta(true, true, dt),
+        }
+    }
+
+    fn speed_cap(self, world: &dyn PlanetaryWorld) -> f32 {
+        match self {
+            Self::Chemical => world
+                .celestial_atlas()
+                .ephemeris()
+                .map_or(MAX_COSMIC_SPEED, |e| e.proportions().chemical_speed_cap()),
+            _ => MAX_FUSION_SPEED,
+        }
+    }
+}
+
 /// `SpaceStep` decorator firing directional `RocketNozzle` and `RcsManifold` reaction thrust (`4` fields).
 pub(super) struct NozzleThrustStep<'a, S> {
     origin: S,
     impulse: RigidImpulse,
-    hull_flags: (bool, bool),
+    envelope: PropulsionEnvelope,
     world: &'a dyn PlanetaryWorld,
 }
 
@@ -136,28 +178,18 @@ impl<'a, S> NozzleThrustStep<'a, S> {
     pub(super) const fn new(
         origin: S,
         impulse: RigidImpulse,
-        hull_flags: (bool, bool),
+        envelope: PropulsionEnvelope,
         world: &'a dyn PlanetaryWorld,
     ) -> Self {
-        Self { origin, impulse, hull_flags, world }
+        Self { origin, impulse, envelope, world }
     }
 }
 
 impl<S: SpaceStep> SpaceStep for NozzleThrustStep<'_, S> {
     fn resolve(&self, dt: f32) -> SpaceState {
         let s = self.origin.resolve(dt);
-        let (fusion, aerospace_framed) = self.hull_flags;
-        let chem_cap = self
-            .world
-            .celestial_atlas()
-            .ephemeris()
-            .map_or(MAX_COSMIC_SPEED, |e| e.proportions().chemical_speed_cap());
-        let cap = if fusion { MAX_FUSION_SPEED } else { chem_cap };
-        let raw_dv = if fusion {
-            self.impulse.keel_fusion_velocity_delta(aerospace_framed, dt)
-        } else {
-            self.impulse.velocity_delta(dt)
-        };
+        let cap = self.envelope.speed_cap(self.world);
+        let raw_dv = self.envelope.velocity_delta(self.impulse, dt);
         let speed = s.velocity.length();
         let dv = if speed > 1e-4 {
             let vel_dir = s.velocity / speed;

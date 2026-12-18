@@ -221,7 +221,18 @@ impl RigidImpulse {
 
     /// Keel-rated Epstein fusion velocity delta unlocking ~11G combat burns on aerospace-framed hulls.
     pub fn keel_fusion_velocity_delta(&self, aerospace_keel: bool, dt: f32) -> Vec3 {
-        let cap = if aerospace_keel { MAX_KEEL_FUSION_ACCEL } else { MAX_FUSION_ACCEL };
+        self.overdrive_fusion_velocity_delta(aerospace_keel, false, dt)
+    }
+
+    /// Epstein fusion velocity delta unlocking 1.45× high-G overdrive burns when safety limiters are bypassed.
+    pub fn overdrive_fusion_velocity_delta(
+        &self,
+        aerospace_keel: bool,
+        overdrive: bool,
+        dt: f32,
+    ) -> Vec3 {
+        let base = if aerospace_keel { MAX_KEEL_FUSION_ACCEL } else { MAX_FUSION_ACCEL };
+        let cap = if overdrive { base * 1.45 } else { base };
         self.capped_velocity_delta(dt, cap)
     }
 

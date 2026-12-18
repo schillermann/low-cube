@@ -35,9 +35,7 @@ impl VehiclePilot {
         self.driving_map(0, HelmedCraft::helm_optic_channel)
     }
 
-    pub fn high_g_onset(&self) -> f32 {
-        if self.driving_map(false, HelmedCraft::crash_couch_equipped) { 8.5 } else { 4.0 }
-    }
+    pub fn high_g_onset(&self) -> f32 { self.driving_map(4.0, HelmedCraft::high_g_onset) }
 
     fn driving_toggle(&mut self, action: impl FnOnce(&mut HelmedCraft) -> bool) -> bool {
         match self {
@@ -52,6 +50,7 @@ impl VehiclePilot {
     pub fn gear_stowed(&self) -> bool { self.driving_map(false, HelmedCraft::gear_stowed) }
     pub fn toggle_boarding_ladder(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_boarding_ladder) }
     pub fn toggle_engine(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_engine) }
+    pub fn toggle_overdrive(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_overdrive) }
     pub fn engine_ignition(&self) -> super::EngineIgnition { self.driving_map(super::EngineIgnition::Online, HelmedCraft::engine_ignition) }
 
     pub fn guidance_readout(&self) -> crate::menu::GuidanceReadout {

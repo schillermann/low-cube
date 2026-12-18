@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.201.0] - 2026-12-18
+
+### Added
+- Added *The Expanse*-style Epstein Drive Overdrive toggled via `O` (`ControlAction::DriveOverdrive`) composed via the `OverdriveThrottle<ThrottleLever>` `DriveThrottle` decorator (`crates/client/src/drive/rocket/overdrive.rs` & `throttle.rs`) with polymorphic `ReactorRegime` (`Nominal`, `Overdrive`, `Scram(cooldown)`), `1.50×` magnetic-nozzle throttle (`PilotOrder::fusion_throttle`) and `1.45×` high-G acceleration envelope (`RigidImpulse::overdrive_fusion_velocity_delta`, `PropulsionEnvelope` in `crates/client/src/drive/space_step.rs`).
+- Added reactor core thermal buildup with `ThermalFin` radiator cooling scaling (`VehicleAssembly::thermal_fin_count`), automatic `4 s` Emergency SCRAM cutoff on overheat, and automatic `CrashCouch` "Juice" infusion raising pilot G-onset live from `8.5 G` to `13.5 G`.
+- Added the `ThermalArcLayer<L>` `ArcLayer` decorator in `PropulsionArcsOverlay` (`crates/client/src/menu/orrery_hud/propulsion_arcs.rs`) projecting reactor core heat, `OVR` / `150%` / `SCRAM` states, and `JUICE` G-limit shifts directly onto the existing left/right rocket-camera compass arcs with zero added HUD clutter in nominal flight.
+
 ## [0.200.0] - 2026-12-18
 
 ### Added
