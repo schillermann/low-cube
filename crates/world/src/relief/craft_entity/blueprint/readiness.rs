@@ -259,7 +259,13 @@ mod tests {
         assert!(empty.capable() && !empty.cargo_overloaded() && empty.twr() > 10.5);
 
         let full = crate::PilotOrder::from_channels(Vec3::Y, Vec3::ZERO, Vec3::ZERO, crate::AttitudeGuidance::Engaged);
-        let nominal_g = bp.sample_loaded_impulse(&full, pose, 0.0).overdrive_fusion_velocity_delta(bp.aerospace_framed(), false, 1.0).length() / 9.81;
+        let full_imp = bp.sample_loaded_impulse(&full, pose, 0.0);
+        assert!(
+            (full_imp.upward_force_along(Vec3::Y) - 5_600.0).abs() < 1e-2,
+            "Vertical RCS must suppress during Epstein burn, got {:.2}",
+            full_imp.upward_force_along(Vec3::Y)
+        );
+        let nominal_g = full_imp.overdrive_fusion_velocity_delta(bp.aerospace_framed(), false, 1.0).length() / 9.81;
         let overdrive_order = crate::PilotOrder::from_channels(Vec3::Y * 1.5, Vec3::ZERO, Vec3::ZERO, crate::AttitudeGuidance::Engaged);
         let overdrive_g = bp.sample_loaded_impulse(&overdrive_order, pose, 0.0).overdrive_fusion_velocity_delta(bp.aerospace_framed(), true, 1.0).length() / 9.81;
         assert!(nominal_g > 10.5 && overdrive_g > 16.0, "MCRN Dart must reach ~11 G nominal ({nominal_g:.1} G) and ~16.5 G at 150% overdrive ({overdrive_g:.1} G)");

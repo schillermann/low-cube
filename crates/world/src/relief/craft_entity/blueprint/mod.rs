@@ -146,8 +146,8 @@ impl CraftBlueprint {
         let gyro = ConsoleGyroStage::new(ballast, hull.0, cmd);
         let bell = MainBellStage::new(gyro, hull, trim, cmd);
         let scaled = ScalableBellStage::new(bell, hull, trim, cmd);
-        let rcs = VernierAttitudeStage::new(scaled, hull, trim, cmd);
-        FusionTorchStage::new(rcs, hull, trim, cmd).resolve()
+        let fusion = FusionTorchStage::new(scaled, hull, trim, cmd);
+        VernierAttitudeStage::new(fusion, hull, trim, cmd).resolve()
     }
 
     pub fn sample_wireframe(&self, order: &PilotOrder, pose: CraftPose) -> HullWireframe {

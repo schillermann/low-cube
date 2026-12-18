@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.202.3] - 2026-12-18
+
+### Fixed
+- Placed `FusionTorchStage` before `VernierAttitudeStage` in `CraftBlueprint::sample_loaded_impulse` (`crates/world/src/relief/craft_entity/blueprint/mod.rs`) so vertical RCS horns properly suppress during active Epstein burns, matching `rcs_demands` and eliminating phantom upward RCS thrust.
+
 ## [0.202.2] - 2026-12-18
 
 ### Fixed
