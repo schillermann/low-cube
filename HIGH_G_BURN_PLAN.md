@@ -33,5 +33,10 @@
 - [x] **Inventar-Sperre in Raketen-Kameras**: In [`embodied/optics.rs`](crates/client/src/avatar/embodied/optics.rs) wird `ControlAction::Satchel` blockiert, solange der Spieler mit einer Außenkamera der Rakete (`hull_camera_lens().is_some()`) verbunden ist. Erst nach Rückkehr ins Cockpit / Abkoppeln von der Kamera lässt sich das Inventar öffnen.
 - [x] **Physik-Konstanten zentralisieren**: Duplizierte Konstanten (`MIN_CRAFT_MASS`, `MAX_THRUST_ACCEL`, `MAX_FUSION_ACCEL`, `MAX_KEEL_FUSION_ACCEL`) zwischen [`impulse/mod.rs`](crates/world/src/relief/vehicle_assembly/impulse/mod.rs) und [`readiness.rs`](crates/world/src/relief/craft_entity/blueprint/readiness.rs) auf eine einzige Quelle zusammenführen.
 - [ ] **Schub-vs.-Masse-Architektur vereinheitlichen**: Evaluieren, ob `FullCube`-`FusionTorch` bzw. benutzergebaute Großschiffe über Reaktor-/Triebwerksgröße (analog `ScalableBellStage` / `GridBody`) statt über Blockform (`HalfSlab`) + harte Caps skaliert werden sollen.
-- [ ] **Alt-Schiffe in Savegames (`worlds/world_2`)**: Klären, ob bestehende `MCRN DART`-Saves beim Laden um fehlende `ThermalFin`s ergänzt oder neu aus dem Blueprint gespawnt werden sollen.
+- [ ] **Alt-Schiffe in Savegames (`worlds/world_2`)**: **Keine Rückwärtskompatibilität nötig** — bestehende Alt-Saves / Alt-Raketen müssen nicht migriert werden (können bei Bedarf einfach neu aus dem Blueprint gespawnt bzw. zurückgesetzt werden).
 - [ ] **Veraltete `client`-Tests nachziehen**: Bestehende Fehler unabhängig von High-G bereinigen (z. B. `KeyX`-Zündung in [`solar_chart_tests.rs`](crates/client/src/solar_chart_tests.rs), Architektur-Guard in [`digest.rs`](crates/world/src/relief/craft_entity/blueprint/digest.rs)).
+
+---
+
+## Hinweise für die Fortsetzung
+- **Keine Rückwärtskompatibilität nötig**: Savegames, Blueprint-Formate und Physik-Parameter dürfen ohne Migrations-Altlasten sauber weiterentwickelt werden.
