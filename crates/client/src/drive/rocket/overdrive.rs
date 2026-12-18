@@ -142,6 +142,7 @@ impl ReactorOverdrive {
     pub fn advanced(
         self,
         overload: f32,
+        proper_g: f32,
         crash_couch: bool,
         thermal_fins: u32,
         dt: f32,
@@ -170,7 +171,9 @@ impl ReactorOverdrive {
             }
         };
 
-        let next_juice = if matches!(next_regime, ReactorRegime::Overdrive) && load > 1e-4 && crash_couch {
+        let juice_needed = (matches!(next_regime, ReactorRegime::Overdrive) && load > 1e-4)
+            || proper_g > COUCH_BASE_G;
+        let next_juice = if crash_couch && juice_needed {
             (self.juice_level + JUICE_RAMP_RATE * step).min(1.0)
         } else {
             (self.juice_level - JUICE_DECAY_RATE * step).max(0.0)
@@ -234,9 +237,9 @@ impl<T: AdjustableThrottle> OverdriveThrottle<T> {
         (Self::new(bounded, next), changed)
     }
 
-    pub fn advance_thermal(self, crash_couch: bool, thermal_fins: u32, dt: f32) -> Self {
+    pub fn advance_thermal(self, proper_g: f32, crash_couch: bool, thermal_fins: u32, dt: f32) -> Self {
         let overload = self.origin.overload_fraction(NOMINAL_CEILING, OVERDRIVE_CEILING);
-        let next = self.overdrive.advanced(overload, crash_couch, thermal_fins, dt);
+        let next = self.overdrive.advanced(overload, proper_g, crash_couch, thermal_fins, dt);
         let bounded = self.origin.bounded(next.throttle_ceiling());
         Self::new(bounded, next)
     }

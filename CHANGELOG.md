@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.202.2] - 2026-12-18
+
+### Fixed
+- Coupled automatic `CrashCouch` Juice infusion in `ReactorOverdrive::advanced` (`crates/client/src/drive/rocket/overdrive.rs`, `controls.rs` & `mod.rs`) to live `proper_g > COUCH_BASE_G` (`8.5 G`) as well as overdrive overload, resolving the paradox where `100%` nominal `11.0 G` burns lacked Juice while `110%` overdrive engaged it.
+
 ## [0.202.1] - 2026-12-18
 
 ### Fixed

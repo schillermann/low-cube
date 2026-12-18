@@ -27,7 +27,7 @@ fn toggling_overdrive_unlocks_ceiling_without_jumping_and_reclamps_on_disengage(
 fn overdrive_at_or_below_nominal_cools_instead_of_overheating() {
     let (mut armed, _) = OverdriveThrottle::nominal(ThrottleLever::at(0.85)).toggle_overdrive(true, true);
     for _ in 0..200 {
-        armed = armed.advance_thermal(true, 0, 0.1);
+        armed = armed.advance_thermal(8.0, true, 0, 0.1);
     }
     assert!(armed.overdrive_active());
     assert!((armed.applied(0.0) - 0.85).abs() < 1e-4);
@@ -38,10 +38,20 @@ fn overdrive_at_or_below_nominal_cools_instead_of_overheating() {
 fn crash_couch_juice_raises_g_onset_while_plain_seat_stays_at_four_g() {
     let (mut state, _) = ReactorOverdrive::nominal().toggled(true, true);
     for _ in 0..30 {
-        state = state.advanced(1.0, true, 0, 0.05);
+        state = state.advanced(1.0, 15.0, true, 0, 0.05);
     }
     assert!(state.onset_g(true) > 13.0);
     assert!((state.onset_g(false) - 4.0).abs() < 1e-4);
+}
+
+#[test]
+fn nominal_high_g_burn_triggers_crash_couch_juice_without_overdrive() {
+    let mut state = ReactorOverdrive::nominal();
+    for _ in 0..30 {
+        state = state.advanced(0.0, 11.0, true, 0, 0.05);
+    }
+    assert!(state.onset_g(true) > 13.0, "11 G nominal burn in CrashCouch must engage Juice");
+    state.readout().transfer(|_, heat, juice| assert!(heat < 1e-4 && juice));
 }
 
 #[test]
@@ -53,9 +63,9 @@ fn thermal_fins_extend_overdrive_duration_and_overheat_triggers_scram() {
     let (mut partial, _) = OverdriveThrottle::nominal(ThrottleLever::at(1.0)).toggle_overdrive(true, true);
     partial = partial.adjusted(1.0, 0.3333);
     for _ in 0..270 {
-        bare = bare.advance_thermal(true, 0, 0.1);
-        finned = finned.advance_thermal(true, 6, 0.1);
-        partial = partial.advance_thermal(true, 0, 0.1);
+        bare = bare.advance_thermal(16.5, true, 0, 0.1);
+        finned = finned.advance_thermal(16.5, true, 6, 0.1);
+        partial = partial.advance_thermal(13.5, true, 0, 0.1);
     }
     assert!(!bare.overdrive_active() && (bare.applied(0.0) - 0.0).abs() < 1e-4);
     assert!(finned.overdrive_active() && (finned.applied(0.0) - 1.50).abs() < 1e-4);

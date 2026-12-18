@@ -275,11 +275,13 @@ impl HelmTrim {
         &mut self,
         order: PilotOrder,
         assembly: &VehicleAssembly,
+        proper_g: f32,
         flipping: bool,
         dt: f32,
     ) {
         self.flags.2 = self.flags.2.advanced(dt);
         self.order_ballast.2 = self.order_ballast.2.advance_thermal(
+            proper_g,
             assembly.crash_couch_equipped(),
             assembly.thermal_fin_count(),
             dt,

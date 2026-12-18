@@ -229,8 +229,6 @@ impl CraftDrive for RocketDrive {
         self.controls = self.controls.blended(target_controls, 14.0 * dt);
         let fusion = assembly.fusion_equipped();
         let cargo = self.trim.cargo_ballast();
-        self.trim.advance_burn(order, assembly, flipping, dt);
-
         let aerospace = assembly.aerospace_framed();
         let overdrive = self.trim.overdrive_active();
         let imp = assembly.sample_loaded_impulse(&order, cargo);
@@ -240,6 +238,7 @@ impl CraftDrive for RocketDrive {
             imp.velocity_delta(dt)
         };
         let proper_g = if dt > 1e-5 { thrust_dv.length() / (dt * 9.81) } else { 0.0 };
+        self.trim.advance_burn(order, assembly, proper_g, flipping, dt);
 
         let pre = AtmosphericEntryStep::new(
             GyroStep::new(
