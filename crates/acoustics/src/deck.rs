@@ -46,11 +46,15 @@ impl HullDriveDemand {
 
     pub(super) fn apply_to(self, loops: &mut [LoopTrack; 3]) {
         let ep_gain = if self.epstein_throttle > 0.02 {
-            (0.28 + 0.38 * self.epstein_throttle).clamp(0.0, 0.66)
+            let nominal = 0.28 + 0.38 * self.epstein_throttle.clamp(0.0, 1.0);
+            let overdrive = 0.44 * (self.epstein_throttle - 1.0).clamp(0.0, 0.6);
+            (nominal + overdrive).clamp(0.0, 0.90)
         } else {
             0.0
         };
-        let ep_rate = 0.96 + 0.08 * self.epstein_throttle.clamp(0.0, 1.0);
+        let ep_rate = 0.96
+            + 0.08 * self.epstein_throttle.clamp(0.0, 1.0)
+            + 0.24 * (self.epstein_throttle - 1.0).clamp(0.0, 0.6);
         loops[0].command(ep_gain, ep_rate, 0.0);
 
         let bell_gain = if self.bell_throttle > 0.02 {
@@ -256,5 +260,26 @@ mod tests {
             seam_l < 4500 && seam_r < 4500,
             "Abrupt RCS pan flip must glide sample-accurately without step click: dL={seam_l}, dR={seam_r}"
         );
+    }
+
+    #[test]
+    fn test_epstein_overdrive_raises_acoustic_energy_above_nominal_without_clipping() {
+        let sample_rms = |throttle: f32| {
+            let mut deck = SoundDeck::studio();
+            let mut chunk = [0i16; 1920];
+            let mut energy = 0.0_f64;
+            for _ in 0..8 {
+                deck.update_drive(HullDriveDemand::new(throttle, 0.0, 0.0, 0.0));
+                deck.mix_stereo_into(&mut chunk);
+                for &s in &chunk {
+                    assert!(s.unsigned_abs() <= 31500);
+                    energy += f64::from(s) * f64::from(s);
+                }
+            }
+            energy
+        };
+        let nominal = sample_rms(1.0);
+        let overdrive = sample_rms(1.5);
+        assert!(overdrive > nominal * 1.35, "150% overdrive must sound audibly louder than 100% nominal");
     }
 }

@@ -231,6 +231,11 @@ impl Avatar for EmbodiedAvatar {
                 if self.body.handle_cockpit_trigger(trigger, self.gear.bindings()) {
                     return true;
                 }
+                if self.body.hull_camera_lens().is_some()
+                    && self.gear.bindings().matches(ControlAction::Satchel, trigger)
+                {
+                    return false;
+                }
                 if self.body.driving()
                     && (self.gear.bindings().matches(ControlAction::RollLeft, trigger)
                         || self.gear.bindings().matches(ControlAction::RollRight, trigger))

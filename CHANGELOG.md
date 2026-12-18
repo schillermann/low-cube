@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.203.1] - 2026-12-18
+
+### Fixed
+- Opened Epstein acoustic gain (`0.66 -> 0.88`) and pitch-rate (`1.04 -> 1.16`) headroom above `100%` throttle in `HullDriveDemand::apply_to` (`crates/acoustics/src/deck.rs`) so `101..150%` overdrive burns sound audibly distinct from nominal thrust without clipping.
+- Blocked opening the satchel inventory (`ControlAction::Satchel`) in `EmbodiedAvatar::dispatch_trigger` (`crates/client/src/avatar/embodied/optics.rs`) while connected to an exterior rocket camera (`hull_camera_lens().is_some()`), allowing inventory access only after disconnecting from the camera feed.
+
 ## [0.203.0] - 2026-12-18
 
 ### Added
