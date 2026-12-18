@@ -212,9 +212,11 @@ impl HelmOptics {
             .resolve_boresight(views)
             .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
         if pilot.guidance_readout() != crate::menu::GuidanceReadout::Absent {
-            BoresightReticleOverlay::new(crate::menu::SilentOverlay, aim, aspect).emit(target);
+            if !posture.perished() {
+                BoresightReticleOverlay::new(crate::menu::SilentOverlay, aim, aspect).emit(target);
+            }
         } else {
-            posture.emit_reticle_at(aim, target);
+            posture.emit_crosshair_at(aim, target);
         }
         let ship_hud = ShipOpticHud::new(self.optic_telemetry(views, pilot), vp, aim, aspect);
         let active_stick = if pilot.engine_ignition().live() {
@@ -262,7 +264,7 @@ impl HelmOptics {
         target: &mut dyn MeshTarget,
     ) {
         if !pilot.driving() {
-            posture.emit_reticle_at(ScreenPoint::center(), target);
+            posture.emit_crosshair_at(ScreenPoint::center(), target);
             return;
         }
         let ignition = pilot.engine_ignition();

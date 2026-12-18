@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.202.0] - 2026-12-18
+
+### Added
+- Added cumulative lethal high-G physiological strain (`HighGStrain::burden` & `collapsed()`) in `crates/client/src/posture/high_g.rs` and `posture/mod.rs` with nonlinear overload dosing above `onset_g`, sub-threshold recovery, escalating crimson tunnel vision, and automatic `AvatarPosture::perish()` G-LOC collapse triggering cardiac blackout in `MortalMotor` (`crates/client/src/avatar/mortal_motor.rs`, parking the helmed craft via `AvatarCondition::park_craft` before Earth respawn).
+- Added `HIGH_G_BURN_PLAN.md` tracking the Expanse high-G propulsion, physiological stress, and cockpit HUD implementation checklist.
+
+### Fixed
+- Scaled hull-width `HalfSlab` Epstein `FusionTorch` thrust (`WIDE_FUSION_TORCH_THRUST = 5_600.0` in `crates/world/src/relief/vehicle_assembly/impulse/mod.rs` & `part/propulsion.rs`) while keeping compact 1-cell `FullCube` torches at `360.0`, enabling the `MCRN DART` to reach `11.0 G` at `100%` nominal throttle and `16.5 G` at `150%` overdrive instead of stalling at `1.6 G`.
+- Separated crosshair emission from physiological vignettes (`VitalStrain::emit_crosshair_at`/`emit_vignette`, `AvatarPosture::emit_crosshair_at`/`emit_vital_overlay`) and emitted `emit_vital_overlay` as the outermost layer in `CockpitConsole::emit_hud` (`crates/client/src/avatar/berth/console.rs` & `helm_optics.rs`), ensuring high-G tunnel vision and cardiac blackout render above all rocket HUD and shortcut overlays.
+
 ## [0.201.2] - 2026-12-18
 
 ### Fixed

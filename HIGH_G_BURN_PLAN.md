@@ -1,80 +1,37 @@
-# High-G Burn & Physiologische G-Belastung (The Expanse)
+# High-G Burn & Physiologische G-Belastung (The Expanse) – Umsetzungs-Checklist
 
-## Motivation
-
-Das Design der Rakete in World 2 (`MCRN DART`) ist an die Raumschiffe aus *The Expanse* (Epstein-Drive, Crash-Couch, Hoch-G-Manöver) angelehnt. Im Gegensatz zu einem rein sicheren Schublimit soll der Pilot den Schub bewusst über die gesunde Belastungsgrenze hinaus erhöhen können:
-
-- **Hohe G-Beschleunigungen** (z. B. 10–15+ G im Kampf- oder Notfall-Burn) sollen erreichbar sein.
-- **Anhaltende Überlastung** über der Toleranzgrenze soll schrittweise zu Tunnelblick, körperlicher Erschöpfung / Gesundheitsschaden (G-LOC / Gefäßbelastung) und schließlich zum **Tod des Charakters** führen, wenn der Schub nicht rechtzeitig reduziert wird.
-
----
-
-## Ist-Zustand im Code
-
-### 1. Schub, Masse & Beschleunigungslimits
-- **Triebwerk der MCRN Dart:** `crates/world/src/relief/craft_entity/blueprint/mcrn_dart/sections.rs` verbaut 1× `BlockMedium::FusionTorch`.
-- **Schubkonstante:** `FUSION_TORCH_THRUST = 360.0` in `crates/world/src/relief/vehicle_assembly/impulse/mod.rs`. Bei der Trockenmasse der MCRN Dart ergibt das leer nur ca. **1,2 G** (vgl. Test in `crates/world/src/relief/craft_entity/blueprint/readiness.rs`).
-- **Schubregler:** `ThrottleLever` in `crates/client/src/drive/rocket/throttle.rs` klemmt den Schub strikt auf `[0.0..=1.0]`.
-- **Hartes Beschleunigungscap:** `RigidImpulse::capped_velocity_delta` in `crates/world/src/relief/vehicle_assembly/impulse/mod.rs` begrenzt die lineare Beschleunigung fest auf:
-  - `MAX_THRUST_ACCEL = 32.0 m/s²` (~3,3 G, chemische Düsen)
-  - `MAX_FUSION_ACCEL = 78.5 m/s²` (~8,0 G, Standardhülle + `FusionTorch`)
-  - `MAX_KEEL_FUSION_ACCEL = 108.0 m/s²` (~11,0 G, `TitaniumHull` / `CarbonSilicate` + `FusionTorch`)
-
-### 2. Crash-Couch-Schwelle
-- In `crates/client/src/drive/rocket/mod.rs` (`RocketDrive::optic_telemetry`) und `crates/client/src/drive/pilot.rs` (`high_g_onset`) liegt die Belastungsschwelle (`onset_g`) bei:
-  - **4,0 G** ohne Crash-Couch
-  - **8,5 G** mit eingebauter `CrashCouch`
-
-### 3. Visuelle G-Belastung ohne Gesundheitsschaden
-- `HighGStrain` in `crates/client/src/posture/high_g.rs` ist derzeit bewusst **nicht tödlich**:
-  - `sustain_with_onset` erhöht `constriction` nur bis maximal `0.68` (Tunnelblick + FOV-Verengung).
-  - Es gibt keinen kumulativen G-Schaden, keinen Bewusstseinsverlust (G-LOC) und keinen Übergang zu `AvatarPosture::perish()` / `VitalStrain::perish()` (`crates/client/src/posture/mod.rs`, `crates/client/src/posture/vital.rs`).
+## 1. Bereits umgesetzt
+- [x] **Rumpfbreiter Epstein-Schub (`MCRN DART`)**: `WIDE_FUSION_TORCH_THRUST = 5_600.0` für die rumpfbreite `HalfSlab`-Epstein-Düse in [`impulse/mod.rs`](crates/world/src/relief/vehicle_assembly/impulse/mod.rs) und [`propulsion.rs`](crates/world/src/relief/vehicle_assembly/part/propulsion.rs) (11,0 G bei 100 %, 16,5 G bei 150 % Overdrive).
+- [x] **Kumulative, tödliche High-G-Belastung**: `burden` + nichtlineare Dosis-Kurve + Erholung + `collapsed()` in [`high_g.rs`](crates/client/src/posture/high_g.rs) und Übergang zu `AvatarPosture::perish()` in [`posture/mod.rs`](crates/client/src/posture/mod.rs).
+- [x] **Mortalitäts-Trigger beim G-LOC**: Sofortiger Blackout-Start in [`mortal_motor.rs`](crates/client/src/avatar/mortal_motor.rs) sowie Parken des Schiffs über `AvatarCondition::park_craft` vor dem Erde-Respawn.
+- [x] **Atomare Unit-Tests**: Tests für `HighGStrain`-Erholung, tödlichen Overdrive-Kollaps, `CrashCouch + Juice`-Schutz und `MCRN DART` 11 G / 16,5 G in [`high_g.rs`](crates/client/src/posture/high_g.rs) und [`readiness.rs`](crates/world/src/relief/craft_entity/blueprint/readiness.rs).
 
 ---
 
-## Geplante Arbeitspakete
-
-### Paket 1: Epstein-Schub & High-G-Bereich
-- [ ] `FUSION_TORCH_THRUST` bzw. das Schub-zu-Gewicht-Verhältnis der `MCRN DART` prüfen und so skalieren, dass die Rakete (auch leer/teilbeladen) deutlich über `8.5 G` hinaus beschleunigen kann.
-- [ ] Beschleunigungscaps (`MAX_FUSION_ACCEL`, `MAX_KEEL_FUSION_ACCEL`) in `crates/world/src/relief/vehicle_assembly/impulse/mod.rs` und `crates/world/src/relief/craft_entity/blueprint/readiness.rs` konsistent anheben (z. B. 15–20 G für Aerospace-Hüllen).
-- [ ] Optional: Overdrive-/High-G-Zone im `ThrottleLever` (z. B. normaler Flugbereich bis 100 % / sichere G-Grenze, darüber bewusster „High-G Burn“ bzw. Entsperrung), damit man im normalen Start-/Reiseflug nicht versehentlich sofort überlastet.
-
-### Paket 2: Kumulative G-Belastung, Schaden & Tod
-- [ ] `HighGStrain` (oder ein neues Value-Objekt / State-Decorator im `posture`-Modul) um kumulative physiologische Belastung (`g_dose` / `vascular_strain`) erweitern:
-  - Unterhalb von `onset_g`: Erholung über Zeit (Recovery-Rate).
-  - Oberhalb von `onset_g`: Belastung steigt nichtlinear mit `(proper_g - onset_g)` (z. B. leicht über Grenze = lange überlebbar; stark über Grenze wie 15–20 G = schneller Kollaps).
-- [ ] Mehrstufige Effekte definieren:
-  1. **Warnstufe:** Tunnelblick, FOV-Verengung, HUD-G-Bogen im roten Bereich.
-  2. **Kritische Stufe (G-Schaden / Pre-Blackout):** Pulsierender Herzschlag, stärkeres Abdunkeln/Rotstich, ggf. eingeschränkte Steuerreaktion.
-  3. **Letale Stufe:** Auslösen von `AvatarPosture::perish()` → `VitalStrain::Perishing` → vollständiger Blackout und Tod/Respawn.
-- [ ] Integration im Sitz-/Flug-Update (`crates/client/src/avatar/berth/seating.rs` und `crates/client/src/avatar/body/mod.rs`), sodass `perish()` sauber durchläuft und der Spieler/das Schiff danach in einem konsistenten Zustand landen.
-
-### Paket 3: HUD- & Audio-Feedback
-- [ ] G-Load-Bogen in `crates/client/src/menu/orrery_hud/propulsion_arcs.rs` an die neuen Maximal-G-Werte und Gefahrenzonen anpassen.
-- [ ] Akustisches Warnfeedback (Herzschlag / Belastungs-Cue) an kritische G-Belastung koppeln.
-
-### Paket 4: Tests
-- [ ] Atomare Unit-Tests für `HighGStrain` / `AvatarPosture`:
-  - Unterhalb `onset_g` kein Schaden, vollständige Erholung.
-  - Kurzzeitiger High-G-Spike führt zu Tunnelblick, aber nicht sofort zum Tod.
-  - Anhaltender High-G-Burn über `onset_g` löst `perished()` aus.
-  - `CrashCouch` (8,5 G) schützt signifikant länger als einfacher Sitz (4,0 G).
-- [ ] Unit-Tests für `McrnDartBlueprint` / `LaunchReadiness`:
-  - Maximale Beschleunigung der `MCRN DART` überschreitet die Crash-Couch-Schwelle (`> 8.5 G`).
-  - Bestehende Überladungs-Tests (`world2_heavy`) bei Bedarf an das neue Gleichgewicht anpassen.
+## 2. Kritische Live-Gameplay-Bugs (Priorität 1)
+- [x] **Tunnelblick & Todes-Blackout in Raketen rendern**: In [`helm_optics.rs`](crates/client/src/avatar/helm_optics.rs) (`emit_flight_layers` & `EngineIgnition::Offline`) wird `posture.emit_reticle_at(...)` bei allen Raketen komplett übersprungen. Physiologisches Overlay (High-G-Tunnelblick + `VitalStrain`-Blackout) vom Fadenkreuz trennen und **als oberste Schicht über allen HUD-/Avionik-/Shortcut-Overlays** in [`console.rs`](crates/client/src/avatar/berth/console.rs) zeichnen, damit HUD-Linien nicht durch den Blackout leuchten.
+- [ ] **High-G-FOV-Verengung im Raketenflug aktivieren**: In [`embodied/mod.rs`](crates/client/src/avatar/embodied/mod.rs) (`step_motion` im `step_driving`-Zweig) `self.sight_line.advance_lens(...)` aufrufen, damit `posture.cardiac_fov()` während des Flugs (Cockpit & Nose-Cam) wirkt und danach sauber zurückblendet.
+- [ ] **Dead-Man-Switch beim Piloten-Tod**: Vor dem Parken des Schiffs in [`mortal_motor.rs`](crates/client/src/avatar/mortal_motor.rs) / [`helmed.rs`](crates/client/src/drive/helmed.rs) den Schub auf `0` schneiden (`proper_accel = Vec3::ZERO`), damit die verlassene Rakete nach dem Tod nicht endlos mit 16,5 G davonrast.
+- [ ] **Crash-Couch-Juice-Paradoxon auflösen**: In [`overdrive.rs`](crates/client/src/drive/rocket/overdrive.rs) wird *The Juice* derzeit nur bei Overdrive (`> 100 %`) injiziert – dadurch tötet **100 % Normalschub (11,0 G)** ohne Juice in ~8,5 s, während **110 % Overdrive (12,1 G)** mit Juice (`13,5 G` Limit) völlig sicher ist. Juice-Injektion an die reale G-Last (`proper_g > COUCH_BASE_G`) oder konsistent an die Belastungsgrenze koppeln.
 
 ---
 
-## Offene Designfragen
-
-1. **Ziel-Beschleunigung der MCRN Dart:** Wie viel Maximal-G soll die leere MCRN Dart erreichen (z. B. 12 G, 15 G oder 20 G)?
-2. **Schubsteuerung:** Soll der volle High-G-Schub direkt über den normalen Schubregler (0–100 %) anliegen, oder soll es oberhalb der sicheren Grenze einen bewussten „High-G Overdrive“ (z. B. gehaltene Taste / Entsperrung) geben?
-3. **„The Juice“ (Expanse-Injektion):** Soll die `CrashCouch` einfach einen fixen hohen Schutz (`8.5 G`) bieten oder später noch aktivierbares „Juice“ als eigenen Buff bekommen?
-4. **Verhalten des Schiffs beim Tod des Piloten:** Soll beim Tod (`perish()`) der Schub automatisch auf `0` gehen (Dead-Man-Switch) oder weiterbrennen?
+## 3. Physik- & Simulations-Korrektheit (Priorität 2)
+- [ ] **Decorator-Reihenfolge in `sample_loaded_impulse` korrigieren**: In [`blueprint/mod.rs`](crates/world/src/relief/craft_entity/blueprint/mod.rs) `FusionTorchStage` **vor** `VernierAttitudeStage` einordnen, damit vertikale RCS-Düsen bei aktivem Epstein-Drive sauber abschalten (konsistent mit `rcs_demands` / Wireframe).
+- [ ] **Echte Körper-G-Last (`proper_g`) statt Wunsch-Schub messen**: In [`rocket/mod.rs`](crates/client/src/drive/rocket/mod.rs) `proper_g` aus der **realen** nicht-gravitativen Geschwindigkeitsänderung (nach `NozzleThrustStep`-Taper, `AtmosphericEntryStep`-Reentry-Bremsung und `TouchdownStep`-Aufprall) berechnen – so wirken auch Aerobraking-G und Aufprall-G, und am Speed-Cap entstehen keine Geister-G.
+- [ ] **Overdrive (> 100 %) in `CraftPose` erhalten**: In [`order.rs`](crates/world/src/relief/vehicle_assembly/impulse/order.rs) `pose_motion()` nicht hart auf `[-1.0, 1.0]` klemmen, damit Außenansicht, Multiplayer und Plumes auch 101–150 % Schub korrekt abbilden.
+- [ ] **Passagiere & stehende Crew ebenfalls G-Belastung aussetzen**:
+  - `VehiclePilot::Passenger` in [`pilot.rs`](crates/client/src/drive/pilot.rs) mit der echten Schiffs-`proper_g` versorgen statt `0.0`.
+  - In [`body/mod.rs`](crates/client/src/avatar/body/mod.rs) (`step_ship_deck`) stehende Crew während eines High-G-Burns belasten statt über `step_vital_recovery(dt)` zu heilen, und [`DeckFrame::thrust_from_pose`](crates/world/src/relief/craft_entity/deck.rs) nicht auf `14.0 m/s²` (~1,4 G) klemmen.
+  - Beim Aufstehen/Aussteigen in [`seating.rs`](crates/client/src/avatar/berth/seating.rs) bestehende `HighGStrain`-Belastung nicht sofort auf `0` zurücksetzen, sondern regulär ausklingen lassen.
 
 ---
 
-## Architektur-Hinweise (AGENTS.md)
-
-- **Pure OOP / Elegant Objects:** Maximal **4 Felder** pro Struct, keine Getter/Setter („Tell, Don't Ask“), unveränderliche Zustandsübergänge, keine `is_`-Präfixe, keine `-er`/`-or`-Namen.
-- **Dateigröße:** Keine Quelldatei darf **300 Zeilen** überschreiten.
+## 4. Audio-, HUD- & Savegame-Feinschliff (Priorität 3)
+- [ ] **Pre-Blackout-Herzschlag & Belastungs-Feedback**: Akustisches Herzschlag-Warnsignal (`MonitoredPulse`) bereits in der kritischen Vor-Phase (`burden >= 0.50`) auslösen, nicht erst nach unumkehrbarem `perish()`.
+- [ ] **Overdrive-Akustik (101–150 %) hörbar machen**: In [`acoustics/src/deck.rs`](crates/acoustics/src/deck.rs) klemmen `ep_gain` (`.clamp(0.0, 0.66)`) und `ep_rate` (`.clamp(0.0, 1.0)`) den Epstein-Loop exakt bei 100 % – 150 % Overdrive klingt akustisch identisch zu 100 %. Headroom für Gain & Pitch-Anstieg bis `1.50` freigeben.
+- [ ] **Satchel/Controls-Tablet-Freeze im Flug (`SatchelAvatar`)**: In [`satchel_guard.rs`](crates/client/src/avatar/satchel_guard.rs) stoppt ein offenes Inventar oder Controls-Tablet `step_motion` komplett (friert also im Flug auch Schub & G-Belastung ein). Prüfen, ob im Flug (`driving()`) Physik & High-G weiterlaufen sollten.
+- [ ] **Physik-Konstanten zentralisieren**: Duplizierte Konstanten (`MIN_CRAFT_MASS`, `MAX_THRUST_ACCEL`, `MAX_FUSION_ACCEL`, `MAX_KEEL_FUSION_ACCEL`) zwischen [`impulse/mod.rs`](crates/world/src/relief/vehicle_assembly/impulse/mod.rs) und [`readiness.rs`](crates/world/src/relief/craft_entity/blueprint/readiness.rs) auf eine einzige Quelle zusammenführen.
+- [ ] **Schub-vs.-Masse-Architektur vereinheitlichen**: Evaluieren, ob `FullCube`-`FusionTorch` bzw. benutzergebaute Großschiffe über Reaktor-/Triebwerksgröße (analog `ScalableBellStage` / `GridBody`) statt über Blockform (`HalfSlab`) + harte Caps skaliert werden sollen.
+- [ ] **Alt-Schiffe in Savegames (`worlds/world_2`)**: Klären, ob bestehende `MCRN DART`-Saves beim Laden um fehlende `ThermalFin`s ergänzt oder neu aus dem Blueprint gespawnt werden sollen.
+- [ ] **Veraltete `client`-Tests nachziehen**: Bestehende Fehler unabhängig von High-G bereinigen (z. B. `KeyX`-Zündung in [`solar_chart_tests.rs`](crates/client/src/solar_chart_tests.rs), Architektur-Guard in [`digest.rs`](crates/world/src/relief/craft_entity/blueprint/digest.rs)).

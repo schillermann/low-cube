@@ -15,7 +15,7 @@ use crate::posture::AvatarPosture;
 use crate::server_satchel::StartingSatchel;
 use super::bearing::AvatarBearing;
 use super::body::AvatarBody;
-use super::condition::{AvatarCondition, BlackoutStep};
+use super::condition::BlackoutStep;
 use super::gear::AvatarGear;
 use super::sight::AvatarSight;
 use super::AvatarMotor;
@@ -74,7 +74,7 @@ impl EmbodiedAvatar {
         self.pose_at(self.body.visual_position())
     }
 
-    fn surface_reach(&self) -> SurfaceReach {
+    pub(super) fn surface_reach(&self) -> SurfaceReach {
         let pos = self.body.position();
         self.sight_line.surface_reach(self.pose_at(pos).eye_origin(), pos, self.body.standing(), self.body.driving())
     }
@@ -95,13 +95,13 @@ impl EmbodiedAvatar {
         let _ = self.body.drain_flight_residue(world);
     }
 
-    fn tick_ambient(&mut self, dt: f32) {
+    pub(super) fn tick_ambient(&mut self, dt: f32) {
         self.bearing.step_polaroid(dt);
         self.gear.step_timers(dt);
         self.body.step_console(dt);
     }
 
-    fn advance_blackout(&mut self, dt: f32) -> BlackoutStep {
+    pub(super) fn advance_blackout(&mut self, dt: f32) -> BlackoutStep {
         let step = self.body.advance_perish(dt);
         if step == BlackoutStep::Revive {
             return BlackoutStep::Revive;
@@ -149,42 +149,6 @@ impl EmbodiedAvatar {
     fn current_presence(&self) -> world::CompanionPresence {
         let pose = self.pose_at(self.body.visual_position());
         world::CompanionPresence::new(0, pose.capture_kinematics(), self.bearing.rhythm().wire_tuple(), self.gear.presence_attire())
-    }
-}
-
-impl AvatarCondition for EmbodiedAvatar {
-    fn perished(&self) -> bool { self.body.perished() }
-    fn lethal_contact(&self, world: &dyn PlanetaryWorld) -> bool { world.lethal_at(self.body.position()) }
-    fn satchel_open(&self) -> bool { self.gear.satchel_open() || self.body.controls_tablet_open() }
-    fn sheltered_berth(&self) -> bool { !self.body.standing() }
-    fn ear_locus(&self) -> Vec3 { self.body.position() }
-
-    fn abort_hands(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        self.gear.abort_hands(self.surface_reach(), world)
-    }
-
-    fn step_satchel_idle(&mut self, dt: f32) {
-        self.tick_ambient(dt);
-        self.body.settle_span();
-        self.bearing.calm();
-    }
-
-    fn step_blackout(&mut self, dt: f32) -> BlackoutStep {
-        self.tick_ambient(dt);
-        self.body.settle_span();
-        self.advance_blackout(dt)
-    }
-
-    fn revive_at(&mut self, spawn: Vec3, surface_up: Vec3) {
-        self.body.respawn_at(spawn);
-        self.sight_line.reset_horizon();
-        self.sight_line.reorient_surface(surface_up, 32.0);
-        self.bearing.reset();
-        self.gear.calm_hands();
-    }
-
-    fn reconcile_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        self.body.reconcile_cosmic_frame(world)
     }
 }
 

@@ -1,7 +1,49 @@
 use glam::Vec3;
+use world::PlanetaryWorld;
 use crate::attire::{HeldRelic, PhotoShutter, TabletPresentation, ToolNozzle};
+use super::super::condition::{AvatarCondition, BlackoutStep};
 use super::super::{BlackBoxDeck, PhotoPort, SatchelPort};
 use super::EmbodiedAvatar;
+
+impl AvatarCondition for EmbodiedAvatar {
+    fn perished(&self) -> bool { self.body.perished() }
+    fn lethal_contact(&self, world: &dyn PlanetaryWorld) -> bool { world.lethal_at(self.body.position()) }
+    fn satchel_open(&self) -> bool { self.gear.satchel_open() || self.body.controls_tablet_open() }
+    fn sheltered_berth(&self) -> bool { !self.body.standing() }
+    fn ear_locus(&self) -> Vec3 { self.body.position() }
+
+    fn abort_hands(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+        self.gear.abort_hands(self.surface_reach(), world)
+    }
+
+    fn step_satchel_idle(&mut self, dt: f32) {
+        self.tick_ambient(dt);
+        self.body.settle_span();
+        self.bearing.calm();
+    }
+
+    fn step_blackout(&mut self, dt: f32) -> BlackoutStep {
+        self.tick_ambient(dt);
+        self.body.settle_span();
+        self.advance_blackout(dt)
+    }
+
+    fn revive_at(&mut self, spawn: Vec3, surface_up: Vec3) {
+        self.body.respawn_at(spawn);
+        self.sight_line.reset_horizon();
+        self.sight_line.reorient_surface(surface_up, 32.0);
+        self.bearing.reset();
+        self.gear.calm_hands();
+    }
+
+    fn park_craft(&mut self, world: &mut dyn PlanetaryWorld) {
+        self.body.park_helmed_craft(world);
+    }
+
+    fn reconcile_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
+        self.body.reconcile_cosmic_frame(world)
+    }
+}
 
 impl PhotoPort for EmbodiedAvatar {
     fn take_photo_shutter(&mut self) -> PhotoShutter {

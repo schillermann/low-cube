@@ -14,6 +14,7 @@ pub use self::stages::{
 
 pub(super) const NOZZLE_THRUST: f32 = 72.0;
 pub(super) const FUSION_TORCH_THRUST: f32 = 360.0;
+pub(super) const WIDE_FUSION_TORCH_THRUST: f32 = 5_600.0;
 pub(super) const RCS_HORN_THRUST: f32 = 30.0;
 pub(super) const BELL_TORQUE_SCALE: f32 = 0.12;
 pub(super) const RCS_TORQUE_SCALE: f32 = 0.95;
@@ -183,11 +184,12 @@ impl RigidImpulse {
         Self::new(self.linear_force + force, self.torque + bell_torque, self.tensor, self.gyro_trim)
     }
 
-    pub fn with_fusion_burn(self, lever_arm: Vec3, thrust_dir: Vec3, throttle: f32) -> Self {
+    pub fn with_fusion_burn(self, lever_arm: Vec3, thrust_dir: Vec3, throttle: f32, wide_bell: bool) -> Self {
         if throttle <= 0.01 {
             return self;
         }
-        let force = thrust_dir * (FUSION_TORCH_THRUST * throttle);
+        let peak = if wide_bell { WIDE_FUSION_TORCH_THRUST } else { FUSION_TORCH_THRUST };
+        let force = thrust_dir * (peak * throttle);
         let bell_torque = lever_arm.cross(force) * (BELL_TORQUE_SCALE * 0.5);
         Self::new(self.linear_force + force, self.torque + bell_torque, self.tensor, self.gyro_trim)
     }

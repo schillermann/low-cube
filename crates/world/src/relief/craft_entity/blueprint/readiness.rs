@@ -256,12 +256,18 @@ mod tests {
         });
 
         let empty = triptych.readiness_at(0.0, 9.81);
-        assert!(empty.capable() && !empty.cargo_overloaded() && empty.twr() > 1.15);
+        assert!(empty.capable() && !empty.cargo_overloaded() && empty.twr() > 10.5);
 
-        let world2_heavy = triptych.readiness_at(109.92, 9.81);
-        assert!(!world2_heavy.capable() && world2_heavy.cargo_overloaded() && world2_heavy.twr() < 0.50);
-        assert!(world2_heavy.excess_tonnage() > 90.0);
+        let full = crate::PilotOrder::from_channels(Vec3::Y, Vec3::ZERO, Vec3::ZERO, crate::AttitudeGuidance::Engaged);
+        let nominal_g = bp.sample_loaded_impulse(&full, pose, 0.0).overdrive_fusion_velocity_delta(bp.aerospace_framed(), false, 1.0).length() / 9.81;
+        let overdrive_order = crate::PilotOrder::from_channels(Vec3::Y * 1.5, Vec3::ZERO, Vec3::ZERO, crate::AttitudeGuidance::Engaged);
+        let overdrive_g = bp.sample_loaded_impulse(&overdrive_order, pose, 0.0).overdrive_fusion_velocity_delta(bp.aerospace_framed(), true, 1.0).length() / 9.81;
+        assert!(nominal_g > 10.5 && overdrive_g > 16.0, "MCRN Dart must reach ~11 G nominal ({nominal_g:.1} G) and ~16.5 G at 150% overdrive ({overdrive_g:.1} G)");
 
-        assert!(triptych.readiness_at(109.92, 0.0).capable());
+        let overloaded = triptych.readiness_at(700.0, 9.81);
+        assert!(!overloaded.capable() && overloaded.cargo_overloaded() && overloaded.twr() < 1.0);
+        assert!(overloaded.excess_tonnage() > 90.0);
+
+        assert!(triptych.readiness_at(700.0, 0.0).capable());
     }
 }

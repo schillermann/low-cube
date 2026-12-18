@@ -86,12 +86,15 @@ impl VitalStrain {
         }
     }
 
-    pub fn emit_reticle_at(self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
-        let constrict = self.cardiac_constriction();
-        let dying = self.perished();
-        if !dying && constrict < 0.65 {
+    pub fn emit_crosshair_at(self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
+        if !self.perished() && self.cardiac_constriction() < 0.65 {
             crosshair.emit_crosshair(target);
         }
+    }
+
+    pub fn emit_vignette(self, target: &mut dyn world::MeshTarget) {
+        let constrict = self.cardiac_constriction();
+        let dying = self.perished();
         if constrict <= 0.01 {
             return;
         }

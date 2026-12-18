@@ -20,5 +20,6 @@ pub(super) trait AvatarCondition {
     fn step_satchel_idle(&mut self, dt: f32);
     fn step_blackout(&mut self, dt: f32) -> BlackoutStep;
     fn revive_at(&mut self, spawn: Vec3, surface_up: Vec3);
+    fn park_craft(&mut self, world: &mut dyn PlanetaryWorld);
     fn reconcile_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool;
 }

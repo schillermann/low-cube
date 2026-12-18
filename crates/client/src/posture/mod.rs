@@ -105,12 +105,15 @@ impl AvatarPosture {
     }
 
     pub fn sustain_high_g(self, proper_g: f32, onset_g: f32, dt: f32) -> Self {
-        Self::with_components(
-            self.elevation,
-            self.leap,
-            self.vital,
-            self.high_g.sustain_with_onset(proper_g, onset_g, dt),
-        )
+        if self.perished() {
+            return self;
+        }
+        let next_g = self.high_g.sustain_with_onset(proper_g, onset_g, dt);
+        if next_g.collapsed() {
+            self.perish()
+        } else {
+            Self::with_components(self.elevation, self.leap, self.vital, next_g)
+        }
     }
 
     pub const fn perished(&self) -> bool {
@@ -134,11 +137,20 @@ impl AvatarPosture {
         self.emit_reticle_at(crate::menu::ScreenPoint::center(), target);
     }
 
-    pub fn emit_reticle_at(&self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
-        self.vital.emit_reticle_at(crosshair, target);
+    pub fn emit_crosshair_at(&self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
+        self.vital.emit_crosshair_at(crosshair, target);
+    }
+
+    pub fn emit_vital_overlay(&self, target: &mut dyn world::MeshTarget) {
+        self.vital.emit_vignette(target);
         if !self.perished() {
             self.high_g.emit_tunnel_vision(target);
         }
+    }
+
+    pub fn emit_reticle_at(&self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
+        self.emit_crosshair_at(crosshair, target);
+        self.emit_vital_overlay(target);
     }
 
     pub fn advance_perish(self, dt: f32) -> (Self, bool) {

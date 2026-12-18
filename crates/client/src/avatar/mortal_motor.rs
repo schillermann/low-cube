@@ -22,6 +22,7 @@ impl RevivalLocus {
         match self {
             Self::Grounded => (Self::Grounded, avatar.reconcile_frame(world)),
             Self::Earthbound => {
+                avatar.park_craft(world);
                 world.anchor_to_frame(world::CosmicFrame::earth(), Vec3::ZERO);
                 let arrival = spawn.locate(world);
                 world.anchor_to_frame(world::CosmicFrame::earth(), arrival);
@@ -71,7 +72,7 @@ impl<M: AvatarCondition, S: SpawnLocus> MortalMotor<M, S> {
 
     fn advance_blackout(&mut self, dt: f32, world: &dyn PlanetaryWorld) {
         if self.origin.step_blackout(dt) == BlackoutStep::Revive {
-            if world.cosmic_frame().earth_centered() {
+            if world.cosmic_frame().earth_centered() && !self.origin.sheltered_berth() {
                 let arrival = self.spawn.locate(world);
                 self.origin.revive_at(arrival, world.surface_up_at(arrival));
             } else {
@@ -97,6 +98,7 @@ impl<M: AvatarCondition, S> AvatarCondition for MortalMotor<M, S> {
     fn step_satchel_idle(&mut self, dt: f32) { self.origin.step_satchel_idle(dt); }
     fn step_blackout(&mut self, dt: f32) -> BlackoutStep { self.origin.step_blackout(dt) }
     fn revive_at(&mut self, spawn: Vec3, surface_up: Vec3) { self.origin.revive_at(spawn, surface_up); }
+    fn park_craft(&mut self, world: &mut dyn PlanetaryWorld) { self.origin.park_craft(world); }
     fn reconcile_frame(&mut self, world: &mut dyn PlanetaryWorld) -> bool { self.origin.reconcile_frame(world) }
 }
 
@@ -141,7 +143,7 @@ impl<M: AvatarMotor + AvatarCondition, S: SpawnLocus> AvatarMotor for MortalMoto
             return;
         }
         self.origin.step_motion(dt, controls, world);
-        if self.origin.lethal_contact(world) {
+        if self.incapacitated(world) {
             self.advance_blackout(dt, world);
         }
     }

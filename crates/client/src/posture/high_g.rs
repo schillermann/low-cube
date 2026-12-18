@@ -2,39 +2,53 @@ use std::f32::consts::TAU;
 use glam::Vec3;
 use world::{MeshTarget, Quad};
 
-/// Sustained `> 4 G` spacecraft proper-acceleration vascular tunnel vision without lethal blackout.
+const LINEAR_DOSE_RATE: f32 = 0.022;
+const QUADRATIC_DOSE_RATE: f32 = 0.010;
+const RECOVERY_RATE: f32 = 0.14;
+
+/// Sustained spacecraft proper-acceleration vascular tunnel vision and cumulative lethal G-LOC burden (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct HighGStrain {
     constriction: f32,
+    burden: f32,
 }
 
 impl HighGStrain {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(constriction: f32) -> Self {
-        Self { constriction }
+    pub const fn new(constriction: f32, burden: f32) -> Self {
+        Self { constriction, burden }
     }
 
     pub const fn relaxed() -> Self {
-        Self::new(0.0)
+        Self::new(0.0, 0.0)
     }
 
     pub const fn constriction(self) -> f32 {
         self.constriction
     }
 
+    pub const fn collapsed(self) -> bool {
+        self.burden >= 1.0
+    }
+
     pub fn sustain_with_onset(self, proper_g: f32, onset_g: f32, dt: f32) -> Self {
         let step = dt.max(0.0);
-        let (target, rate) = if proper_g > onset_g {
-            (((proper_g - onset_g) / 5.0).clamp(0.0, 1.0) * 0.64, 1.65)
+        let excess = (proper_g - onset_g).max(0.0);
+        let (next_burden, target, rate) = if excess > 0.0 {
+            let dose_rate = LINEAR_DOSE_RATE * excess + QUADRATIC_DOSE_RATE * excess * excess;
+            let burden = (self.burden + dose_rate * step).clamp(0.0, 1.0);
+            let visual = ((excess / 5.0).clamp(0.0, 1.0) * 0.64).max(burden * 0.94);
+            (burden, visual.clamp(0.0, 0.96), 1.65)
         } else {
-            (0.0, 2.40)
+            let burden = (self.burden - RECOVERY_RATE * step).max(0.0);
+            (burden, (burden * 0.45).clamp(0.0, 0.96), 2.40)
         };
         let next = self.constriction + (target - self.constriction) * (rate * step).clamp(0.0, 1.0);
-        Self::new(next.clamp(0.0, 0.68))
+        Self::new(next.clamp(0.0, 0.96), next_burden)
     }
 
     pub fn fov_narrowing_rad(self) -> f32 {
-        (24.0 * self.constriction).to_radians()
+        (28.0 * self.constriction).to_radians()
     }
 
     pub fn emit_tunnel_vision(self, target: &mut dyn MeshTarget) {
@@ -42,19 +56,20 @@ impl HighGStrain {
         if c <= 0.015 {
             return;
         }
-        let soft_inner = (0.82 * (1.0 - c)).max(0.14);
-        let (outer_r, feather, edge_alpha) = (1.50, 0.78 + 0.30 * c, (c * 1.38).clamp(0.0, 0.92));
+        let b = self.burden.clamp(0.0, 1.0);
+        let soft_inner = (0.82 * (1.0 - c)).max(0.06);
+        let (outer_r, feather, edge_alpha) = (1.50, 0.78 + 0.30 * c, (c * 1.38 + b * 0.18).clamp(0.0, 0.96));
         let alpha_at = |r: f32| {
             let u = ((r - soft_inner * 0.48) / feather).clamp(0.0, 1.0);
             (u * u * (3.0 - 2.0 * u) * edge_alpha).clamp(0.0, 1.0)
         };
         let (bands, segs) = (8usize, 28usize);
-        for b in 0..bands {
-            let (t0, t1) = ((b as f32) / (bands as f32), ((b + 1) as f32) / (bands as f32));
+        for band in 0..bands {
+            let (t0, t1) = ((band as f32) / (bands as f32), ((band + 1) as f32) / (bands as f32));
             let (r0, r1, tm) = (outer_r * t0, outer_r * t1, (t0 + t1) * 0.5);
             let (a0, a1) = (alpha_at(r0), alpha_at(r1).max(1e-4));
-            let tint = (1.0 - tm * 0.72) * (0.06 + 0.10 * c);
-            let col = Vec3::new(tint * 0.85, tint * 0.30, tint * 0.45);
+            let tint = (1.0 - tm * 0.72) * (0.06 + 0.10 * c + 0.12 * b);
+            let col = Vec3::new(tint * (0.85 + 0.15 * b), tint * (0.30 * (1.0 - b)), tint * (0.45 * (1.0 - b)));
             let grad_norm = Vec3::new(r0, (r1 - r0).max(1e-4), (a0 / a1).clamp(0.0, 1.0));
             for s in 0..segs {
                 let (ang0, ang1) = ((s as f32) * TAU / (segs as f32), ((s + 1) as f32) * TAU / (segs as f32));
@@ -64,5 +79,45 @@ impl HighGStrain {
                 target.push_quad(Quad::glowing(p0, p1, p2, p3, grad_norm, col, -a1));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::posture::AvatarPosture;
+    use super::HighGStrain;
+
+    #[test]
+    fn sub_threshold_load_never_collapses_and_recovers_after_spike() {
+        let mut strain = HighGStrain::relaxed();
+        for _ in 0..60 {
+            strain = strain.sustain_with_onset(16.5, 13.5, 0.05);
+        }
+        assert!(!strain.collapsed() && strain.constriction() > 0.35);
+        for _ in 0..200 {
+            strain = strain.sustain_with_onset(1.0, 13.5, 0.05);
+        }
+        assert!(!strain.collapsed() && strain.constriction() < 0.01);
+    }
+
+    #[test]
+    fn sustained_high_g_overdrive_ends_in_lethal_perish_and_juice_extends_survival() {
+        let mut plain = AvatarPosture::crouching();
+        let mut juiced = AvatarPosture::crouching();
+        let mut plain_secs = 0.0;
+        let mut juiced_secs = 0.0;
+        for _ in 0..400 {
+            if !plain.perished() {
+                plain = plain.sustain_high_g(16.5, 4.0, 0.05);
+                plain_secs += 0.05;
+            }
+            if !juiced.perished() {
+                juiced = juiced.sustain_high_g(16.5, 13.5, 0.05);
+                juiced_secs += 0.05;
+            }
+        }
+        assert!(plain.perished(), "Sustained 16.5 G on plain seat must be fatal");
+        assert!(juiced.perished(), "Sustained 16.5 G even with Crash-Couch Juice (13.5 G) must end fatally");
+        assert!(juiced_secs > plain_secs * 4.0 && juiced_secs < 10.0);
     }
 }
