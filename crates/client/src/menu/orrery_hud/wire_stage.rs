@@ -83,7 +83,7 @@ impl SchematicStage {
         target: &mut dyn MeshTarget,
     ) {
         let ux = self.scale_ux.1;
-        PixelStamp::new(size.0 * ux, size.1, col).emit_centered(text, pos.x, pos.y, target);
+        PixelStamp::metric(size.1, ux, col).emit_centered(text, pos.x, pos.y, target);
     }
 
     pub(super) fn emit_idle_pod(self, center: Vec3, radius: f32, target: &mut dyn MeshTarget) {

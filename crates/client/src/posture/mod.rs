@@ -142,18 +142,18 @@ impl AvatarPosture {
 
     #[cfg(test)]
     pub fn emit_reticle(&self, target: &mut dyn world::MeshTarget) {
-        self.emit_crosshair_at(crate::menu::ScreenPoint::center(), target);
-        self.emit_vital_overlay(target);
+        self.emit_crosshair_for_aspect(crate::menu::ScreenPoint::center(), 16.0 / 9.0, target);
+        self.emit_vital_overlay_for_aspect(16.0 / 9.0, target);
     }
 
-    pub fn emit_crosshair_at(&self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
-        self.vital.emit_crosshair_at(crosshair, target);
+    pub fn emit_crosshair_for_aspect(&self, crosshair: crate::menu::ScreenPoint, aspect: f32, target: &mut dyn world::MeshTarget) {
+        self.vital.emit_crosshair_for_aspect(crosshair, aspect, target);
     }
 
-    pub fn emit_vital_overlay(&self, target: &mut dyn world::MeshTarget) {
-        self.vital.emit_vignette(target);
+    pub fn emit_vital_overlay_for_aspect(&self, aspect: f32, target: &mut dyn world::MeshTarget) {
+        self.vital.emit_vignette_for_aspect(aspect, target);
         if !self.perished() {
-            self.high_g.emit_tunnel_vision(target);
+            self.high_g.emit_tunnel_vision_for_aspect(aspect, target);
         }
     }
 

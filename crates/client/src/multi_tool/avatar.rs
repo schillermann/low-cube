@@ -278,8 +278,8 @@ impl AvatarMotor for MultiToolAvatar {
         self.deck = self.deck.advanced_notice(dt, self.origin.mounted_nozzle());
     }
 
-    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
-        self.origin.emit_reticle_for_aspect(aspect, target);
+    fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
+        self.origin.emit_reticle_for_frame(frame, target);
         if !self.origin.satchel_open() && !self.origin.helm_occupied() {
             let slate_key = self.bindings.label_for(ControlAction::GlassSlate);
             let satchel_key = self.bindings.label_for(ControlAction::Satchel);

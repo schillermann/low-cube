@@ -64,14 +64,16 @@ impl HighGStrain {
         (28.0 * self.constriction).to_radians()
     }
 
-    pub fn emit_tunnel_vision(self, target: &mut dyn MeshTarget) {
+    pub fn emit_tunnel_vision_for_aspect(self, aspect: f32, target: &mut dyn MeshTarget) {
         let c = self.constriction;
         if c <= 0.015 {
             return;
         }
+        let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
         let b = self.burden.clamp(0.0, 1.0);
         let soft_inner = (0.82 * (1.0 - c)).max(0.06);
-        let (outer_r, feather, edge_alpha) = (1.50, 0.78 + 0.30 * c, (c * 1.38 + b * 0.18).clamp(0.0, 0.96));
+        let outer_r = (1.45 / ux).max(1.50);
+        let (feather, edge_alpha) = (0.78 + 0.30 * c, (c * 1.38 + b * 0.18).clamp(0.0, 0.96));
         let alpha_at = |r: f32| {
             let u = ((r - soft_inner * 0.48) / feather).clamp(0.0, 1.0);
             (u * u * (3.0 - 2.0 * u) * edge_alpha).clamp(0.0, 1.0)
@@ -83,12 +85,12 @@ impl HighGStrain {
             let (a0, a1) = (alpha_at(r0), alpha_at(r1).max(1e-4));
             let tint = (1.0 - tm * 0.72) * (0.06 + 0.10 * c + 0.12 * b);
             let col = Vec3::new(tint * (0.85 + 0.15 * b), tint * (0.30 * (1.0 - b)), tint * (0.45 * (1.0 - b)));
-            let grad_norm = Vec3::new(r0, (r1 - r0).max(1e-4), (a0 / a1).clamp(0.0, 1.0));
+            let grad_norm = Vec3::new(r0 * ux, ((r1 - r0) * ux).max(1e-4), (a0 / a1).clamp(0.0, 1.0));
             for s in 0..segs {
                 let (ang0, ang1) = ((s as f32) * TAU / (segs as f32), ((s + 1) as f32) * TAU / (segs as f32));
                 let (c0, s0, c1, s1) = (ang0.cos(), ang0.sin(), ang1.cos(), ang1.sin());
-                let (p0, p1) = (Vec3::new(c0 * r0, s0 * r0, 0.0), Vec3::new(c1 * r0, s1 * r0, 0.0));
-                let (p2, p3) = (Vec3::new(c1 * r1, s1 * r1, 0.0), Vec3::new(c0 * r1, s0 * r1, 0.0));
+                let (p0, p1) = (Vec3::new(c0 * r0 * ux, s0 * r0, 0.0), Vec3::new(c1 * r0 * ux, s1 * r0, 0.0));
+                let (p2, p3) = (Vec3::new(c1 * r1 * ux, s1 * r1, 0.0), Vec3::new(c0 * r1 * ux, s0 * r1, 0.0));
                 target.push_quad(Quad::glowing(p0, p1, p2, p3, grad_norm, col, -a1));
             }
         }

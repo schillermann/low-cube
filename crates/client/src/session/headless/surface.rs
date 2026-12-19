@@ -38,21 +38,27 @@ impl MeshTarget for QuadSink {
     }
 }
 
-/// Windowless Fake-Object implementation of `PlatformSurface` enabling autonomous headless game sessions (`3` fields).
+/// Windowless Fake-Object implementation of `PlatformSurface` enabling autonomous headless game sessions (`4` fields).
 pub struct HeadlessSurface {
     viewport: (u32, u32),
     captured: Cell<bool>,
+    fullscreen: Cell<bool>,
     ui_quads: Rc<RefCell<Vec<Quad>>>,
 }
 
 impl HeadlessSurface {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(viewport: (u32, u32), captured: Cell<bool>, ui_quads: Rc<RefCell<Vec<Quad>>>) -> Self {
-        Self { viewport, captured, ui_quads }
+    pub const fn new(
+        viewport: (u32, u32),
+        captured: Cell<bool>,
+        fullscreen: Cell<bool>,
+        ui_quads: Rc<RefCell<Vec<Quad>>>,
+    ) -> Self {
+        Self { viewport, captured, fullscreen, ui_quads }
     }
 
     pub fn hd(ui_quads: Rc<RefCell<Vec<Quad>>>) -> Self {
-        Self::new((1280, 720), Cell::new(true), ui_quads)
+        Self::new((1280, 720), Cell::new(true), Cell::new(false), ui_quads)
     }
 
     pub fn cursor_captured(&self) -> bool {
@@ -63,6 +69,20 @@ impl HeadlessSurface {
 impl PlatformSurface for HeadlessSurface {
     fn resize(&mut self, width: u32, height: u32) {
         self.viewport = (width.max(1), height.max(1));
+    }
+
+    fn fullscreen_active(&self) -> bool {
+        self.fullscreen.get()
+    }
+
+    fn toggle_fullscreen(&self) -> bool {
+        let next = !self.fullscreen.get();
+        self.fullscreen.set(next);
+        next
+    }
+
+    fn display_frame(&self) -> crate::surface::DisplayFrame {
+        crate::surface::DisplayFrame::new(self.viewport.0.max(1), self.viewport.1.max(1), 1.0, 1.0)
     }
 
     fn capture_cursor(&self) {

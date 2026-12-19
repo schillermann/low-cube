@@ -10,24 +10,34 @@ use crate::menu::settings_panel::{SettingsPanel, SettingsSelection};
 use crate::menu::studio::{SavedWardrobe, StudioDirective, WardrobePanel};
 use crate::menu::view::{MenuView, VersionedView};
 use crate::menu::widget::ScreenPoint;
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayProfile, PlatformSurface, UiScale};
 use super::phase::ModalPhase;
 
-/// Encapsulated Character Wardrobe, Keybinding Settings, and Flight Blackbox panels (`3` fields).
+/// Encapsulated Character Wardrobe, Keybinding Settings, Flight Blackbox, and Display preferences (`4` fields).
 pub(super) struct PersonalPanels {
     studio: Box<dyn WardrobePanel>,
     settings: Box<dyn ControlPanel>,
     black_box: BlackBoxPanel,
+    display: DisplayProfile,
 }
 
 impl PersonalPanels {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    fn from_parts(
+        studio: Box<dyn WardrobePanel>,
+        settings: Box<dyn ControlPanel>,
+        black_box: BlackBoxPanel,
+        display: DisplayProfile,
+    ) -> Self {
+        Self { studio, settings, black_box, display }
+    }
+
     pub(super) fn new(
         studio: Box<dyn WardrobePanel>,
         settings: Box<dyn ControlPanel>,
         black_box: BlackBoxPanel,
     ) -> Self {
-        Self { studio, settings, black_box }
+        Self::from_parts(studio, settings, black_box, DisplayProfile::windowed())
     }
 
     pub(super) fn live(report_clipboard: Box<dyn TextClipboard>) -> Self {
@@ -36,6 +46,10 @@ impl PersonalPanels {
             Box::new(SavedControls::live()),
             BlackBoxPanel::with_clipboard(report_clipboard),
         )
+    }
+
+    pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) {
+        self.display = DisplayProfile::from_flags(fullscreen, ui_scale);
     }
 
     pub(super) fn cancel_rebind(&mut self) {
@@ -77,6 +91,16 @@ impl PersonalPanels {
                 SettingsSelection::OpenKeybindings => {
                     self.settings.move_pointer(pointer);
                     ModalPhase::ControlSettings
+                }
+                SettingsSelection::ToggleFullscreen => {
+                    let next = surface.toggle_fullscreen();
+                    self.display = DisplayProfile::from_flags(next, self.display.ui_scale());
+                    ModalPhase::SettingsHub
+                }
+                SettingsSelection::CycleUiScale => {
+                    let next = surface.cycle_ui_scale();
+                    self.display = self.display.with_scale(next);
+                    ModalPhase::SettingsHub
                 }
                 SettingsSelection::OpenBlackBox => ModalPhase::FlightBlackBox,
                 SettingsSelection::ReturnToPauseMenu => ModalPhase::EscapePause,
@@ -137,7 +161,8 @@ impl PersonalPanels {
         match phase {
             ModalPhase::CharacterWardrobe => VersionedView::current(&*self.studio).emit(target),
             ModalPhase::SettingsHub => {
-                VersionedView::current(SettingsPanel::new().view(pointer, avatar.black_box_active())).emit(target);
+                VersionedView::current(SettingsPanel::new().view(pointer, avatar.black_box_active(), self.display))
+                    .emit(target);
             }
             ModalPhase::ControlSettings => VersionedView::current(&*self.settings).emit(target),
             ModalPhase::FlightBlackBox => VersionedView::current(self.black_box.view(pointer, avatar)).emit(target),

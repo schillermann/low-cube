@@ -4,7 +4,7 @@ use engine::{BlendPassMode, FramePass, QuadBatch};
 use world::{MeshTarget, PlanetaryWorld, ProximityUtterance, Quad};
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::glyph::PixelStamp;
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
@@ -69,27 +69,26 @@ impl<M> ProximityChatModal<M> {
     }
 
     fn emit_left_text(stamp: PixelStamp, text: &str, left_x: f32, center_y: f32, target: &mut dyn MeshTarget) {
-        let count = text.chars().count() as f32;
-        if count <= 0.0 {
-            return;
+        if !text.is_empty() {
+            stamp.emit_left(text, left_x, center_y, target);
         }
-        let width = count * (0.0044 * 4.0) - 0.0044;
-        stamp.emit_centered(text, left_x + width * 0.5, center_y, target);
     }
 
-    fn emit_overlay(&self, target: &mut dyn MeshTarget) {
-        let base_x = -0.94;
+    fn emit_overlay(&self, aspect: f32, target: &mut dyn MeshTarget) {
+        let sx = ((16.0 / 9.0) / aspect.max(0.5)).min(1.0);
+        let box_x1 = -0.96 + 1.08 * sx;
+        let base_x = -0.96 + 0.02 * sx;
         let mut y = -0.74;
         if let ChatCompose::Composing { ref draft, .. } = self.compose {
-            Self::emit_backdrop([-0.96, -0.88, 0.12, -0.80], Vec3::new(0.05, 0.08, 0.12), 0.78, target);
+            Self::emit_backdrop([-0.96, -0.88, box_x1, -0.80], Vec3::new(0.05, 0.08, 0.12), 0.78, target);
             let prompt = format!("NEARBY: {draft}_");
-            let stamp = PixelStamp::new(0.0044, 0.0076, Vec3::new(0.42, 0.96, 0.88));
+            let stamp = PixelStamp::new(0.0044 * sx, 0.0076, Vec3::new(0.42, 0.96, 0.88));
             Self::emit_left_text(stamp, &prompt, base_x, -0.84, target);
         }
         for (line, ttl) in self.feed.iter().rev() {
             let fade = (*ttl / 2.5).clamp(0.25, 1.0);
-            Self::emit_backdrop([-0.96, y - 0.028, 0.12, y + 0.028], Vec3::new(0.04, 0.06, 0.09), 0.48 * fade, target);
-            let stamp = PixelStamp::new(0.0044, 0.0076, Vec3::new(0.92, 0.95, 0.98) * fade);
+            Self::emit_backdrop([-0.96, y - 0.028, box_x1, y + 0.028], Vec3::new(0.04, 0.06, 0.09), 0.48 * fade, target);
+            let stamp = PixelStamp::new(0.0044 * sx, 0.0076, Vec3::new(0.92, 0.95, 0.98) * fade);
             Self::emit_left_text(stamp, line, base_x, y, target);
             y += 0.064;
         }
@@ -160,6 +159,7 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
     }
 
     fn focus_regained(&mut self) -> ModalDirective { self.origin.focus_regained() }
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) { self.origin.sync_viewport(frame, fullscreen, ui_scale); }
     fn move_cursor(&mut self, point: ScreenPoint) { self.origin.move_cursor(point); }
 
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
@@ -244,7 +244,7 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
         }
         if self.composing() || !self.feed.is_empty() {
             self.origin.emit_ui(avatar, target);
-            self.emit_overlay(target);
+            self.emit_overlay(16.0 / 9.0, target);
             return;
         }
         self.origin.emit_ui(avatar, target);
@@ -262,7 +262,7 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
             return;
         }
         let mut ui_batch = QuadBatch::with_quad_capacity(512);
-        self.emit_overlay(&mut ui_batch);
+        self.emit_overlay(aspect, &mut ui_batch);
         pass.select_blend(BlendPassMode::OverlayHud);
         pass.bind_camera(Mat4::IDENTITY, Vec3::Z);
         pass.stream_quads(&ui_batch);

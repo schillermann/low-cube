@@ -138,8 +138,12 @@ pub trait AvatarMotor {
     fn adjust_aimed_rig(&mut self, _trigger: InputTrigger, _world: &mut dyn PlanetaryWorld) -> bool { false }
     fn cast_triggered_relic(&mut self, _trigger: InputTrigger, _world: &mut dyn PlanetaryWorld) -> bool { false }
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld);
-    fn emit_reticle_for_aspect(&self, _aspect: f32, target: &mut dyn MeshTarget) {
-        ScreenPoint::center().emit_crosshair(target);
+    #[cfg(test)]
+    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
+        self.emit_reticle_for_frame(crate::surface::DisplayFrame::hd().reconciled_aspect(aspect), target);
+    }
+    fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
+        ScreenPoint::center().emit_crosshair_for_aspect(frame.aspect(), target);
     }
     #[cfg(test)]
     fn emit_reticle(&self, target: &mut dyn MeshTarget) {

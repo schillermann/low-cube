@@ -8,10 +8,10 @@ use crate::menu::clipboard::TextClipboard;
 use crate::menu::pause_panel::{PausePanel, PauseSelection};
 use crate::menu::portal::{BeaconHud, PortalInvite, PortalStudio, ReticleHud};
 use crate::menu::view::{MenuView, VersionedView};
-use crate::menu::widget::ScreenPoint;
+use crate::menu::widget::{AspectCanvas, ScreenPoint};
 use crate::menu::worlds::{SavedWorldStudio, WorldDirectiveSink, WorldPanel};
 use crate::menu::ModalDirective;
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use crate::world_vault::{DiskWorldVault, WorldSlug, WorldSpec};
 use super::personal::PersonalPanels;
 use super::phase::ModalPhase;
@@ -103,6 +103,7 @@ impl StudioPanels {
     pub(super) fn cancel_join_dial(&mut self) { self.portal.clear_dial_state(); }
     pub(super) fn cancel_rebind_focus(&mut self) { self.personal.cancel_rebind(); }
     pub(super) fn move_pointer(&mut self, phase: ModalPhase, point: ScreenPoint) { self.personal.move_pointer(phase, point); }
+    pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) { self.personal.sync_display(fullscreen, ui_scale); }
     pub(super) fn release_grip(&mut self) { self.personal.release_grip(); }
 
     fn open_worlds(&mut self) -> ModalPhase {
@@ -239,9 +240,9 @@ impl StudioPanels {
         self.personal.emit_stage(target);
     }
 
-    pub(super) fn emit_ui(&self, phase: ModalPhase, pointer: ScreenPoint, avatar: &dyn Avatar, aspect: f32, target: &mut dyn MeshTarget) {
+    pub(super) fn emit_ui(&self, phase: ModalPhase, pointer: ScreenPoint, avatar: &dyn Avatar, frame: DisplayFrame, target: &mut dyn MeshTarget) {
         match phase {
-            ModalPhase::Gameplay => BeaconHud::new(self.portal.beacon(), ReticleHud::new(avatar, aspect)).emit(target),
+            ModalPhase::Gameplay => BeaconHud::new(self.portal.beacon(), ReticleHud::new(avatar, frame)).emit(target),
             ModalPhase::EscapePause => {
                 let pause = PausePanel::new().view(pointer, self.portal.hosted_active());
                 VersionedView::current(BeaconHud::new(self.portal.beacon(), pause)).emit(target);
@@ -271,7 +272,12 @@ impl StudioPanels {
             pass.stream_quads(stage_batch);
         }
         pass.select_blend(BlendPassMode::OverlayHud);
-        pass.bind_camera(Mat4::IDENTITY, Vec3::Z);
+        let ui_proj = if matches!(phase, ModalPhase::Gameplay) {
+            Mat4::IDENTITY
+        } else {
+            AspectCanvas::new(aspect).projection()
+        };
+        pass.bind_camera(ui_proj, Vec3::Z);
         pass.stream_quads(ui_batch);
         pass.select_blend(BlendPassMode::OpaqueDepth);
     }

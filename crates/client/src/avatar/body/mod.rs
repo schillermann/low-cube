@@ -102,10 +102,10 @@ impl AvatarBody {
         sight: &AvatarSight,
         bindings: &ActionBindings,
         vp: Mat4,
-        aspect: f32,
+        frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
-        self.berth.emit_hud(self.posture, sight, bindings, vp, aspect, target);
+        self.berth.emit_hud(self.posture, sight, bindings, vp, frame, target);
     }
     pub fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
         self.berth.rotate_view(dx, dy, sight_line);

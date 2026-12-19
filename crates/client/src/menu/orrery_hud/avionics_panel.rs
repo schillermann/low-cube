@@ -1,7 +1,7 @@
 use glam::{Vec2, Vec3};
 use world::MeshTarget;
 use crate::drive::EngineIgnition;
-use crate::menu::glyph::PixelStamp;
+use crate::menu::glyph::{FittedInk, PixelStamp, TextInk};
 use crate::menu::viewfinder::GuidanceReadout;
 use super::hud_pen::HudPen;
 use super::overlays::OpticOverlay;
@@ -41,24 +41,35 @@ impl AvionicsStatus {
     }
 }
 
-/// Inner `OpticOverlay` rendering the flush-aligned avionics table rows inside `BootFrameOverlay` (`3` fields).
+/// Inner `OpticOverlay` rendering the flush-aligned avionics table rows inside `BootFrameOverlay` (`4` fields).
 #[derive(Clone, Copy, Debug)]
 struct AvionicsRows {
     status: AvionicsStatus,
     bounds: (f32, f32, f32, f32),
     inv_aspect: f32,
+    text_gain: f32,
 }
 
 impl AvionicsRows {
-    const fn new(status: AvionicsStatus, bounds: (f32, f32, f32, f32), inv_aspect: f32) -> Self {
-        Self { status, bounds, inv_aspect }
+    const fn new(
+        status: AvionicsStatus,
+        bounds: (f32, f32, f32, f32),
+        inv_aspect: f32,
+        text_gain: f32,
+    ) -> Self {
+        Self { status, bounds, inv_aspect, text_gain }
     }
 
     fn emit_row(&self, y: f32, label: &str, value: &str, value_col: Vec3, target: &mut dyn MeshTarget) {
         let ux = self.inv_aspect;
-        let pad = 0.028 * ux;
-        PixelStamp::new(0.0040 * ux, 0.0056, LABEL_HUD).emit_left(label, self.bounds.0 + pad, y, target);
-        PixelStamp::new(0.0040 * ux, 0.0056, value_col).emit_right(value, self.bounds.2 - pad, y, target);
+        let inner_w = (self.bounds.2 - self.bounds.0).max(0.10);
+        let pad = (0.024 * ux).min(inner_w * 0.08);
+        let avail = (inner_w - pad * 2.0).max(0.06);
+        let cell_h = 0.0054 * self.text_gain;
+        FittedInk::new(PixelStamp::metric(cell_h, ux, LABEL_HUD), avail * 0.56)
+            .emit_left(label, self.bounds.0 + pad, y, target);
+        FittedInk::new(PixelStamp::metric(cell_h, ux, value_col), avail * 0.40)
+            .emit_right(value, self.bounds.2 - pad, y, target);
     }
 }
 
@@ -66,9 +77,10 @@ impl OpticOverlay for AvionicsRows {
     fn emit(&self, target: &mut dyn MeshTarget) {
         let (x0, _, x1, y1) = self.bounds;
         let ux = self.inv_aspect;
+        let inner_w = (x1 - x0 - 0.03 * ux).max(0.08);
         self.status.transfer(|guidance, ignition, gear_stowed, zoom_factor| {
             let fc_engaged = matches!(guidance, GuidanceReadout::Engaged);
-            PixelStamp::new(0.0042 * ux, 0.0058, CORNER_HUD)
+            FittedInk::new(PixelStamp::metric(0.0058 * self.text_gain, ux, CORNER_HUD), inner_w)
                 .emit_centered("AVIONICS", (x0 + x1) * 0.5, y1 - 0.026, target);
             HudPen::new(Vec2::ZERO, ux).emit_beam(
                 Vec2::new(x0 + 0.018 * ux, y1 - 0.048),
@@ -96,22 +108,28 @@ impl OpticOverlay for AvionicsRows {
 }
 
 /// `OpticOverlay` decorator framing spacecraft avionics status (`FLIGHT COMP`, `ENGINE`, `GEAR`, `OPTIC`)
-/// in the bottom-right corner with expanding corner brackets on boot and flush-aligned columns (`3` fields).
+/// in the bottom-right corner with expanding corner brackets on boot and flush-aligned columns (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct AvionicsPanelOverlay<O> {
     origin: O,
     status: AvionicsStatus,
     inv_aspect: f32,
+    text_gain: f32,
 }
 
 impl<O> AvionicsPanelOverlay<O> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn from_parts(origin: O, status: AvionicsStatus, inv_aspect: f32) -> Self {
-        Self { origin, status, inv_aspect }
+    pub const fn from_parts(origin: O, status: AvionicsStatus, inv_aspect: f32, text_gain: f32) -> Self {
+        Self { origin, status, inv_aspect, text_gain }
     }
 
+    #[cfg(test)]
     pub fn new(origin: O, status: AvionicsStatus, aspect: f32) -> Self {
-        Self::from_parts(origin, status, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5))
+        Self::from_parts(origin, status, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5), 1.0)
+    }
+
+    pub fn for_frame(origin: O, status: AvionicsStatus, frame: crate::surface::DisplayFrame) -> Self {
+        Self::from_parts(origin, status, frame.inv_aspect(), frame.hud_text_gain(0.0056, 12.0))
     }
 }
 
@@ -124,8 +142,8 @@ impl<O: OpticOverlay> OpticOverlay for AvionicsPanelOverlay<O> {
             }
             let ux = self.inv_aspect;
             let x1 = 0.945;
-            let bounds = ((x1 - 0.66 * ux).max(0.42), -0.920, x1, -0.645);
-            let rows = AvionicsRows::new(self.status, bounds, ux);
+            let bounds = ((x1 - 0.72 * ux).max(0.42), -0.885, x1, -0.610);
+            let rows = AvionicsRows::new(self.status, bounds, ux, self.text_gain);
             BootFrameOverlay::new(rows, bounds, ignition, ux).emit(target);
         });
     }

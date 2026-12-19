@@ -1,6 +1,45 @@
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use world::{MeshTarget, Quad};
-use super::glyph::PixelStamp;
+use super::glyph::{FittedInk, PixelStamp, TextInk};
+
+/// Aspect-preserving 16:9 virtual orthographic canvas preventing horizontal stretching on ultrawide monitors (`1` field).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AspectCanvas {
+    aspect: f32,
+}
+
+impl AspectCanvas {
+    pub const REFERENCE_ASPECT: f32 = 16.0 / 9.0;
+
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn from_aspect(aspect: f32) -> Self {
+        Self { aspect }
+    }
+
+    pub fn new(aspect: f32) -> Self {
+        Self::from_aspect(aspect.max(0.25))
+    }
+
+    /// Returns `(scale_x, scale_y)` fitting the 16:9 menu stage cleanly inside any viewport aspect ratio.
+    pub fn scale(self) -> (f32, f32) {
+        let aspect = self.aspect.max(0.25);
+        let sx = (Self::REFERENCE_ASPECT / aspect).min(1.0);
+        let sy = (aspect / Self::REFERENCE_ASPECT).min(1.0);
+        (sx, sy)
+    }
+
+    /// Orthographic camera matrix centering the 16:9 canvas without stretching fonts or clipping panels.
+    pub fn projection(self) -> Mat4 {
+        let (sx, sy) = self.scale();
+        Mat4::from_scale(Vec3::new(sx, sy, 1.0))
+    }
+
+    /// Maps a raw normalized screen cursor point back into the 16:9 menu coordinate space.
+    pub fn unproject(self, screen: ScreenPoint) -> ScreenPoint {
+        let (sx, sy) = self.scale();
+        screen.transfer(|x, y| ScreenPoint::new(x / sx, y / sy))
+    }
+}
 
 /// Immutable Normalized Device Coordinate cursor point in [-1.0, 1.0].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,14 +67,20 @@ impl ScreenPoint {
         f(self.x, self.y)
     }
 
-    /// Emits a high-contrast centered reticle crosshair with a center dot and four radial ticks.
-    pub fn emit_crosshair(self, target: &mut dyn MeshTarget) {
+    /// Emits an aspect-corrected reticle crosshair staying symmetric on ultrawide and narrow viewports.
+    pub fn emit_crosshair_for_aspect(self, aspect: f32, target: &mut dyn MeshTarget) {
+        let sx = AspectCanvas::REFERENCE_ASPECT / aspect.max(0.5);
         let (core, rim) = (Vec3::new(0.96, 0.94, 0.84), Vec3::new(0.08, 0.10, 0.14));
-        ScreenBounds::new(self.x - 0.0028, self.y - 0.0048, self.x + 0.0028, self.y + 0.0048).emit_framed(core, rim, 0.0014, target);
-        ScreenBounds::new(self.x - 0.022, self.y - 0.0022, self.x - 0.008, self.y + 0.0022).emit_framed(core, rim, 0.0014, target);
-        ScreenBounds::new(self.x + 0.008, self.y - 0.0022, self.x + 0.022, self.y + 0.0022).emit_framed(core, rim, 0.0014, target);
-        ScreenBounds::new(self.x - 0.0014, self.y - 0.036, self.x + 0.0014, self.y - 0.013).emit_framed(core, rim, 0.0014, target);
-        ScreenBounds::new(self.x - 0.0014, self.y + 0.013, self.x + 0.0014, self.y + 0.036).emit_framed(core, rim, 0.0014, target);
+        ScreenBounds::new(self.x - 0.0028 * sx, self.y - 0.0048, self.x + 0.0028 * sx, self.y + 0.0048)
+            .emit_framed(core, rim, 0.0014, target);
+        ScreenBounds::new(self.x - 0.022 * sx, self.y - 0.0022, self.x - 0.008 * sx, self.y + 0.0022)
+            .emit_framed(core, rim, 0.0014, target);
+        ScreenBounds::new(self.x + 0.008 * sx, self.y - 0.0022, self.x + 0.022 * sx, self.y + 0.0022)
+            .emit_framed(core, rim, 0.0014, target);
+        ScreenBounds::new(self.x - 0.0014 * sx, self.y - 0.036, self.x + 0.0014 * sx, self.y - 0.013)
+            .emit_framed(core, rim, 0.0014, target);
+        ScreenBounds::new(self.x - 0.0014 * sx, self.y + 0.013, self.x + 0.0014 * sx, self.y + 0.036)
+            .emit_framed(core, rim, 0.0014, target);
     }
 }
 
@@ -130,7 +175,9 @@ impl ScreenBounds {
         } else {
             Vec3::new(0.94, 0.95, 0.97)
         };
-        PixelStamp::caption(text_col).emit_centered(label, self.center_x(), self.center_y(), target);
+        let avail = (self.max_x - self.min_x - 0.022).max(0.04);
+        FittedInk::new(PixelStamp::caption(text_col), avail)
+            .emit_centered(label, self.center_x(), self.center_y(), target);
     }
 
     pub fn emit_swatch(
@@ -157,7 +204,9 @@ impl ScreenBounds {
         } else {
             Vec3::new(0.96, 0.94, 0.90)
         };
-        PixelStamp::caption(text_col).emit_centered(label, self.center_x(), self.center_y(), target);
+        let avail = (self.max_x - self.min_x - 0.018).max(0.04);
+        FittedInk::new(PixelStamp::caption(text_col), avail)
+            .emit_centered(label, self.center_x(), self.center_y(), target);
     }
 
     pub fn emit_gauge(&self, label: &str, ratio: f32, fill: Vec3, target: &mut dyn MeshTarget) {
@@ -165,11 +214,8 @@ impl ScreenBounds {
         let clamped = ratio.clamp(0.05, 1.0);
         let fill_max_x = self.min_x + (self.max_x - self.min_x) * clamped;
         Self::new(self.min_x, self.min_y, fill_max_x, self.max_y).emit_fill(fill, target);
-        PixelStamp::caption(Vec3::new(0.95, 0.96, 0.98)).emit_centered(
-            label,
-            self.center_x(),
-            self.center_y(),
-            target,
-        );
+        let avail = (self.max_x - self.min_x - 0.016).max(0.04);
+        FittedInk::new(PixelStamp::caption(Vec3::new(0.95, 0.96, 0.98)), avail)
+            .emit_centered(label, self.center_x(), self.center_y(), target);
     }
 }

@@ -18,27 +18,61 @@ pub(super) enum OverlayTransition {
     ExitSession,
 }
 
+/// Immutable keyboard modifier chord (`Ctrl` + `Alt`) eliminating raw boolean tuples (`2` private fields).
+#[derive(Clone, Copy, Debug)]
+struct ModifierKeys {
+    ctrl: bool,
+    alt: bool,
+}
+
+impl ModifierKeys {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(ctrl: bool, alt: bool) -> Self {
+        Self { ctrl, alt }
+    }
+
+    const fn released() -> Self {
+        Self::new(false, false)
+    }
+
+    const fn with_ctrl(self, ctrl: bool) -> Self {
+        Self::new(ctrl, self.alt)
+    }
+
+    const fn with_alt(self, alt: bool) -> Self {
+        Self::new(self.ctrl, alt)
+    }
+
+    const fn ctrl(self) -> bool {
+        self.ctrl
+    }
+
+    const fn alt(self) -> bool {
+        self.alt
+    }
+}
+
 /// Encapsulated keyboard control state, pause/studio modal overlay, shortcut state, and P2P NAT dial.
 pub(super) struct StageOverlay {
     controls: Box<dyn KeyboardControls>,
     modal: Box<dyn SessionModal>,
-    ctrl_held: bool,
+    modifiers: ModifierKeys,
     dial: PortalDial,
 }
 
 impl StageOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) fn with_modifiers(
+    fn with_modifiers(
         controls: Box<dyn KeyboardControls>,
         modal: Box<dyn SessionModal>,
-        ctrl_held: bool,
+        modifiers: ModifierKeys,
         dial: PortalDial,
     ) -> Self {
-        Self { controls, modal, ctrl_held, dial }
+        Self { controls, modal, modifiers, dial }
     }
 
     pub(super) fn new(controls: Box<dyn KeyboardControls>, modal: Box<dyn SessionModal>) -> Self {
-        Self::with_modifiers(controls, modal, false, PortalDial::Idle)
+        Self::with_modifiers(controls, modal, ModifierKeys::released(), PortalDial::Idle)
     }
 
     pub(super) fn modal_open(&self) -> bool { self.modal.open() }
@@ -46,8 +80,13 @@ impl StageOverlay {
     pub(super) fn dialing_active(&self) -> bool { self.modal.dialing_active() }
     pub(super) fn controls(&self) -> &dyn KeyboardControls { self.controls.as_ref() }
     pub(super) fn modal(&self) -> &dyn SessionModal { self.modal.as_ref() }
-    pub(super) fn ctrl_active(&self) -> bool { self.ctrl_held }
-    pub(super) fn update_ctrl(&mut self, held: bool) { self.ctrl_held = held; }
+    pub(super) fn ctrl_active(&self) -> bool { self.modifiers.ctrl() }
+    pub(super) fn alt_active(&self) -> bool { self.modifiers.alt() }
+    pub(super) fn update_ctrl(&mut self, held: bool) { self.modifiers = self.modifiers.with_ctrl(held); }
+    pub(super) fn update_alt(&mut self, held: bool) { self.modifiers = self.modifiers.with_alt(held); }
+    pub(super) fn sync_viewport(&mut self, surface: &dyn PlatformSurface) {
+        self.modal.sync_viewport(surface.display_frame(), surface.fullscreen_active(), surface.ui_scale());
+    }
     pub(super) fn move_cursor(&mut self, point: ScreenPoint) { self.modal.move_cursor(point); }
     pub(super) fn release_modal_mouse(&mut self) { self.modal.release_mouse(); }
     pub(super) fn handle_text(&mut self, text: &str) { self.modal.handle_text(text); }
@@ -166,7 +205,7 @@ impl StageOverlay {
         display: &SessionDisplay,
         avatar: &mut dyn Avatar,
     ) -> OverlayTransition {
-        let directive = self.modal.handle_key(code, self.ctrl_held, avatar);
+        let directive = self.modal.handle_key(code, self.modifiers.ctrl(), avatar);
         if !self.modal.open() {
             display.capture_cursor();
         }
@@ -179,6 +218,11 @@ impl StageOverlay {
             ModalDirective::PunchGuest(peer) => Some(peer),
             _ => None,
         }
+    }
+
+    pub(super) fn focus_lost(&mut self) {
+        self.modifiers = ModifierKeys::released();
+        self.controls.clear_triggers();
     }
 
     pub(super) fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> Option<std::net::SocketAddr> {

@@ -2,7 +2,7 @@ mod strip;
 
 use glam::Vec3;
 use world::{MeshTarget, OpticMount};
-use super::glyph::PixelStamp;
+use super::glyph::{FittedInk, PixelStamp, TextInk};
 use super::orrery_hud::PhosphorTone;
 use super::widget::ScreenBounds;
 
@@ -133,9 +133,10 @@ impl<D: StripDeck> ViewfinderHud<D> {
         ScreenBounds::new(dot_x - 0.006 * ux, top_y - 0.006, dot_x + 0.006 * ux, top_y + 0.006)
             .emit_framed(PhosphorTone::PeakPhosphor.color(), PhosphorTone::BadgeWell.color(), 0.0014, target);
         let cam_label = format!("CAM {index}");
-        PixelStamp::new(0.0048 * ux, 0.0060, PhosphorTone::StationLabel.color())
-            .emit_centered(&cam_label, cx + 0.015 * ux, top_y, target);
-        PixelStamp::new(0.0052 * ux, 0.0068, PhosphorTone::NominalBeam.color())
+        let badge_w = (x1 - x0 - 0.014 * ux).max(0.04);
+        FittedInk::new(PixelStamp::metric(0.0056, ux, PhosphorTone::StationLabel.color()), badge_w * 0.72)
+            .emit_centered(&cam_label, cx + 0.012 * ux, top_y, target);
+        FittedInk::new(PixelStamp::metric(0.0062, ux, PhosphorTone::NominalBeam.color()), badge_w)
             .emit_centered(mount.label(), cx, cy - 0.019, target);
     }
 }

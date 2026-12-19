@@ -7,7 +7,7 @@ use engine::{FramePass, QuadBatch};
 use world::MeshTarget;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use crate::world_vault::DiskWorldVault;
 #[cfg(test)]
 use super::black_box_panel::BlackBoxPanel;
@@ -24,17 +24,22 @@ use super::{ModalDirective, SessionModal};
 use panels::StudioPanels;
 use phase::ModalPhase;
 
-/// Encapsulated Escape menu, World Studio, 3D Character Studio, Settings, Co-op Portal, and Flight Blackbox (`3` fields).
+/// Encapsulated Escape menu, World Studio, 3D Character Studio, Settings, Co-op Portal, and Flight Blackbox (`4` fields).
 pub struct EscapeMenu {
     phase: ModalPhase,
     pointer: ScreenPoint,
     panels: StudioPanels,
+    frame: DisplayFrame,
 }
 
 impl EscapeMenu {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    fn from_parts(phase: ModalPhase, pointer: ScreenPoint, panels: StudioPanels, frame: DisplayFrame) -> Self {
+        Self { phase, pointer, panels, frame }
+    }
+
     fn new(phase: ModalPhase, pointer: ScreenPoint, panels: StudioPanels) -> Self {
-        Self { phase, pointer, panels }
+        Self::from_parts(phase, pointer, panels, DisplayFrame::hd())
     }
 
     #[cfg(test)]
@@ -151,9 +156,15 @@ impl SessionModal for EscapeMenu {
         ModalDirective::ContinueSession
     }
 
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        self.frame = frame;
+        self.panels.sync_display(fullscreen, ui_scale);
+    }
+
     fn move_cursor(&mut self, point: ScreenPoint) {
-        self.pointer = point;
-        self.panels.move_pointer(self.phase, point);
+        let mapped = self.frame.aspect_canvas().unproject(point);
+        self.pointer = mapped;
+        self.panels.move_pointer(self.phase, mapped);
     }
 
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
@@ -167,6 +178,7 @@ impl SessionModal for EscapeMenu {
             other => {
                 let (next_phase, directive) = self.panels.press_subpanel(other, self.pointer, surface, avatar);
                 self.phase = next_phase;
+                self.frame = surface.display_frame();
                 directive
             }
         }
@@ -225,7 +237,7 @@ impl SessionModal for EscapeMenu {
 
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
-        self.panels.emit_ui(self.phase, self.pointer, avatar, 16.0 / 9.0, target);
+        self.panels.emit_ui(self.phase, self.pointer, avatar, self.frame, target);
     }
 
     fn emit_studio(&self, target: &mut dyn MeshTarget) {
@@ -238,7 +250,8 @@ impl SessionModal for EscapeMenu {
         let mut stage_batch = QuadBatch::empty();
         self.emit_studio(&mut stage_batch);
         let mut ui_batch = QuadBatch::empty();
-        self.panels.emit_ui(self.phase, self.pointer, avatar, aspect, &mut ui_batch);
+        let active_frame = self.frame.reconciled_aspect(aspect);
+        self.panels.emit_ui(self.phase, self.pointer, avatar, active_frame, &mut ui_batch);
         self.panels.draw_overlay(self.phase, pass, &stage_batch, &ui_batch, aspect);
     }
 }

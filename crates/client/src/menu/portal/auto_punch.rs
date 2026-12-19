@@ -7,7 +7,7 @@ use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::widget::ScreenPoint;
 use crate::menu::{ModalDirective, SessionModal};
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::invite::PortalInvite;
 
 /// Decorator over any `SessionModal` auto-punching NAT when the host copies a guest's signed reply code.
@@ -101,6 +101,10 @@ impl<M: SessionModal> SessionModal for AutoPunchModal<M> {
             return ModalDirective::PunchGuest(peer);
         }
         self.origin.focus_regained()
+    }
+
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        self.origin.sync_viewport(frame, fullscreen, ui_scale);
     }
 
     fn move_cursor(&mut self, point: ScreenPoint) {

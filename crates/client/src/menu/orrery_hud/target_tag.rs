@@ -44,10 +44,10 @@ impl<O: OpticOverlay> OpticOverlay for TargetRangeTagOverlay<O> {
         let tone = kin.chevron_tone(34.0);
         let dist_y = (ny - 0.088).clamp(-0.92, 0.90);
         let rate_y = (dist_y - 0.044).clamp(-0.96, 0.86);
-        PixelStamp::new(0.0044 * ux, 0.0062, tone.readout_core())
+        PixelStamp::metric(0.0062, ux, tone.readout_core())
             .emit_centered(&kin.distance_label(), nx, dist_y, target);
         let cls = format!("CLS {}", kin.rate_label());
-        PixelStamp::new(0.0032 * ux, 0.0046, tone.color())
+        PixelStamp::metric(0.0048, ux, tone.color())
             .emit_centered(&cls, nx, rate_y, target);
     }
 }

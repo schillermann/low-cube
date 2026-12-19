@@ -67,8 +67,8 @@ impl AvatarBearing {
         self.exposure.polaroid_tilt()
     }
 
-    pub fn emit_polaroid(&self, target: &mut dyn MeshTarget) {
-        self.exposure.emit_polaroid(target);
+    pub fn emit_polaroid(&self, aspect: f32, target: &mut dyn MeshTarget) {
+        self.exposure.emit_polaroid(aspect, target);
     }
 
     pub fn calm(&mut self) {

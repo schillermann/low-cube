@@ -205,9 +205,10 @@ impl HelmOptics {
         posture: AvatarPosture,
         sight: &AvatarSight,
         vp: Mat4,
-        aspect: f32,
+        frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
+        let aspect = frame.aspect();
         let aim = self
             .resolve_boresight(views)
             .map_or_else(ScreenPoint::center, |b| b.reticle_point(sight, aspect, self.zoom));
@@ -216,9 +217,9 @@ impl HelmOptics {
                 BoresightReticleOverlay::new(crate::menu::SilentOverlay, aim, aspect).emit(target);
             }
         } else {
-            posture.emit_crosshair_at(aim, target);
+            posture.emit_crosshair_for_aspect(aim, aspect, target);
         }
-        let ship_hud = ShipOpticHud::new(self.optic_telemetry(views, pilot), vp, aim, aspect);
+        let ship_hud = ShipOpticHud::for_frame(self.optic_telemetry(views, pilot), vp, aim, frame);
         let active_stick = if pilot.engine_ignition().live() {
             self.mouse_stick()
         } else {
@@ -236,22 +237,11 @@ impl HelmOptics {
         }
     }
 
-    fn emit_boot_panels(
-        &self,
-        pilot: &VehiclePilot,
-        views: &[HullOptic],
-        aspect: f32,
-        target: &mut dyn MeshTarget,
-    ) {
+    fn emit_boot_panels(&self, pilot: &VehiclePilot, views: &[HullOptic], frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
         let ignition = pilot.engine_ignition();
-        HullSchematicHud::new(self.optic_telemetry(views, pilot), ignition, aspect).emit(target);
-        let status = AvionicsStatus::new(
-            pilot.guidance_readout(),
-            ignition,
-            pilot.gear_stowed(),
-            self.zoom.factor(),
-        );
-        AvionicsPanelOverlay::new(crate::menu::SilentOverlay, status, aspect).emit(target);
+        HullSchematicHud::new(self.optic_telemetry(views, pilot), ignition, frame.aspect()).emit(target);
+        let status = AvionicsStatus::new(pilot.guidance_readout(), ignition, pilot.gear_stowed(), self.zoom.factor());
+        AvionicsPanelOverlay::for_frame(crate::menu::SilentOverlay, status, frame).emit(target);
     }
 
     pub(super) fn emit_hud(
@@ -260,11 +250,12 @@ impl HelmOptics {
         posture: AvatarPosture,
         sight: &AvatarSight,
         vp: Mat4,
-        aspect: f32,
+        frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
+        let aspect = frame.aspect();
         if !pilot.driving() {
-            posture.emit_crosshair_at(ScreenPoint::center(), target);
+            posture.emit_crosshair_for_aspect(ScreenPoint::center(), aspect, target);
             return;
         }
         let ignition = pilot.engine_ignition();
@@ -275,15 +266,15 @@ impl HelmOptics {
             EngineIgnition::Booting(_) => {
                 let views = pilot.collected_views();
                 let mut trace = VectorTraceTarget::new(ignition.progress());
-                self.emit_flight_layers(pilot, &views, posture, sight, vp, aspect, &mut trace);
+                self.emit_flight_layers(pilot, &views, posture, sight, vp, frame, &mut trace);
                 trace.flush(target);
-                self.emit_boot_panels(pilot, &views, aspect, target);
+                self.emit_boot_panels(pilot, &views, frame, target);
                 EngineBootOverlay::new(crate::menu::SilentOverlay, ignition, aspect).emit(target);
             }
             EngineIgnition::Online => {
                 let views = pilot.collected_views();
-                self.emit_flight_layers(pilot, &views, posture, sight, vp, aspect, target);
-                self.emit_boot_panels(pilot, &views, aspect, target);
+                self.emit_flight_layers(pilot, &views, posture, sight, vp, frame, target);
+                self.emit_boot_panels(pilot, &views, frame, target);
             }
         }
     }

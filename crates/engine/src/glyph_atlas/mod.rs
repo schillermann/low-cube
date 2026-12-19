@@ -1,9 +1,11 @@
 mod contour;
+mod metrics;
 #[cfg(test)]
 mod tests;
 
 use ttf_parser::Face;
 use self::contour::GlyphContour;
+use self::metrics::{GlyphCatalog, GlyphMetricTable};
 
 pub const ATLAS_COLS: u32 = 16;
 pub const ATLAS_ROWS: u32 = 8;
@@ -11,12 +13,60 @@ pub const CELL_DIM: u32 = 128;
 pub const ATLAS_WIDTH: u32 = ATLAS_COLS * CELL_DIM;
 pub const ATLAS_HEIGHT: u32 = ATLAS_ROWS * CELL_DIM;
 pub const ATLAS_BYTES: usize = (ATLAS_WIDTH * ATLAS_HEIGHT) as usize;
+pub const ATLAS_MIP_LEVELS: u32 = 5;
 pub const SDF_GLOW_BASE: f32 = -16.0;
 pub const SDF_BOX_EM_SPAN: f32 = 1.05;
-pub const SDF_SPREAD: f32 = 0.06;
+pub const SDF_SPREAD: f32 = 0.12;
 
-const FIRST_ASCII: u8 = 32;
-const LAST_ASCII: u8 = 126;
+/// Immutable `R8Unorm` SDF mipmap chain emitting successively 2×2 box-filtered levels (`3` private fields).
+#[derive(Clone, Debug)]
+pub struct SdfMipChain {
+    width: u32,
+    height: u32,
+    texels: Vec<u8>,
+}
+
+impl SdfMipChain {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(width: u32, height: u32, texels: Vec<u8>) -> Self {
+        Self { width, height, texels }
+    }
+
+    pub fn from_atlas(bytes: &[u8]) -> Self {
+        Self::new(ATLAS_WIDTH, ATLAS_HEIGHT, bytes.to_vec())
+    }
+
+    fn downsampled(&self) -> Self {
+        let (nw, nh) = ((self.width / 2).max(1), (self.height / 2).max(1));
+        let mut next = vec![0u8; (nw * nh) as usize];
+        let stride = self.width as usize;
+        for y in 0..nh {
+            let (sy0, sy1) = ((y * 2) as usize * stride, (y * 2 + 1) as usize * stride);
+            for x in 0..nw {
+                let sx = (x * 2) as usize;
+                let sum = u32::from(self.texels[sy0 + sx])
+                    + u32::from(self.texels[sy0 + sx + 1])
+                    + u32::from(self.texels[sy1 + sx])
+                    + u32::from(self.texels[sy1 + sx + 1]);
+                next[(y * nw + x) as usize] = ((sum + 2) / 4) as u8;
+            }
+        }
+        Self::new(nw, nh, next)
+    }
+
+    /// Streams each mip level `(mip, width, height, texels)` into `upload` via Tell-Don't-Ask.
+    pub fn visit_levels(self, levels: u32, mut upload: impl FnMut(u32, u32, u32, &[u8])) {
+        let mut current = self;
+        for mip in 0..levels {
+            upload(mip, current.width, current.height, &current.texels);
+            if mip + 1 >= levels {
+                break;
+            }
+            current = current.downsampled();
+        }
+    }
+}
+
 const RAJDHANI_SEMIBOLD_TTF: &[u8] = include_bytes!("../../assets/rajdhani_semibold.ttf");
 
 /// Focused contract for an analytical Signed-Distance-Field typography atlas and kerning metrics.
@@ -27,7 +77,7 @@ pub trait GlyphAtlas {
     fn kerning_between(&self, prev: char, next: char) -> f32;
 }
 
-/// Core TrueType Signed-Distance-Field atlas backed by an embedded Open-Source TTF (`2` private fields, clean constructor).
+/// Pure TrueType Signed-Distance-Field atlas backed by an embedded Open-Source TTF (`2` private fields).
 #[derive(Clone, Copy, Debug)]
 pub struct TrueTypeSdfAtlas {
     font_bytes: &'static [u8],
@@ -48,17 +98,6 @@ impl TrueTypeSdfAtlas {
     fn parsed_face(&self) -> Face<'static> {
         Face::parse(self.font_bytes, 0).expect("Embedded Rajdhani TTF font must parse cleanly")
     }
-
-    fn normalized_ascii(&self, ch: char) -> Option<u8> {
-        let _ = self;
-        if ch.is_ascii() {
-            let code = ch as u8;
-            if (FIRST_ASCII..=LAST_ASCII).contains(&code) {
-                return Some(code);
-            }
-        }
-        None
-    }
 }
 
 impl GlyphAtlas for TrueTypeSdfAtlas {
@@ -69,20 +108,21 @@ impl GlyphAtlas for TrueTypeSdfAtlas {
         let units_per_em = face.units_per_em() as f32;
         let box_span = SDF_BOX_EM_SPAN * units_per_em;
         let inv_cell = 1.0 / (CELL_DIM as f32);
+        let table = GlyphMetricTable::build_from(self.font_bytes);
 
-        for code in (FIRST_ASCII + 1)..=LAST_ASCII {
-            let Some(glyph_id) = face.glyph_index(code as char) else {
-                continue;
+        table.visit_bakeable(|slot, ch| {
+            let Some(glyph_id) = face.glyph_index(ch) else {
+                return;
             };
             let mut outline = GlyphContour::empty();
             if face.outline_glyph(glyph_id, &mut outline).is_none() || outline.empty_outline() {
-                continue;
+                return;
             }
             let adv_w = face.glyph_hor_advance(glyph_id).unwrap_or(units_per_em as u16) as f32;
             let (min_p, max_p) = outline.normalize_into_cell(adv_w, units_per_em, box_span);
-            let slot = (code - FIRST_ASCII) as u32;
-            let ox = (slot % ATLAS_COLS) * CELL_DIM;
-            let oy = (slot / ATLAS_COLS) * CELL_DIM;
+            let slot_u32 = u32::from(slot);
+            let ox = (slot_u32 % ATLAS_COLS) * CELL_DIM;
+            let oy = (slot_u32 / ATLAS_COLS) * CELL_DIM;
             let x_lo = ((min_p[0] - self.spread) * (CELL_DIM as f32)).floor().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
             let x_hi = ((max_p[0] + self.spread) * (CELL_DIM as f32)).ceil().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
             let y_lo = ((min_p[1] - self.spread) * (CELL_DIM as f32)).floor().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
@@ -98,16 +138,15 @@ impl GlyphAtlas for TrueTypeSdfAtlas {
                     out[dst_row + (px as usize)] = (encoded * 255.0).round() as u8;
                 }
             }
-        }
+        });
     }
 
     fn slot_of(&self, ch: char) -> Option<u8> {
-        let code = self.normalized_ascii(ch)?;
-        if code == FIRST_ASCII {
+        let idx = GlyphCatalog::new().slot_index(ch)?;
+        if idx == 0 {
             return None;
         }
-        self.parsed_face().glyph_index(code as char)?;
-        Some(code - FIRST_ASCII)
+        self.parsed_face().glyph_index(ch).map(|_| idx as u8)
     }
 
     fn advance_of(&self, ch: char) -> f32 {
@@ -123,17 +162,58 @@ impl GlyphAtlas for TrueTypeSdfAtlas {
         let (Some(g0), Some(g1)) = (face.glyph_index(prev), face.glyph_index(next)) else {
             return 0.0;
         };
-        let em = face.units_per_em() as f32;
-        let kern = face
-            .tables()
-            .kern
-            .and_then(|tbl| tbl.subtables.into_iter().find_map(|st| st.glyphs_kerning(g0, g1)))
+        let Some(kern_tbl) = face.tables().kern else {
+            return 0.0;
+        };
+        let pair = kern_tbl
+            .subtables
+            .into_iter()
+            .find_map(|st| st.glyphs_kerning(g0, g1))
             .unwrap_or(0);
-        (kern as f32) / em
+        (pair as f32) / (face.units_per_em() as f32)
     }
 }
 
-/// Pure-OOP `GlyphAtlas` decorator applying crisp tracking and optical spacing over any `GlyphAtlas` (`2` private fields).
+/// Pure-OOP `GlyphAtlas` decorator memoizing per-glyph slots, advances, and kerning pairs in O(1) (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub struct CachedAtlas<A> {
+    origin: A,
+    table: &'static GlyphMetricTable,
+}
+
+impl<A> CachedAtlas<A> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(origin: A, table: &'static GlyphMetricTable) -> Self {
+        Self { origin, table }
+    }
+}
+
+impl CachedAtlas<TrueTypeSdfAtlas> {
+    /// Cached Expanse-profile Rajdhani SemiBold atlas eliminating per-frame TTF parsing.
+    pub fn expanse() -> Self {
+        Self::new(TrueTypeSdfAtlas::expanse(), GlyphMetricTable::cached_expanse(RAJDHANI_SEMIBOLD_TTF))
+    }
+}
+
+impl<A: GlyphAtlas> GlyphAtlas for CachedAtlas<A> {
+    fn bake_sdf(&self, out: &mut [u8]) {
+        self.origin.bake_sdf(out);
+    }
+
+    fn slot_of(&self, ch: char) -> Option<u8> {
+        self.table.slot_of(ch)
+    }
+
+    fn advance_of(&self, ch: char) -> f32 {
+        self.table.advance_of(ch)
+    }
+
+    fn kerning_between(&self, prev: char, next: char) -> f32 {
+        self.table.kerning_between(prev, next)
+    }
+}
+
+/// Pure-OOP `GlyphAtlas` decorator applying crisp tracking and optical spacing over any `GlyphAtlas` (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct KerningAtlas<A> {
     origin: A,
@@ -147,10 +227,10 @@ impl<A> KerningAtlas<A> {
     }
 }
 
-impl KerningAtlas<TrueTypeSdfAtlas> {
-    /// Expanse-tuned Rajdhani SemiBold typography with subtle technical tracking.
-    pub const fn expanse() -> Self {
-        Self::new(TrueTypeSdfAtlas::expanse(), 0.04)
+impl KerningAtlas<CachedAtlas<TrueTypeSdfAtlas>> {
+    /// Expanse-tuned cached Rajdhani SemiBold typography decorator chain (`Kerning -> Cached -> TrueTypeSdf`).
+    pub fn expanse() -> Self {
+        Self::new(CachedAtlas::expanse(), 0.04)
     }
 }
 

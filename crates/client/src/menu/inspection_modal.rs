@@ -3,7 +3,7 @@ use engine::{BlendPassMode, FramePass, QuadBatch};
 use world::{MeshTarget, Quad};
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
 use super::{ModalDirective, SessionModal};
@@ -85,6 +85,10 @@ impl<M: SessionModal> SessionModal for InspectionModal<M> {
 
     fn focus_regained(&mut self) -> ModalDirective {
         self.origin.focus_regained()
+    }
+
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        self.origin.sync_viewport(frame, fullscreen, ui_scale);
     }
 
     fn move_cursor(&mut self, point: ScreenPoint) {

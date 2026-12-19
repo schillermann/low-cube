@@ -85,13 +85,18 @@ impl Quad {
 
     /// Produces a translated copy of this quad without exposing corner fields.
     pub fn shifted(self, offset: Vec3) -> Self {
+        self.map_vertices(|v| v + offset)
+    }
+
+    /// Maps all four corner vertices while preserving surface normal, color, glow, and holographic optics.
+    pub fn map_vertices(self, mut transform: impl FnMut(Vec3) -> Vec3) -> Self {
         let c = self.corners;
         Self {
             corners: QuadCorners {
-                v0: c.v0 + offset,
-                v1: c.v1 + offset,
-                v2: c.v2 + offset,
-                v3: c.v3 + offset,
+                v0: transform(c.v0),
+                v1: transform(c.v1),
+                v2: transform(c.v2),
+                v3: transform(c.v3),
             },
             shading: self.shading,
         }

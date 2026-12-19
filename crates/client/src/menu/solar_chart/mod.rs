@@ -12,7 +12,7 @@ use world::{MeshTarget, PlanetaryWorld};
 use crate::avatar::Avatar;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls, LocomotionTarget};
 use crate::drive::CourseMode;
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
 use super::{ModalDirective, SessionModal};
@@ -47,16 +47,22 @@ pub struct SolarChartModal<M> {
     origin: M,
     state: ChartModalState,
     bindings: Cell<ActionBindings>,
+    inv_aspect: f32,
 }
 
 impl<M> SolarChartModal<M> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(origin: M, state: ChartModalState, bindings: Cell<ActionBindings>) -> Self {
-        Self { origin, state, bindings }
+    const fn new(
+        origin: M,
+        state: ChartModalState,
+        bindings: Cell<ActionBindings>,
+        inv_aspect: f32,
+    ) -> Self {
+        Self { origin, state, bindings, inv_aspect }
     }
 
     pub const fn with_bindings(origin: M, bindings: ActionBindings) -> Self {
-        Self::new(origin, ChartModalState::Closed(ScreenPoint::center()), Cell::new(bindings))
+        Self::new(origin, ChartModalState::Closed(ScreenPoint::center()), Cell::new(bindings), 9.0 / 16.0)
     }
 
     #[cfg(test)]
@@ -154,10 +160,15 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
 
     fn focus_regained(&mut self) -> ModalDirective { self.origin.focus_regained() }
 
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        self.inv_aspect = frame.inv_aspect();
+        self.origin.sync_viewport(frame, fullscreen, ui_scale);
+    }
+
     fn move_cursor(&mut self, point: ScreenPoint) {
         match self.state {
             ChartModalState::Closed(ref mut pt) => *pt = point,
-            ChartModalState::Open(ref mut active) => active.viewport.move_cursor(point, 9.0 / 16.0),
+            ChartModalState::Open(ref mut active) => active.viewport.move_cursor(point, self.inv_aspect),
         }
         self.origin.move_cursor(point);
     }

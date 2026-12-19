@@ -1,43 +1,15 @@
+mod decorators;
+
 use glam::Vec3;
 use engine::{GlyphAtlas, KerningAtlas, SDF_BOX_EM_SPAN, SDF_GLOW_BASE};
 use world::{MeshTarget, Quad};
 use crate::attire::LimbFrame;
 
+pub use self::decorators::{FittedInk, HaloInkTarget, TextInk};
+
 const ADVANCE_SCALE: f32 = 6.2;
 const GLYPH_WIDTH_SCALE: f32 = SDF_BOX_EM_SPAN * ADVANCE_SCALE;
 const GLYPH_HEIGHT_SCALE: f32 = 7.4;
-
-/// Pure-OOP `MeshTarget` decorator adding a dark daylight-contrast SDF halo to glyph quads (`2` private fields).
-pub struct HaloInkTarget<'a> {
-    halo: f32,
-    origin: &'a mut dyn MeshTarget,
-}
-
-impl<'a> HaloInkTarget<'a> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(halo: f32, origin: &'a mut dyn MeshTarget) -> Self {
-        Self { halo, origin }
-    }
-
-    /// High-contrast daylight halo profile for clear-glass Expanse tablets.
-    pub fn daylight(origin: &'a mut dyn MeshTarget) -> Self {
-        Self::new(0.90, origin)
-    }
-}
-
-impl<'a> MeshTarget for HaloInkTarget<'a> {
-    fn push_quad(&mut self, quad: Quad) {
-        let glow = quad.radiate(|g| g);
-        let styled = quad.transfer(|v0, v1, v2, v3, n, col| {
-            if glow <= SDF_GLOW_BASE + 0.5 {
-                Quad::glowing(v0, v1, v2, v3, Vec3::new(self.halo, n.y, n.z), col, glow)
-            } else {
-                Quad::glowing(v0, v1, v2, v3, n, col, 1.0)
-            }
-        });
-        self.origin.push_quad(styled);
-    }
-}
 
 /// Encapsulated SDF typography stamp emitting one proportional, kerned quad per character (`3` private fields).
 #[derive(Clone, Copy, Debug)]
@@ -61,6 +33,18 @@ impl PixelStamp {
         Self::new(0.0074, 0.0124, color)
     }
 
+    /// Creates an undistorted 1:1 metric SDF stamp from vertical `cell_h` and `inv_aspect` (zero horizontal squish).
+    pub fn metric(cell_h: f32, inv_aspect: f32, color: Vec3) -> Self {
+        let ratio = GLYPH_HEIGHT_SCALE / GLYPH_WIDTH_SCALE;
+        Self::new(cell_h * ratio * inv_aspect.max(0.25), cell_h, color)
+    }
+
+    /// Adjusts horizontal glyph width so corner HUD labels stay unstretched on ultrawide or narrow windows.
+    pub fn aspect_corrected(self, aspect: f32) -> Self {
+        let ratio = (16.0 / 9.0) / aspect.max(0.5);
+        Self::new(self.cell_w * ratio, self.cell_h, self.color)
+    }
+
     fn measure_width(&self, text: &str, atlas: &dyn GlyphAtlas) -> f32 {
         let mut total = 0.0f32;
         let mut prev: Option<char> = None;
@@ -74,7 +58,7 @@ impl PixelStamp {
         total
     }
 
-    /// Emits centered text string at (center_x, center_y) in Normalized Device Coordinates.
+    /// Emits centered text string at `(center_x, center_y)` in Normalized Device Coordinates.
     pub fn emit_centered(&self, text: &str, center_x: f32, center_y: f32, target: &mut dyn MeshTarget) {
         let ortho = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
         self.emit_on_frame(text, center_x, center_y, 0.0, &ortho, target);
@@ -182,5 +166,23 @@ impl PixelStamp {
             cursor_x += adv;
             prev = Some(ch);
         }
+    }
+}
+
+impl TextInk for PixelStamp {
+    fn width_of(&self, text: &str) -> f32 {
+        self.measure_width(text, &KerningAtlas::expanse())
+    }
+
+    fn emit_centered(&self, text: &str, center_x: f32, center_y: f32, target: &mut dyn MeshTarget) {
+        PixelStamp::emit_centered(self, text, center_x, center_y, target);
+    }
+
+    fn emit_left(&self, text: &str, left_x: f32, center_y: f32, target: &mut dyn MeshTarget) {
+        PixelStamp::emit_left(self, text, left_x, center_y, target);
+    }
+
+    fn emit_right(&self, text: &str, right_x: f32, center_y: f32, target: &mut dyn MeshTarget) {
+        PixelStamp::emit_right(self, text, right_x, center_y, target);
     }
 }

@@ -29,23 +29,28 @@ pub enum WorldSight {
     },
 }
 
-/// Camera-synchronized Tell-Don't-Ask NDC projection stage for `OpticOverlay` decorators (`<= 4` fields).
+/// Camera-synchronized Tell-Don't-Ask NDC projection stage for `OpticOverlay` decorators (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct HudSightStage {
     view_proj: Mat4,
     reticle: ScreenPoint,
-    inv_aspect: f32,
+    aspect_gain: (f32, f32),
 }
 
 impl HudSightStage {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_gain(view_proj: Mat4, reticle: ScreenPoint, inv_aspect: f32, text_gain: f32) -> Self {
+        Self { view_proj, reticle, aspect_gain: (inv_aspect, text_gain) }
+    }
+
+    #[cfg(test)]
     pub const fn new(view_proj: Mat4, reticle: ScreenPoint, inv_aspect: f32) -> Self {
-        Self { view_proj, reticle, inv_aspect }
+        Self::with_gain(view_proj, reticle, inv_aspect, 1.0)
     }
 
     /// Creates the aspect-calibrated 2D `HudPen` anchored at the boresight reticle.
     pub fn pen(self) -> HudPen {
-        HudPen::new(self.reticle.transfer(Vec2::new), self.inv_aspect)
+        HudPen::with_gain(self.reticle.transfer(Vec2::new), self.aspect_gain.0, self.aspect_gain.1)
     }
 
     /// Continuously projects any 3D vector across all 360 degrees onto the FOV or compass rim.

@@ -50,7 +50,7 @@ impl<O> EngineBootOverlay<O> {
 
     fn emit_standby(&self, target: &mut dyn MeshTarget) {
         let ux = self.inv_aspect;
-        PixelStamp::new(0.0056 * ux, 0.0076, TEXT_STANDBY)
+        PixelStamp::metric(0.0074, ux, TEXT_STANDBY)
             .emit_centered("ENGINE OFFLINE // [X] IGNITE", 0.0, -0.78, target);
     }
 
@@ -75,7 +75,7 @@ impl<O> EngineBootOverlay<O> {
                 let age = (i as f32) / (visible.len().max(1) as f32);
                 PHOSPHOR_DIM.lerp(PHOSPHOR_LIVE, age)
             };
-            let stamp = PixelStamp::new(0.0048 * ux, 0.0066, color);
+            let stamp = PixelStamp::metric(0.0064, ux, color);
             if newest && blink_on {
                 let cursor_line = format!("{line}_");
                 stamp.emit_centered(&cursor_line, 0.0, y, target);
@@ -139,9 +139,9 @@ impl<O> EngineBootOverlay<O> {
 
         let ux = self.inv_aspect;
         let title_col = PHOSPHOR_HOT.lerp(LOGO_HUD, 0.35 * (1.0 - flash)) * fade_out;
-        PixelStamp::new(0.0112 * ux, 0.0156, title_col)
+        PixelStamp::metric(0.0150, ux, title_col)
             .emit_centered("LOW CUBE", 0.0, -0.145, target);
-        PixelStamp::new(0.0048 * ux, 0.0066, inner_col)
+        PixelStamp::metric(0.0064, ux, inner_col)
             .emit_centered("FLIGHT OS // ONLINE", 0.0, -0.225, target);
     }
 }

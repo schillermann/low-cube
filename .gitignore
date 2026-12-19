@@ -9,6 +9,7 @@ low-cube-windows.exe
 character.toml
 controls.toml
 blackbox.toml
+display.toml
 survivor.key
 *.wal
 *.survivors

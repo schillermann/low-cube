@@ -116,7 +116,12 @@ impl SessionStage {
     }
 
     pub(super) fn update_ctrl(&mut self, held: bool) { self.overlay.update_ctrl(held); }
+    pub(super) fn update_alt(&mut self, held: bool) { self.overlay.update_alt(held); }
     pub(super) fn ctrl_active(&self) -> bool { self.overlay.ctrl_active() }
+    pub(super) fn alt_active(&self) -> bool { self.overlay.alt_active() }
+    pub(super) fn sync_viewport(&mut self, surface: &dyn PlatformSurface) {
+        self.overlay.sync_viewport(surface);
+    }
 
     fn activate_remote_world(&mut self, remote: Box<dyn PlanetaryWorld>, display: &mut SessionDisplay) {
         self.avatar.seal_world_presence(self.world.as_mut());
@@ -181,6 +186,12 @@ impl SessionStage {
         if let Some(peer) = self.overlay.focus_regained() {
             let _ = self.world.punch_nat_peer(peer);
         }
+    }
+
+    pub(super) fn focus_lost(&mut self, display: &SessionDisplay) {
+        self.overlay.focus_lost();
+        let _ = self.avatar.release_hand(self.world.as_mut());
+        display.surface().release_cursor();
     }
 
     pub(super) fn press_modal_mouse(&mut self, display: &mut SessionDisplay) -> ModalDirective {

@@ -16,15 +16,26 @@ impl<'a> ShortcutDockHud<'a> {
     }
 
     /// Emits a crisp shadowed `[H]elp` shortcut anchored in the bottom-right screen corner.
+    #[cfg(test)]
     pub fn emit(self, target: &mut dyn MeshTarget) {
+        self.emit_for_aspect(16.0 / 9.0, target);
+    }
+
+    /// Emits a crisp shadowed `[H]elp` shortcut in the bottom-right corner with aspect-corrected glyph width.
+    pub fn emit_for_aspect(self, aspect: f32, target: &mut dyn MeshTarget) {
         let key = self.bindings.label_for(ControlAction::ControlsLegend);
         let prefix = format!("[{key}]");
         let suffix = if key.eq_ignore_ascii_case("H") { "elp" } else { " Help" };
         let shadow = Vec3::new(0.05, 0.07, 0.11);
         let key_ink = Vec3::new(0.62, 0.98, 1.00);
         let label_ink = Vec3::new(0.92, 0.96, 1.00);
-        PixelStamp::caption(shadow).emit_bottom_right_pair(&prefix, shadow, suffix, 0.983, -0.976, target);
-        PixelStamp::caption(label_ink).emit_bottom_right_pair(&prefix, key_ink, suffix, 0.980, -0.970, target);
+        let dx = 0.003 * ((16.0 / 9.0) / aspect.max(0.5));
+        PixelStamp::caption(shadow)
+            .aspect_corrected(aspect)
+            .emit_bottom_right_pair(&prefix, shadow, suffix, 0.980 + dx, -0.976, target);
+        PixelStamp::caption(label_ink)
+            .aspect_corrected(aspect)
+            .emit_bottom_right_pair(&prefix, key_ink, suffix, 0.980, -0.970, target);
     }
 }
 

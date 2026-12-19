@@ -5,7 +5,7 @@ use engine::FramePass;
 use world::MeshTarget;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use crate::world_vault::{WorldSlug, WorldSpec};
 
 mod archetype;
@@ -92,7 +92,7 @@ pub use viewfinder::{
     ActiveChannel, BoundStrip, GuidanceReadout, IntercomPortrait, PreviewStripLayout, StripDeck,
     StripSlot, ViewfinderHud,
 };
-pub use widget::{ScreenBounds, ScreenPoint};
+pub use widget::{AspectCanvas, ScreenBounds, ScreenPoint};
 #[cfg(test)]
 pub use worlds::{SavedWorldStudio, WorldLayout, WorldStudio};
 
@@ -136,6 +136,7 @@ pub trait SessionModal {
     fn sync_portal_chat(&mut self, _world: &mut dyn world::PlanetaryWorld) {}
     fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective;
     fn focus_regained(&mut self) -> ModalDirective { ModalDirective::ContinueSession }
+    fn sync_viewport(&mut self, _frame: DisplayFrame, _fullscreen: bool, _ui_scale: UiScale) {}
     fn move_cursor(&mut self, point: ScreenPoint);
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective;
     fn release_mouse(&mut self);

@@ -83,27 +83,37 @@ impl<L: ArcLayer> ArcLayer for &L {
 pub struct PropulsionArcsOverlay<O> {
     origin: O,
     telemetry: ThrustTelemetry,
-    reticle_ux: (ScreenPoint, f32),
+    reticle_ux_gain: (ScreenPoint, f32, f32),
     thrust_mode: (f32, bool),
 }
 
 impl<O> PropulsionArcsOverlay<O> {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn from_scaled_parts(
+        origin: O,
+        telemetry: ThrustTelemetry,
+        reticle_ux_gain: (ScreenPoint, f32, f32),
+        thrust_mode: (f32, bool),
+    ) -> Self {
+        Self { origin, telemetry, reticle_ux_gain, thrust_mode }
+    }
+
+    #[cfg(test)]
     pub const fn from_parts(
         origin: O,
         telemetry: ThrustTelemetry,
-        reticle_ux: (ScreenPoint, f32),
+        (reticle, inv_aspect): (ScreenPoint, f32),
         thrust_mode: (f32, bool),
     ) -> Self {
-        Self { origin, telemetry, reticle_ux, thrust_mode }
+        Self::from_scaled_parts(origin, telemetry, (reticle, inv_aspect, 1.0), thrust_mode)
     }
 
-    pub fn from_wireframe(
+    pub fn from_wireframe_scaled(
         origin: O,
         wireframe: &HullWireframe,
         telemetry: ThrustTelemetry,
         reticle: ScreenPoint,
-        inv_aspect: f32,
+        (inv_aspect, text_gain): (f32, f32),
     ) -> Self {
         let mut main_thr = 0.0_f32;
         let mut fusion_lit = false;
@@ -117,7 +127,7 @@ impl<O> PropulsionArcsOverlay<O> {
             }
             JetTone::VernierCyan => {}
         });
-        Self::from_parts(origin, telemetry, (reticle, inv_aspect), (main_thr.clamp(0.0, 1.6), fusion_lit))
+        Self::from_scaled_parts(origin, telemetry, (reticle, inv_aspect, text_gain), (main_thr.clamp(0.0, 1.6), fusion_lit))
     }
 
     fn emit_thrust_arc(
@@ -242,9 +252,9 @@ impl<O> PropulsionArcsOverlay<O> {
 impl<O: OpticOverlay> OpticOverlay for PropulsionArcsOverlay<O> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         self.origin.emit(target);
-        let (reticle, ux) = self.reticle_ux;
+        let (reticle, ux, gain) = self.reticle_ux_gain;
         let center = reticle.transfer(Vec2::new);
-        let pen = HudPen::new(center, ux);
+        let pen = HudPen::with_gain(center, ux, gain);
         self.telemetry.transfer_overdrive(|_, brake_demand, g_load, onset_g, overdrive| {
             let juice_active = overdrive.transfer(|_, _, juice| juice);
             self.emit_thrust_arc(pen, center, brake_demand, overdrive, target);

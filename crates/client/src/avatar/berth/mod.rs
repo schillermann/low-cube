@@ -1,4 +1,6 @@
 mod console;
+#[cfg(test)]
+mod console_tests;
 mod seat_allowance;
 mod seating;
 
@@ -133,10 +135,10 @@ impl CockpitBerth {
         sight: &AvatarSight,
         bindings: &ActionBindings,
         vp: Mat4,
-        aspect: f32,
+        frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
-        self.console.emit_hud(&self.pilot, posture, sight, bindings, vp, aspect, target);
+        self.console.emit_hud(&self.pilot, posture, sight, bindings, vp, frame, target);
     }
 
     pub(super) fn handle_cockpit_trigger(&mut self, trigger: InputTrigger, bindings: &ActionBindings) -> bool {

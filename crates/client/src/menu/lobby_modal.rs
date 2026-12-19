@@ -3,7 +3,7 @@ use engine::FramePass;
 use world::MeshTarget;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::{ModalDirective, PortalInvite, ScreenPoint, SessionModal};
 
 /// Polymorphic habitation gate keeping the startup menu open until a world is created, loaded, or joined.
@@ -106,6 +106,10 @@ impl<M: SessionModal> SessionModal for LobbyGateModal<M> {
 
     fn focus_regained(&mut self) -> ModalDirective {
         self.origin.focus_regained()
+    }
+
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        self.origin.sync_viewport(frame, fullscreen, ui_scale);
     }
 
     fn move_cursor(&mut self, point: ScreenPoint) {

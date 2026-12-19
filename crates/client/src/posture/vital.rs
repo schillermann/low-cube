@@ -86,23 +86,24 @@ impl VitalStrain {
         }
     }
 
-    pub fn emit_crosshair_at(self, crosshair: crate::menu::ScreenPoint, target: &mut dyn world::MeshTarget) {
+    pub fn emit_crosshair_for_aspect(self, crosshair: crate::menu::ScreenPoint, aspect: f32, target: &mut dyn world::MeshTarget) {
         if !self.perished() && self.cardiac_constriction() < 0.65 {
-            crosshair.emit_crosshair(target);
+            crosshair.emit_crosshair_for_aspect(aspect, target);
         }
     }
 
-    pub fn emit_vignette(self, target: &mut dyn world::MeshTarget) {
+    pub fn emit_vignette_for_aspect(self, aspect: f32, target: &mut dyn world::MeshTarget) {
         let constrict = self.cardiac_constriction();
         let dying = self.perished();
         if constrict <= 0.01 {
             return;
         }
+        let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
         let throb = self.cardiac_throb();
         let blackout = if dying { ((constrict - 0.58) / 0.42).clamp(0.0, 1.0) } else { 0.0 };
         let soft_inner = (0.78 * (1.0 - constrict) * (1.0 - 0.08 * throb)).max(0.0);
-        let (outer_r, feather, edge_alpha, min_alpha) = (
-            1.50,
+        let outer_r = (1.45 / ux).max(1.50);
+        let (feather, edge_alpha, min_alpha) = (
             0.85 + 0.35 * constrict,
             (constrict * 1.48).clamp(if dying { 0.18 } else { 0.0 }, 0.96),
             blackout * blackout,
@@ -118,12 +119,12 @@ impl VitalStrain {
             let (r0, r1, tm) = (outer_r * t0, outer_r * t1, (t0 + t1) * 0.5);
             let (a0, a1) = (alpha_at(r0), alpha_at(r1).max(1e-4));
             let red = (1.0 - blackout) * (1.0 - tm * 0.75) * (0.16 + 0.12 * throb);
-            let (col, grad_norm) = (Vec3::new(red, 0.0, 0.0), Vec3::new(r0, (r1 - r0).max(1e-4), (a0 / a1).clamp(0.0, 1.0)));
+            let (col, grad_norm) = (Vec3::new(red, 0.0, 0.0), Vec3::new(r0 * ux, ((r1 - r0) * ux).max(1e-4), (a0 / a1).clamp(0.0, 1.0)));
             for s in 0..segs {
                 let (ang0, ang1) = ((s as f32) * TAU / (segs as f32), ((s + 1) as f32) * TAU / (segs as f32));
                 let (c0, s0, c1, s1) = (ang0.cos(), ang0.sin(), ang1.cos(), ang1.sin());
-                let (p0, p1) = (Vec3::new(c0 * r0, s0 * r0, 0.0), Vec3::new(c1 * r0, s1 * r0, 0.0));
-                let (p2, p3) = (Vec3::new(c1 * r1, s1 * r1, 0.0), Vec3::new(c0 * r1, s0 * r1, 0.0));
+                let (p0, p1) = (Vec3::new(c0 * r0 * ux, s0 * r0, 0.0), Vec3::new(c1 * r0 * ux, s1 * r0, 0.0));
+                let (p2, p3) = (Vec3::new(c1 * r1 * ux, s1 * r1, 0.0), Vec3::new(c0 * r1 * ux, s0 * r1, 0.0));
                 target.push_quad(world::Quad::glowing(p0, p1, p2, p3, grad_norm, col, -a1));
             }
         }

@@ -24,14 +24,20 @@ use super::{
     WardrobeStudio,
 };
 
-pub(super) struct FakeSurface { captured: Cell<bool> }
+pub(super) struct FakeSurface { captured: Cell<bool>, fullscreen: Cell<bool>, ui_scale: Cell<crate::surface::UiScale> }
 impl FakeSurface {
-    pub(super) fn active() -> Self { Self { captured: Cell::new(true) } }
+    pub(super) fn active() -> Self { Self { captured: Cell::new(true), fullscreen: Cell::new(false), ui_scale: Cell::new(crate::surface::UiScale::Nominal) } }
     pub(super) fn cursor_captured(&self) -> bool { self.captured.get() }
+    pub(super) fn fullscreen(&self) -> bool { self.fullscreen.get() }
+    pub(super) fn ui_scale(&self) -> crate::surface::UiScale { self.ui_scale.get() }
 }
 
 impl PlatformSurface for FakeSurface {
     fn resize(&mut self, _w: u32, _h: u32) {}
+    fn fullscreen_active(&self) -> bool { self.fullscreen.get() }
+    fn toggle_fullscreen(&self) -> bool { let next = !self.fullscreen.get(); self.fullscreen.set(next); next }
+    fn ui_scale(&self) -> crate::surface::UiScale { self.ui_scale.get() }
+    fn cycle_ui_scale(&self) -> crate::surface::UiScale { let next = self.ui_scale.get().next(); self.ui_scale.set(next); next }
     fn capture_cursor(&self) { self.captured.set(true); }
     fn release_cursor(&self) { self.captured.set(false); }
     fn normalize_cursor(&self, x: f64, y: f64) -> ScreenPoint { ScreenPoint::new(x as f32, y as f32) }

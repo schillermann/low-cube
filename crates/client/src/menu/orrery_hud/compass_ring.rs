@@ -86,7 +86,7 @@ impl<O> CompassRingOverlay<O> {
                 let badge_pt = pen.step_ndc(rim_point, -outward * 0.024);
                 self.emit_cube_glyph(badge_pt, 0.011, color, target);
                 let text_pt = pen.step_ndc(rim_point, outward * 0.048);
-                let caption = format!("{name} {:.0}", angle_deg);
+                let caption = format!("{name} {:.0}°", angle_deg);
                 pen.emit_caption(&caption, text_pt, (0.0038, 0.0056), color, target);
             }
         }

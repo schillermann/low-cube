@@ -156,9 +156,10 @@ impl WireframeShipCard {
         let ux = self.inv_aspect.max(0.25);
         let (x0, y0, y1) = (-0.945, -0.920, -0.300);
         let x1 = (x0 + 0.60 * ux).min(-0.560);
+        let box_fit = ((x1 - x0) / (0.60 * ux)).clamp(0.55, 1.0);
         let bounds = (x0, y0, x1, y1);
         let center = Vec2::new((x0 + x1) * 0.5, y0 + (y1 - y0) * 0.54);
-        let stage = SchematicStage::upright(center, 0.195, ux);
+        let stage = SchematicStage::upright(center, 0.195 * box_fit, ux);
 
         self.telemetry.transfer(|speed_mps, _, _, _| {
             let content = ShipSchematicContent::new(&self.wireframe, speed_mps, stage, bounds);

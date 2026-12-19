@@ -146,8 +146,8 @@ impl AvatarMotor for PlanetaryAvatar {
     fn adjust_aimed_rig(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool { self.motor.adjust_aimed_rig(trigger, world) }
     fn cast_triggered_relic(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool { self.motor.cast_triggered_relic(trigger, world) }
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) { self.motor.step_motion(dt, controls, world); }
-    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
-        self.motor.emit_reticle_for_aspect(aspect, target);
+    fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
+        self.motor.emit_reticle_for_frame(frame, target);
     }
 }
 

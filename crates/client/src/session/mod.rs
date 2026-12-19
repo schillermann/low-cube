@@ -41,7 +41,8 @@ impl GameSession {
     }
 
     /// Secondary constructor assembling stage, display, and unified monotonic epoch pulse.
-    pub fn new(stage: SessionStage, display: SessionDisplay) -> Self {
+    pub fn new(mut stage: SessionStage, display: SessionDisplay) -> Self {
+        stage.sync_viewport(display.surface());
         Self::with_pulse(stage, display, EpochPulse::realtime())
     }
 
@@ -60,8 +61,17 @@ impl Session for GameSession {
                 self.stage.focus_regained();
                 self.pulse.mark_urgent();
             }
+            WindowEvent::Focused(false) => {
+                self.stage.focus_lost(&self.display);
+                self.pulse.mark_urgent();
+            }
+            WindowEvent::ScaleFactorChanged { .. } => {
+                self.stage.sync_viewport(self.display.surface());
+                self.pulse.mark_urgent();
+            }
             WindowEvent::Resized(size) => {
                 self.display.resize(size.width, size.height);
+                self.stage.sync_viewport(self.display.surface());
                 self.pulse.mark_urgent();
             }
             WindowEvent::CursorMoved { position, .. } => {
@@ -130,6 +140,7 @@ impl Session for GameSession {
             WindowEvent::ModifiersChanged(modifiers) => {
                 let state = modifiers.state();
                 self.stage.update_ctrl(state.control_key() || state.super_key());
+                self.stage.update_alt(state.alt_key());
             }
             WindowEvent::KeyboardInput {
                 event: KeyEvent { physical_key: PhysicalKey::Code(code), logical_key, state, text, .. },
@@ -142,6 +153,18 @@ impl Session for GameSession {
                     KeyCode::ControlLeft | KeyCode::ControlRight | KeyCode::SuperLeft | KeyCode::SuperRight
                 ) {
                     self.stage.update_ctrl(pressed);
+                }
+                if matches!(code, KeyCode::AltLeft | KeyCode::AltRight) {
+                    self.stage.update_alt(pressed);
+                }
+                if pressed
+                    && (code == KeyCode::F11
+                        || (self.stage.alt_active()
+                            && matches!(code, KeyCode::Enter | KeyCode::NumpadEnter)))
+                {
+                    let _ = self.display.toggle_fullscreen();
+                    self.stage.sync_viewport(self.display.surface());
+                    return;
                 }
                 if code == KeyCode::Escape {
                     if pressed {

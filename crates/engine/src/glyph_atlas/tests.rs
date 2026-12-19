@@ -1,5 +1,6 @@
 use super::{
-    GlyphAtlas, KerningAtlas, TrueTypeSdfAtlas, ATLAS_BYTES, ATLAS_COLS, ATLAS_WIDTH, CELL_DIM,
+    CachedAtlas, GlyphAtlas, KerningAtlas, SdfMipChain, TrueTypeSdfAtlas, ATLAS_BYTES, ATLAS_COLS,
+    ATLAS_HEIGHT, ATLAS_MIP_LEVELS, ATLAS_WIDTH, CELL_DIM,
 };
 
 fn sample_cell(buf: &[u8], slot: u8, nx: f32, ny: f32) -> u8 {
@@ -45,4 +46,42 @@ fn test_rajdhani_proportional_advances_and_kerning_atlas_decorator() {
     assert!(tracked.advance_of('A') < tracked.advance_of('W'));
     assert!(tracked.slot_of('a').is_some() && tracked.slot_of('a') != tracked.slot_of('A'));
     assert!(tracked.kerning_between('C', 'A') > raw.kerning_between('C', 'A'));
+}
+
+#[test]
+fn test_extended_latin_umlauts_and_hud_symbols_occupy_unique_slots() {
+    let atlas = TrueTypeSdfAtlas::expanse();
+    let cached = CachedAtlas::expanse();
+    let mut seen = std::collections::HashSet::new();
+    for ch in ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü', '°', '•', '×', '±'] {
+        let slot = atlas.slot_of(ch).unwrap_or_else(|| panic!("Missing glyph slot for '{ch}'"));
+        assert_eq!(cached.slot_of(ch), Some(slot), "CachedAtlas decorator must match slot of '{ch}'");
+        assert!(
+            (cached.advance_of(ch) - atlas.advance_of(ch)).abs() < 1e-6,
+            "CachedAtlas decorator must match advance of '{ch}'"
+        );
+        assert!(slot >= 95, "Extended glyph '{ch}' must live in slots 95..127, got {slot}");
+        assert!(seen.insert(slot), "Duplicate atlas slot {slot} for '{ch}'");
+        assert!(atlas.advance_of(ch) > 0.15, "Extended glyph '{ch}' must report real advance");
+    }
+}
+
+#[test]
+fn test_sdf_mip_chain_streams_expected_five_mip_dimensions() {
+    let base = vec![180u8; ATLAS_BYTES];
+    let mut dims = Vec::new();
+    SdfMipChain::from_atlas(&base).visit_levels(ATLAS_MIP_LEVELS, |mip, w, h, texels| {
+        assert_eq!(texels.len(), (w * h) as usize);
+        dims.push((mip, w, h));
+    });
+    assert_eq!(
+        dims,
+        vec![
+            (0, ATLAS_WIDTH, ATLAS_HEIGHT),
+            (1, ATLAS_WIDTH / 2, ATLAS_HEIGHT / 2),
+            (2, ATLAS_WIDTH / 4, ATLAS_HEIGHT / 4),
+            (3, ATLAS_WIDTH / 8, ATLAS_HEIGHT / 8),
+            (4, ATLAS_WIDTH / 16, ATLAS_HEIGHT / 16),
+        ]
+    );
 }

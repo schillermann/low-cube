@@ -10,7 +10,7 @@ use world::{BlockMedium, MeshTarget, PlanetaryWorld};
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::{ModalDirective, PortalInvite, ScreenPoint, SessionModal};
-use crate::surface::PlatformSurface;
+use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 pub use self::ledger::{CargoAnchor, CargoLedger, DiskCargoLedger};
 use self::panel::CargoPodPanel;
 use self::transfer::{CargoExchange, CargoTransferAction, TabletFocus};
@@ -138,6 +138,10 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
 
     fn focus_regained(&mut self) -> ModalDirective { self.origin.focus_regained() }
 
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        self.origin.sync_viewport(frame, fullscreen, ui_scale);
+    }
+
     fn move_cursor(&mut self, point: ScreenPoint) {
         self.state = match self.state {
             CargoModalState::Closed(_) => CargoModalState::Closed(point),
@@ -154,7 +158,7 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
             avatar.snapshot_manifest(),
             self.ledger.load_pod(anchor),
             focus,
-            (cursor, 16.0 / 9.0),
+            (cursor, surface.viewport_aspect()),
         );
         let action = panel.resolve_click();
         if self.apply_transfer(anchor, action, avatar) {

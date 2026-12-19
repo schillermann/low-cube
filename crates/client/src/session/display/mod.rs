@@ -34,6 +34,10 @@ impl SessionDisplay {
         self.surface.resize(width, height);
     }
 
+    pub(super) fn toggle_fullscreen(&self) -> bool {
+        self.surface.toggle_fullscreen()
+    }
+
     pub(super) fn capture_cursor(&self) {
         self.surface.capture_cursor();
     }

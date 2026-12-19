@@ -41,14 +41,20 @@ impl PhotoPlate {
         out.extend_from_slice(&self.crc32(tag, payload).to_be_bytes());
     }
 
-    /// Downsamples the bottom-up OpenGL RGBA buffer into a `MOSAIC_COLS x MOSAIC_ROWS` RGB tile grid.
+    /// Downsamples a centered 4:3 crop of the bottom-up RGBA buffer into a `MOSAIC_COLS x MOSAIC_ROWS` RGB grid.
     pub fn sample_mosaic(&self) -> Vec<Vec3> {
         let (w, h) = (self.width.max(1) as usize, self.height.max(1) as usize);
+        let (crop_w, crop_h) = if w * MOSAIC_ROWS > h * MOSAIC_COLS {
+            (((h * MOSAIC_COLS) / MOSAIC_ROWS).max(1).min(w), h)
+        } else {
+            (w, ((w * MOSAIC_ROWS) / MOSAIC_COLS).max(1).min(h))
+        };
+        let (ox, oy) = ((w - crop_w) / 2, (h - crop_h) / 2);
         let mut tiles = Vec::with_capacity(MOSAIC_COLS * MOSAIC_ROWS);
         for r in 0..MOSAIC_ROWS {
-            let py = ((r * h) + (h / 2)) / MOSAIC_ROWS;
+            let py = oy + ((r * crop_h) + (crop_h / 2)) / MOSAIC_ROWS;
             for c in 0..MOSAIC_COLS {
-                let px = ((c * w) + (w / 2)) / MOSAIC_COLS;
+                let px = ox + ((c * crop_w) + (crop_w / 2)) / MOSAIC_COLS;
                 let idx = (py.min(h - 1) * w + px.min(w - 1)) * 4;
                 if idx + 2 < self.bottom_up_rgba.len() {
                     tiles.push(Vec3::new(

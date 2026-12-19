@@ -42,9 +42,9 @@ impl AvatarMotor for HoloSlateAvatar {
         }
     }
 
-    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
+    fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
         if !self.console.open() {
-            self.origin.emit_reticle_for_aspect(aspect, target);
+            self.origin.emit_reticle_for_frame(frame, target);
         }
     }
 }

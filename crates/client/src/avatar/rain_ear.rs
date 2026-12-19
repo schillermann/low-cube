@@ -64,7 +64,7 @@ impl<M: AvatarMotor + AvatarCondition> AvatarMotor for RainEarMotor<M> {
         }
     }
 
-    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
-        self.origin.emit_reticle_for_aspect(aspect, target);
+    fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
+        self.origin.emit_reticle_for_frame(frame, target);
     }
 }

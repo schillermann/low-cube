@@ -3,17 +3,22 @@ use glam::{Vec2, Vec3};
 use world::{MeshTarget, Quad};
 use crate::menu::glyph::PixelStamp;
 
-/// Aspect-corrected 2D vector pen for spacecraft HUD rings, tethers, chevrons, and captions (`<= 4` fields).
+/// Aspect-corrected 2D vector pen for spacecraft HUD rings, tethers, chevrons, and captions (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct HudPen {
     anchor: Vec2,
     inv_aspect: f32,
+    text_gain: f32,
 }
 
 impl HudPen {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_gain(anchor: Vec2, inv_aspect: f32, text_gain: f32) -> Self {
+        Self { anchor, inv_aspect, text_gain }
+    }
+
     pub const fn new(anchor: Vec2, inv_aspect: f32) -> Self {
-        Self { anchor, inv_aspect }
+        Self::with_gain(anchor, inv_aspect, 1.0)
     }
 
     fn ux(self) -> f32 {
@@ -179,8 +184,8 @@ impl HudPen {
         color: Vec3,
         target: &mut dyn MeshTarget,
     ) {
-        PixelStamp::new(glyph_size.0 * self.ux(), glyph_size.1, color)
-            .emit_centered(text, center.x, center.y, target);
+        let h = glyph_size.1 * self.text_gain.clamp(0.85, 1.60);
+        PixelStamp::metric(h, self.ux(), color).emit_centered(text, center.x, center.y, target);
     }
 
     pub fn emit_anchor_caption(

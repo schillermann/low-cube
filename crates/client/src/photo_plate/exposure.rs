@@ -9,17 +9,20 @@ const POLAROID_DURATION_SEC: f32 = 2.8;
 
 struct SquareScreenTarget<'a> {
     x_scale: f32,
-    inner: &'a mut dyn MeshTarget,
+    origin: &'a mut dyn MeshTarget,
+}
+
+impl<'a> SquareScreenTarget<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    fn new(x_scale: f32, origin: &'a mut dyn MeshTarget) -> Self {
+        Self { x_scale, origin }
+    }
 }
 
 impl<'a> MeshTarget for SquareScreenTarget<'a> {
     fn push_quad(&mut self, quad: Quad) {
         let sx = self.x_scale;
-        let scaled = quad.transfer(|v0, v1, v2, v3, norm, col| {
-            let map = |v: Vec3| Vec3::new(v.x * sx, v.y, v.z);
-            Quad::new(map(v0), map(v1), map(v2), map(v3), norm, col)
-        });
-        self.inner.push_quad(scaled);
+        self.origin.push_quad(quad.map_vertices(|v| Vec3::new(v.x * sx, v.y, v.z)));
     }
 }
 
@@ -112,13 +115,14 @@ impl PolaroidPrint {
         ));
     }
 
-    pub fn emit_centered(&self, target: &mut dyn MeshTarget) {
+    pub fn emit_centered(&self, aspect: f32, target: &mut dyn MeshTarget) {
         if !self.visible() {
             return;
         }
+        let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
         let (s, c) = self.tilt_radians().sin_cos();
         let frame = LimbFrame::new(Vec3::new(0.0, 0.02, 0.0), Vec3::new(c, s, 0.0), Vec3::new(-s, c, 0.0), Vec3::NEG_Z);
-        let mut screen = SquareScreenTarget { x_scale: 9.0 / 16.0, inner: target };
+        let mut screen = SquareScreenTarget::new(ux, target);
 
         let sight = match self.subject {
             PrintSubject::LogSheet(sheet) => {
@@ -250,16 +254,17 @@ impl CameraExposure {
         self.polaroid.tilt_radians()
     }
 
-    pub fn emit_polaroid(&self, target: &mut dyn MeshTarget) {
-        self.polaroid.emit_centered(target);
+    pub fn emit_polaroid(&self, aspect: f32, target: &mut dyn MeshTarget) {
+        self.polaroid.emit_centered(aspect, target);
         if self.countdown.1 > 0.0 {
+            let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
             let digit = (self.countdown.1.ceil() as u8).clamp(1, 6);
             let phase = (self.countdown.1 - f32::from(digit - 1)).clamp(0.0, 1.0);
             let cell_h = 0.016 + 0.044 * phase;
-            let cell_w = cell_h * (9.0 / 16.0);
+            let cell_w = cell_h * (7.4 / 6.51) * ux;
             let label = [b'0' + digit];
             let text = std::str::from_utf8(&label).unwrap_or("6");
-            PixelStamp::new(cell_w, cell_h, Vec3::new(0.06, 0.08, 0.14)).emit_centered(text, 0.008, -0.010, target);
+            PixelStamp::new(cell_w, cell_h, Vec3::new(0.06, 0.08, 0.14)).emit_centered(text, 0.014 * ux, -0.010, target);
             PixelStamp::new(cell_w, cell_h, Vec3::ONE).emit_centered(text, 0.0, 0.0, target);
         }
     }

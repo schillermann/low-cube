@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::MeshTarget;
 use crate::drive::LaunchCaution;
-use crate::menu::glyph::PixelStamp;
+use crate::menu::glyph::{FittedInk, PixelStamp, TextInk};
 use crate::menu::widget::ScreenBounds;
 use super::overlays::OpticOverlay;
 
@@ -40,12 +40,15 @@ impl<O: OpticOverlay> OpticOverlay for MasterCautionOverlay<O> {
             ),
         };
         let ux = (1.0 / self.aspect.max(0.5)).clamp(0.25, 1.5);
-        let (x0, y0, x1, y1) = (-0.54 * ux, 0.590, 0.54 * ux, 0.730);
+        let (x0, y0, x1, y1) = (-0.54 * ux, 0.565, 0.54 * ux, 0.700);
         let box_bounds = ScreenBounds::new(x0, y0, x1, y1);
+        let avail = (x1 - x0 - 0.05 * ux).max(0.16);
         box_bounds.emit_fill(WELL_CRIMSON, target);
         box_bounds.emit_outline(RIM_CRIMSON, 0.0052 * ux, 0.0052, target);
-        PixelStamp::new(0.0066 * ux, 0.0092, TEXT_CRIMSON).emit_centered(headline, 0.0, 0.688, target);
-        PixelStamp::new(0.0056 * ux, 0.0078, TEXT_AMBER).emit_centered(&detail, 0.0, 0.630, target);
+        FittedInk::new(PixelStamp::metric(0.0086, ux, TEXT_CRIMSON), avail)
+            .emit_centered(headline, 0.0, 0.660, target);
+        FittedInk::new(PixelStamp::metric(0.0072, ux, TEXT_AMBER), avail)
+            .emit_centered(&detail, 0.0, 0.604, target);
     }
 }
 

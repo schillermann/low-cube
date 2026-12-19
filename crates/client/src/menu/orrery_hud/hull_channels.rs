@@ -23,19 +23,20 @@ pub struct NoseFlightHud {
     snapshot: OrrerySnapshot,
     view_proj: Mat4,
     reticle: ScreenPoint,
-    aspect_throttle: (f32, f32),
+    aspect_throttle_gain: (f32, f32, f32),
 }
 
 impl NoseFlightHud {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_throttle(
+    pub const fn with_gain(
         snapshot: OrrerySnapshot,
         view_proj: Mat4,
         reticle: ScreenPoint,
         inv_aspect: f32,
         main_throttle: f32,
+        text_gain: f32,
     ) -> Self {
-        Self { snapshot, view_proj, reticle, aspect_throttle: (inv_aspect, main_throttle) }
+        Self { snapshot, view_proj, reticle, aspect_throttle_gain: (inv_aspect, main_throttle, text_gain) }
     }
 
     #[cfg(test)]
@@ -45,14 +46,14 @@ impl NoseFlightHud {
         reticle: ScreenPoint,
         inv_aspect: f32,
     ) -> Self {
-        Self::with_throttle(snapshot, view_proj, reticle, inv_aspect, 0.0)
+        Self::with_gain(snapshot, view_proj, reticle, inv_aspect, 0.0, 1.0)
     }
 }
 
 impl OpticOverlay for NoseFlightHud {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        let (ux, main_throttle) = self.aspect_throttle;
-        let stage = HudSightStage::new(self.view_proj, self.reticle, ux);
+        let (ux, main_throttle, text_gain) = self.aspect_throttle_gain;
+        let stage = HudSightStage::with_gain(self.view_proj, self.reticle, ux, text_gain);
         self.snapshot.transfer_flight(|atlas, kinematics, course| {
             kinematics.transfer(|ship_pos, _, velocity| {
                 let compass = CompassRingOverlay::new(SilentOverlay, stage, atlas, ship_pos);
@@ -83,26 +84,37 @@ pub struct BellyFlightHud {
     snapshot: BellySnapshot,
     view_proj: Mat4,
     reticle: ScreenPoint,
-    inv_aspect: f32,
+    aspect_gain: (f32, f32),
 }
 
 impl BellyFlightHud {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_gain(
+        snapshot: BellySnapshot,
+        view_proj: Mat4,
+        reticle: ScreenPoint,
+        inv_aspect: f32,
+        text_gain: f32,
+    ) -> Self {
+        Self { snapshot, view_proj, reticle, aspect_gain: (inv_aspect, text_gain) }
+    }
+
+    #[cfg(test)]
     pub const fn new(
         snapshot: BellySnapshot,
         view_proj: Mat4,
         reticle: ScreenPoint,
         inv_aspect: f32,
     ) -> Self {
-        Self { snapshot, view_proj, reticle, inv_aspect }
+        Self::with_gain(snapshot, view_proj, reticle, inv_aspect, 1.0)
     }
 }
 
 impl OpticOverlay for BellyFlightHud {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        let ux = self.inv_aspect;
+        let (ux, text_gain) = self.aspect_gain;
         let vp = self.view_proj;
-        let stage = HudSightStage::new(vp, self.reticle, ux);
+        let stage = HudSightStage::with_gain(vp, self.reticle, ux, text_gain);
         self.snapshot.transfer(|clearance, trace, course, ship_pos| {
             let ghost = TouchdownGhostOverlay::new(SilentOverlay, stage, trace);
             let slip = LateralSlipOverlay::new(ghost, stage, trace);
@@ -135,7 +147,7 @@ pub struct ShipOpticHud {
     telemetry: OpticTelemetry,
     view_proj: Mat4,
     reticle: ScreenPoint,
-    inv_aspect: f32,
+    aspect_gain: (f32, f32),
 }
 
 impl ShipOpticHud {
@@ -145,17 +157,18 @@ impl ShipOpticHud {
         view_proj: Mat4,
         reticle: ScreenPoint,
         inv_aspect: f32,
+        text_gain: f32,
     ) -> Self {
-        Self { telemetry, view_proj, reticle, inv_aspect }
+        Self { telemetry, view_proj, reticle, aspect_gain: (inv_aspect, text_gain) }
     }
 
-    pub fn new(telemetry: OpticTelemetry, view_proj: Mat4, reticle: ScreenPoint, aspect: f32) -> Self {
-        Self::from_parts(
-            telemetry,
-            view_proj,
-            reticle,
-            (1.0 / aspect.max(0.5)).clamp(0.25, 1.5),
-        )
+    pub fn for_frame(
+        telemetry: OpticTelemetry,
+        view_proj: Mat4,
+        reticle: ScreenPoint,
+        frame: crate::surface::DisplayFrame,
+    ) -> Self {
+        Self::from_parts(telemetry, view_proj, reticle, frame.inv_aspect(), frame.hud_text_gain(0.0056, 12.0))
     }
 
     fn main_throttle(&self, wireframe: &HullWireframe) -> f32 {
@@ -171,7 +184,7 @@ impl ShipOpticHud {
 
 impl OpticOverlay for ShipOpticHud {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        let ux = self.inv_aspect;
+        let (ux, gain) = self.aspect_gain;
         let vp = self.view_proj;
         match self.telemetry {
             OpticTelemetry::Silent => SilentOverlay.emit(target),
@@ -185,25 +198,25 @@ impl OpticOverlay for ShipOpticHud {
                     };
                     (speed, demand)
                 });
-                let hud = NoseFlightHud::with_throttle(nose, vp, self.reticle, ux, main_thr);
+                let hud = NoseFlightHud::with_gain(nose, vp, self.reticle, ux, main_thr, gain);
                 let readout = ThrustTelemetry::with_overdrive(speed_mps, brake_demand, (g_load, onset_g), overdrive);
-                PropulsionArcsOverlay::from_wireframe(hud, &wireframe, readout, self.reticle, ux)
+                PropulsionArcsOverlay::from_wireframe_scaled(hud, &wireframe, readout, self.reticle, (ux, gain))
                     .emit(target);
             }
             OpticTelemetry::Belly(belly, wireframe, (speed_mps, g_load, onset_g, overdrive)) => {
-                let hud = BellyFlightHud::new(belly, vp, self.reticle, ux);
+                let hud = BellyFlightHud::with_gain(belly, vp, self.reticle, ux, gain);
                 let readout = ThrustTelemetry::with_overdrive(speed_mps, 0.0, (g_load, onset_g), overdrive);
-                PropulsionArcsOverlay::from_wireframe(hud, &wireframe, readout, self.reticle, ux)
+                PropulsionArcsOverlay::from_wireframe_scaled(hud, &wireframe, readout, self.reticle, (ux, gain))
                     .emit(target);
             }
             OpticTelemetry::Flank(wireframe, (speed_mps, g_load, onset_g, overdrive)) => {
                 let readout = ThrustTelemetry::with_overdrive(speed_mps, 0.0, (g_load, onset_g), overdrive);
-                PropulsionArcsOverlay::from_wireframe(
+                PropulsionArcsOverlay::from_wireframe_scaled(
                     SilentOverlay,
                     &wireframe,
                     readout,
                     self.reticle,
-                    ux,
+                    (ux, gain),
                 )
                 .emit(target);
             }

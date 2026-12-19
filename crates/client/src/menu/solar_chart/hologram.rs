@@ -228,7 +228,7 @@ impl ChartHologram {
         );
         ScreenBounds::new(-0.95, -0.94, 0.95, 0.94).emit_framed(bg, rim, 0.006, target);
         ScreenBounds::new(-0.92, -0.76, 0.92, 0.74).emit_framed(Vec3::new(0.015, 0.03, 0.06), Vec3::new(0.16, 0.36, 0.52), 0.003, target);
-        PixelStamp::title(gold).emit_centered("SOLAR SYSTEM HOLOGRAM CHART", 0.0, 0.85, target);
+        PixelStamp::new(0.0132 * ux, 0.0124, gold).emit_centered("SOLAR SYSTEM HOLOGRAM CHART", 0.0, 0.85, target);
 
         self.snapshot.transfer(|atlas, ship_pos, (_, vel), course| {
             if let Some(eph) = atlas.ephemeris() {

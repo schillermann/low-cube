@@ -51,7 +51,7 @@ impl ActiveChart {
     /// Processes a mouse press inside the open chart; returns `true` when the chart requested closing.
     pub(super) fn press_pointer(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> bool {
         let pt: ScreenPoint = self.viewport.cursor();
-        let ux = 9.0 / 16.0;
+        let ux = (1.0 / surface.viewport_aspect().max(0.5)).clamp(0.25, 1.5);
         if ChartViewport::close_button().contains(pt) {
             surface.capture_cursor();
             return true;

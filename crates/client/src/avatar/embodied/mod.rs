@@ -271,9 +271,10 @@ impl AvatarMotor for EmbodiedAvatar {
         self.sight_line.constrain_shoulders(wedged, self.gear.shaft_yaw_play());
     }
 
-    fn emit_reticle_for_aspect(&self, aspect: f32, target: &mut dyn MeshTarget) {
+    fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
+        let aspect = frame.aspect();
         let vp = self.project_at_sight(aspect, self.bearing.sight(), self.body.hull_camera_lens());
-        self.body.emit_hud(&self.sight_line, self.gear.bindings(), vp, aspect, target);
-        self.bearing.emit_polaroid(target);
+        self.body.emit_hud(&self.sight_line, self.gear.bindings(), vp, frame, target);
+        self.bearing.emit_polaroid(aspect, target);
     }
 }

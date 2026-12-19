@@ -1,7 +1,7 @@
 use glam::{Mat4, Vec3};
 use world::MeshTarget;
 use crate::drive::FlipBurnReadout;
-use crate::menu::glyph::PixelStamp;
+use crate::menu::glyph::{FittedInk, PixelStamp, TextInk};
 use crate::menu::viewfinder::{StripDeck, ViewfinderHud};
 use crate::menu::widget::ScreenBounds;
 use super::phosphor::PhosphorTone;
@@ -115,10 +115,11 @@ impl<O: OpticOverlay> OpticOverlay for FlipBurnOverlay<O> {
             }
         };
         let ux = self.inv_aspect;
-        let (x0, y0, x1, y1) = (-0.365 * ux, 0.758, 0.365 * ux, 0.834);
+        let (x0, y0, x1, y1) = (-0.365 * ux, 0.715, 0.365 * ux, 0.790);
         ScreenBounds::new(x0, y0, x1, y1).emit_fill(PhosphorTone::GlassTint.color(), target);
         ScreenBounds::new(x0, y0, x1, y1).emit_outline(rim, 0.0038 * ux, 0.0038, target);
-        PixelStamp::new(0.0058 * ux, 0.0080, text_col).emit_centered(&label, 0.0, (y0 + y1) * 0.5, target);
+        FittedInk::new(PixelStamp::metric(0.0074, ux, text_col), (x1 - x0 - 0.04 * ux).max(0.10))
+            .emit_centered(&label, 0.0, (y0 + y1) * 0.5, target);
     }
 }
 

@@ -59,25 +59,54 @@ impl MenuView for &dyn ControlPanel {
     }
 }
 
-/// Stateless screen bounds layout for the 19-slot Keybindings studio.
+/// Composable single-column vertical slot partitioner guaranteeing children never overflow their card (`4` fields).
+#[derive(Clone, Copy, Debug)]
+struct ColumnSlots {
+    x_span: (f32, f32),
+    y_span: (f32, f32),
+    rows: usize,
+    gap: f32,
+}
+
+impl ColumnSlots {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(x_span: (f32, f32), y_span: (f32, f32), rows: usize, gap: f32) -> Self {
+        Self { x_span, y_span, rows, gap }
+    }
+
+    fn slot(&self, row: usize) -> ScreenBounds {
+        let count = self.rows.max(1);
+        let clamped = row.min(count - 1);
+        let total_h = (self.y_span.1 - self.y_span.0).max(0.05);
+        let cell_h = ((total_h - self.gap * ((count - 1) as f32)) / (count as f32)).max(0.02);
+        let y1 = self.y_span.1 - (clamped as f32) * (cell_h + self.gap);
+        ScreenBounds::new(self.x_span.0, y1 - cell_h, self.x_span.1, y1)
+    }
+}
+
+/// Stateless screen bounds layout partitioning all 27 actions evenly into a 3×9 grid inside `-0.81..0.81`.
 pub struct ControlLayout;
 
 impl ControlLayout {
+    const COLUMNS: usize = 3;
+
     /// Primary constructor initializing the keybindings layout.
     pub const fn new() -> Self {
         Self
     }
 
     pub fn action_bounds(&self, action: ControlAction) -> ScreenBounds {
+        let total = ControlAction::all().len();
+        let per_col = total.div_ceil(Self::COLUMNS);
         let idx = action.slot_index();
-        let (x0, x1, y1) = if idx < 8 {
-            (-0.94, -0.37, 0.67 - (idx as f32) * 0.155)
-        } else if idx < 16 {
-            (-0.28, 0.28, 0.67 - ((idx - 8) as f32) * 0.155)
-        } else {
-            (0.37, 0.94, 0.67 - ((idx - 16) as f32) * 0.155)
+        let col = (idx / per_col).min(Self::COLUMNS - 1);
+        let row = idx % per_col;
+        let x_span = match col {
+            0 => (-0.94, -0.37),
+            1 => (-0.28, 0.28),
+            _ => (0.37, 0.94),
         };
-        ScreenBounds::new(x0, y1 - 0.105, x1, y1)
+        ColumnSlots::new(x_span, (-0.77, 0.69), per_col, 0.032).slot(row)
     }
 
     pub const fn reset_button(&self) -> ScreenBounds {

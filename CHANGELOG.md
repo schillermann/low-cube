@@ -8,6 +8,25 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.204.0] - 2026-12-19
+
+### Added
+- Added persistent borderless Fullscreen mode (`F11`, `Alt+Enter`, `ESC -> SETTINGS -> DISPLAY`, CLI `--fullscreen` / `--windowed`) and user-configurable `UI SCALE` (`100%` / `125%` / `150%`) persisted in `display.toml` via the Pure-OOP `DisplayChoice` decorator chain (`ArgumentDisplay<FileDisplay<WindowedChoice>>`), `DisplayProfile`, and `DisplayDeck` (`crates/client/src/surface/`).
+- Added immutable `DisplayFrame` (`width_px`, `height_px`, `scale_factor`, `ui_scale`, `reconciled_aspect`) enforcing a legible `12 dp` HUD cap-height floor on `720p` and HiDPI viewports while preserving DPI & scale across resizes, paired with `AspectCanvas` keeping 16:9 menus unstretched and click-aligned on `3440 × 1440` ultrawide and narrow `4:3` windows.
+- Added Pure-OOP typography and atlas decorators: `CachedAtlas<A>` (`OnceLock`-backed `GlyphMetricTable` in `KerningAtlas<CachedAtlas<TrueTypeSdfAtlas>>`, eliminating per-frame `Face::parse`), `SdfMipChain` (`5`-level mipmapped `glyph_sdf_atlas_2048x1024`), `TextInk`, `FittedInk<I>`, `PivotScaleTarget<'a>`, and `HaloInkTarget::hud`.
+- Expanded the `128`-slot TrueType SDF glyph atlas with 33 extended Latin-1 and technical HUD glyphs (`ä`, `ö`, `ü`, `ß`, `Ä`, `Ö`, `Ü`, `°`, `•`, `×`, `±`, `—`, `–`, `…`, `€`, `§`, `µ`, etc.) and raised `SDF_SPREAD` to `0.12` with isotropic `duv` and gamma-compensated coverage in `crates/engine/src/wgsl/free_quad.wgsl`.
+- Documented the complete root-cause display, typography, swapchain, focus, and UI layout audit in `DISPLAY_UI_AUDIT.md`.
+
+### Changed
+- Encapsulated `wgpu` swapchain reconciliation inside `SwapChainState` (`SurfaceGrant::Suspended | Ready`, strictly private fields, I/O-free `WgpuPlatformSurface::new` constructor) and replaced raw modifier tuples in `StageOverlay` with `ModifierKeys`.
+- Switched spacecraft nose/belly HUD captions (`HudPen`, `AvionicsPanelOverlay`, `MasterCautionOverlay`, `FlipBurnOverlay`, `ViewfinderHud`, `CompassRingOverlay`, `TargetTagOverlay`, `PropulsionArcsOverlay`, `WireframeShipCard`, `EngineBootOverlay`) to 1:1 `PixelStamp::metric` + `FittedInk` + `HaloInkTarget::hud` with collision-free vertical bands and clamped narrow-window box scaling.
+
+### Fixed
+- Fixed `Quad::map_vertices` (`crates/world/src/quad.rs`) and `SquareScreenTarget` (`crates/client/src/photo_plate/exposure.rs`) so tilted Polaroid photos and Flight-Log sheets preserve SDF `glow` and use real viewport aspect, and switched `PhotoPlate::sample_mosaic` to a centered 4:3 crop.
+- Fixed `ControlLayout` (`crates/client/src/menu/settings/mod.rs`) with `ColumnSlots` (balanced `3 × 9` grid) so all 27 keybindings remain cleanly inside the panel frame without overflowing.
+- Fixed swapchain/depth-attachment desync on `Resized` / `ScaleFactorChanged` / minimized (`0 × 0`) / `Outdated` frames and cleared held triggers, `ModifierKeys`, hand actions, and cursor grab on `WindowEvent::Focused(false)`.
+- Fixed ultrawide horizontal stretching on crosshair (`ScreenPoint::emit_crosshair_for_aspect`), High-G/cardiac tunnel vision (`HighGStrain::emit_tunnel_vision_for_aspect`, `VitalStrain::emit_vignette_for_aspect`), and bottom-right `[H]elp` dock (`ShortcutDockHud::emit_for_aspect`).
+
 ## [0.203.2] - 2026-12-18
 
 ### Changed
