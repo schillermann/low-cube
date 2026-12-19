@@ -1,5 +1,8 @@
-use crate::attire::TabletPresentation;
+use glam::Vec3;
+use world::MeshTarget;
+use crate::attire::{LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, ControlAction};
+use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
 
 /// Polymorphic visibility and two-phase lift state of the handheld Controls glass tablet.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -82,6 +85,36 @@ impl SlateContext {
         }
     }
 
+    pub const fn subtitle_banner(self) -> &'static str {
+        match self {
+            Self::Spacecraft => "ORBITAL FLIGHT // HUD VECTORS & KEYBINDINGS",
+            Self::Wheeled | Self::Pedestrian => "EVA HAND TERMINAL // LIVE KEYBINDINGS",
+        }
+    }
+
+    /// Tells the context to paint its lower viewport band (HUD vector legend for spacecraft, banner title otherwise).
+    pub fn emit_viewport_footer(self, slate: &LimbFrame, target: &mut dyn MeshTarget) {
+        match self {
+            Self::Spacecraft => {
+                let entries = [
+                    ("AIM: COURSE LEAD", Vec3::new(1.00, 0.88, 0.20)),
+                    ("BRAKE: RETRO STOP", Vec3::new(1.00, 0.44, 0.16)),
+                    ("(O) VEL: PROGRADE", Vec3::new(0.24, 0.96, 0.44)),
+                    ("(X) RETRO: BACK DRIFT", Vec3::new(1.00, 0.56, 0.18)),
+                ];
+                for (idx, (label, col)) in entries.into_iter().enumerate() {
+                    let x = if idx % 2 == 0 { -0.278 } else { -0.018 };
+                    let y = if idx < 2 { -0.064 } else { -0.082 };
+                    DaylightInk::new(SlabInk::meta(col)).left(label, x, y, slate, target);
+                }
+            }
+            Self::Wheeled | Self::Pedestrian => {
+                DaylightInk::new(SlabInk::heading(Vec3::new(0.24, 0.94, 1.0)))
+                    .center(self.banner_title(), -0.031, -0.072, slate, target);
+            }
+        }
+    }
+
     pub const fn telemetry_tag(self) -> &'static str {
         match self {
             Self::Spacecraft => "SHIP",
@@ -121,15 +154,14 @@ impl SlateContext {
         match self {
             Self::Spacecraft => vec![
                 ("ENGINE ON/OFF", "X".to_string()),
-                ("THRUST / BRAKE", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
+                ("MAIN THRUST", b.label_for(ControlAction::Jump).to_string()),
                 ("PITCH", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
                 ("YAW", format!("{} / {}", b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
                 ("ROLL", format!("{} / {}", b.label_for(ControlAction::RollLeft), b.label_for(ControlAction::RollRight))),
                 ("RCS STRAFE", format!("{} + WASD", b.label_for(ControlAction::RcsTranslate))),
                 ("FLIGHT COMP.", b.label_for(ControlAction::FlightGuidance).to_string()),
                 ("FLIP + BURN", b.label_for(ControlAction::RetroFlip).to_string()),
-                ("SYSTEM MAP", b.label_for(ControlAction::SystemMap).to_string()),
-                ("MARK TARGET", "L-CLICK".to_string()),
+                ("3D SYSTEM MAP", b.label_for(ControlAction::SystemMap).to_string()),
                 ("CAMERA", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),
             ],
             Self::Wheeled => vec![

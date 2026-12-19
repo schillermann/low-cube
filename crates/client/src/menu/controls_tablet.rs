@@ -33,25 +33,28 @@ impl<'a> ControlsTablet<'a> {
         let accent = Vec3::new(0.28, 0.88, 1.0);
         let rows = self.context.shortcut_rows(self.bindings);
         let split_columns = rows.len() > 5;
-        let slab = ControlsChromeSlab::new(
-            DeckConsoleSlab::new(
-                ConsoleViewportSlab::new(
-                    EmblemSlab::new(
-                        StatusHeaderSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
+        let slab = HudLegendSlab::new(
+            ControlsChromeSlab::new(
+                DeckConsoleSlab::new(
+                    ConsoleViewportSlab::new(
+                        EmblemSlab::new(
+                            StatusHeaderSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
+                            contour,
+                            (0.262, 0.146),
+                            accent,
+                        ),
                         contour,
-                        (0.262, 0.146),
                         accent,
+                        split_columns,
                     ),
                     contour,
                     accent,
-                    split_columns,
                 ),
+                self,
                 contour,
-                accent,
+                rows,
             ),
-            self,
-            contour,
-            rows,
+            self.context,
         );
         PresentedSlab::new(slab, self.presentation).present(view_frame, target);
     }
@@ -93,8 +96,7 @@ impl<'a> ControlsTablet<'a> {
     fn emit_chrome_ink(self, slate: &LimbFrame, row_count: usize, target: &mut dyn MeshTarget) {
         let pill_title = format!("{row_count} ACTIVE SHORTCUTS");
         DaylightInk::new(SlabInk::heading(Vec3::new(0.92, 0.98, 1.0))).center(&pill_title, -0.014, 0.168, slate, target);
-        DaylightInk::new(SlabInk::meta(Vec3::new(0.54, 0.78, 0.92))).left("EVA HAND TERMINAL // LIVE KEYBINDINGS", -0.278, 0.125, slate, target);
-        DaylightInk::new(SlabInk::heading(Vec3::new(0.24, 0.94, 1.0))).center(self.context.banner_title(), -0.031, -0.072, slate, target);
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.54, 0.78, 0.92))).left(self.context.subtitle_banner(), -0.278, 0.125, slate, target);
         DaylightInk::new(SlabInk::meta(Vec3::new(0.95, 0.99, 1.0))).center("QUICK", -0.258, -0.120, slate, target);
         let summary = self.context.quick_summary(self.bindings);
         DaylightInk::new(SlabInk::body(Vec3::new(0.88, 0.96, 1.0))).center(&summary, -0.060, -0.120, slate, target);
@@ -103,6 +105,25 @@ impl<'a> ControlsTablet<'a> {
         DaylightInk::new(SlabInk::body(Vec3::new(0.56, 0.90, 1.0))).left(&stow_hint, -0.278, -0.163, slate, target);
         DaylightInk::new(SlabInk::row(Vec3::new(0.95, 0.99, 1.0))).center(help_key, 0.0735, -0.163, slate, target);
         DaylightInk::new(SlabInk::row(Vec3::new(0.76, 0.96, 1.0))).center(self.context.telemetry_tag(), 0.192, -0.120, slate, target);
+    }
+}
+
+/// `GlassSlab` decorator painting the context-specific lower viewport legend or title band (`2` private fields).
+struct HudLegendSlab<S> {
+    origin: S,
+    context: SlateContext,
+}
+
+impl<S> HudLegendSlab<S> {
+    const fn new(origin: S, context: SlateContext) -> Self {
+        Self { origin, context }
+    }
+}
+
+impl<S: GlassSlab> GlassSlab for HudLegendSlab<S> {
+    fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.origin.emit(frame, target);
+        self.context.emit_viewport_footer(frame, target);
     }
 }
 

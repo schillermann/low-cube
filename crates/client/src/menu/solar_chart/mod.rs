@@ -1,5 +1,10 @@
 mod active;
+mod beacon;
+mod camera;
 mod hologram;
+mod layers;
+#[cfg(test)]
+mod tests;
 mod viewport;
 
 use std::cell::Cell;
@@ -7,7 +12,7 @@ use glam::{Mat4, Vec3};
 use winit::keyboard::KeyCode;
 use engine::{BlendPassMode, FramePass, QuadBatch};
 #[cfg(test)]
-use world::{BodyId, CelestialAtlas};
+use world::BodyId;
 use world::{MeshTarget, PlanetaryWorld};
 use crate::avatar::Avatar;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls, LocomotionTarget};
@@ -17,7 +22,6 @@ use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
 use super::{ModalDirective, SessionModal};
 use self::active::ActiveChart;
-use self::hologram::ChartHologram;
 pub use self::viewport::{ChartSelection, ChartViewport};
 
 #[derive(Clone, Copy, Debug)]
@@ -76,7 +80,7 @@ impl<M> SolarChartModal<M> {
 
     fn close_chart(&mut self) {
         if let ChartModalState::Open(active) = self.state {
-            self.state = ChartModalState::Closed(active.viewport.cursor());
+            self.state = ChartModalState::Closed(active.cursor_point());
         }
     }
 
@@ -86,8 +90,7 @@ impl<M> SolarChartModal<M> {
             return None;
         };
         let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
-        let atlas: CelestialAtlas = active.snapshot.transfer(|a, _, _, _| a);
-        active.viewport.body_screen_point(body, atlas, ux)
+        active.body_screen_point(body, ux)
     }
 }
 
@@ -141,10 +144,7 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
     fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn PlanetaryWorld) {
         if let ChartModalState::Open(ref mut active) = self.state {
             let (snap, accel, _) = avatar.solar_chart_snapshot(world);
-            active.snapshot = snap;
-            if accel > 1.0 {
-                active.mode_and_accel.1 = accel;
-            }
+            active.sync_snapshot(snap, accel);
         }
         self.origin.sync_world_chart(avatar, world);
     }
@@ -168,7 +168,7 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
     fn move_cursor(&mut self, point: ScreenPoint) {
         match self.state {
             ChartModalState::Closed(ref mut pt) => *pt = point,
-            ChartModalState::Open(ref mut active) => active.viewport.move_cursor(point, self.inv_aspect),
+            ChartModalState::Open(ref mut active) => active.move_cursor(point, self.inv_aspect),
         }
         self.origin.move_cursor(point);
     }
@@ -185,7 +185,7 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
 
     fn release_mouse(&mut self) {
         if let ChartModalState::Open(ref mut active) = self.state {
-            active.viewport.end_drag();
+            active.end_drag();
         }
         self.origin.release_mouse();
     }
@@ -196,11 +196,8 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
                 self.close_chart();
                 return ModalDirective::ContinueSession;
             }
-            if code == KeyCode::Tab {
-                if let ChartModalState::Open(ref mut active) = self.state {
-                    active.mode_and_accel.0 = active.mode_and_accel.0.toggled();
-                    active.replot_selected(avatar);
-                }
+            if let ChartModalState::Open(ref mut active) = self.state {
+                active.handle_navigation_key(code, avatar);
             }
             return ModalDirective::ContinueSession;
         }
@@ -215,14 +212,13 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
 
     fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
         if let ChartModalState::Open(ref mut active) = self.state {
-            let max_s = active.max_span();
             return match trigger {
                 InputTrigger::WheelUp => {
-                    active.viewport.zoom(0.76, max_s);
+                    active.zoom_by(0.76);
                     true
                 }
                 InputTrigger::WheelDown => {
-                    active.viewport.zoom(1.32, max_s);
+                    active.zoom_by(1.32);
                     true
                 }
                 other if self.bindings.get().matches(ControlAction::SystemMap, other) => {
@@ -245,13 +241,18 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
     fn announce_punch_code(&mut self, punch_code: String) { self.origin.announce_punch_code(punch_code); }
     fn complete_join(&mut self, surface: &dyn PlatformSurface) { self.origin.complete_join(surface); }
     fn report_join_failure(&mut self) { self.origin.report_join_failure(); }
-    fn step(&mut self, dt: f32) { self.origin.step(dt); }
+
+    fn step(&mut self, dt: f32) {
+        if let ChartModalState::Open(ref mut active) = self.state {
+            active.step(dt);
+        }
+        self.origin.step(dt);
+    }
 
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
         if let ChartModalState::Open(active) = self.state {
-            ChartHologram::new(active.snapshot, active.viewport, active.selection, (active.mode_and_accel.0, 9.0 / 16.0))
-                .emit(target);
+            active.emit(9.0 / 16.0, target);
             return;
         }
         self.origin.emit_ui(avatar, target);
@@ -266,9 +267,8 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
     fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
         if let ChartModalState::Open(active) = self.state {
             let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
-            let mut ui_batch = QuadBatch::with_quad_capacity(1_024);
-            ChartHologram::new(active.snapshot, active.viewport, active.selection, (active.mode_and_accel.0, ux))
-                .emit(&mut ui_batch);
+            let mut ui_batch = QuadBatch::with_quad_capacity(2_048);
+            active.emit(ux, &mut ui_batch);
             pass.select_blend(BlendPassMode::OverlayHud);
             pass.bind_camera(Mat4::IDENTITY, Vec3::Z);
             pass.stream_quads(&ui_batch);

@@ -50,7 +50,7 @@ impl<O: OpticOverlay> OpticOverlay for BurnMagnetOverlay<O> {
             vector.present(nose_axis, |burn_unit, base_col, cue, locked| {
                 let sight = self.stage.project_direction(burn_unit, COMPASS_RADIUS - 0.018);
                 let (pt, caption) = match sight {
-                    DirectionSight::InField { ndc, .. } => (ndc, cue.to_string()),
+                    DirectionSight::InField { ndc, .. } => (ndc, vector.field_caption(locked).to_string()),
                     DirectionSight::RimClamped { rim_point, outward, angle_deg } => {
                         pen.emit_rim_chevron(rim_point, outward, 0.028, base_col, target);
                         (rim_point, format!("{cue} {:.0} DEG", angle_deg))

@@ -17,8 +17,8 @@ impl BurnVector {
         f: impl FnOnce(Vec3, Vec3, &'static str, bool) -> R,
     ) -> R {
         let (raw_dir, mode_col, mode_cue) = match self {
-            Self::ForwardLead(d) => (d, Vec3::new(1.00, 0.80, 0.22), "AIM"),
-            Self::RetroBrake(d) => (d, Vec3::new(1.00, 0.48, 0.18), "BRAKE"),
+            Self::ForwardLead(d) => (d, Vec3::new(1.00, 0.88, 0.20), "AIM"),
+            Self::RetroBrake(d) => (d, Vec3::new(1.00, 0.44, 0.16), "BRAKE"),
         };
         let burn_unit = raw_dir.normalize_or_zero();
         let nose_unit = nose_axis.normalize_or_zero();
@@ -27,6 +27,38 @@ impl BurnVector {
         } else {
             f(burn_unit, mode_col, mode_cue, false)
         }
+    }
+
+    /// Polymorphic in-field HUD marker label avoiding string inspection in overlays.
+    pub const fn field_caption(self, locked: bool) -> &'static str {
+        if locked {
+            return "ON TARGET";
+        }
+        match self {
+            Self::ForwardLead(_) => "AIM COURSE",
+            Self::RetroBrake(_) => "BRAKE BURN",
+        }
+    }
+
+    /// Polymorphic lower-compass steering directive `(color, caption)` avoiding string checks.
+    pub fn alignment_callout(self, nose_axis: Vec3, fallback_deg: f32, aligned: bool) -> (Vec3, String) {
+        self.present(nose_axis, |burn_unit, col, _, locked| {
+            let nose_err = nose_axis
+                .normalize_or_zero()
+                .dot(burn_unit)
+                .clamp(-1.0, 1.0)
+                .acos()
+                .to_degrees();
+            if locked || (aligned && nose_err <= 8.0) {
+                return (Vec3::new(0.32, 1.00, 0.64), "ON TARGET".to_string());
+            }
+            let shown = if nose_err > 1.0 { nose_err } else { fallback_deg };
+            let text = match self {
+                Self::ForwardLead(_) => format!("STEER TO AIM  {:.0} DEG", shown),
+                Self::RetroBrake(_) => format!("FLIP TO BRAKE  {:.0} DEG", shown),
+            };
+            (col, text)
+        })
     }
 }
 

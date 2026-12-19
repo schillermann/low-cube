@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.205.0] - 2026-12-19
+
+### Added
+- Upgraded the Solar System Hologram Map (`[M]`) to an interactive true 3D perspective orbit chart (`ChartCamera`, `BeaconPulse`, `ChartPen`) composed via a 6-layer `ChartLayer` decorator chain (`ChartLegendLayer<RocketBeaconLayer<TrajectoriesLayer<CelestialBodiesLayer<EclipticGridLayer<ChartFrameLayer>>>>>`) in `crates/client/src/menu/solar_chart/`.
+- Added a blinking `2.2 Hz` 3D rocket beacon (`RocketBeaconLayer`) with an expanding pulsing sonar ring, 3D nose-aligned directional chevron, instantaneous velocity vector tick, vertical 3D ecliptic altitude drop-stems along bodies and trajectories, directional trajectory chevrons, and a bottom-left live color legend.
+- Added 3D map orbit controls: mouse drag for 3D azimuth/elevation orbit, `WASD`/Arrow keys to pan across the ecliptic plane, `Space`/`Ctrl` for vertical focus pan, `Q`/`E` to yaw-rotate, `C` to recenter on the ship, and `R` to reset the 3D angle.
+- Added the `HudLegendSlab` `GlassSlab` decorator (`crates/client/src/menu/controls_tablet.rs` & `controls_slate.rs`) rendering a color-coded spacecraft Nose-Cam HUD vector legend (`AIM: COURSE LEAD`, `BRAKE: RETRO STOP`, `(O) VEL: PROGRADE`, `(X) RETRO: BACK DRIFT`) on the `[H]` Controls glass tablet.
+
+### Changed
+- Clarified Nose-Cam flight-director vector labels and color separation across `ProgradeDriftOverlay` (`VEL … M/S` green vs. `RETRO … M/S` orange), `BurnMagnetOverlay` (`AIM COURSE` gold vs. `BRAKE BURN` orange-red), and `CourseAlignmentOverlay` (`STEER TO AIM … DEG` / `FLIP TO BRAKE … DEG`) using polymorphic `BurnVector::field_caption` and `BurnVector::alignment_callout` without string inspection.
+- Encapsulated all `ActiveChart` fields strictly privately and replaced duplicated `Spacecraft` shortcut rows on the `[H]` Controls tablet with a clean overlap-free 10-row layout.
+
 ## [0.204.0] - 2026-12-19
 
 ### Added

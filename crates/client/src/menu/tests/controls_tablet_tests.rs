@@ -154,3 +154,25 @@ fn test_switching_between_help_crafting_and_inventory_tablets_stows_cleanly_with
     let mut after_help = TabletLedger::empty();
     assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut after_help).is_none());
 }
+
+#[test]
+fn test_spacecraft_controls_tablet_displays_color_coded_hud_vector_legend() {
+    let bindings = ActionBindings::seeded();
+    let frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
+    let mut ship_ledger = TabletLedger::empty();
+    ControlsTablet::new(&bindings, SlateContext::Spacecraft, TabletPresentation::raised())
+        .emit(&frame, &mut ship_ledger);
+
+    let yellow_aim = ship_ledger
+        .quads
+        .iter()
+        .filter(|q| q.radiate(|g| g <= SDF_GLOW_BASE + 0.5) && q.transfer(|_, _, _, _, _, c| c.x > 0.90 && c.y > 0.80 && c.z < 0.30))
+        .count();
+    let green_vel = ship_ledger
+        .quads
+        .iter()
+        .filter(|q| q.radiate(|g| g <= SDF_GLOW_BASE + 0.5) && q.transfer(|_, _, _, _, _, c| c.y > 0.85 && c.x < 0.40))
+        .count();
+    assert!(yellow_aim >= 10, "Spacecraft Help tablet must render yellow AIM course legend glyphs, got {yellow_aim}");
+    assert!(green_vel >= 10, "Spacecraft Help tablet must render green VEL prograde legend glyphs, got {green_vel}");
+}

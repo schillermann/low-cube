@@ -6,7 +6,7 @@ use super::phosphor::PhosphorTone;
 use super::sight_stage::{COMPASS_RADIUS, DirectionSight, HudSightStage};
 
 const PROGRADE_CYAN: Vec3 = PhosphorTone::NominalBeam.color();
-const RETRO_AMBER: Vec3 = Vec3::new(1.00, 0.68, 0.24);
+const RETRO_AMBER: Vec3 = Vec3::new(1.00, 0.50, 0.16);
 const TETHER_CYAN: Vec3 = PhosphorTone::NearBand.color();
 
 /// `OpticOverlay` decorator projecting the Newtonian `(o)` Prograde / `(x)` Retrograde flight-path vector (`<= 4` fields).
@@ -79,7 +79,11 @@ impl<O: OpticOverlay> OpticOverlay for ProgradeDriftOverlay<O> {
             pen.emit_anchor_tether(pt, (0.026, 0.025), 5, 0.0014, tether_col, target);
             if !clamped || speed >= 2.0 {
                 let col = if retro { RETRO_AMBER } else { PROGRADE_CYAN };
-                let label = format!("{:.0} M/S", speed);
+                let label = if retro {
+                    format!("RETRO {:.0} M/S", speed)
+                } else {
+                    format!("VEL {:.0} M/S", speed)
+                };
                 let label_pt = pen.step_ndc(pt, Vec2::new(0.0, -0.036));
                 pen.emit_caption(&label, label_pt, (0.0036, 0.0054), col, target);
             }
