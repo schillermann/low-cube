@@ -133,6 +133,10 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
         self.fleet.park_by_id(craft, pose, self.origin)
     }
 
+    fn park_body_state(&mut self, craft: CraftIdentity, motion: world::BodyMotion) -> bool {
+        self.fleet.park_motion_by_id(craft, motion, self.origin)
+    }
+
     fn disclose_stratum(&mut self, face_index: usize, stratum: ExposedStratum) {
         self.origin.disclose_stratum(face_index, stratum);
     }
@@ -153,6 +157,13 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
                     return false;
                 };
                 self.fleet.park_by_id(*craft, pose.with_origin(pose.origin() + center), self.origin)
+            }
+            WorldFact::GridBodyState { state } => {
+                let Some(center) = self.origin.body_center(body) else {
+                    return false;
+                };
+                let shifted = state.translated_by(center);
+                self.fleet.park_motion_by_id(shifted.identity(), shifted.motion(), self.origin)
             }
             _ => self.origin.enact_offworld(body, fact),
         }

@@ -142,7 +142,9 @@ impl HelmedCraft {
     }
 
     fn orbital_at(pos: Vec3, world: &dyn PlanetaryWorld) -> bool {
-        if world.apply_pull(pos, 1.0).length_squared() <= 1e-4 {
+        if !world.surface_contact(pos, 4.5).landable()
+            || world.apply_pull(pos, 1.0).length_squared() <= 1e-4
+        {
             return true;
         }
         let up = world.surface_up_at(pos);

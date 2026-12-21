@@ -1,12 +1,13 @@
 mod cabin_walls;
 #[cfg(test)]
 mod confinement_tests;
+mod g_load;
 mod kinematics;
 #[cfg(test)]
 mod tests;
 
 use glam::Vec3;
-use world::{CraftIdentity, CraftPose, DeckDynamics, InertialForce, MagBootGrip, PlanetaryWorld};
+use world::{CraftIdentity, CraftPose, DeckDynamics, MagBootGrip, PlanetaryWorld};
 use crate::order::LocomotionOrder;
 use self::cabin_walls::HullCabinWalls;
 use self::kinematics::{
@@ -57,7 +58,7 @@ impl ShipDeckFrame {
 
         let on_hull_deck = world
             .constrain_on_craft(self.craft, carried_world, player_height)
-            .is_some_and(|sup| (carried_world - sup).dot(hull_up_world).abs() <= 0.09);
+            .is_some_and(|sup| (-0.45..=0.09).contains(&(carried_world - sup).dot(hull_up_world)));
 
         let on_crust = world.surface_contact(self.pose.origin(), 4.5).landable();
         let crust_pull_local = if on_crust && self.dynamics.local_proper_accel().length_squared() < 0.04 {
@@ -66,11 +67,10 @@ impl ShipDeckFrame {
             Vec3::ZERO
         };
         let force_field = CrustGravity::new(DeckDynamicsField::new(self.dynamics), crust_pull_local);
-        let static_accel_sq = force_field.acceleration_at(local_pos, Vec3::ZERO).length_squared();
-        let grip = MagBootGrip::evaluate(on_hull_deck, Vec3::Y, order.jump_active(), static_accel_sq);
+        let grip = MagBootGrip::Disengaged;
 
         let world_stride = order.surface_stride(hull_up_world, pace * dt);
-        let deck_order = DeckOrder::new(inv_rot * world_stride, order.jump_active(), on_hull_deck);
+        let deck_order = DeckOrder::new(inv_rot * world_stride, order.vertical_thrust(), on_hull_deck);
         let motion = HullDeckFloor::new(
             HullCabinWalls::new(
                 MagBootDeck::new(
@@ -83,7 +83,7 @@ impl ShipDeckFrame {
                 world,
             ),
             self.craft,
-            (self.pose, player_height),
+            (self.pose, player_height, grip.latched()),
             world,
         );
         let next = motion.advance(CabinState::new(local_pos, local_vel, Vec3::Y), dt);

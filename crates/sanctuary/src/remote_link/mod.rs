@@ -165,7 +165,13 @@ impl RemoteLink {
     pub fn send_petition(&mut self, fact: WorldFact) {
         if let LinkPhase::Sealed { companion_id, ref mut seal, peer, .. } = self.phase {
             if self.sync.urgent_pulse()
-                || matches!(fact, WorldFact::CraftCommissioned { .. } | WorldFact::HelmClaimed { .. } | WorldFact::HelmReleased { .. })
+                || matches!(
+                    fact,
+                    WorldFact::CraftCommissioned { .. }
+                        | WorldFact::HelmClaimed { .. }
+                        | WorldFact::HelmReleased { .. }
+                        | WorldFact::GridBodyState { .. }
+                )
             {
                 self.sync.flush_pulse(companion_id, seal, peer, &self.socket);
             }

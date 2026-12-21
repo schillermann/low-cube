@@ -150,6 +150,27 @@ impl<'a> OffworldWard<'a> {
                         .park_craft_by_id(craft, pose.with_origin(pose.origin() + c))
                 }
             }
+            WorldFact::GridBodyState { ref state } => {
+                let craft = state.identity();
+                let pose = state.motion().pose();
+                if self.ward.cosmic_frame().anchored_body() == Some(body) {
+                    if !self.ward.pose_within_reach(pose) || !self.fleet.helmed_by(craft, self.slot) {
+                        return false;
+                    }
+                    if let Some(assembly) = self.fleet.reconstruct_assembly(craft, pose) {
+                        let _ = self.origin.enact_offworld(
+                            body,
+                            &WorldFact::CraftCommissioned { blueprint: assembly.blueprint().clone() },
+                        );
+                    }
+                    self.fleet.force_release(craft);
+                    self.origin.enact_offworld(body, fact)
+                } else {
+                    let shifted = state.translated_by(c);
+                    WardedPlanet::new(self.origin, self.ward, self.fleet, self.slot)
+                        .park_body_state(craft, shifted.motion())
+                }
+            }
             _ => false,
         }
     }

@@ -95,6 +95,24 @@ impl FleetLedger {
         world.park_vehicle(assembly)
     }
 
+    pub fn park_motion_by_id(
+        &mut self,
+        craft: CraftIdentity,
+        motion: world::BodyMotion,
+        world: &mut dyn WorldEarthworks,
+    ) -> bool {
+        let Some(assembly) = self.reconstruct_assembly(craft, motion.pose()) else {
+            return false;
+        };
+        self.force_release(craft);
+        world.park_moving_vehicle(
+            assembly,
+            motion.linear_vel(),
+            motion.angular_vel(),
+            motion.proper_accel(),
+        )
+    }
+
     pub fn emit_crafts(&self, crafts: &[DrivenCraft], target: &mut dyn MeshTarget) {
         self.catalog.emit_crafts(crafts, target);
     }

@@ -43,10 +43,17 @@ impl<W> OrbitalFleetWorld<W> {
 
     pub(super) fn step_fleet_six_dof(&mut self, dt: f32) -> bool
     where
-        W: GravityField,
+        W: PlanetaryWorld,
     {
         let origin = &self.origin;
-        self.fleet.step_six_dof(dt, |pos| origin.apply_pull(pos, dt))
+        let moved = self.fleet.step_six_dof(dt, |pos| origin.apply_pull(pos, dt));
+        if moved {
+            let touchdown = crate::grid_body::OrbitalTouchdown::new(origin);
+            for body in self.fleet.bodies_mut() {
+                touchdown.confine_body(body, dt);
+            }
+        }
+        moved
     }
 }
 
@@ -85,7 +92,8 @@ impl<W: GravityField> GravityField for OrbitalFleetWorld<W> {
 impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     fn harvest_surface(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
         self.fleet
-            .harvest_on_aimed(eye, direction)
+            .orbital_mason()
+            .harvest(eye, direction)
             .or_else(|| self.origin.harvest_surface(eye, direction))
     }
 
@@ -98,15 +106,36 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     }
 
     fn aimed_surface_medium(&self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        if let Some((fleet_t, med)) = self.fleet.orbital_survey().aimed_medium(eye, direction) {
+            if let Some(orig) = self.origin.aimed_surface_face(eye, direction) {
+                let orig_t = orig.transfer(|center, _, _, _| (center - eye).length());
+                if orig_t < fleet_t {
+                    return Some(orig.medium());
+                }
+            }
+            return Some(med);
+        }
         self.origin.aimed_surface_medium(eye, direction)
     }
 
     fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<crate::AimedFace> {
+        if let Some((fleet_t, face)) = self.fleet.orbital_survey().aimed_face(eye, direction) {
+            if let Some(orig) = self.origin.aimed_surface_face(eye, direction) {
+                let orig_t = orig.transfer(|center, _, _, _| (center - eye).length());
+                if orig_t < fleet_t {
+                    return Some(orig);
+                }
+            }
+            return Some(face);
+        }
         self.origin.aimed_surface_face(eye, direction)
     }
 
     fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
-        self.origin.aimed_surface_coat(eye, direction)
+        self.fleet
+            .orbital_survey()
+            .aimed_coat(eye, direction)
+            .or_else(|| self.origin.aimed_surface_coat(eye, direction))
     }
 
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
@@ -122,7 +151,7 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     }
 
     fn place_molded_surface_block(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> bool {
-        if self.fleet.place_molded_on_aimed(eye, direction, mold) {
+        if self.fleet.orbital_mason().place_molded(eye, direction, mold) {
             return true;
         }
         if self.above_surface(avatar_pos)
@@ -134,7 +163,7 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     }
 
     fn place_scaled_surface_module(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, spec: crate::ModuleSpec) -> bool {
-        if self.fleet.place_scaled_on_aimed(eye, direction, spec) {
+        if self.fleet.orbital_mason().place_scaled(eye, direction, spec) {
             return true;
         }
         if self.above_surface(avatar_pos) && spec.medium() == BlockMedium::DockingRing {
@@ -144,11 +173,15 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     }
 
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
-        self.origin.coat_surface(eye, direction, coat)
+        self.fleet.orbital_mason().coat_aimed(eye, direction, coat)
+            || self.origin.coat_surface(eye, direction, coat)
     }
 
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
-        self.origin.apply_signal_at(world_pos, command)
+        self.fleet
+            .orbital_mason()
+            .apply_signal(world_pos, command)
+            .or_else(|| self.origin.apply_signal_at(world_pos, command))
     }
 
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
@@ -211,6 +244,9 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     }
     fn park_craft_by_id(&mut self, craft: CraftIdentity, pose: CraftPose) -> bool {
         self.origin.park_craft_by_id(craft, pose)
+    }
+    fn park_body_state(&mut self, craft: CraftIdentity, motion: crate::BodyMotion) -> bool {
+        self.origin.park_body_state(craft, motion)
     }
     fn disclose_stratum(&mut self, face_index: usize, stratum: ExposedStratum) {
         self.origin.disclose_stratum(face_index, stratum);

@@ -129,11 +129,17 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
     }
 
     fn plan_molded_block(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> Option<PlannedMount> {
-        self.inner().plan_molded_block(eye, direction, avatar_pos, mold)
+        self.fleet()
+            .orbital_survey()
+            .plan_molded(eye, direction, avatar_pos, mold)
+            .or_else(|| self.inner().plan_molded_block(eye, direction, avatar_pos, mold))
     }
 
     fn capture_vehicle_blueprint(&self, eye: Vec3, direction: Vec3) -> Option<CraftBlueprint> {
-        self.inner().capture_vehicle_blueprint(eye, direction)
+        self.fleet()
+            .orbital_survey()
+            .capture_blueprint(eye, direction)
+            .or_else(|| self.inner().capture_vehicle_blueprint(eye, direction))
     }
 
     fn aimed_empty_rig(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3) -> bool {
@@ -188,7 +194,9 @@ impl<W: PlanetaryWorld> PlanetaryWorld for OrbitalFleetWorld<W> {
     }
     fn step_local_flora(&mut self, dt: f32) -> bool { self.inner_mut().step_local_flora(dt) }
     fn lethal_at(&self, position: Vec3) -> bool { self.inner().lethal_at(position) }
-    fn opaque_at(&self, position: Vec3) -> bool { self.inner().opaque_at(position) }
+    fn opaque_at(&self, position: Vec3) -> bool {
+        self.fleet().orbital_survey().solid_at(position) || self.inner().opaque_at(position)
+    }
     fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
         self.inner().scan_opaque_column(base, up_step, overhead_probes, out_solid)
     }
@@ -199,7 +207,8 @@ impl<W: PlanetaryWorld> PlanetaryWorld for OrbitalFleetWorld<W> {
     fn align_epoch(&mut self, epoch_secs: f64) { self.inner_mut().align_epoch(epoch_secs); }
     fn reconcile_cosmic_frame(&mut self, local_pos: Vec3, local_vel: Vec3) -> Option<crate::FrameHandoff> {
         let handoff = self.inner_mut().reconcile_cosmic_frame(local_pos, local_vel)?;
-        self.fleet_mut().apply_frame_shift(handoff.pos_shift(), Vec3::ZERO);
+        let vel_shift = handoff.next_vel() - local_vel;
+        self.fleet_mut().apply_frame_shift(handoff.pos_shift(), vel_shift);
         Some(handoff)
     }
 }

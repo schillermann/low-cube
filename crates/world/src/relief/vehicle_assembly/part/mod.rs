@@ -66,7 +66,15 @@ impl VehiclePart {
     }
 
     pub(in crate::relief) fn passenger_seat_slot(&self) -> Option<(i32, i32, f32)> {
-        (self.offset != (0, 0)).then_some((self.offset.0, self.offset.1, self.floor_offset))
+        let seat = matches!(
+            self.atom.medium(),
+            BlockMedium::CrashCouch
+                | BlockMedium::CrewBerth
+                | BlockMedium::PlanedPlanks
+                | BlockMedium::RawTimber
+                | BlockMedium::PedalCluster
+        );
+        (self.offset != (0, 0) && seat).then_some((self.offset.0, self.offset.1, self.floor_offset))
     }
 
     pub const fn block_medium(&self) -> BlockMedium { self.atom.medium() }
@@ -152,7 +160,7 @@ impl VehiclePart {
         let Some((floor_h, ceil_h)) = self.cell_top_at(cell.0, cell.1, lift) else {
             return false;
         };
-        elev >= floor_h + 0.02 && elev <= ceil_h - 0.02
+        elev >= floor_h - 0.002 && elev <= ceil_h + 0.002
     }
 
     pub(in crate::relief) fn hit_medium_at(

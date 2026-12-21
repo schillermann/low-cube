@@ -1,7 +1,6 @@
 use glam::Vec3;
 use crate::MeshTarget;
-use crate::block::{BlockMedium, BlockMold, GridCell};
-use crate::brick_arena::ModuleSpec;
+use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
 use crate::relief::{
     CraftBlueprint, CraftCluster, CraftIdentity, CraftPose, DeckFrame, NaturalStrata,
@@ -10,6 +9,7 @@ use crate::relief::{
 use super::fleet_docking::{FleetDockyard, FleetPassengerQuery};
 use super::fleet_surface::SurfaceFleetView;
 use super::motion::BodyMooring;
+use super::orbital_ops::{OrbitalFleetMason, OrbitalFleetSurvey};
 use super::GridBody;
 
 const ORBITAL_BOARD_REACH: f32 = 4.8;
@@ -39,6 +39,18 @@ impl GridFleet {
 
     pub fn bodies(&self) -> &[GridBody] {
         &self.bodies
+    }
+
+    pub fn bodies_mut(&mut self) -> &mut [GridBody] {
+        &mut self.bodies
+    }
+
+    pub fn orbital_survey(&self) -> OrbitalFleetSurvey<'_> {
+        OrbitalFleetSurvey::new(&self.bodies)
+    }
+
+    pub fn orbital_mason(&mut self) -> OrbitalFleetMason<'_> {
+        OrbitalFleetMason::new(&mut self.bodies)
     }
 
     pub fn surface_view(&self) -> SurfaceFleetView<'_> {
@@ -133,33 +145,6 @@ impl GridFleet {
             cur = link.host();
         }
         cur
-    }
-
-    pub fn place_molded_on_aimed(&mut self, eye: Vec3, dir: Vec3, mold: BlockMold) -> bool {
-        for body in &mut self.bodies {
-            if body.hull_mason().place_molded(eye, dir, mold) {
-                return true;
-            }
-        }
-        false
-    }
-
-    pub fn place_scaled_on_aimed(&mut self, eye: Vec3, dir: Vec3, spec: ModuleSpec) -> bool {
-        for body in &mut self.bodies {
-            if body.hull_mason().place_scaled(eye, dir, spec) {
-                return true;
-            }
-        }
-        false
-    }
-
-    pub fn harvest_on_aimed(&mut self, eye: Vec3, dir: Vec3) -> Option<BlockMedium> {
-        for body in &mut self.bodies {
-            if let Some(med) = body.hull_mason().harvest(eye, dir) {
-                return Some(med);
-            }
-        }
-        None
     }
 
     pub fn board_orbital(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {

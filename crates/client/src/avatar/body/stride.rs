@@ -31,9 +31,12 @@ impl<'a> PedestrianStride<'a> {
         dt: f32,
     ) -> (Vec3, bool) {
         let pos = span.current();
+        let on_crust = self.world.surface_contact(pos, EYE_SUPPORT_HEIGHT).landable();
         order.dispatch_jump(flight);
         let next_posture = order.advance_posture(*posture, dt);
-        *posture = if self.standing_env.crust(self.world).overhead_obstructed(pos, terrain_up, EYE_SUPPORT_HEIGHT) {
+        *posture = if on_crust
+            && self.standing_env.crust(self.world).overhead_obstructed(pos, terrain_up, EYE_SUPPORT_HEIGHT)
+        {
             posture.crouch_down(dt)
         } else {
             next_posture
@@ -52,6 +55,10 @@ impl<'a> PedestrianStride<'a> {
         };
         if self.world.lethal_at(raw_next) {
             *span = BodySpan::anchored(raw_next);
+            return (raw_next, false);
+        }
+        if !self.world.surface_contact(raw_next, EYE_SUPPORT_HEIGHT).landable() {
+            *posture = posture.advance_leap(span.current(), raw_next, terrain_up, dt).step_vital_recovery(dt);
             return (raw_next, false);
         }
         let in_shaft = active_crust.in_deep_shaft(raw_next, terrain_up, EYE_SUPPORT_HEIGHT);

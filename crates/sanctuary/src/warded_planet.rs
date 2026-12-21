@@ -193,6 +193,13 @@ impl WorldEarthworks for WardedPlanet<'_> {
         self.fleet.park_by_id(craft, pose, self.origin)
     }
 
+    fn park_body_state(&mut self, craft: CraftIdentity, motion: world::BodyMotion) -> bool {
+        if !self.ward.pose_within_reach(motion.pose()) || !self.fleet.helmed_by(craft, self.slot) {
+            return false;
+        }
+        self.fleet.park_motion_by_id(craft, motion, self.origin)
+    }
+
     fn disclose_stratum(&mut self, _face_index: usize, _stratum: ExposedStratum) {}
     fn offworld_frame(&self, probe: Vec3) -> Option<(BodyId, Vec3)> { self.origin.offworld_frame(probe) }
     fn body_center(&self, body: BodyId) -> Option<Vec3> { self.origin.body_center(body) }

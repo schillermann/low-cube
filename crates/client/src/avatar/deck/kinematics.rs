@@ -1,9 +1,11 @@
 use glam::Vec3;
 use world::{CraftIdentity, CraftPose, DeckDynamics, InertialForce, MagBootGrip, PlanetaryWorld};
+use super::g_load::HighGBurden;
 
 const MICROGRAVITY_ACCEL_SQ: f32 = 0.09;
 const MAX_CABIN_FALL_SPEED: f32 = 18.0;
 const MAX_FLOAT_SPEED: f32 = 10.0;
+const ZERO_G_CABIN_DRAG: f32 = 0.45;
 
 /// Ship-local `InertialForce` adapter delegating to `DeckDynamics` (`ThrustGravity` + `CentrifugalRing` + `CoriolisDeflection`).
 #[derive(Clone, Copy, Debug)]
@@ -67,18 +69,18 @@ impl CabinState {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct DeckOrder {
     local_stride: Vec3,
-    jump_active: bool,
+    vertical_thrust: f32,
     on_hull_deck: bool,
 }
 
 impl DeckOrder {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(local_stride: Vec3, jump_active: bool, on_hull_deck: bool) -> Self {
-        Self { local_stride, jump_active, on_hull_deck }
+    pub(super) const fn new(local_stride: Vec3, vertical_thrust: f32, on_hull_deck: bool) -> Self {
+        Self { local_stride, vertical_thrust, on_hull_deck }
     }
 
-    pub(super) fn transfer<R>(self, f: impl FnOnce(Vec3, bool, bool) -> R) -> R {
-        f(self.local_stride, self.jump_active, self.on_hull_deck)
+    pub(super) fn transfer<R>(self, f: impl FnOnce(Vec3, f32, bool) -> R) -> R {
+        f(self.local_stride, self.vertical_thrust, self.on_hull_deck)
     }
 }
 
@@ -104,11 +106,11 @@ impl BallisticFloat {
 impl DeckMotion for BallisticFloat {
     fn advance(&self, state: CabinState, dt: f32) -> CabinState {
         let (local_pos, local_vel, _) = state.transfer(|p, v, u| (p, v, u));
-        let (local_stride, jump_active, _) = self.order.transfer(|s, j, d| (s, j, d));
+        let (local_stride, vertical_thrust, _) = self.order.transfer(|s, v, d| (s, v, d));
         let walk_v = if dt > 1e-6 { local_stride / dt } else { Vec3::ZERO };
-        let kick_v = if jump_active { self.hull_up * 4.2 } else { Vec3::ZERO };
-        let damped = local_vel * (1.0 - (1.6 * dt).clamp(0.0, 1.0));
-        let next_vel = (damped + (walk_v + kick_v) * (3.5 * dt).clamp(0.0, 1.0))
+        let kick_v = self.hull_up * (vertical_thrust * 3.4);
+        let damped = local_vel * (1.0 - (ZERO_G_CABIN_DRAG * dt).clamp(0.0, 1.0));
+        let next_vel = (damped + (walk_v + kick_v) * (2.2 * dt).clamp(0.0, 1.0))
             .clamp_length_max(MAX_FLOAT_SPEED);
         CabinState::new(local_pos + next_vel * dt, next_vel, self.hull_up)
     }
@@ -138,11 +140,15 @@ impl<M: DeckMotion> DeckMotion for InertialDeck<'_, M> {
         }
         let g_mag = accel_sq.sqrt();
         let apparent_up = -static_accel / g_mag;
-        let (local_stride, jump_active, on_hull_deck) = self.order.transfer(|s, j, d| (s, j, d));
-        let tangent_stride = local_stride - apparent_up * local_stride.dot(apparent_up);
-        if jump_active && on_hull_deck {
-            let jump_v = 3.2 * (g_mag / 9.81).sqrt().clamp(0.55, 1.25);
-            local_vel += apparent_up * (jump_v - local_vel.dot(apparent_up));
+        let burden = HighGBurden::from_accel(g_mag);
+        let (local_stride, vertical_thrust, on_hull_deck) = self.order.transfer(|s, v, d| (s, v, d));
+        let raw_tangent = local_stride - apparent_up * local_stride.dot(apparent_up);
+        let tangent_stride = burden.burden_stride(raw_tangent);
+        if vertical_thrust > 0.5 && on_hull_deck {
+            let jump_v = burden.leap_impulse();
+            if jump_v > 0.0 {
+                local_vel += apparent_up * (jump_v - local_vel.dot(apparent_up));
+            }
         }
         let walk_vel = if dt > 1e-6 { tangent_stride / dt } else { Vec3::ZERO };
         let total_accel = self.field.acceleration_at(local_pos, local_vel + walk_vel);
@@ -183,7 +189,7 @@ impl<M: DeckMotion> DeckMotion for MagBootDeck<M> {
 pub(super) struct HullDeckFloor<'a, M> {
     inner: M,
     craft: CraftIdentity,
-    pose_height: (CraftPose, f32),
+    deck_spec: (CraftPose, f32, bool),
     world: &'a dyn PlanetaryWorld,
 }
 
@@ -192,10 +198,10 @@ impl<'a, M> HullDeckFloor<'a, M> {
     pub(super) const fn new(
         inner: M,
         craft: CraftIdentity,
-        pose_height: (CraftPose, f32),
+        deck_spec: (CraftPose, f32, bool),
         world: &'a dyn PlanetaryWorld,
     ) -> Self {
-        Self { inner, craft, pose_height, world }
+        Self { inner, craft, deck_spec, world }
     }
 }
 
@@ -203,14 +209,16 @@ impl<M: DeckMotion> DeckMotion for HullDeckFloor<'_, M> {
     fn advance(&self, state: CabinState, dt: f32) -> CabinState {
         let cand = self.inner.advance(state, dt);
         let (cand_pos, cand_vel, cand_up) = cand.transfer(|p, v, u| (p, v, u));
-        let (pose, player_height) = self.pose_height;
+        let (pose, player_height, mag_latched) = self.deck_spec;
         let world_cand = pose.world_point_at(cand_pos);
         let Some(sup_world) = self.world.constrain_on_craft(self.craft, world_cand, player_height) else {
             return cand;
         };
         let local_sup = pose.local_point_of(sup_world);
         let hull_up = Vec3::Y;
-        if (local_sup - cand_pos).dot(hull_up) >= -0.02 && cand_vel.dot(hull_up) <= 0.0 {
+        let lift_delta = (local_sup - cand_pos).dot(hull_up);
+        let min_step = if mag_latched { -0.65 } else { -0.02 };
+        if (min_step..=0.65).contains(&lift_delta) && cand_vel.dot(hull_up) <= 0.0 {
             let normal_v = cand_vel.dot(hull_up);
             let tangential = cand_vel - hull_up * normal_v;
             let damped = tangential * (1.0 - (12.0 * dt).clamp(0.0, 1.0));

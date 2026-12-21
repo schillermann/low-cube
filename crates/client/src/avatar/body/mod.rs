@@ -57,6 +57,9 @@ impl AvatarBody {
             (world_presence, world::VesselBerth::planetary())
         }
     }
+    pub fn active_deck_up(&self, world: &dyn PlanetaryWorld) -> Option<Vec3> {
+        self.berth.active_hull(world).map(|(_, pose)| pose.normal().normalize_or_zero())
+    }
     pub fn emit_vehicle(&self, target: &mut dyn MeshTarget) { self.berth.emit(target); }
     pub fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.berth.present_vessel(sink); }
     pub fn hull_camera_lens(&self) -> Option<(Vec3, Vec3, Vec3, f32)> { self.berth.hull_camera_lens() }
@@ -265,7 +268,10 @@ impl AvatarBody {
             .advance_posture(self.posture, dt)
             .advance_leap(self.span.current(), final_pos, deck_up, dt);
         self.posture = match deck_g {
-            Some(proper_g) => next.sustain_high_g(proper_g, 4.0, dt),
+            Some(proper_g) => {
+                let weighted = if proper_g >= 2.5 { next.crouch_down(dt) } else { next };
+                weighted.sustain_high_g(proper_g, 4.0, dt)
+            }
             None => next.step_vital_recovery(dt),
         };
         Some((final_pos, deck_up))

@@ -140,6 +140,15 @@ impl LocomotionOrder {
         matches!(self.leap, LeapIntent::Active)
     }
 
+    /// Net vertical thruster command in zero-gravity (`+1.0` jump/up, `-1.0` crouch/down, `0.0` neutral).
+    pub fn vertical_thrust(&self) -> f32 {
+        match (self.jump_active(), !self.gait.permits_seam_fold()) {
+            (true, false) => 1.0,
+            (false, true) => -1.0,
+            _ => 0.0,
+        }
+    }
+
     /// Advances avatar posture towards this order's active gait across elapsed time.
     pub fn advance_posture(&self, posture: AvatarPosture, dt: f32) -> AvatarPosture {
         self.gait.shape_posture(posture, dt)

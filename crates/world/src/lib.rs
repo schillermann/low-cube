@@ -41,6 +41,8 @@ mod mesh_target_tests;
 #[cfg(test)]
 mod offworld_eviction_tests;
 #[cfg(test)]
+mod orbital_bugs_tests;
+#[cfg(test)]
 mod quad_tests;
 #[cfg(test)]
 mod stage9_tests;

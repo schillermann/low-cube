@@ -1,0 +1,140 @@
+use glam::Vec3;
+use crate::block::{BlockMedium, BlockMold};
+use crate::relief::{
+    AimedFace, CraftBlueprint, HullVolume, PlannedMount, SurfaceSightRay,
+};
+use super::hull_edit::HullSurvey;
+use super::sight::{FleetSight, SightBody};
+use super::GridBody;
+
+const ORBITAL_INTERACT_REACH: f32 = 3.8;
+
+/// Read-only sight, coating, hologram, and solid-hull survey over orbital `GridBody`s (`1` field).
+pub struct OrbitalFleetSurvey<'a> {
+    bodies: &'a [GridBody],
+}
+
+impl<'a> OrbitalFleetSurvey<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(bodies: &'a [GridBody]) -> Self {
+        Self { bodies }
+    }
+
+    pub fn aimed_face(&self, eye: Vec3, direction: Vec3) -> Option<(f32, AimedFace)> {
+        if self.bodies.is_empty() {
+            return None;
+        }
+        FleetSight::new(self.bodies).strike(SurfaceSightRay::new(eye, direction), ORBITAL_INTERACT_REACH)
+    }
+
+    pub fn aimed_medium(&self, eye: Vec3, direction: Vec3) -> Option<(f32, BlockMedium)> {
+        self.aimed_face(eye, direction).map(|(t, face)| (t, face.medium()))
+    }
+
+    pub fn aimed_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
+        for body in self.bodies {
+            let survey = HullSurvey::new(body.structure(), body.blueprint(), body.pose());
+            if let Some(coat) = survey.aimed_coat(eye, direction) {
+                return Some(coat);
+            }
+        }
+        None
+    }
+
+    pub fn plan_molded(
+        &self,
+        eye: Vec3,
+        direction: Vec3,
+        avatar_pos: Vec3,
+        mold: BlockMold,
+    ) -> Option<PlannedMount> {
+        for body in self.bodies {
+            let survey = HullSurvey::new(body.structure(), body.blueprint(), body.pose());
+            if let Some(plan) = survey.plan_molded(eye, direction, avatar_pos, mold) {
+                return Some(plan);
+            }
+        }
+        None
+    }
+
+    pub fn capture_blueprint(&self, eye: Vec3, direction: Vec3) -> Option<CraftBlueprint> {
+        let ray = SurfaceSightRay::new(eye, direction);
+        let mut best: Option<(f32, &GridBody)> = None;
+        for body in self.bodies {
+            if let Some((t, _)) = super::sight::PosedGridBody::new(body).strike(ray, ORBITAL_INTERACT_REACH) {
+                if best.is_none_or(|(bt, _)| t < bt) {
+                    best = Some((t, body));
+                }
+            }
+        }
+        best.map(|(_, body)| body.blueprint().clone())
+    }
+
+    /// Evaluates exterior and interior solid hull volume (honoring open hatches) for EVA collision and line-of-sight.
+    pub fn solid_at(&self, world_point: Vec3) -> bool {
+        for body in self.bodies {
+            let local = body.pose().local_point_of(world_point);
+            if local.length_squared() <= 4_096.0 && HullVolume::new(body.blueprint()).local_solid(local) {
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// Mutable orbital hull editing, coating, and hatch/beacon signal mason over `GridBody`s (`1` field).
+pub struct OrbitalFleetMason<'a> {
+    bodies: &'a mut [GridBody],
+}
+
+impl<'a> OrbitalFleetMason<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(bodies: &'a mut [GridBody]) -> Self {
+        Self { bodies }
+    }
+
+    pub fn place_molded(&mut self, eye: Vec3, dir: Vec3, mold: BlockMold) -> bool {
+        for body in self.bodies.iter_mut() {
+            if body.hull_mason().place_molded(eye, dir, mold) {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn place_scaled(&mut self, eye: Vec3, dir: Vec3, spec: crate::brick_arena::ModuleSpec) -> bool {
+        for body in self.bodies.iter_mut() {
+            if body.hull_mason().place_scaled(eye, dir, spec) {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn harvest(&mut self, eye: Vec3, dir: Vec3) -> Option<BlockMedium> {
+        for body in self.bodies.iter_mut() {
+            if let Some(med) = body.hull_mason().harvest(eye, dir) {
+                return Some(med);
+            }
+        }
+        None
+    }
+
+    pub fn coat_aimed(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
+        for body in self.bodies.iter_mut() {
+            if body.hull_mason().coat(eye, direction, coat) {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn apply_signal(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
+        for body in self.bodies.iter_mut() {
+            if let Some(state) = body.hull_mason().apply_signal(world_pos, command) {
+                return Some(state);
+            }
+        }
+        None
+    }
+}

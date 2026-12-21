@@ -256,6 +256,10 @@ impl<W: WorldEarthworks> WorldEarthworks for AdminBlockWard<W> {
         self.origin.park_craft_by_id(craft, pose)
     }
 
+    fn park_body_state(&mut self, craft: CraftIdentity, motion: world::BodyMotion) -> bool {
+        self.origin.park_body_state(craft, motion)
+    }
+
     fn disclose_stratum(&mut self, face_index: usize, stratum: ExposedStratum) {
         self.origin.disclose_stratum(face_index, stratum);
     }

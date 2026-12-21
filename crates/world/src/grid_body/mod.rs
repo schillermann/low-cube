@@ -10,8 +10,10 @@ mod forces;
 mod hull_edit;
 mod molded;
 mod motion;
+mod orbital_ops;
 mod propulsion;
 mod sight;
+mod touchdown;
 
 use glam::Vec3;
 use crate::block::GridCell;
@@ -37,6 +39,7 @@ pub use self::forces::{
 };
 pub use self::hull_edit::HullMason;
 pub use self::motion::{BodyMooring, BodyMotion, DockedLink};
+pub use self::touchdown::OrbitalTouchdown;
 pub use self::propulsion::{
     AtmosphericNozzle, BellProfile, CoastingHull, GimbalTrimDrive, NozzleBurn, NozzleOutput,
     PropulsionDrive, PropulsionWrench, ScalableBellArray, VacuumNozzle,
@@ -267,14 +270,14 @@ impl GridBody {
     }
     pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
         let out = self.grid.coat_at(u, v, layer_elev, coat)?;
-        if matches!(self.mooring, BodyMooring::MagneticFlange(_) | BodyMooring::SurfaceSettled(_)) {
+        if !matches!(self.mooring, BodyMooring::CrustAnchored(_)) {
             self.hull_mason().sync_blueprint();
         }
         Some(out)
     }
     pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
         let out = self.grid.apply_signal_at(u, v, layer_elev, command)?;
-        if matches!(self.mooring, BodyMooring::MagneticFlange(_) | BodyMooring::SurfaceSettled(_)) {
+        if !matches!(self.mooring, BodyMooring::CrustAnchored(_)) {
             self.hull_mason().sync_blueprint();
         }
         Some(out)

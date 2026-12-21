@@ -74,10 +74,21 @@ impl VehicleAxes {
     }
 
     pub(in crate::relief) fn rotated(self, rot: Quat) -> Self {
-        Self::new(
-            (rot * self.tangent).normalize_or_zero(),
-            (rot * self.bitangent).normalize_or_zero(),
-            (rot * self.normal).normalize_or_zero(),
-        )
+        let n = (rot * self.normal).normalize_or_zero();
+        let raw_t = rot * self.tangent;
+        let t_ortho = raw_t - n * raw_t.dot(n);
+        let t = if t_ortho.length_squared() > 1e-6 {
+            t_ortho.normalize()
+        } else {
+            raw_t.normalize_or_zero()
+        };
+        let raw_b = rot * self.bitangent;
+        let b_ortho = raw_b - n * raw_b.dot(n) - t * raw_b.dot(t);
+        let b = if b_ortho.length_squared() > 1e-6 {
+            b_ortho.normalize()
+        } else {
+            raw_b.normalize_or_zero()
+        };
+        Self::new(t, b, n)
     }
 }

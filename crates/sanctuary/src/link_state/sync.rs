@@ -204,6 +204,14 @@ impl LinkSync {
                 }
                 fleet.park_by_id(craft, pose, world)
             }
+            WorldFact::GridBodyState { state } => {
+                let craft = state.identity();
+                if let Some(pos) = predicted.iter().position(|p| matches!(p, WorldFact::GridBodyState { state: s } if s.identity() == craft)) {
+                    let _ = predicted.remove(pos);
+                    return false;
+                }
+                fleet.park_motion_by_id(craft, state.motion(), world)
+            }
             other => {
                 if let Some(pos) = predicted.iter().position(|p| *p == other) {
                     let _ = predicted.remove(pos);

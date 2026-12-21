@@ -221,3 +221,68 @@ fn committed_crane_takeoff_and_park_survives_reboot_without_duplication() {
     );
     let _ = std::fs::remove_file(&wal_path);
 }
+
+#[test]
+fn test_moving_orbital_craft_persists_velocity_and_acceleration_across_wal_reboot() {
+    let wal_path = std::env::temp_dir().join("sanctuary_orbital_motion_wal_test.wal");
+    let _ = std::fs::remove_file(&wal_path);
+    let bp = world::McrnDartBlueprint::new().craft();
+    let cid = bp.identity();
+    let pose = CraftPose::parked(
+        Vec3::new(0.0, 220.0, 0.0),
+        world::VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        Vec3::Z,
+    );
+    let lin_vel = Vec3::new(14.5, -3.2, 8.0);
+    let ang_vel = Vec3::new(0.0, 0.25, 0.0);
+    let accel = Vec3::new(0.0, 19.62, 0.0);
+
+    {
+        let earth = BiomedCubeWorld::barren(16);
+        let eph = world::SolarEphemeris::with_frame(
+            world::SolarProportions::true_scale(16),
+            0.0,
+            world::CosmicFrame::DeepSpace([4, 0, 0]),
+        );
+        let mut live = world::OrbitalFleetWorld::wrapping(world::HeliosphereWorld::assembled(earth, eph, true));
+        let mut vault = DiskVaultChronicle::replay_and_open(
+            &wal_path,
+            CompactedChronicle::wrapping(ChronicleLog::empty()),
+            &mut live,
+        )
+        .expect("open orbital wal");
+        struct VaultJournal<'a>(&'a mut dyn ChronicleStore);
+        impl crate::chronicled_planet::FactJournal for VaultJournal<'_> {
+            fn inscribe_fact(&mut self, fact: WorldFact) {
+                self.0.record(fact);
+            }
+        }
+        let mut journal = VaultJournal(&mut vault);
+        let mut chronicled = crate::chronicled_planet::ChronicledPlanet::new(&mut live, &mut journal);
+        assert!(chronicled.park_moving_vehicle(
+            world::VehicleAssembly::from_blueprint(bp.clone(), pose),
+            lin_vel,
+            ang_vel,
+            accel,
+        ));
+    }
+
+    let earth = BiomedCubeWorld::barren(16);
+    let eph = world::SolarEphemeris::with_frame(
+        world::SolarProportions::true_scale(16),
+        0.0,
+        world::CosmicFrame::DeepSpace([4, 0, 0]),
+    );
+    let mut rebooted = world::OrbitalFleetWorld::wrapping(world::HeliosphereWorld::assembled(earth, eph, true));
+    let _ = DiskVaultChronicle::replay_and_open(
+        &wal_path,
+        CompactedChronicle::wrapping(ChronicleLog::empty()),
+        &mut rebooted,
+    )
+    .expect("replay orbital wal");
+    let body = rebooted.fleet().find(cid).expect("Moving orbital craft must survive WAL reboot");
+    assert!((body.motion().linear_vel() - lin_vel).length() < 1e-3);
+    assert!((body.motion().angular_vel() - ang_vel).length() < 1e-4);
+    assert!((body.motion().proper_accel() - accel).length() < 1e-3);
+    let _ = std::fs::remove_file(&wal_path);
+}

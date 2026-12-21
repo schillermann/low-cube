@@ -45,6 +45,9 @@ pub trait WorldEarthworks {
         self.board_vehicle(eye, direction, true).is_some()
     }
     fn park_craft_by_id(&mut self, _craft: CraftIdentity, _pose: CraftPose) -> bool { false }
+    fn park_body_state(&mut self, craft: CraftIdentity, motion: crate::BodyMotion) -> bool {
+        self.park_craft_by_id(craft, motion.pose())
+    }
     fn disclose_stratum(&mut self, _face_index: usize, _stratum: ExposedStratum) {}
     fn offworld_frame(&self, _probe: Vec3) -> Option<(crate::BodyId, Vec3)> { None }
     fn body_center(&self, _body: crate::BodyId) -> Option<Vec3> { None }

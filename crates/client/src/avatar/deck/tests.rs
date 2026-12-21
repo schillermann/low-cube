@@ -21,6 +21,7 @@ struct ThrustUpKeys;
 
 impl KeyboardControls for ThrustUpKeys {
     fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+        target.travel(Vec3::Y);
         target.jump();
     }
 }
@@ -60,7 +61,7 @@ fn orbital_ship_assembly(origin: Vec3) -> VehicleAssembly {
 #[test]
 fn test_thrust_gravity_pulls_crew_down_onto_deck_during_1g_burn() {
     let field = DeckDynamicsField::new(DeckDynamics::thrust_only(9.81));
-    let order = DeckOrder::new(Vec3::ZERO, false, false);
+    let order = DeckOrder::new(Vec3::ZERO, 0.0, false);
     let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
     let next = motion.advance(CabinState::new(Vec3::new(0.0, 2.0, 0.0), Vec3::ZERO, Vec3::Y), 0.1);
     let (pos, vel, up) = next.transfer(|p, v, u| (p, v, u));
@@ -72,7 +73,7 @@ fn test_thrust_gravity_pulls_crew_down_onto_deck_during_1g_burn() {
 fn test_centrifugal_ring_and_coriolis_deflect_jumping_crew_in_spinning_station() {
     let omega = Vec3::new(0.0, 0.0, 0.5);
     let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, omega, Vec3::ZERO));
-    let order = DeckOrder::new(Vec3::ZERO, true, true);
+    let order = DeckOrder::new(Vec3::ZERO, 1.0, true);
     let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
     let start = CabinState::new(Vec3::new(20.0, 0.0, 0.0), Vec3::ZERO, Vec3::NEG_X);
     let next = motion.advance(start, 0.1);
@@ -87,7 +88,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
     let stride = Vec3::new(0.25, 0.0, 0.0);
 
-    let latched_order = DeckOrder::new(stride, false, true);
+    let latched_order = DeckOrder::new(stride, 0.0, true);
     let latched_grip = MagBootGrip::evaluate(true, Vec3::Y, false, 0.0);
     let latched_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(latched_order, Vec3::Y), &field, latched_order),
@@ -99,7 +100,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
         .transfer(|p, v, u| (p, v, u));
     assert!((pos.x - 0.25).abs() < 1e-4 && vel.length() < 1e-5, "Latched mag-boots must walk without floating");
 
-    let kick_order = DeckOrder::new(Vec3::ZERO, true, true);
+    let kick_order = DeckOrder::new(Vec3::ZERO, 1.0, true);
     let kick_grip = MagBootGrip::evaluate(true, Vec3::Y, true, 0.0);
     let kick_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(kick_order, Vec3::Y), &field, kick_order),
@@ -181,4 +182,104 @@ fn test_docked_ship_crew_resolves_nested_vessel_berth() {
     crew.step_motion(0.02, &IdleKeys, &world);
     crew.sync_world_presence(&mut world);
     let _ = world.pump_portal(0.01);
+}
+
+#[test]
+fn test_zero_g_cockpit_floats_weightlessly_when_engine_is_off() {
+    let origin = Vec3::new(0.0, 260.0, 0.0);
+    let mut world = OrbitalFleetWorld::wrapping(world::BiomedCubeWorld::barren_beveled(16, 1.0));
+    let bp = world::McrnDartBlueprint::new().craft();
+    let ship_id = bp.identity();
+    let lift = bp.wheel_ground_lift();
+    let pose = world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
+
+    struct StepRight;
+    impl KeyboardControls for StepRight {
+        fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+            target.travel(Vec3::X);
+        }
+    }
+    let mut crew = PlanetaryAvatar::at(pose.world_point_at(Vec3::new(0.0, 6.12 + lift, 0.0)));
+    crew.step_motion(0.02, &IdleKeys, &world);
+    for _ in 0..8 {
+        crew.step_motion(0.02, &StepRight, &world);
+    }
+    let mut probe = crate::black_box::PresenceProbe::at_origin();
+    crew.report_presence(&mut probe);
+    let live = world.resolve_deck_pose(ship_id).expect("dart live").0;
+    let local = live.local_point_of(probe.position());
+    assert!(
+        local.y > 6.3 + lift,
+        "Engine-off 0g cockpit must allow free weightless floating without clamping crew down (local={local:?})"
+    );
+}
+
+#[test]
+fn test_higher_g_forces_progressively_slow_deck_movement_and_pin_crew_at_high_g() {
+    let step_under_g = |g_load: f32, jump: bool| -> (f32, f32) {
+        let field = DeckDynamicsField::new(DeckDynamics::thrust_only(g_load * 9.81));
+        let order = DeckOrder::new(Vec3::new(0.6, 0.0, 0.0), if jump { 1.0 } else { 0.0 }, true);
+        let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
+        let (pos, vel, _) = motion
+            .advance(CabinState::new(Vec3::ZERO, Vec3::ZERO, Vec3::Y), 0.1)
+            .transfer(|p, v, u| (p, v, u));
+        (pos.x, vel.y)
+    };
+    let (d1, v1) = step_under_g(1.0, true);
+    let (d2, v2) = step_under_g(2.0, true);
+    let (d35, _) = step_under_g(3.5, false);
+    let (d45, _) = step_under_g(4.5, false);
+    assert!(d1 > d2 && d2 > d35 && d35 > d45, "Higher G-loads must progressively slow stride ({d1:.3} > {d2:.3} > {d35:.3} > {d45:.3})");
+    assert!(d45.abs() < 1e-5, "Crew must be pinned flat to the deck at >=4.5G (got d={d45:.4})");
+    assert!(v1 > 1.0 && v2 <= 0.0, "Jumping must work at 1G ({v1:.2}) and be impossible at >=2G ({v2:.2})");
+}
+
+#[test]
+fn test_sneak_in_zero_g_cabin_descends_back_onto_deck_floor() {
+    let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
+    let descend = DeckOrder::new(Vec3::ZERO, -1.0, false);
+    let motion = InertialDeck::new(BallisticFloat::new(descend, Vec3::Y), &field, descend);
+    let (pos, vel, _) = motion
+        .advance(CabinState::new(Vec3::new(0.0, 7.0, 0.0), Vec3::ZERO, Vec3::Y), 0.1)
+        .transfer(|p, v, u| (p, v, u));
+    assert!(vel.y < -0.5 && pos.y < 7.0, "Holding sneak in 0g float must descend toward deck floor");
+}
+
+#[test]
+fn test_vacuum_eva_stops_against_sealed_exterior_rocket_hull_and_cannot_clip_through() {
+    let earth = world::BiomedCubeWorld::barren(16);
+    let eph = world::SolarEphemeris::with_frame(
+        world::SolarProportions::true_scale(16),
+        0.0,
+        world::CosmicFrame::DeepSpace([10, 0, 0]),
+    );
+    let mut world = OrbitalFleetWorld::wrapping(world::HeliosphereWorld::assembled(earth, eph, true));
+    let bp = world::McrnDartBlueprint::new().craft();
+    let lift = bp.wheel_ground_lift();
+    let pose = world::CraftPose::parked(
+        Vec3::new(0.0, 0.0, 0.0),
+        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        Vec3::Z,
+    );
+    assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
+
+    struct FlyTowardHull;
+    impl KeyboardControls for FlyTowardHull {
+        fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+            target.travel(Vec3::NEG_X);
+        }
+    }
+    let start = pose.world_point_at(Vec3::new(3.0, 6.2 + lift, 0.0));
+    let mut eva = PlanetaryAvatar::at(start);
+    for _ in 0..80 {
+        eva.step_motion(0.02, &FlyTowardHull, &world);
+    }
+    let mut probe = crate::black_box::PresenceProbe::at_origin();
+    eva.report_presence(&mut probe);
+    let local = pose.local_point_of(probe.position());
+    assert!(
+        local.x > 1.20,
+        "EVA astronaut flying from outside must stop against the sealed exterior hull wall, got local={local:?}"
+    );
 }

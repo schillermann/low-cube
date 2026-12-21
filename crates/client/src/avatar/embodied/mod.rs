@@ -243,7 +243,12 @@ impl AvatarMotor for EmbodiedAvatar {
             self.bearing.step_vehicle_stride(self.body.driving(), cur, world.surface_up_at(cur), dt);
             return;
         }
-        self.sight_line.reorient_surface(terrain_up, dt);
+        let landable = world.surface_contact(pos, 1.0).landable();
+        if let Some(up) = self.body.active_deck_up(world) {
+            self.sight_line.reorient_cockpit(up, dt);
+        } else if landable {
+            self.sight_line.reorient_surface(terrain_up, dt);
+        }
         let mut order = LocomotionOrder::idle();
         self.sight_line.drive_order(controls, &mut order);
         let order = self.gear.encumber_order(order);
@@ -252,7 +257,7 @@ impl AvatarMotor for EmbodiedAvatar {
             if posture.strain_warning_beat(prev_posture) {
                 self.bearing.thump_strain_pulse();
             }
-            self.sight_line.reorient_surface(deck_up, dt);
+            self.sight_line.reorient_cockpit(deck_up, dt);
             self.bearing.decay_tilt(dt);
             self.sight_line.advance_lens(&order, posture, dt);
             self.bearing.advance_stride(pos, deck_pos, deck_up, dt);
@@ -260,13 +265,18 @@ impl AvatarMotor for EmbodiedAvatar {
             self.sight_line.constrain_shoulders(false, 0.0);
             return;
         }
+        let motion_up = if landable { terrain_up } else { self.sight_line.surface_up() };
         let facing = self.sight_line.view_direction();
         self.bearing.decay_tilt(dt);
         let (final_pos, wedged) = self.body.step_pedestrian(
-            &order, self.gear.standing_envelope(facing), facing, terrain_up, dt, world,
+            &order, self.gear.standing_envelope(facing), facing, motion_up, dt, world,
         );
         self.sight_line.advance_lens(&order, self.body.posture(), dt);
-        self.bearing.advance_stride(pos, final_pos, terrain_up, dt);
+        if world.surface_contact(final_pos, 1.0).landable() {
+            self.bearing.advance_stride(pos, final_pos, terrain_up, dt);
+        } else {
+            self.bearing.advance_stride(pos, pos, motion_up, dt);
+        }
         self.body.relocate(final_pos);
         self.sight_line.constrain_shoulders(wedged, self.gear.shaft_yaw_play());
     }

@@ -124,7 +124,7 @@ impl WorldFact {
             Self::OffWorld { body, ref fact } => world.enact_offworld(body, fact),
             Self::SectorSnapshot { ref snapshot } => world.apply_sector_snapshot(snapshot),
             Self::BrickDelta { .. } => false,
-            Self::GridBodyState { ref state } => world.park_craft_by_id(state.identity(), state.motion().pose()),
+            Self::GridBodyState { ref state } => world.park_body_state(state.identity(), state.motion()),
             Self::SurfaceCoated { eye, direction, coat } => world.coat_surface(eye, direction, coat),
         }
     }

@@ -58,6 +58,7 @@ impl<'a> HelmFactLease<'a> {
     pub(crate) fn released_craft(&self) -> Option<CraftIdentity> {
         match self.fact {
             WorldFact::HelmReleased { craft, .. } if craft.assigned() => Some(*craft),
+            WorldFact::GridBodyState { state } if state.identity().assigned() => Some(state.identity()),
             WorldFact::OffWorld { fact: inner, .. } => Self::new(inner).released_craft(),
             _ => None,
         }

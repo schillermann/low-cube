@@ -8,6 +8,24 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.207.0] - 2026-12-21
+
+### Added
+- Added immutable `HighGBurden` (`crates/client/src/avatar/deck/g_load.rs`) scaling ship-deck walking stride progressively downward above `1.0 G` until pinned flat at `>= 4.5 G`, weakening jump impulse above `1.0 G` to zero at `>= 2.0 G`, and forcing high-G crouch compression at `>= 2.5 G` in `AvatarBody::step_ship_deck`.
+- Added `OrbitalFleetSurvey`, `OrbitalFleetMason`, and `HullSurvey` (`crates/world/src/grid_body/orbital_ops.rs` & `hull_edit.rs`) exposing continuous ray targeting, `CockpitHatch` / `LaserBeacon` actuation, hull coating, `CraftRig` hologram previews, and solid-hull volume queries on flying and deep-space `GridBody` craft.
+- Added `OrbitalTouchdown` (`crates/world/src/grid_body/touchdown.rs`) applying atmospheric/gas drag and solid-crust touchdown arrest to unpiloted free-flying `GridBody` ships so abandoned craft never fall through planets.
+- Added `EvaHullGuard` (`crates/client/src/zero_g_flight.rs`) blocking exterior vacuum EVA penetration through sealed spacecraft hulls while allowing clean entry through open hatches.
+- Added `SPACE_ARCHITECTURE_ROADMAP.md` documenting the remaining space/spacecraft architectural checklist and 5-stage Pure-OOP target roadmap.
+
+### Changed
+- Enabled true weightless `0 g` cockpit floating when engines are cut (`MagBootGrip::Disengaged` default in `ShipDeckFrame::advance`) with controlled `Space` ascent and `Shift` descent (`LocomotionOrder::vertical_thrust`, `BallisticFloat`).
+- Wired `WorldEarthworks::park_body_state` and `WorldFact::GridBodyState` across `ChronicledPlanet`, `FleetLedger`, `FleetReplayWorld`, `SettledFactStream`, `WardedPlanet`, and `RemoteLink` so moving/burning orbital ships persist their 6-DOF `linear_vel`, `angular_vel`, and `proper_accel` across WAL reboots and multiplayer sync.
+
+### Fixed
+- Fixed deep-space cockpit horizon thrashing (`EmbodiedAvatar::step_motion`, `AvatarBody::active_deck_up`), bulkhead plates erroneously mounting as passenger seats (`VehiclePart::passenger_seat_slot`), `0.04 m` horizontal layer-seam wall gaps (`VehiclePart::solid_at`), diagonal/fast-step wall clipping (`HullCabinWalls`), and ceiling-to-roof deck teleporting (`HullDeckFloor`).
+- Fixed vacuum EVA walking on invisible planetary floors (`ZeroGFlight`, `PedestrianStride`, `HelmedCraft::orbital_at`) and added `wheel_ground_lift` alignment to `HullSurvey` / `HullMason` to eliminate the `0.88 m` vertical build/harvest offset on spacecraft with landing gear.
+- Fixed `OrbitalFleetWorld::reconcile_cosmic_frame` dropping `vel_shift` across `CosmicFrame` transitions and added Gram-Schmidt re-orthogonalization to `VehicleAxes::rotated` to prevent long-term axis shear drift.
+
 ## [0.206.0] - 2026-12-21
 
 ### Added

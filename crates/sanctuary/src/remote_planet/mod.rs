@@ -196,6 +196,9 @@ impl WorldEarthworks for RemotePlanet {
     fn park_craft_by_id(&mut self, craft: CraftIdentity, pose: CraftPose) -> bool {
         self.journal.fleet_mut().park_by_id(craft, pose, self.world.as_mut())
     }
+    fn park_body_state(&mut self, craft: CraftIdentity, motion: world::BodyMotion) -> bool {
+        self.journal.fleet_mut().park_motion_by_id(craft, motion, self.world.as_mut())
+    }
     fn disclose_stratum(&mut self, face_index: usize, stratum: ExposedStratum) {
         self.world.disclose_stratum(face_index, stratum);
     }
