@@ -1,6 +1,44 @@
 use crate::menu::portal::PortalDirective;
-use crate::menu::worlds::WorldPanelDirective;
+use crate::menu::worlds::{WorldDirectiveSink, WorldPanelDirective};
 use crate::menu::ModalDirective;
+use crate::world_vault::{WorldSlug, WorldSpec};
+
+/// Tell-Don't-Ask sink capturing a `WorldPanel` event as a `ModalDirective` (`1` field).
+pub(super) struct PendingDirective {
+    directive: ModalDirective,
+}
+
+impl PendingDirective {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(directive: ModalDirective) -> Self {
+        Self { directive }
+    }
+
+    pub(super) const fn idle() -> Self {
+        Self::new(ModalDirective::ContinueSession)
+    }
+
+    pub(super) fn into_directive(self) -> ModalDirective {
+        self.directive
+    }
+}
+
+impl WorldDirectiveSink for PendingDirective {
+    fn create_and_enter(&mut self, draft: WorldSpec) -> WorldSpec {
+        self.directive = ModalDirective::ActivateWorld(draft.clone());
+        draft
+    }
+
+    fn enter_existing(&mut self, spec: WorldSpec) {
+        self.directive = ModalDirective::ActivateWorld(spec);
+    }
+
+    fn discard_world(&mut self, slug: WorldSlug, active_evicted: bool) {
+        if active_evicted {
+            self.directive = ModalDirective::EvictWorld(slug);
+        }
+    }
+}
 
 /// Pure modal phase state machine free of startup-lobby flags (lobby guarding lives in `LobbyGateModal`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

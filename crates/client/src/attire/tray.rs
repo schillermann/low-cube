@@ -1,12 +1,12 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget};
-use crate::holo_slate::{GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour};
+use crate::holo_slate::{CubeLogoSlab, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour};
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
 use super::compartment::{
     CompartmentBackplate, DossierPlaque, ObsidianWellPlaque, ShowcasedCompartment, SlotPlaque,
     TalliedCompartment, TelemetryPlaque, WeightedCompartment,
 };
-use super::inventory_slab::{InventoryEmblemSlab, InventoryFooterSlab, InventoryHeaderSlab};
+use super::inventory_slab::{InventoryFooterSlab, InventoryHeaderSlab};
 use super::limb::LimbFrame;
 use super::pose::{BodyPose, TabletPresentation};
 use super::relic::{HeldRelic, ToolCondition, ToolNozzle};
@@ -180,14 +180,13 @@ impl SatchelTray {
         let accent = Vec3::new(0.28, 0.88, 1.0);
         let slab = SatchelManifestSlab::new(
             InventoryFooterSlab::new(
-                InventoryEmblemSlab::new(
+                CubeLogoSlab::top_right(
                     InventoryHeaderSlab::new(
                         HandheldGlassSlab::expanse(accent),
                         contour,
                         accent,
                     ),
                     contour,
-                    accent,
                 ),
                 contour,
             ),

@@ -177,7 +177,6 @@ fn test_multiplayer_hub_renders_open_join_and_back_button_labels() {
     let hub_positions = hub_capture.positions();
 
     let bounds = PortalBounds::compact();
-    let pause = PausePanel::new();
     assert!(
         (bounds.portal_button().center_y() - bounds.join_portal_button().center_y()
             - (bounds.join_portal_button().center_y() - bounds.hub_back_button().center_y()))
@@ -186,14 +185,8 @@ fn test_multiplayer_hub_renders_open_join_and_back_button_labels() {
         "Compact Multiplayer hub must keep identical vertical spacing between OPEN, JOIN, and BACK"
     );
     assert!(
-        (bounds.portal_button().center_y() - pause.resume_button().center_y()).abs() < 1e-5
-            && (bounds.join_portal_button().center_y() - pause.character_button().center_y()).abs() < 1e-5
-            && (bounds.hub_back_button().center_y() - pause.settings_button().center_y()).abs() < 1e-5,
-        "Compact Multiplayer hub rows must align directly with Main Menu button rows"
-    );
-    assert!(
         hub_positions.iter().all(|v| v.x.abs() <= 0.371),
-        "Compact Multiplayer hub card width must match Main Menu (-0.36..0.36 plus border)"
+        "Compact Multiplayer hub card width must stay compact (-0.36..0.36 plus border)"
     );
     let expected = [
         (bounds.portal_button(), "OPEN"),

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="LOW CUBE">
+  <defs>
+    <linearGradient id="cubeOuter" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#22DCFF" />
+      <stop offset="50%" stop-color="#2AF2AE" />
+      <stop offset="100%" stop-color="#19C8FF" />
+    </linearGradient>
+    <linearGradient id="cubeInner" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#48ECFF" />
+      <stop offset="100%" stop-color="#38F5B4" />
+    </linearGradient>
+    <filter id="cubeGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Subtle dark contrast under-stroke so the pure cube reads crisply on both light and dark pages -->
+  <g fill="none" stroke="#082032" stroke-opacity="0.55" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="120,24 203.14,72 203.14,168 120,216 36.86,168 36.86,72" stroke-width="13" />
+    <line x1="120" y1="120" x2="36.86" y2="72" stroke-width="11" />
+    <line x1="120" y1="120" x2="203.14" y2="72" stroke-width="11" />
+    <line x1="120" y1="120" x2="120" y2="216" stroke-width="11" />
+    <polyline points="83.42,72 120,50.88 156.58,72" stroke-width="9.5" />
+    <polyline points="60.14,112.32 60.14,154.56 96.72,175.68" stroke-width="9.5" />
+    <polyline points="179.86,112.32 179.86,154.56 143.28,175.68" stroke-width="9.5" />
+  </g>
+
+  <!-- Glowing isometric wireframe cube with 3 symmetrically detached inner L-chevrons -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#cubeGlow)">
+    <!-- Outer hexagon -->
+    <polygon
+      points="120,24 203.14,72 203.14,168 120,216 36.86,168 36.86,72"
+      stroke="url(#cubeOuter)"
+      stroke-width="8.5"
+    />
+    <!-- 3 inner Y-spokes -->
+    <line x1="120" y1="120" x2="36.86" y2="72" stroke="url(#cubeInner)" stroke-width="6.8" />
+    <line x1="120" y1="120" x2="203.14" y2="72" stroke="url(#cubeInner)" stroke-width="6.8" />
+    <line x1="120" y1="120" x2="120" y2="216" stroke="url(#cubeInner)" stroke-width="6.8" />
+    <!-- Top face detached chevron (120° symmetric) -->
+    <polyline points="83.42,72 120,50.88 156.58,72" stroke="url(#cubeInner)" stroke-width="5.6" />
+    <!-- Bottom-left face detached L-chevron -->
+    <polyline points="60.14,112.32 60.14,154.56 96.72,175.68" stroke="url(#cubeInner)" stroke-width="5.6" />
+    <!-- Bottom-right face detached L-chevron -->
+    <polyline points="179.86,112.32 179.86,154.56 143.28,175.68" stroke="url(#cubeInner)" stroke-width="5.6" />
+  </g>
+</svg>

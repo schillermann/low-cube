@@ -2,8 +2,8 @@ use glam::{Mat4, Vec3};
 use world::{MeshTarget, Quad, SatchelManifest};
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, LimbFrame};
 use crate::holo_slate::{
-    DaylightInk, FooterBandSlab, GlassSlab, HandheldGlassSlab, HeaderBandSlab, SlabContour,
-    SlabInk, SmokyWellSlab, TabletInk,
+    CubeLogoSlab, DaylightInk, FooterBandSlab, GlassSlab, HandheldGlassSlab, HeaderBandSlab,
+    SlabContour, SlabInk, SmokyWellSlab, TabletInk,
 };
 use crate::menu::widget::ScreenPoint;
 use super::transfer::{CargoTransferAction, TabletFocus};
@@ -92,7 +92,7 @@ impl<S: GlassSlab> GlassSlab for CargoHeaderSlab<S> {
         self.origin.emit(slate, target);
         let (_, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let title = format!("CARGO POD  //  SATCHEL {:.1}T   POD {:.1}T", self.tonnage.0, self.tonnage.1);
-        DaylightInk::new(SlabInk::heading(ICE)).center(&title, 0.0, ry - 0.022, slate, target);
+        DaylightInk::new(SlabInk::heading(ICE)).center(&title, -0.024, ry - 0.022, slate, target);
     }
 }
 
@@ -279,17 +279,9 @@ impl CargoPodPanel {
         let pt = self.tablet_pointer();
         let sat_items = self.listed_items(false);
         let pod_items = self.listed_items(true);
-        let base = CargoHeaderSlab::new(
-            FooterBandSlab::new(
-                HeaderBandSlab::new(
-                    SmokyWellSlab::new(HandheldGlassSlab::expanse(CYAN), contour, CYAN),
-                    contour,
-                ),
-                contour,
-            ),
-            contour,
-            (self.tonnage(false), self.tonnage(true)),
-        );
+        let framed = HeaderBandSlab::new(SmokyWellSlab::new(HandheldGlassSlab::expanse(CYAN), contour, CYAN), contour);
+        let chrome = CargoHeaderSlab::new(FooterBandSlab::new(framed, contour), contour, (self.tonnage(false), self.tonnage(true)));
+        let base = CubeLogoSlab::in_header_band(chrome, contour);
         let with_left = CargoColumnSlab::new(base, contour, &sat_items, ("EVA SATCHEL", false, self.focus, pt));
         let with_both = CargoColumnSlab::new(with_left, contour, &pod_items, ("CARGO POD", true, self.focus, pt));
         let slab = CargoActionBarSlab::new(with_both, contour, pt);

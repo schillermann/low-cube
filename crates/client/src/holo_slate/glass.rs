@@ -2,6 +2,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
 use crate::attire::{LimbFrame, TabletPresentation};
 use super::catalog::{BlueprintEntry, SlateCategory};
+use super::cube_logo::CubeLogoSlab;
 use super::handheld::{DaylightInk, HandheldGlassSlab, PresentedSlab, SlabInk, TabletInk};
 use super::slab::{GlassSlab, SlabContour, SmokyWellSlab};
 use super::slab_bands::{FooterBandSlab, HeaderBandSlab};
@@ -37,9 +38,12 @@ impl<'a> SlateProjection<'a> {
         let contour = SlabContour::handheld();
         let accent = self.category.accent_tint();
         let slab = SlateContentSlab::new(
-            FooterBandSlab::new(
-                HeaderBandSlab::new(
-                    SmokyWellSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
+            CubeLogoSlab::in_header_band(
+                FooterBandSlab::new(
+                    HeaderBandSlab::new(
+                        SmokyWellSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
+                        contour,
+                    ),
                     contour,
                 ),
                 contour,
@@ -73,8 +77,8 @@ impl<'a> SlateProjection<'a> {
 
     fn emit_tabs(&self, slate: &LimbFrame, contour: &SlabContour, rx: f32, ry: f32, target: &mut dyn MeshTarget) {
         let tabs = SlateCategory::all();
-        let step = (rx * 1.88) / (tabs.len() as f32);
-        let start_x = -rx * 0.94 + step * 0.5;
+        let step = (rx * 1.66) / (tabs.len() as f32);
+        let start_x = -rx * 0.92 + step * 0.5;
         let tab_y = ry - 0.022;
         let normal = contour.normal_on(slate);
         for (idx, tab) in tabs.iter().enumerate() {

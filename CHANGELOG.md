@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.206.0] - 2026-12-21
+
+### Added
+- Replaced the opaque Main Pause Menu card with a 3D animated Expanse Split-Deck crystal-glass handheld tablet (`MainMenuTablet`, `MainMenuHeaderSlab`, `MainMenuRibbonSlab`, `MainMenuTelemetrySlab`, `MainMenuButtonsSlab`, `EscapeOverlay`) featuring rectangular translucent touch buttons, an upper dark obsidian command ribbon with integrated `RESUME >`, a lower-right cobalt telemetry card housing `QUIT`, smooth upward `TabletPresentation` lift animation, and 1:1 `AspectCanvas`-aligned perspective projection across 4:3, 16:9, and ultrawide viewports.
+- Added the unified `CubeLogoSlab` `GlassSlab` decorator (`crates/client/src/holo_slate/cube_logo.rs`) stamping the 120°-symmetric isometric wireframe Low-Cube emblem (6 outer edges, 3 Y-spokes, 3 symmetrically detached inner L-chevrons) in frosted silver-ice etched-glass tint in the top-right corner of all 5 handheld tablets (Main Menu, Inventory, Crafting, Controls/Help, and Cargo Pod).
+- Added the pure isometric wireframe cube vector game logo (`docs/images/logo.svg`) and embedded it at the top of `README.md`.
+
+### Changed
+- Unified top-right tablet emblems on `CubeLogoSlab`, removing the legacy circular `InventoryEmblemSlab` and `EmblemSlab` decorators and adjusting Crafting tab spacing and Cargo Pod header alignment for clean logo clearance.
+- Added `ScreenBounds::transfer` and updated `PausePanel` to derive its 6 button hitboxes directly from the Split-Deck tablet plane geometry as a single source of truth.
+
 ## [0.205.0] - 2026-12-19
 
 ### Added

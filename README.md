@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.svg" alt="Low-Cube" width="180" />
+</p>
+
 # Low-Cube
 
 [![Download for Windows](https://img.shields.io/badge/⬇_Download_for_Windows-.exe-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/schillermann/low-cube/releases/latest/download/low-cube-windows.exe)

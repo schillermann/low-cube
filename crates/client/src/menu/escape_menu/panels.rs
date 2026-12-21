@@ -1,69 +1,49 @@
-use glam::{Mat4, Vec3};
 use winit::keyboard::KeyCode;
-use engine::{BlendPassMode, FramePass, QuadBatch};
+use engine::{FramePass, QuadBatch};
 use world::MeshTarget;
+use crate::attire::TabletPresentation;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::pause_panel::{PausePanel, PauseSelection};
 use crate::menu::portal::{BeaconHud, PortalInvite, PortalStudio, ReticleHud};
 use crate::menu::view::{MenuView, VersionedView};
-use crate::menu::widget::{AspectCanvas, ScreenPoint};
-use crate::menu::worlds::{SavedWorldStudio, WorldDirectiveSink, WorldPanel};
+use crate::menu::widget::ScreenPoint;
+use crate::menu::worlds::{SavedWorldStudio, WorldPanel};
 use crate::menu::ModalDirective;
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
-use crate::world_vault::{DiskWorldVault, WorldSlug, WorldSpec};
+use crate::world_vault::DiskWorldVault;
+use super::overlay::{EscapeOverlay, SilentMenuView};
 use super::personal::PersonalPanels;
-use super::phase::ModalPhase;
+use super::phase::{ModalPhase, PendingDirective};
 
-/// Tell-Don't-Ask sink capturing a `WorldPanel` event as a `ModalDirective` (`1` field).
-struct PendingDirective {
-    directive: ModalDirective,
-}
+const TABLET_LIFT_ORIGIN: f32 = 0.45;
 
-impl PendingDirective {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(directive: ModalDirective) -> Self {
-        Self { directive }
-    }
-
-    const fn idle() -> Self {
-        Self::new(ModalDirective::ContinueSession)
-    }
-}
-
-impl WorldDirectiveSink for PendingDirective {
-    fn create_and_enter(&mut self, draft: WorldSpec) -> WorldSpec {
-        self.directive = ModalDirective::ActivateWorld(draft.clone());
-        draft
-    }
-
-    fn enter_existing(&mut self, spec: WorldSpec) {
-        self.directive = ModalDirective::ActivateWorld(spec);
-    }
-
-    fn discard_world(&mut self, slug: WorldSlug, active_evicted: bool) {
-        if active_evicted {
-            self.directive = ModalDirective::EvictWorld(slug);
-        }
-    }
-}
-
-/// Strictly encapsulated collaborator panels owned by `EscapeMenu` (`3` fields).
+/// Strictly encapsulated collaborator panels and pause tablet lift owned by `EscapeMenu` (`4` fields).
 pub(super) struct StudioPanels {
     worlds: Box<dyn WorldPanel>,
     portal: PortalStudio,
     personal: PersonalPanels,
+    pause_lift: TabletPresentation,
 }
 
 impl StudioPanels {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    fn with_lift(
+        worlds: Box<dyn WorldPanel>,
+        portal: PortalStudio,
+        personal: PersonalPanels,
+        pause_lift: TabletPresentation,
+    ) -> Self {
+        Self { worlds, portal, personal, pause_lift }
+    }
+
     pub(super) fn new(
         worlds: Box<dyn WorldPanel>,
         portal: PortalStudio,
         personal: PersonalPanels,
     ) -> Self {
-        Self { worlds, portal, personal }
+        Self::with_lift(worlds, portal, personal, TabletPresentation::stowed())
     }
 
     pub(super) fn assembled(
@@ -98,13 +78,27 @@ impl StudioPanels {
 
     pub(super) fn empty_worlds(&self) -> bool { self.worlds.empty_roster() }
     pub(super) fn dialing_active(&self) -> bool { self.portal.awaiting_host_punch() }
-    pub(super) fn open_pause(&mut self) { self.portal.refresh_startup_copy(); }
     pub(super) fn clear_active_world(&mut self) { self.worlds.clear_active_world(); }
     pub(super) fn cancel_join_dial(&mut self) { self.portal.clear_dial_state(); }
     pub(super) fn cancel_rebind_focus(&mut self) { self.personal.cancel_rebind(); }
     pub(super) fn move_pointer(&mut self, phase: ModalPhase, point: ScreenPoint) { self.personal.move_pointer(phase, point); }
     pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) { self.personal.sync_display(fullscreen, ui_scale); }
     pub(super) fn release_grip(&mut self) { self.personal.release_grip(); }
+
+    pub(super) fn open_pause(&mut self) {
+        self.portal.refresh_startup_copy();
+        self.pause_lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
+    }
+
+    pub(super) fn return_to_pause(&mut self) {
+        if !self.pause_lift.right_hand_stowed() {
+            self.pause_lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
+        }
+    }
+
+    pub(super) fn stow_pause(&mut self) {
+        self.pause_lift = TabletPresentation::stowed();
+    }
 
     fn open_worlds(&mut self) -> ModalPhase {
         self.worlds.sync_roster();
@@ -119,6 +113,7 @@ impl StudioPanels {
     pub(super) fn press_pause(&mut self, pointer: ScreenPoint, surface: &dyn PlatformSurface) -> (ModalPhase, ModalDirective) {
         match PausePanel::new().select(pointer) {
             PauseSelection::Resume => {
+                self.stow_pause();
                 surface.capture_cursor();
                 (ModalPhase::Gameplay, ModalDirective::ContinueSession)
             }
@@ -143,7 +138,11 @@ impl StudioPanels {
         if !matches!(outcome, ModalDirective::ContinueSession) {
             self.portal.announce_hosted(PortalInvite::empty());
         }
-        phase.apply_worlds(dir, outcome)
+        let (next, out) = phase.apply_worlds(dir, outcome);
+        if matches!(next, ModalPhase::EscapePause) {
+            self.return_to_pause();
+        }
+        (next, out)
     }
 
     pub(super) fn press_subpanel(
@@ -153,7 +152,7 @@ impl StudioPanels {
         surface: &dyn PlatformSurface,
         avatar: &mut dyn Avatar,
     ) -> (ModalPhase, ModalDirective) {
-        match phase {
+        let (next, out) = match phase {
             ModalPhase::WorldRoster | ModalPhase::WorldCreation => {
                 let mut pending = PendingDirective::idle();
                 let dir = if matches!(phase, ModalPhase::WorldRoster) {
@@ -161,22 +160,19 @@ impl StudioPanels {
                 } else {
                     self.worlds.press_creation(pointer, &mut pending)
                 };
-                let (next, out) = self.resolve_world_step(phase, dir, pending.directive);
-                if matches!(next, ModalPhase::Gameplay) {
-                    surface.capture_cursor();
-                }
-                (next, out)
+                self.resolve_world_step(phase, dir, pending.into_directive())
             }
             ModalPhase::MultiplayerHub => phase.apply_portal(self.portal.press_hub_pointer(pointer)),
-            ModalPhase::PortalJoin => {
-                let (next, directive) = phase.apply_portal(self.portal.press_pointer(pointer));
-                if matches!(next, ModalPhase::Gameplay) {
-                    surface.capture_cursor();
-                }
-                (next, directive)
-            }
+            ModalPhase::PortalJoin => phase.apply_portal(self.portal.press_pointer(pointer)),
             other => (self.personal.press_panel(other, pointer, surface, avatar), ModalDirective::ContinueSession),
+        };
+        if matches!(next, ModalPhase::Gameplay) {
+            self.stow_pause();
+            surface.capture_cursor();
+        } else if matches!(next, ModalPhase::EscapePause) {
+            self.return_to_pause();
         }
+        (next, out)
     }
 
     pub(super) fn handle_key(
@@ -194,7 +190,7 @@ impl StudioPanels {
             ModalPhase::WorldCreation => {
                 let mut pending = PendingDirective::idle();
                 let dir = self.worlds.handle_creation_key(code, ctrl_held, self.portal.clipboard(), &mut pending);
-                self.resolve_world_step(phase, dir, pending.directive)
+                self.resolve_world_step(phase, dir, pending.into_directive())
             }
             ModalPhase::PortalJoin => phase.apply_portal(self.portal.handle_key(code, ctrl_held)),
             ModalPhase::EscapePause | ModalPhase::MultiplayerHub if ctrl_held && code == KeyCode::KeyC => {
@@ -231,8 +227,10 @@ impl StudioPanels {
 
     pub(super) fn step_overlays(&mut self, phase: ModalPhase, dt: f32) {
         self.portal.step(dt);
-        if matches!(phase, ModalPhase::CharacterWardrobe) {
-            self.personal.step_wardrobe(dt);
+        match phase {
+            ModalPhase::CharacterWardrobe => self.personal.step_wardrobe(dt),
+            ModalPhase::EscapePause => self.pause_lift = self.pause_lift.step_toward(true, dt),
+            _ => {}
         }
     }
 
@@ -240,12 +238,17 @@ impl StudioPanels {
         self.personal.emit_stage(target);
     }
 
+    pub(super) fn emit_pause_tablet(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget) {
+        PausePanel::new()
+            .tablet(pointer, self.portal.hosted_active(), self.pause_lift)
+            .emit(target);
+    }
+
     pub(super) fn emit_ui(&self, phase: ModalPhase, pointer: ScreenPoint, avatar: &dyn Avatar, frame: DisplayFrame, target: &mut dyn MeshTarget) {
         match phase {
             ModalPhase::Gameplay => BeaconHud::new(self.portal.beacon(), ReticleHud::new(avatar, frame)).emit(target),
             ModalPhase::EscapePause => {
-                let pause = PausePanel::new().view(pointer, self.portal.hosted_active());
-                VersionedView::current(BeaconHud::new(self.portal.beacon(), pause)).emit(target);
+                VersionedView::current(BeaconHud::new(self.portal.beacon(), SilentMenuView)).emit(target);
             }
             ModalPhase::WorldRoster => self.worlds.emit_roster(pointer, target),
             ModalPhase::WorldCreation => self.worlds.emit_creation(pointer, target),
@@ -263,22 +266,11 @@ impl StudioPanels {
         ui_batch: &QuadBatch,
         aspect: f32,
     ) {
-        if matches!(phase, ModalPhase::CharacterWardrobe) {
-            let vp = self.personal.stage_projection(aspect);
-            let light = Vec3::new(0.35, 0.55, 0.75).normalize();
-            pass.clear_depth_layer();
-            pass.select_blend(BlendPassMode::OpaqueDepth);
-            pass.bind_camera(vp, light);
-            pass.stream_quads(stage_batch);
-        }
-        pass.select_blend(BlendPassMode::OverlayHud);
-        let ui_proj = if matches!(phase, ModalPhase::Gameplay) {
-            Mat4::IDENTITY
-        } else {
-            AspectCanvas::new(aspect).projection()
-        };
-        pass.bind_camera(ui_proj, Vec3::Z);
-        pass.stream_quads(ui_batch);
-        pass.select_blend(BlendPassMode::OpaqueDepth);
+        EscapeOverlay::new(phase, aspect).draw(
+            pass,
+            self.personal.stage_projection(aspect),
+            stage_batch,
+            ui_batch,
+        );
     }
 }

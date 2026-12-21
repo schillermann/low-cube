@@ -2,9 +2,9 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, ControlAction};
-use crate::holo_slate::{DaylightInk, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabInk, TabletInk};
+use crate::holo_slate::{CubeLogoSlab, DaylightInk, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabInk, TabletInk};
 use super::controls_slab::{
-    ConsoleViewportSlab, DeckConsoleSlab, EmblemSlab, SlabPane, StatusHeaderSlab,
+    ConsoleViewportSlab, DeckConsoleSlab, SlabPane, StatusHeaderSlab,
 };
 use super::controls_slate::SlateContext;
 
@@ -37,11 +37,9 @@ impl<'a> ControlsTablet<'a> {
             ControlsChromeSlab::new(
                 DeckConsoleSlab::new(
                     ConsoleViewportSlab::new(
-                        EmblemSlab::new(
+                        CubeLogoSlab::top_right(
                             StatusHeaderSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
                             contour,
-                            (0.262, 0.146),
-                            accent,
                         ),
                         contour,
                         accent,

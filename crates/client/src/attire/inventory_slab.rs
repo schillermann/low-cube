@@ -5,7 +5,6 @@ use super::limb::LimbFrame;
 
 const PILL_GLOW: f32 = -8.38;
 const ACCENT_PILL_GLOW: f32 = -8.30;
-const FRAME_GLOW: f32 = -8.26;
 const FOOTER_WELL_GLOW: f32 = -8.52;
 
 /// Immutable glowing glass rectangle positioned in local tablet coordinates (`4` private fields).
@@ -73,52 +72,6 @@ impl<S: GlassSlab> GlassSlab for InventoryHeaderSlab<S> {
             frame,
             target,
         );
-    }
-}
-
-/// `GlassSlab` decorator stamping the upper-right octagonal Expanse circular seal emblem (`3` private fields).
-#[derive(Clone, Copy, Debug)]
-pub(super) struct InventoryEmblemSlab<S> {
-    origin: S,
-    contour: SlabContour,
-    accent: Vec3,
-}
-
-impl<S> InventoryEmblemSlab<S> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: S, contour: SlabContour, accent: Vec3) -> Self {
-        Self { origin, contour, accent }
-    }
-}
-
-impl<S: GlassSlab> GlassSlab for InventoryEmblemSlab<S> {
-    fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
-        let (rx, ry) = self.contour.measure(|rx, ry| (rx, ry));
-        let normal = self.contour.normal_on(frame);
-        let (cx, cy) = (rx - 0.044, ry - 0.027);
-        let (segments, r_in, r_out) = (8usize, 0.011_f32, 0.015_f32);
-        for i in 0..segments {
-            let a0 = (i as f32) * std::f32::consts::TAU / (segments as f32);
-            let a1 = ((i + 1) as f32) * std::f32::consts::TAU / (segments as f32);
-            let (c0, s0, c1, s1) = (a0.cos(), a0.sin(), a1.cos(), a1.sin());
-            target.push_quad(Quad::glowing(
-                frame.point(cx + c0 * r_in, cy + s0 * r_in, 0.0150),
-                frame.point(cx + c0 * r_out, cy + s0 * r_out, 0.0150),
-                frame.point(cx + c1 * r_out, cy + s1 * r_out, 0.0150),
-                frame.point(cx + c1 * r_in, cy + s1 * r_in, 0.0150),
-                normal,
-                self.accent * 0.88,
-                FRAME_GLOW,
-            ));
-        }
-        GlassTile::new(
-            (cx - 0.004, cy - 0.004, cx + 0.004, cy + 0.004),
-            0.0148,
-            Vec3::new(0.78, 0.95, 1.0),
-            ACCENT_PILL_GLOW,
-        )
-        .emit(frame, normal, target);
     }
 }
 

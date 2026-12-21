@@ -2,6 +2,7 @@ mod beacon_tests;
 mod chat_tests;
 mod controls_tablet_tests;
 mod inspection_tests;
+mod pause_tablet_tests;
 mod portal_tests;
 mod settings_tests;
 mod world_tests;
@@ -77,7 +78,8 @@ fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
     assert!(menu.open() && !surface.cursor_captured());
 
     // Click CHARACTER button to open Character Studio
-    menu.move_cursor(ScreenPoint::new(0.0, -0.01));
+    let char_btn = PausePanel::new().character_button();
+    menu.move_cursor(ScreenPoint::new(char_btn.center_x(), char_btn.center_y()));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
 
     let (attire, stage) = (EvaAttire::astronaut(), TurntableStage::front_showcase());
@@ -250,9 +252,7 @@ fn test_open_menu_displays_crate_version_in_bottom_right_corner() {
     let shows_version_in_gameplay = stamp_only.positions().iter().all(|v| gameplay_positions.contains(v));
     assert!(!shows_version_in_gameplay, "Closed gameplay HUD must display HELP rather than menu version stamp");
 
-    let all_verts: Vec<Vec3> = stamp_only
-        .quads
-        .iter()
+    let all_verts: Vec<Vec3> = stamp_only.quads.iter()
         .flat_map(|q| q.transfer(|v0, v1, v2, v3, _, _| [v0, v1, v2, v3]))
         .collect();
     let max_x = all_verts.iter().map(|v| v.x).fold(f32::NEG_INFINITY, f32::max);

@@ -23,6 +23,8 @@ mod inspection_modal;
 mod lobby_modal;
 mod orrery_hud;
 mod pause_panel;
+mod pause_slab;
+mod pause_tablet;
 mod portal;
 mod settings;
 mod settings_panel;
@@ -69,6 +71,8 @@ pub use orrery_hud::{
 };
 #[cfg(test)]
 pub use pause_panel::PausePanel;
+#[cfg(test)]
+pub use pause_tablet::MainMenuTablet;
 pub use portal::{AutoPunchModal, PortalInvite};
 #[cfg(test)]
 pub use portal::{PortalBounds, PortalNotice, PortalStudio, WaitingBounds};

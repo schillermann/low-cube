@@ -1,10 +1,10 @@
 use glam::Vec3;
 use engine::SDF_GLOW_BASE;
 use world::{MeshTarget, Quad};
-use crate::holo_slate::{CrystalPlate, GlassSlab, SlabContour};
+use crate::holo_slate::{CrystalPlate, CubeLogoSlab, GlassSlab, SlabContour};
 use super::super::burden::SlotBurden;
 use super::super::compartment::{DossierPlaque, ObsidianWellPlaque, SlotPlaque, TelemetryPlaque};
-use super::super::inventory_slab::{InventoryEmblemSlab, InventoryFooterSlab, InventoryHeaderSlab};
+use super::super::inventory_slab::{InventoryFooterSlab, InventoryHeaderSlab};
 use super::super::limb::LimbFrame;
 use super::super::relic::{HeldRelic, ToolCondition};
 
@@ -92,15 +92,14 @@ fn test_inventory_slab_decorator_chain_composes_header_emblem_and_footer() {
 
     let mut audit = DossierAudit::empty();
     InventoryFooterSlab::new(
-        InventoryEmblemSlab::new(
+        CubeLogoSlab::top_right(
             InventoryHeaderSlab::new(CrystalPlate::expanse(contour), contour, accent),
             contour,
-            accent,
         ),
         contour,
     )
     .emit(&frame, &mut audit);
-    assert_eq!(audit.translucent_panes, 19, "4 plate + 4 header + 9 emblem + 2 footer = 19 panes");
+    assert_eq!(audit.translucent_panes, 25, "4 plate + 4 header + 15 cube logo + 2 footer = 25 panes");
     assert!(audit.sdf_glyphs >= 60, "Header + footer decorators must emit SDF chrome labels");
 }
 

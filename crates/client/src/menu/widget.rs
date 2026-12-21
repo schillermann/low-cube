@@ -111,6 +111,11 @@ impl ScreenBounds {
         (self.min_y + self.max_y) * 0.5
     }
 
+    /// Transfers `(min_x, min_y, max_x, max_y)` to a collaborating closure without exposing raw fields.
+    pub fn transfer<R>(&self, f: impl FnOnce(f32, f32, f32, f32) -> R) -> R {
+        f(self.min_x, self.min_y, self.max_x, self.max_y)
+    }
+
     pub fn emit_fill(&self, color: Vec3, target: &mut dyn MeshTarget) {
         target.push_quad(Quad::new(
             Vec3::new(self.min_x, self.min_y, 0.0),

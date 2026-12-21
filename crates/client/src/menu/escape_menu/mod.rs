@@ -1,3 +1,4 @@
+mod overlay;
 mod panels;
 mod personal;
 mod phase;
@@ -117,10 +118,12 @@ impl SessionModal for EscapeMenu {
             }
             ModalPhase::EscapePause => {
                 self.phase = ModalPhase::Gameplay;
+                self.panels.stow_pause();
                 surface.capture_cursor();
             }
             ModalPhase::WorldCreation => {
                 self.phase = if self.panels.empty_worlds() {
+                    self.panels.return_to_pause();
                     ModalPhase::EscapePause
                 } else {
                     ModalPhase::WorldRoster
@@ -132,6 +135,7 @@ impl SessionModal for EscapeMenu {
             | ModalPhase::SettingsHub
             | ModalPhase::MultiplayerHub => {
                 self.phase = ModalPhase::EscapePause;
+                self.panels.return_to_pause();
                 surface.release_cursor();
             }
             ModalPhase::PortalJoin => {
@@ -222,6 +226,7 @@ impl SessionModal for EscapeMenu {
     fn complete_join(&mut self, surface: &dyn PlatformSurface) {
         self.panels.cancel_join_dial();
         self.panels.clear_active_world();
+        self.panels.stow_pause();
         self.phase = ModalPhase::Gameplay;
         surface.capture_cursor();
     }
@@ -237,6 +242,9 @@ impl SessionModal for EscapeMenu {
 
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
+        if matches!(self.phase, ModalPhase::EscapePause) {
+            self.panels.emit_pause_tablet(self.pointer, target);
+        }
         self.panels.emit_ui(self.phase, self.pointer, avatar, self.frame, target);
     }
 
@@ -249,6 +257,9 @@ impl SessionModal for EscapeMenu {
     fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
         let mut stage_batch = QuadBatch::empty();
         self.emit_studio(&mut stage_batch);
+        if matches!(self.phase, ModalPhase::EscapePause) {
+            self.panels.emit_pause_tablet(self.pointer, &mut stage_batch);
+        }
         let mut ui_batch = QuadBatch::empty();
         let active_frame = self.frame.reconciled_aspect(aspect);
         self.panels.emit_ui(self.phase, self.pointer, avatar, active_frame, &mut ui_batch);
