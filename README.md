@@ -1,15 +1,15 @@
-<p align="center">
-  <img src="docs/images/logo.svg" alt="Low-Cube" width="180" />
-</p>
+<img align="left" src="docs/images/logo.svg" alt="Low-Cube" width="92" />
 
 # Low-Cube
+
+*Survive. Build. Defy gravity across the faces of cubic worlds.*
+
+<br clear="left" />
 
 [![Download for Windows](https://img.shields.io/badge/⬇_Download_for_Windows-.exe-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/schillermann/low-cube/releases/latest/download/low-cube-windows.exe)
 [![Download for Linux](https://img.shields.io/badge/⬇_Download_for_Linux-x86__64-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/schillermann/low-cube/releases/latest/download/low-cube-linux)
 [![Server for Windows](https://img.shields.io/badge/⬇_Server_(Windows)-.exe-1E293B?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/schillermann/low-cube/releases/latest/download/low-cube-server-windows.exe)
 [![Server for Linux](https://img.shields.io/badge/⬇_Server_(Linux)-x86__64-1E293B?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/schillermann/low-cube/releases/latest/download/low-cube-server-linux)
-
-> *Survive. Build. Defy gravity across the faces of cubic worlds.*
 
 **Low-Cube** is a voxel survival sandbox set on freestanding, cubic planetary worlds adrift in space. Step onto a world where gravity bends around 90-degree edges, each face hosts a unique climate, and survival demands wit, shelter, and resourcefulness.
 
