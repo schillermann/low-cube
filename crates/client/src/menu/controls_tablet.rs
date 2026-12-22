@@ -28,7 +28,16 @@ impl<'a> ControlsTablet<'a> {
         Self { bindings, context, presentation }
     }
 
+    #[cfg(test)]
     pub fn emit(self, view_frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.emit_for_canvas(
+            view_frame,
+            super::widget::AspectCanvas::new(super::widget::AspectCanvas::REFERENCE_ASPECT),
+            target,
+        );
+    }
+
+    pub fn emit_for_canvas(self, view_frame: &LimbFrame, canvas: super::widget::AspectCanvas, target: &mut dyn MeshTarget) {
         let contour = SlabContour::handheld();
         let accent = Vec3::new(0.28, 0.88, 1.0);
         let rows = self.context.shortcut_rows(self.bindings);
@@ -54,7 +63,7 @@ impl<'a> ControlsTablet<'a> {
             ),
             self.context,
         );
-        PresentedSlab::new(slab, self.presentation).present(view_frame, target);
+        PresentedSlab::new(slab, self.presentation).present_for(view_frame, canvas, target);
     }
 
     fn emit_rows(

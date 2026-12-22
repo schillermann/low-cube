@@ -123,10 +123,11 @@ impl CockpitBerth {
     pub(super) fn emit_controls_tablet(
         &self,
         view_frame: &LimbFrame,
+        canvas: crate::menu::AspectCanvas,
         bindings: &ActionBindings,
         target: &mut dyn MeshTarget,
     ) {
-        self.console.emit_controls_tablet(&self.pilot, view_frame, bindings, target);
+        self.console.emit_controls_tablet(&self.pilot, view_frame, canvas, bindings, target);
     }
 
     pub(super) fn emit_hud(

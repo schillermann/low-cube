@@ -1,6 +1,7 @@
 use glam::Vec3;
 use world::MeshTarget;
 use crate::controls::{ActionBindings, ControlAction};
+use crate::surface::DisplayFrame;
 use super::glyph::PixelStamp;
 
 /// Persistent bottom-right HUD prompt displaying only the Help glass-tablet shortcut, anchored like `VersionStamp` (`1` field).
@@ -18,23 +19,29 @@ impl<'a> ShortcutDockHud<'a> {
     /// Emits a crisp shadowed `[H]elp` shortcut anchored in the bottom-right screen corner.
     #[cfg(test)]
     pub fn emit(self, target: &mut dyn MeshTarget) {
-        self.emit_for_aspect(16.0 / 9.0, target);
+        self.emit_for_frame(DisplayFrame::hd(), target);
     }
 
     /// Emits a crisp shadowed `[H]elp` shortcut in the bottom-right corner with aspect-corrected glyph width.
+    #[cfg(test)]
     pub fn emit_for_aspect(self, aspect: f32, target: &mut dyn MeshTarget) {
+        self.emit_for_frame(DisplayFrame::hd().reconciled_aspect(aspect), target);
+    }
+
+    /// Emits a crisp shadowed `[H]elp` shortcut anchored bottom-right, scaled logically for `frame` like `VersionStamp`.
+    pub fn emit_for_frame(self, frame: DisplayFrame, target: &mut dyn MeshTarget) {
         let key = self.bindings.label_for(ControlAction::ControlsLegend);
         let prefix = format!("[{key}]");
         let suffix = if key.eq_ignore_ascii_case("H") { "elp" } else { " Help" };
         let shadow = Vec3::new(0.05, 0.07, 0.11);
         let key_ink = Vec3::new(0.62, 0.98, 1.00);
         let label_ink = Vec3::new(0.92, 0.96, 1.00);
-        let dx = 0.003 * ((16.0 / 9.0) / aspect.max(0.5));
+        let (sx, sy) = frame.dialog_canvas().scale();
         PixelStamp::caption(shadow)
-            .aspect_corrected(aspect)
-            .emit_bottom_right_pair(&prefix, shadow, suffix, 0.980 + dx, -0.976, target);
+            .scaled(sx, sy)
+            .emit_bottom_right_pair(&prefix, shadow, suffix, 0.980 + 0.003 * sx, -0.970 - 0.006 * sy, target);
         PixelStamp::caption(label_ink)
-            .aspect_corrected(aspect)
+            .scaled(sx, sy)
             .emit_bottom_right_pair(&prefix, key_ink, suffix, 0.980, -0.970, target);
     }
 }

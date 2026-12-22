@@ -83,14 +83,37 @@ pub struct ReadingTabletFrame {
 }
 
 impl ReadingTabletFrame {
+    pub const BASE_DISTANCE: f32 = 0.44;
+    pub const CAMERA_FOV_DEG: f32 = 65.0;
+
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(view_frame: LimbFrame, offset: Vec3) -> Self {
         Self { view_frame, offset }
     }
 
-    /// Unified handheld eye-level reading anchor shared by Inventory, Crafting, and Controls tablets.
-    pub const fn handheld(view_frame: LimbFrame) -> Self {
-        Self::new(view_frame, Vec3::new(0.0, 0.005, 0.44))
+    /// Physical reading distance placing any 3D hand-tablet at consistent logical screen size under the 65° human-eye lens.
+    pub fn reading_distance(canvas: crate::menu::AspectCanvas) -> f32 {
+        let (_, sy) = canvas.scale();
+        Self::BASE_DISTANCE / sy
+    }
+
+    /// Resting `(half_width, half_height)` in meters on the 720p reference tablet plane under the 65° human-eye lens.
+    pub fn reference_half_extents() -> (f32, f32) {
+        let half_h = Self::BASE_DISTANCE * (Self::CAMERA_FOV_DEG.to_radians() * 0.5).tan();
+        (half_h * crate::menu::AspectCanvas::REFERENCE_ASPECT, half_h)
+    }
+
+    /// Unified handheld eye-level reading anchor adjusted to `canvas` so every 3D tablet keeps exact physical size across monitors.
+    pub fn handheld_for(view_frame: LimbFrame, canvas: crate::menu::AspectCanvas) -> Self {
+        const GLASS_FRONT_Z: f32 = 0.0170;
+        let (_, sy) = canvas.scale();
+        let distance = (Self::BASE_DISTANCE + GLASS_FRONT_Z) / sy - GLASS_FRONT_Z;
+        Self::new(view_frame, Vec3::new(0.0, 0.005, distance))
+    }
+
+    /// Centered reading anchor aligning an interactive tablet plane (`plane_z`) exactly at `reading_distance(canvas)`.
+    pub fn centered_for(view_frame: LimbFrame, canvas: crate::menu::AspectCanvas, plane_z: f32) -> Self {
+        Self::new(view_frame, Vec3::new(0.0, 0.0, Self::reading_distance(canvas) - plane_z))
     }
 }
 

@@ -59,14 +59,18 @@ impl WgpuPlatformSurface {
         )
     }
 
-    fn current_frame(&self) -> DisplayFrame {
-        let size = self.window.inner_size();
+    fn frame_for_dims(&self, width: u32, height: u32) -> DisplayFrame {
         DisplayFrame::new(
-            size.width.max(1),
-            size.height.max(1),
+            width.max(1),
+            height.max(1),
             self.window.scale_factor() as f32,
             self.display_deck.ui_scale().factor(),
         )
+    }
+
+    fn current_frame(&self) -> DisplayFrame {
+        let size = self.window.inner_size();
+        self.frame_for_dims(size.width, size.height)
     }
 }
 
@@ -215,7 +219,7 @@ impl PlatformSurface for WgpuPlatformSurface {
         }
 
         draft.reset();
-        modal.draw_layer(draft, avatar, aspect);
+        modal.draw_layer(draft, avatar, self.frame_for_dims(win_w, win_h));
         swap.submit_overlay_draft(&target_view, draft, lights);
         swap.store_frame(frame);
     }

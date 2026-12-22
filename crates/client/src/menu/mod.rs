@@ -21,6 +21,7 @@ mod escape_menu;
 mod glyph;
 mod inspection_modal;
 mod lobby_modal;
+mod nostromo_button;
 mod orrery_hud;
 mod pause_panel;
 mod pause_slab;
@@ -75,7 +76,7 @@ pub use pause_panel::PausePanel;
 pub use pause_tablet::MainMenuTablet;
 pub use portal::{AutoPunchModal, PortalInvite};
 #[cfg(test)]
-pub use portal::{PortalBounds, PortalNotice, PortalStudio, WaitingBounds};
+pub use portal::{PortalBounds, PortalNotice, PortalStudio, PunchBeacon, WaitingBounds};
 #[cfg(test)]
 pub use settings::{ControlLayout, ControlPanel, ControlStudio, SavedControls};
 #[cfg(test)]
@@ -160,5 +161,5 @@ pub trait SessionModal {
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget);
     fn emit_studio(&self, target: &mut dyn MeshTarget);
-    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32);
+    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame);
 }

@@ -264,9 +264,9 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
         }
     }
 
-    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
+    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
         if let ChartModalState::Open(active) = self.state {
-            let ux = (1.0 / aspect.max(0.5)).clamp(0.25, 1.5);
+            let ux = frame.inv_aspect();
             let mut ui_batch = QuadBatch::with_quad_capacity(2_048);
             active.emit(ux, &mut ui_batch);
             pass.select_blend(BlendPassMode::OverlayHud);
@@ -275,6 +275,6 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
             pass.select_blend(BlendPassMode::OpaqueDepth);
             return;
         }
-        self.origin.draw_layer(pass, avatar, aspect);
+        self.origin.draw_layer(pass, avatar, frame);
     }
 }

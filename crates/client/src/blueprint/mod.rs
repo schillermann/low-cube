@@ -260,7 +260,7 @@ impl BlueprintFolio {
         (ns, na, true)
     }
 
-    pub fn emit(&self, satchel: &BeltSatchel, attire: EvaAttire, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        FolioPlaque::new(&self.view, (satchel, attire)).emit(pose, target);
+    pub fn emit(&self, satchel: &BeltSatchel, attire: EvaAttire, pose: &BodyPose, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) {
+        FolioPlaque::new(&self.view, (satchel, attire)).emit(pose, canvas, target);
     }
 }

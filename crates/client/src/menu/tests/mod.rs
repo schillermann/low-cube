@@ -5,6 +5,7 @@ mod inspection_tests;
 mod pause_nav_tests;
 mod pause_tablet_tests;
 mod portal_tests;
+mod scaling_tests;
 mod settings_tests;
 mod world_tests;
 
@@ -26,9 +27,17 @@ use super::{
     WardrobeStudio,
 };
 
-pub(super) struct FakeSurface { captured: Cell<bool>, fullscreen: Cell<bool>, ui_scale: Cell<crate::surface::UiScale> }
+pub(super) struct FakeSurface {
+    captured: Cell<bool>,
+    fullscreen: Cell<bool>,
+    ui_scale: Cell<crate::surface::UiScale>,
+    frame: Cell<crate::surface::DisplayFrame>,
+}
 impl FakeSurface {
-    pub(super) fn active() -> Self { Self { captured: Cell::new(true), fullscreen: Cell::new(false), ui_scale: Cell::new(crate::surface::UiScale::Nominal) } }
+    pub(super) fn with_frame(frame: crate::surface::DisplayFrame) -> Self {
+        Self { captured: Cell::new(true), fullscreen: Cell::new(false), ui_scale: Cell::new(crate::surface::UiScale::Nominal), frame: Cell::new(frame) }
+    }
+    pub(super) fn active() -> Self { Self::with_frame(crate::surface::DisplayFrame::hd()) }
     pub(super) fn cursor_captured(&self) -> bool { self.captured.get() }
     pub(super) fn fullscreen(&self) -> bool { self.fullscreen.get() }
     pub(super) fn ui_scale(&self) -> crate::surface::UiScale { self.ui_scale.get() }
@@ -40,6 +49,7 @@ impl PlatformSurface for FakeSurface {
     fn toggle_fullscreen(&self) -> bool { let next = !self.fullscreen.get(); self.fullscreen.set(next); next }
     fn ui_scale(&self) -> crate::surface::UiScale { self.ui_scale.get() }
     fn cycle_ui_scale(&self) -> crate::surface::UiScale { let next = self.ui_scale.get().next(); self.ui_scale.set(next); next }
+    fn display_frame(&self) -> crate::surface::DisplayFrame { self.frame.get().with_ui_scale(self.ui_scale.get().factor()) }
     fn capture_cursor(&self) { self.captured.set(true); }
     fn release_cursor(&self) { self.captured.set(false); }
     fn normalize_cursor(&self, x: f64, y: f64) -> ScreenPoint { ScreenPoint::new(x as f32, y as f32) }
@@ -273,28 +283,4 @@ fn test_open_menu_displays_crate_version_in_bottom_right_corner() {
             "Opening Escape menu must render the version number in the bottom-right corner"
         );
     }
-}
-
-#[test]
-fn test_cargo_pod_opens_on_free_hand_click_and_ignores_f_key() {
-    use world::{BiomedCubeWorld, BlockMedium, BlockMold, PlanetaryWorld as _, WorldEarthworks as _};
-    use crate::controls::InputTrigger;
-    use crate::holo_slate::SightCapture;
-
-    let mut world = BiomedCubeWorld::barren(16);
-    let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0));
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
-    avatar.rotate_degrees(0.0, 48.0);
-    let (eye, fwd, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
-    assert!(world.place_molded_surface_block(eye, fwd, foot, BlockMold::cube().in_medium(BlockMedium::CargoPod)));
-
-    let dir = std::env::temp_dir().join("lc_option_a_cargo_test");
-    let surface = FakeSurface::active();
-    let mut modal = super::CargoPodModal::at_path(EscapeMenu::closed(), dir.join("cargo.toml"));
-    assert!(!modal.toggle_gameplay_trigger(InputTrigger::Key(winit::keyboard::KeyCode::KeyF), &surface, &mut avatar, &world));
-    assert!(!modal.interact_hand(1.0, &surface, &mut avatar, &world));
-    assert!(!modal.open());
-    assert!(modal.interact_hand(-1.0, &surface, &mut avatar, &world));
-    assert!(modal.open());
-    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -1,8 +1,11 @@
 use glam::Vec3;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::avatar::AvatarMotor;
+use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::glyph::PixelStamp;
+use crate::menu::nostromo_button::{point_to_tablet, NostromoField, AMBER, PHOSPHOR, PHOSPHOR_MINT};
 use crate::menu::view::MenuView;
 use crate::menu::widget::ScreenBounds;
 use super::invite::PortalNotice;
@@ -60,15 +63,19 @@ impl PunchBeacon {
         format!("{:02}:{:02}", total / 60, total % 60)
     }
 
-    pub fn emit_hud_banner(&self, target: &mut dyn MeshTarget) {
+    pub fn emit_hud_banner_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
         let Self::Listening { ref reply_code, remaining } = *self else {
             return;
         };
-        let pill = ScreenBounds::new(-0.66, 0.80, 0.66, 0.96);
+        let (sx, sy) = frame.dialog_canvas().scale();
+        let top_y = 0.96;
+        let half_w = 0.66 * sx;
+        let bottom_y = top_y - 0.16 * sy;
+        let pill = ScreenBounds::new(-half_w, bottom_y, half_w, top_y);
         pill.emit_framed(
             Vec3::new(0.05, 0.11, 0.16),
             Vec3::new(0.32, 0.78, 0.62),
-            0.006,
+            0.006 * sy,
             target,
         );
         let top = format!(
@@ -77,15 +84,58 @@ impl PunchBeacon {
             self.countdown_label(remaining),
             reply_code,
         );
-        PixelStamp::caption(Vec3::new(0.96, 0.84, 0.36)).emit_centered(&top, 0.0, 0.90, target);
-        PixelStamp::caption(Vec3::new(0.68, 0.90, 0.78)).emit_centered(
-            "CODE COPIED • KEEP PLAYING WHILE HOST CONNECTS • [ESC] CO-OP",
-            0.0,
-            0.84,
-            target,
-        );
+        PixelStamp::caption(Vec3::new(0.96, 0.84, 0.36))
+            .scaled(sx, sy)
+            .emit_centered(&top, 0.0, top_y - 0.06 * sy, target);
+        PixelStamp::caption(Vec3::new(0.68, 0.90, 0.78))
+            .scaled(sx, sy)
+            .emit_centered(
+                "CODE COPIED • KEEP PLAYING WHILE HOST CONNECTS • [ESC] CO-OP",
+                0.0,
+                top_y - 0.12 * sy,
+                target,
+            );
     }
 
+    pub fn emit_nostromo_waiting_hero(
+        &self,
+        code_box: ScreenBounds,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        let Self::Listening { ref reply_code, remaining } = *self else {
+            return;
+        };
+        NostromoField::new(code_box, reply_code, true).emit(AMBER, PHOSPHOR_MINT, frame, target);
+        let live_line = format!(
+            "2. SIGNAL OPEN {} {} // WAITING FOR HOST",
+            self.pulse_glyph(remaining),
+            self.countdown_label(remaining),
+        );
+        let (_, y_live) = point_to_tablet(0.0, 0.02);
+        let (_, y_sub) = point_to_tablet(0.0, -0.04);
+        DaylightInk::new(SlabInk::meta(PHOSPHOR)).center(&live_line, 0.0, y_live, frame, target);
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.68, 0.90, 0.76)))
+            .center("CLOSING THIS MENU KEEPS YOUR CONNECTION OPEN", 0.0, y_sub, frame, target);
+    }
+
+    pub fn emit_nostromo_hub_summary(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        let Self::Listening { ref reply_code, remaining } = *self else {
+            return;
+        };
+        let head = format!("REPLY: {reply_code}");
+        let sub = format!(
+            "SIGNAL OPEN {} {} // WAITING FOR HOST",
+            self.pulse_glyph(remaining),
+            self.countdown_label(remaining),
+        );
+        let (_, y_head) = point_to_tablet(0.0, -0.18);
+        let (_, y_sub) = point_to_tablet(0.0, -0.29);
+        DaylightInk::new(SlabInk::heading(AMBER)).center(&head, 0.0, y_head, frame, target);
+        DaylightInk::new(SlabInk::meta(PHOSPHOR)).center(&sub, 0.0, y_sub, frame, target);
+    }
+
+    #[cfg(test)]
     pub fn emit_waiting_hero(&self, code_box: ScreenBounds, target: &mut dyn MeshTarget) {
         let Self::Listening { ref reply_code, remaining } = *self else {
             return;
@@ -112,6 +162,7 @@ impl PunchBeacon {
         );
     }
 
+    #[cfg(test)]
     pub fn emit_hub_summary(&self, target: &mut dyn MeshTarget) {
         let Self::Listening { ref reply_code, remaining } = *self else {
             return;
@@ -204,22 +255,23 @@ impl MenuView for ReticleHud<'_> {
     }
 }
 
-/// Decorator over any `MenuView` overlaying the live Co-op NAT signal banner while awaiting the host.
+/// Decorator over any `MenuView` overlaying the live Co-op NAT signal banner anchored to the real top edge (`3` fields).
 pub struct BeaconHud<'a, V> {
     beacon: &'a PunchBeacon,
+    frame: crate::surface::DisplayFrame,
     inner: V,
 }
 
 impl<'a, V: MenuView> BeaconHud<'a, V> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(beacon: &'a PunchBeacon, inner: V) -> Self {
-        Self { beacon, inner }
+    pub const fn for_frame(beacon: &'a PunchBeacon, frame: crate::surface::DisplayFrame, inner: V) -> Self {
+        Self { beacon, frame, inner }
     }
 }
 
 impl<V: MenuView> MenuView for BeaconHud<'_, V> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         self.inner.emit(target);
-        self.beacon.emit_hud_banner(target);
+        self.beacon.emit_hud_banner_for_frame(self.frame, target);
     }
 }

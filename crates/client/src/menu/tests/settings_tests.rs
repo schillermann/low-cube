@@ -8,6 +8,7 @@ use crate::menu::{
     ModalDirective, PausePanel, SavedControls, SavedWardrobe, ScreenPoint, SessionModal,
     SettingsPanel, ShortcutDockHud, VersionedView, WardrobePanel, WardrobeStudio,
 };
+use crate::surface::PlatformSurface;
 use super::{FakeSurface, QuadCapture};
 
 #[test]
@@ -91,18 +92,18 @@ fn test_saved_decorators_persist_profiles_and_view_decorators_compose_quads() {
 
 #[test]
 fn test_settings_toggles_fullscreen_ui_scale_and_ultrawide_canvas_keeps_clicks_aligned() {
-    let surface = FakeSurface::active();
+    let frame = crate::surface::DisplayFrame::new(3440, 1440, 1.0, 1.0);
+    let surface = FakeSurface::with_frame(frame);
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let mut menu = EscapeMenu::closed();
-    let frame = crate::surface::DisplayFrame::new(3440, 1440, 1.0, 1.0);
-    let canvas = frame.aspect_canvas();
+    let canvas = frame.dialog_canvas();
     let (sx, sy) = canvas.scale();
-    assert!((sx - (16.0 / 9.0) / frame.aspect()).abs() < 1e-4 && (sy - 1.0).abs() < 1e-4);
+    assert!((sx - ((16.0 / 9.0) / frame.aspect()) * 0.5).abs() < 1e-4 && (sy - 0.5).abs() < 1e-4);
 
     menu.sync_viewport(frame, false, crate::surface::UiScale::Nominal);
     menu.toggle_escape(&surface);
 
-    // Click SETTINGS using raw screen NDC mapped through the ultrawide aspect scale
+    // Click SETTINGS using raw screen NDC mapped through the ultrawide logical dialog canvas
     let settings_btn = PausePanel::new().settings_button();
     let screen_settings = ScreenPoint::new(settings_btn.center_x() * sx, settings_btn.center_y() * sy);
     menu.move_cursor(screen_settings);
@@ -118,16 +119,28 @@ fn test_settings_toggles_fullscreen_ui_scale_and_ultrawide_canvas_keeps_clicks_a
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
     assert!(!surface.fullscreen(), "Clicking DISPLAY button again must restore windowed mode");
 
-    // Cycle UI SCALE: 100% -> 125% -> 150% -> 100%
+    // Cycle UI SCALE: 100% -> 125% -> 150% -> 100% (updating pointer to each new live scale)
     let scale_btn = SettingsPanel::new().ui_scale_button();
-    menu.move_cursor(ScreenPoint::new(scale_btn.center_x() * sx, scale_btn.center_y() * sy));
-    assert_eq!(surface.ui_scale(), crate::surface::UiScale::Nominal);
+    for expected in [
+        crate::surface::UiScale::Large,
+        crate::surface::UiScale::ExtraLarge,
+        crate::surface::UiScale::Nominal,
+    ] {
+        let (cur_sx, cur_sy) = surface.display_frame().dialog_canvas().scale();
+        menu.move_cursor(ScreenPoint::new(scale_btn.center_x() * cur_sx, scale_btn.center_y() * cur_sy));
+        assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
+        assert_eq!(surface.ui_scale(), expected);
+    }
+
+    // Enter KEYBINDINGS studio (full-viewport studio_canvas) and verify BACK click aligns
+    let keys_btn = SettingsPanel::new().keybindings_button();
+    let (dsx, dsy) = surface.display_frame().dialog_canvas().scale();
+    menu.move_cursor(ScreenPoint::new(keys_btn.center_x() * dsx, keys_btn.center_y() * dsy));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(surface.ui_scale(), crate::surface::UiScale::Large);
+    let (ssx, ssy) = surface.display_frame().studio_canvas().scale();
+    let back_btn = ControlLayout::new().back_button();
+    menu.move_cursor(ScreenPoint::new(back_btn.center_x() * ssx, back_btn.center_y() * ssy));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(surface.ui_scale(), crate::surface::UiScale::ExtraLarge);
-    assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(surface.ui_scale(), crate::surface::UiScale::Nominal);
 }
 
 #[test]

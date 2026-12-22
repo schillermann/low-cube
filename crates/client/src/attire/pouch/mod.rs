@@ -283,10 +283,11 @@ impl BeltSatchel {
         Some((Self::new(p, t, state.tripod, tm), na))
     }
 
-    pub fn emit_for_attire(&self, pose: &BodyPose, attire: EvaAttire, target: &mut dyn MeshTarget) {
+    pub fn emit_for_attire(&self, pose: &BodyPose, attire: EvaAttire, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) {
         let (scaled, temper) = (attire.scaled_pose(pose), self.temper);
         self.tray.emit_with_burden(
             &scaled,
+            canvas,
             temper.mounted_nozzle(),
             |item, rank| temper.stowed_condition(item, rank),
             target,

@@ -169,6 +169,7 @@ impl SatchelTray {
     pub fn emit_with_burden(
         &self,
         pose: &BodyPose,
+        canvas: crate::menu::AspectCanvas,
         mounted: ToolNozzle,
         condition_at: impl Fn(HeldRelic, usize) -> ToolCondition,
         target: &mut dyn MeshTarget,
@@ -195,7 +196,7 @@ impl SatchelTray {
             condition_at,
         );
         PresentedSlab::new(slab, self.state.satchel_presentation())
-            .present(&pose.view_frame(), target);
+            .present_for(&pose.view_frame(), canvas, target);
     }
 
     fn emit_manifest(

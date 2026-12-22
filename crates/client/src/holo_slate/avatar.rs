@@ -125,9 +125,9 @@ impl AvatarOptics for HoloSlateAvatar {
     fn emit_intercom_bust(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<Mat4> {
         self.origin.emit_intercom_bust(aspect, target)
     }
-    fn emit_inspection_stage(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
+    fn emit_inspection_stage(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
         let Some((category, cursor)) = self.lift.visible_slot(self.console.mode()) else {
-            return self.origin.emit_inspection_stage(aspect, target);
+            return self.origin.emit_inspection_stage(frame, target);
         };
         let (eye, forward, _, right, cam_up) = self.capture().aim_ray();
         let view_frame = LimbFrame::new(eye, right, cam_up, forward);
@@ -136,8 +136,8 @@ impl AvatarOptics for HoloSlateAvatar {
         self.catalog.collect_category(category, &manifest, &mut entries);
         let armed_mold = self.console.blueprint().selected_entry().map_or(BlockMold::cube(), |(_, m)| m);
         SlateProjection::new(category, &entries, (cursor, self.console.spin_phase()), &manifest)
-            .emit(&view_frame, self.lift.presentation(), armed_mold, target);
-        let vp = self.origin.view_projection_for_sight(aspect, SightMode::FirstPersonSight);
+            .emit_for_canvas(&view_frame, frame.dialog_canvas(), self.lift.presentation(), armed_mold, target);
+        let vp = self.origin.view_projection_for_sight(frame.aspect(), SightMode::FirstPersonSight);
         let light = (cam_up * 0.55 - forward * 0.80 + right * 0.20).normalize_or_zero();
         Some((vp, light))
     }

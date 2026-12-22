@@ -212,8 +212,9 @@ fn test_excavated_items_stow_in_satchel_without_entering_player_hands() {
         StrideRhythm::new(0.0, 1.0), CrewPhysique::OrbitalCadet,
     );
     let (mut tray_one, mut tray_eight) = (QuadLedger::empty(), QuadLedger::empty());
-    super::BeltSatchel::empty().with_stowed_relic(HeldRelic::CarWheel, 1).with_open(true).emit_for_attire(&pose, attire_after_wheel, &mut tray_one);
-    satchel_after_wheel.with_stowed_relic(HeldRelic::CarWheel, 7).with_open(true).emit_for_attire(&pose, attire_after_wheel, &mut tray_eight);
+    let canvas = crate::menu::AspectCanvas::new(16.0 / 9.0);
+    super::BeltSatchel::empty().with_stowed_relic(HeldRelic::CarWheel, 1).with_open(true).emit_for_attire(&pose, attire_after_wheel, canvas, &mut tray_one);
+    satchel_after_wheel.with_stowed_relic(HeldRelic::CarWheel, 7).with_open(true).emit_for_attire(&pose, attire_after_wheel, canvas, &mut tray_eight);
     let glows_one: Vec<i32> = tray_one.quads.iter().map(|q| q.radiate(|g| (g * 10.0).round() as i32)).collect();
     let glows_eight: Vec<i32> = tray_eight.quads.iter().map(|q| q.radiate(|g| (g * 10.0).round() as i32)).collect();
     assert_ne!(glows_one, glows_eight, "Different stack counts must emit distinct SDF glyph slots");

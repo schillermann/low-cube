@@ -1,21 +1,19 @@
 mod contract;
-mod create_view;
 mod draft;
 mod layout;
-mod roster_view;
+mod nostromo;
 mod saved;
 
 use winit::keyboard::KeyCode;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
-use crate::menu::view::{MenuView, VersionedView};
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WallEpoch, WorldSlug, WorldSpec};
 pub use self::contract::{WorldDirectiveSink, WorldPanel, WorldPanelDirective};
-use self::create_view::CreateWorldBody;
 use self::draft::WorldDraft;
 pub use self::layout::WorldLayout;
-use self::roster_view::WorldRosterBody;
+use self::nostromo::{CreateWorldNostromo, WorldRosterNostromo};
 pub use self::saved::SavedWorldStudio;
 
 /// Pure in-memory `MY WORLDS` roster and `CREATE WORLD` configurator studio (`4` fields, zero I/O).
@@ -229,14 +227,12 @@ impl WorldPanel for WorldStudio {
         self.draft.append_text(text);
     }
 
-    fn emit_roster(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget) {
-        VersionedView::current(
-            WorldRosterBody::new(&self.entries, self.selection, &self.active_slug, pointer).card(),
-        )
-        .emit(target);
+    fn emit_roster(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        WorldRosterNostromo::new(&self.entries, self.selection, &self.active_slug, pointer)
+            .emit(frame, target);
     }
 
-    fn emit_creation(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget) {
-        VersionedView::current(CreateWorldBody::new(&self.draft, pointer).card()).emit(target);
+    fn emit_creation(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        CreateWorldNostromo::new(&self.draft, pointer).emit(frame, target);
     }
 }

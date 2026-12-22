@@ -1,11 +1,21 @@
+#[cfg(test)]
 use glam::Vec3;
+#[cfg(test)]
 use sanctuary::JoinPreview;
+#[cfg(test)]
 use world::MeshTarget;
+#[cfg(test)]
 use crate::menu::glyph::PixelStamp;
+#[cfg(test)]
 use crate::menu::view::{MenuView, TitledCard};
-use crate::menu::widget::{ScreenBounds, ScreenPoint};
+use crate::menu::widget::ScreenBounds;
+#[cfg(test)]
+use crate::menu::widget::ScreenPoint;
+#[cfg(test)]
 use super::beacon::PortalStatus;
+#[cfg(test)]
 use super::draft::PortalDraft;
+#[cfg(test)]
 use super::invite::{PortalInvite, PortalNotice};
 
 /// Screen bounds layout for the Multiplayer Hub and Step 1/2 Co-op Join panels.
@@ -24,6 +34,7 @@ impl PortalBounds {
         Self::new(false)
     }
 
+    #[cfg(test)]
     pub const fn hub_card(&self) -> ScreenBounds {
         if self.expanded {
             ScreenBounds::new(-0.58, -0.66, 0.58, 0.44)
@@ -78,12 +89,14 @@ impl PortalBounds {
 }
 
 /// Inner content of the Multiplayer Hub panel decorated by `TitledCard`.
+#[cfg(test)]
 pub struct MultiplayerHubBody<'a> {
     invite: &'a PortalInvite,
     status: &'a PortalStatus,
     pointer: ScreenPoint,
 }
 
+#[cfg(test)]
 impl<'a> MultiplayerHubBody<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
@@ -95,6 +108,7 @@ impl<'a> MultiplayerHubBody<'a> {
     }
 }
 
+#[cfg(test)]
 impl MenuView for MultiplayerHubBody<'_> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         let active = self.invite.active();
@@ -154,6 +168,7 @@ impl MenuView for MultiplayerHubBody<'_> {
 }
 
 /// Step 1/2 Join Form layout and status presenter for the in-game Co-op / NAT Punch studio.
+#[cfg(test)]
 #[derive(Clone, Copy)]
 pub struct PortalLayout<'a> {
     invite: &'a PortalInvite,
@@ -162,6 +177,7 @@ pub struct PortalLayout<'a> {
     pointer: ScreenPoint,
 }
 
+#[cfg(test)]
 impl<'a> PortalLayout<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
@@ -173,6 +189,7 @@ impl<'a> PortalLayout<'a> {
         Self { invite, draft, status, pointer }
     }
 
+    #[cfg(test)]
     pub fn hub_view(self) -> TitledCard<'static, MultiplayerHubBody<'a>> {
         let bounds = PortalBounds::new(self.invite.active() || self.status.listening());
         TitledCard::new(
@@ -181,15 +198,6 @@ impl<'a> PortalLayout<'a> {
             0.35,
             MultiplayerHubBody::new(self.invite, self.status, self.pointer),
         )
-    }
-
-    pub fn join_view(self) -> TitledCard<'static, Self> {
-        let title = if self.invite.active() {
-            "PUNCH GUEST NAT OR JOIN"
-        } else {
-            "STEP 1/2: JOIN CO-OP OR SERVER"
-        };
-        TitledCard::new(ScreenBounds::new(-0.72, -0.68, 0.72, 0.50), title, 0.39, self)
     }
 
     fn status_line(&self, silver: Vec3) -> (String, Vec3) {
@@ -229,6 +237,7 @@ impl<'a> PortalLayout<'a> {
     }
 }
 
+#[cfg(test)]
 impl MenuView for PortalLayout<'_> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         let bounds = PortalBounds::compact();

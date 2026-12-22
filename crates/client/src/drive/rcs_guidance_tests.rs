@@ -190,7 +190,7 @@ fn test_qe_roll_strafe_and_h_controls_slate_toggle() {
     assert!(pilot.dispatch_trigger(InputTrigger::Key(KeyCode::KeyH)));
     let mut tablet_stage = CountQuads(0);
     assert!(
-        pilot.emit_inspection_stage(16.0 / 9.0, &mut tablet_stage).is_some() && tablet_stage.0 > 120,
+        pilot.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut tablet_stage).is_some() && tablet_stage.0 > 120,
         "Pressing H must present the 3D Controls glass tablet ({})",
         tablet_stage.0
     );

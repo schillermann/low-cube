@@ -1,5 +1,6 @@
 use winit::keyboard::KeyCode;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WorldSlug, WorldSpec};
@@ -30,8 +31,8 @@ pub trait WorldPanel {
         sink: &mut dyn WorldDirectiveSink,
     ) -> WorldPanelDirective;
     fn append_creation_text(&mut self, text: &str);
-    fn emit_roster(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget);
-    fn emit_creation(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget);
+    fn emit_roster(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget);
+    fn emit_creation(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget);
 }
 
 /// Phase transition returned by `WorldPanel` interactions.

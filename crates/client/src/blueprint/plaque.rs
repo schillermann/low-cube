@@ -16,16 +16,17 @@ impl<'a> FolioPlaque<'a> {
         Self { view, owner }
     }
 
-    pub(super) fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
+    pub(super) fn emit(&self, pose: &BodyPose, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) {
+        let distance = crate::attire::ReadingTabletFrame::reading_distance(canvas);
         match self.view {
             FolioView::Closed => {}
-            FolioView::NamingDraft { draft, captured } => self.emit_naming(draft, captured, pose, target),
-            FolioView::RigCatalog { entries, cursor, .. } => self.emit_catalog(entries, *cursor, pose, target),
+            FolioView::NamingDraft { draft, captured } => self.emit_naming(draft, captured, pose, distance, target),
+            FolioView::RigCatalog { entries, cursor, .. } => self.emit_catalog(entries, *cursor, pose, distance, target),
         }
     }
 
-    fn emit_naming(&self, draft: &str, captured: &CraftBlueprint, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        let tray = pose.view_frame().shifted(0.0, 0.01, 0.44);
+    fn emit_naming(&self, draft: &str, captured: &CraftBlueprint, pose: &BodyPose, distance: f32, target: &mut dyn MeshTarget) {
+        let tray = pose.view_frame().shifted(0.0, 0.01, distance);
         tray.emit_framed_plaque(
             0.290,
             0.165,
@@ -73,8 +74,8 @@ impl<'a> FolioPlaque<'a> {
             .emit_on_frame("TYPE NAME   ENTER/CLICK: SAVE   BACKSPACE: ERASE   ESC: CANCEL", 0.0, -0.128, 0.016, &tray, target);
     }
 
-    fn emit_catalog(&self, entries: &[SavedBlueprint], cursor: usize, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        let tray = pose.view_frame().shifted(0.0, 0.01, 0.44);
+    fn emit_catalog(&self, entries: &[SavedBlueprint], cursor: usize, pose: &BodyPose, distance: f32, target: &mut dyn MeshTarget) {
+        let tray = pose.view_frame().shifted(0.0, 0.01, distance);
         tray.emit_framed_plaque(
             0.295,
             0.235,

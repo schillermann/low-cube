@@ -40,7 +40,7 @@ fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
     avatar.emit_figure(&mut open_figure);
     assert_eq!(open_figure.count(), closed_figure.count(), "3D world figure must not emit satchel quads into rocket block");
 
-    let stage_proj = avatar.emit_inspection_stage(16.0 / 9.0, &mut stage_quads);
+    let stage_proj = avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut stage_quads);
     assert!(stage_proj.is_some() && stage_quads.count() > 100);
     modal.emit_ui(&avatar, &mut modal_ui);
     assert_eq!(modal_ui.count(), stage_quads.count(), "InspectionModal must emit foreground 3D satchel stage");

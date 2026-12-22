@@ -70,8 +70,8 @@ impl<'a> GearStage<'a> {
         self.attire.tool_muzzle(pose, sight, self.tablet_presentation(), self.earthworks.mounted_nozzle())
     }
 
-    pub fn emit_inspection(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.earthworks.emit_inspection(self.folio, *self.attire, pose, target);
+    pub fn emit_inspection(&self, pose: &BodyPose, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) {
+        self.earthworks.emit_inspection(self.folio, *self.attire, pose, canvas, target);
     }
 
     pub fn planned_mount(&self, reach: SurfaceReach, world: &dyn PlanetaryWorld) -> Option<PlannedMount> {

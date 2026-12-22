@@ -31,7 +31,8 @@ fn test_satchel_renders_all_fifteen_slots_and_navigates_empty_and_occupied_compa
     );
     let empty_satchel = BeltSatchel::empty().with_open(true);
     let mut empty_ledger = QuadLedger::empty();
-    empty_satchel.emit_for_attire(&pose, EvaAttire::astronaut(), &mut empty_ledger);
+    let canvas = crate::menu::AspectCanvas::new(16.0 / 9.0);
+    empty_satchel.emit_for_attire(&pose, EvaAttire::astronaut(), canvas, &mut empty_ledger);
     assert!(
         empty_ledger.quads.len() >= 150,
         "Empty satchel Expanse glass tablet must render slab + all 15 slot tiles + SDF text, got {}",
@@ -42,7 +43,7 @@ fn test_satchel_renders_all_fifteen_slots_and_navigates_empty_and_occupied_compa
     let (moved_down, ok_down) = moved_right.navigate(0, 1);
     assert!(ok_right && ok_down, "WASD must navigate freely across unoccupied slots");
     let mut moved_ledger = QuadLedger::empty();
-    moved_down.emit_for_attire(&pose, EvaAttire::astronaut(), &mut moved_ledger);
+    moved_down.emit_for_attire(&pose, EvaAttire::astronaut(), canvas, &mut moved_ledger);
     let changed_selection = empty_ledger
         .quads
         .iter()
@@ -107,8 +108,9 @@ fn test_english_weight_grades_stack_summation_and_corner_triangle_pigment() {
         CrewPhysique::OrbitalCadet,
     );
     let (mut light_tray, mut heavy_tray) = (QuadLedger::empty(), QuadLedger::empty());
-    BeltSatchel::empty().with_stowed_relic(HeldRelic::PlankBlock, 1).with_open(true).emit_for_attire(&pose, cadet, &mut light_tray);
-    BeltSatchel::empty().with_stowed_relic(HeldRelic::PlankBlock, 30).with_open(true).emit_for_attire(&pose, cadet, &mut heavy_tray);
+    let canvas = crate::menu::AspectCanvas::new(16.0 / 9.0);
+    BeltSatchel::empty().with_stowed_relic(HeldRelic::PlankBlock, 1).with_open(true).emit_for_attire(&pose, cadet, canvas, &mut light_tray);
+    BeltSatchel::empty().with_stowed_relic(HeldRelic::PlankBlock, 30).with_open(true).emit_for_attire(&pose, cadet, canvas, &mut heavy_tray);
     let color_changed = light_tray
         .quads
         .iter()

@@ -3,20 +3,28 @@ mod beacon;
 mod draft;
 mod invite;
 mod layout;
+mod nostromo;
 mod waiting;
 
 use winit::keyboard::KeyCode;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use super::clipboard::TextClipboard;
-use super::view::{MenuView, TitledCard, VersionedView};
+#[cfg(test)]
+use super::view::{MenuView, TitledCard};
 use super::widget::ScreenPoint;
 
 pub use auto_punch::AutoPunchModal;
 pub use beacon::{BeaconHud, PortalStatus, PunchBeacon, ReticleHud};
 pub use draft::PortalDraft;
 pub use invite::{PortalDirective, PortalInvite, PortalNotice};
-pub use layout::{MultiplayerHubBody, PortalBounds, PortalLayout};
-pub use waiting::{PunchWaitBody, WaitingBounds, WaitingChoice};
+#[cfg(test)]
+pub use layout::{MultiplayerHubBody, PortalLayout};
+pub use layout::PortalBounds;
+use nostromo::PortalNostromo;
+#[cfg(test)]
+pub use waiting::PunchWaitBody;
+pub use waiting::{WaitingBounds, WaitingChoice};
 
 /// Encapsulated 12-char P2P portal banner, persistent NAT signal beacon, and server join studio.
 pub struct PortalStudio {
@@ -261,18 +269,29 @@ impl PortalStudio {
         }
     }
 
+    pub fn expanded_hub(&self) -> bool {
+        self.invite.active() || self.status.listening()
+    }
+
+    pub fn emit_hub_nostromo(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        PortalNostromo::new(&self.invite, &self.draft, &self.status, pointer).emit_hub(frame, target);
+    }
+
+    pub fn emit_join_nostromo(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        PortalNostromo::new(&self.invite, &self.draft, &self.status, pointer).emit_join(frame, target);
+    }
+
+    #[cfg(test)]
     pub fn hub_view(&self, pointer: ScreenPoint) -> TitledCard<'static, MultiplayerHubBody<'_>> {
         PortalLayout::new(&self.invite, &self.draft, &self.status, pointer).hub_view()
     }
 
+    #[cfg(test)]
     pub fn emit_join_screen(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget) {
         if self.status.listening() {
-            VersionedView::current(PunchWaitBody::new(&self.status, pointer).card()).emit(target);
+            PunchWaitBody::new(&self.status, pointer).emit(target);
         } else {
-            VersionedView::current(
-                PortalLayout::new(&self.invite, &self.draft, &self.status, pointer).join_view(),
-            )
-            .emit(target);
+            PortalLayout::new(&self.invite, &self.draft, &self.status, pointer).emit(target);
         }
     }
 }

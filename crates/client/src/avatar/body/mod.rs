@@ -97,8 +97,8 @@ impl AvatarBody {
     pub const fn controls_tablet_presentation(&self) -> TabletPresentation {
         self.berth.controls_tablet_presentation()
     }
-    pub fn emit_controls_tablet(&self, view_frame: &LimbFrame, bindings: &ActionBindings, target: &mut dyn MeshTarget) {
-        self.berth.emit_controls_tablet(view_frame, bindings, target);
+    pub fn emit_controls_tablet(&self, view_frame: &LimbFrame, canvas: crate::menu::AspectCanvas, bindings: &ActionBindings, target: &mut dyn MeshTarget) {
+        self.berth.emit_controls_tablet(view_frame, canvas, bindings, target);
     }
     pub fn emit_hud(
         &self,

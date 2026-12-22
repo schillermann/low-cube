@@ -178,10 +178,15 @@ impl<S> PresentedSlab<S> {
 }
 
 impl<S: GlassSlab> PresentedSlab<S> {
-    /// Lifts the wrapped `GlassSlab` along its presentation arc onto the steady physical glass target.
-    pub(crate) fn present(&self, view_frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    /// Lifts the wrapped `GlassSlab` along its presentation arc into reading distance for `canvas`.
+    pub(crate) fn present_for(
+        &self,
+        view_frame: &LimbFrame,
+        canvas: crate::menu::AspectCanvas,
+        target: &mut dyn MeshTarget,
+    ) {
         let lifted = LiftedTabletFrame::new(
-            ReadingTabletFrame::handheld(*view_frame),
+            ReadingTabletFrame::handheld_for(*view_frame, canvas),
             self.presentation,
         )
         .frame();

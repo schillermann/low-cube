@@ -3,9 +3,7 @@ use engine::SDF_GLOW_BASE;
 use world::{MeshTarget, Quad};
 use crate::attire::TabletPresentation;
 use crate::avatar::PlanetaryAvatar;
-use crate::menu::{
-    AspectCanvas, EscapeMenu, MainMenuTablet, PausePanel, ScreenPoint, SessionModal,
-};
+use crate::menu::{EscapeMenu, MainMenuTablet, PausePanel, ScreenPoint, SessionModal};
 use super::FakeSurface;
 
 struct PauseTabletProbe {
@@ -177,20 +175,31 @@ fn test_main_menu_tablet_projection_aligns_buttons_with_aspect_canvas_across_all
         panel.worlds_button(),
         panel.quit_button(),
     ];
-    let half_h = 0.44 * (31.0_f32.to_radians()).tan();
-    let half_w = half_h * AspectCanvas::REFERENCE_ASPECT;
+    let (half_w, half_h) = crate::attire::ReadingTabletFrame::reference_half_extents();
 
-    for aspect in [4.0 / 3.0, 16.0 / 9.0, 3440.0 / 1440.0] {
-        let proj = MainMenuTablet::projection(aspect);
-        let (sx, sy) = AspectCanvas::new(aspect).scale();
+    for frame in [
+        crate::surface::DisplayFrame::new(800, 600, 1.0, 1.0),
+        crate::surface::DisplayFrame::new(1280, 720, 1.0, 1.0),
+        crate::surface::DisplayFrame::new(1920, 1080, 1.0, 1.0),
+        crate::surface::DisplayFrame::new(2560, 1440, 1.0, 1.25),
+        crate::surface::DisplayFrame::new(3440, 1440, 1.0, 1.0),
+        crate::surface::DisplayFrame::new(3840, 2160, 1.5, 1.0),
+    ] {
+        let canvas = frame.dialog_canvas();
+        let proj = crate::lens::ProjectionLens::projection_matrix(
+            &crate::lens::PerspectiveLens::human_eye(),
+            frame.aspect(),
+        );
+        let distance = crate::attire::ReadingTabletFrame::reading_distance(canvas);
+        let (sx, sy) = canvas.scale();
         for btn in buttons {
-            let world = Vec3::new(btn.center_x() * half_w, btn.center_y() * half_h, -0.44);
+            let world = Vec3::new(btn.center_x() * half_w, btn.center_y() * half_h, -distance);
             let clip = proj * world.extend(1.0);
             let ndc_x = clip.x / clip.w;
             let ndc_y = clip.y / clip.w;
             assert!(
                 (ndc_x - btn.center_x() * sx).abs() < 1e-4 && (ndc_y - btn.center_y() * sy).abs() < 1e-4,
-                "Aspect {aspect} misaligned button: got ({ndc_x}, {ndc_y}), expected ({}, {})",
+                "Frame {frame:?} misaligned button: got ({ndc_x}, {ndc_y}), expected ({}, {})",
                 btn.center_x() * sx,
                 btn.center_y() * sy
             );

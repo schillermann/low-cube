@@ -203,9 +203,9 @@ impl PalmEarthworks {
         MoldedWardrobe::with_nozzle_spin(*attire, self.satchel.wardrobe_molds(*attire), tablet, self.satchel.nozzle_spin()).emit(pose, sight, target);
     }
 
-    pub fn emit_inspection(&self, folio: &BlueprintFolio, attire: EvaAttire, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.satchel.emit_for_attire(pose, attire, target);
-        folio.emit(&self.satchel, attire, pose, target);
+    pub fn emit_inspection(&self, folio: &BlueprintFolio, attire: EvaAttire, pose: &BodyPose, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) {
+        self.satchel.emit_for_attire(pose, attire, canvas, target);
+        folio.emit(&self.satchel, attire, pose, canvas, target);
     }
 
     pub fn presence_attire(&self, attire: EvaAttire) -> PresenceAttire {

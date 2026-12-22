@@ -1,6 +1,10 @@
+#[cfg(test)]
 use glam::Vec3;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::surface::{DisplayProfile, UiScale};
+use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, PHOSPHOR};
+#[cfg(test)]
 use super::view::{MenuView, TitledCard};
 use super::widget::{ScreenBounds, ScreenPoint};
 
@@ -16,12 +20,14 @@ pub enum SettingsSelection {
 }
 
 /// Button content of the Settings submenu decorated by `TitledCard` (`3` private fields).
+#[cfg(test)]
 pub struct SettingsBody {
     pointer: ScreenPoint,
     log_active: bool,
     display: DisplayProfile,
 }
 
+#[cfg(test)]
 impl SettingsBody {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(pointer: ScreenPoint, log_active: bool, display: DisplayProfile) -> Self {
@@ -29,6 +35,7 @@ impl SettingsBody {
     }
 }
 
+#[cfg(test)]
 impl MenuView for SettingsBody {
     fn emit(&self, target: &mut dyn MeshTarget) {
         let layout = SettingsPanel::new();
@@ -111,6 +118,40 @@ impl SettingsPanel {
         }
     }
 
+    /// Emits all 5 Settings command rows in native 1979 Nostromo MU-TH-UR style onto `frame`.
+    pub fn emit_nostromo(
+        &self,
+        pointer: ScreenPoint,
+        log_active: bool,
+        display: DisplayProfile,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        let scale_active = display.ui_scale() != UiScale::Nominal;
+        let disp_btn = NostromoButton::new("02", display.display_button_label(), self.display_button(), PHOSPHOR, NostromoStyle::Command);
+        let disp_btn = if display.fullscreen() { disp_btn.with_badge("FULL") } else { disp_btn };
+        let scale_accent = if scale_active { AMBER } else { PHOSPHOR };
+        let log_accent = if log_active { AMBER } else { PHOSPHOR };
+        let log_btn = NostromoButton::new("04", "LOG", self.log_button(), log_accent, NostromoStyle::Command);
+        let log_btn = if log_active { log_btn.with_badge("REC") } else { log_btn };
+        let rows = [
+            (NostromoButton::new("01", "KEYBINDINGS", self.keybindings_button(), PHOSPHOR, NostromoStyle::Command), self.keybindings_button(), false),
+            (disp_btn, self.display_button(), display.fullscreen()),
+            (NostromoButton::new("03", display.scale_button_label(), self.ui_scale_button(), scale_accent, NostromoStyle::Command), self.ui_scale_button(), scale_active),
+            (log_btn, self.log_button(), log_active),
+            (NostromoButton::new("05", "BACK", self.back_button(), PHOSPHOR, NostromoStyle::Command), self.back_button(), false),
+        ];
+        for (button, bounds, active) in rows {
+            button.emit(frame, bounds.contains(pointer), active, target);
+        }
+    }
+
+    #[cfg(test)]
+    pub const fn body(&self, pointer: ScreenPoint, log_active: bool, display: DisplayProfile) -> SettingsBody {
+        SettingsBody::new(pointer, log_active, display)
+    }
+
+    #[cfg(test)]
     pub const fn view(
         &self,
         pointer: ScreenPoint,
@@ -121,7 +162,7 @@ impl SettingsPanel {
             ScreenBounds::new(-0.36, -0.66, 0.36, 0.44),
             "SETTINGS",
             0.35,
-            SettingsBody::new(pointer, log_active, display),
+            self.body(pointer, log_active, display),
         )
     }
 }

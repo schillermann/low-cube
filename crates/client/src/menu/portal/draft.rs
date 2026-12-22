@@ -2,7 +2,10 @@ use std::net::SocketAddr;
 use glam::Vec3;
 use sanctuary::{JoinPreview, JoinTarget};
 use world::MeshTarget;
+use crate::attire::LimbFrame;
+#[cfg(test)]
 use crate::menu::glyph::PixelStamp;
+use crate::menu::nostromo_button::{NostromoField, PHOSPHOR, PHOSPHOR_MINT};
 use crate::menu::widget::ScreenBounds;
 use super::invite::PortalInvite;
 
@@ -129,6 +132,24 @@ impl PortalDraft {
         grouped
     }
 
+    pub fn emit_nostromo_box(&self, bounds: ScreenBounds, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        if self.blank() {
+            NostromoField::new(bounds, "TYPE 12 CHARS OR CLICK PASTE|", true)
+                .emit(PHOSPHOR, Vec3::new(0.46, 0.72, 0.56), frame, target);
+            return;
+        }
+        let formatted = self.formatted();
+        let chars: Vec<char> = formatted.chars().collect();
+        let shown = if chars.len() > 44 {
+            let tail: String = chars[chars.len() - 41..].iter().collect();
+            format!("...{tail}|")
+        } else {
+            format!("{formatted}|")
+        };
+        NostromoField::new(bounds, &shown, true).emit(PHOSPHOR, PHOSPHOR_MINT, frame, target);
+    }
+
+    #[cfg(test)]
     pub fn emit_box(&self, bounds: ScreenBounds, target: &mut dyn MeshTarget) {
         bounds.emit_framed(
             Vec3::new(0.04, 0.06, 0.10),

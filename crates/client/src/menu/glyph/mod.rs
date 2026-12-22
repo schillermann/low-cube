@@ -39,10 +39,9 @@ impl PixelStamp {
         Self::new(cell_h * ratio * inv_aspect.max(0.25), cell_h, color)
     }
 
-    /// Adjusts horizontal glyph width so corner HUD labels stay unstretched on ultrawide or narrow windows.
-    pub fn aspect_corrected(self, aspect: f32) -> Self {
-        let ratio = (16.0 / 9.0) / aspect.max(0.5);
-        Self::new(self.cell_w * ratio, self.cell_h, self.color)
+    /// Scales horizontal and vertical glyph extents for edge-anchored chrome matching a logical `AspectCanvas`.
+    pub fn scaled(self, sx: f32, sy: f32) -> Self {
+        Self::new(self.cell_w * sx, self.cell_h * sy, self.color)
     }
 
     fn measure_width(&self, text: &str, atlas: &dyn GlyphAtlas) -> f32 {

@@ -3,6 +3,9 @@ mod panels;
 mod pause_deck;
 mod personal;
 mod phase;
+mod realm;
+mod tablet_slide;
+mod tablet_surface;
 
 use winit::keyboard::KeyCode;
 use engine::{FramePass, QuadBatch};
@@ -29,19 +32,37 @@ use phase::ModalPhase;
 /// Encapsulated Escape menu, World Studio, 3D Character Studio, Settings, Co-op Portal, and Flight Blackbox (`4` fields).
 pub struct EscapeMenu {
     phase: ModalPhase,
-    pointer: ScreenPoint,
+    raw_cursor: ScreenPoint,
     panels: StudioPanels,
     frame: DisplayFrame,
 }
 
 impl EscapeMenu {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    fn from_parts(phase: ModalPhase, pointer: ScreenPoint, panels: StudioPanels, frame: DisplayFrame) -> Self {
-        Self { phase, pointer, panels, frame }
+    fn from_parts(phase: ModalPhase, raw_cursor: ScreenPoint, panels: StudioPanels, frame: DisplayFrame) -> Self {
+        Self { phase, raw_cursor, panels, frame }
     }
 
-    fn new(phase: ModalPhase, pointer: ScreenPoint, panels: StudioPanels) -> Self {
-        Self::from_parts(phase, pointer, panels, DisplayFrame::hd())
+    fn new(phase: ModalPhase, raw_cursor: ScreenPoint, panels: StudioPanels) -> Self {
+        Self::from_parts(phase, raw_cursor, panels, DisplayFrame::hd())
+    }
+
+    fn mapped_pointer(&self) -> ScreenPoint {
+        self.phase.canvas_for(self.frame).unproject(self.raw_cursor)
+    }
+
+    fn resync_subpanel_pointer(&mut self) {
+        if !matches!(self.phase, ModalPhase::EscapePause) {
+            let mapped = self.mapped_pointer();
+            self.panels.move_pointer(self.phase, mapped);
+        }
+    }
+
+    fn advance_phase(&mut self, next: ModalPhase) {
+        let prev = self.phase;
+        self.phase = next;
+        self.panels.transition_phase(prev, next);
+        self.resync_subpanel_pointer();
     }
 
     #[cfg(test)]
@@ -72,8 +93,10 @@ impl EscapeMenu {
     pub fn opened_on_worlds(worlds: Box<dyn WorldPanel>) -> Self {
         let portal = PortalStudio::with_invite(PortalInvite::empty(), Box::new(MemoryClipboard::seeded("")));
         let bb = BlackBoxPanel::with_clipboard(Box::new(MemoryClipboard::seeded("")));
-        let panels = StudioPanels::seeded(worlds, portal, bb);
-        Self::new(ModalPhase::initial_worlds(panels.empty_worlds()), ScreenPoint::center(), panels)
+        let mut panels = StudioPanels::seeded(worlds, portal, bb);
+        let phase = ModalPhase::initial_worlds(panels.empty_worlds());
+        panels.raised_on(phase);
+        Self::new(phase, ScreenPoint::center(), panels)
     }
 
     pub fn with_vault_and_clipboards(
@@ -95,8 +118,10 @@ impl EscapeMenu {
         portal_clipboard: Box<dyn TextClipboard>,
         report_clipboard: Box<dyn TextClipboard>,
     ) -> Self {
-        let panels = StudioPanels::assembled(vault, invite, portal_clipboard, report_clipboard);
-        Self::new(ModalPhase::initial_worlds(panels.empty_worlds()), ScreenPoint::center(), panels)
+        let mut panels = StudioPanels::assembled(vault, invite, portal_clipboard, report_clipboard);
+        let phase = ModalPhase::initial_worlds(panels.empty_worlds());
+        panels.raised_on(phase);
+        Self::new(phase, ScreenPoint::center(), panels)
     }
 }
 
@@ -111,53 +136,50 @@ impl SessionModal for EscapeMenu {
     }
 
     fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
-        match self.phase {
+        let next = match self.phase {
             ModalPhase::Gameplay => {
-                self.phase = ModalPhase::EscapePause;
                 self.panels.open_pause();
                 surface.release_cursor();
+                ModalPhase::EscapePause
             }
             ModalPhase::EscapePause => {
-                self.phase = ModalPhase::Gameplay;
                 self.panels.stow_pause();
                 surface.capture_cursor();
+                ModalPhase::Gameplay
             }
             ModalPhase::WorldCreation => {
-                self.phase = if self.panels.empty_worlds() {
+                surface.release_cursor();
+                if self.panels.empty_worlds() {
                     self.panels.return_to_pause();
                     ModalPhase::EscapePause
                 } else {
                     ModalPhase::WorldRoster
-                };
-                surface.release_cursor();
+                }
             }
-            ModalPhase::WorldRoster
-            | ModalPhase::CharacterWardrobe
-            | ModalPhase::SettingsHub
-            | ModalPhase::MultiplayerHub => {
-                self.phase = ModalPhase::EscapePause;
+            ModalPhase::WorldRoster | ModalPhase::CharacterWardrobe | ModalPhase::SettingsHub | ModalPhase::MultiplayerHub => {
                 self.panels.return_to_pause();
                 surface.release_cursor();
+                ModalPhase::EscapePause
+            }
+            ModalPhase::PortalJoin if self.panels.dialing_active() => {
+                surface.capture_cursor();
+                ModalPhase::Gameplay
             }
             ModalPhase::PortalJoin => {
-                if self.panels.dialing_active() {
-                    self.phase = ModalPhase::Gameplay;
-                    surface.capture_cursor();
-                } else {
-                    self.phase = ModalPhase::MultiplayerHub;
-                    surface.release_cursor();
-                }
+                surface.release_cursor();
+                ModalPhase::MultiplayerHub
             }
             ModalPhase::ControlSettings => {
                 self.panels.cancel_rebind_focus();
-                self.phase = ModalPhase::SettingsHub;
                 surface.release_cursor();
+                ModalPhase::SettingsHub
             }
             ModalPhase::FlightBlackBox => {
-                self.phase = ModalPhase::SettingsHub;
                 surface.release_cursor();
+                ModalPhase::SettingsHub
             }
-        }
+        };
+        self.advance_phase(next);
         ModalDirective::ContinueSession
     }
 
@@ -169,29 +191,28 @@ impl SessionModal for EscapeMenu {
     fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
         self.frame = frame;
         self.panels.sync_display(fullscreen, ui_scale);
+        self.resync_subpanel_pointer();
     }
 
     fn move_cursor(&mut self, point: ScreenPoint) {
-        let mapped = self.frame.aspect_canvas().unproject(point);
-        self.pointer = mapped;
+        self.raw_cursor = point;
+        let mapped = self.mapped_pointer();
         self.panels.move_pointer(self.phase, mapped);
     }
 
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
-        match self.phase {
-            ModalPhase::Gameplay => ModalDirective::ContinueSession,
-            ModalPhase::EscapePause => {
-                let (next_phase, directive) = self.panels.press_pause(self.pointer, surface);
-                self.phase = next_phase;
-                directive
-            }
+        let pointer = self.mapped_pointer();
+        let (next_phase, directive) = match self.phase {
+            ModalPhase::Gameplay => (ModalPhase::Gameplay, ModalDirective::ContinueSession),
+            ModalPhase::EscapePause => self.panels.press_pause(pointer, surface),
             other => {
-                let (next_phase, directive) = self.panels.press_subpanel(other, self.pointer, surface, avatar);
-                self.phase = next_phase;
+                let res = self.panels.press_subpanel(other, pointer, surface, avatar);
                 self.frame = surface.display_frame();
-                directive
+                res
             }
-        }
+        };
+        self.advance_phase(next_phase);
+        directive
     }
 
     fn release_mouse(&mut self) {
@@ -200,7 +221,7 @@ impl SessionModal for EscapeMenu {
 
     fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
         let (next_phase, directive) = self.panels.handle_key(self.phase, code, ctrl_held, avatar);
-        self.phase = next_phase;
+        self.advance_phase(next_phase);
         directive
     }
 
@@ -225,8 +246,8 @@ impl SessionModal for EscapeMenu {
     }
 
     fn announce_punch_code(&mut self, punch_code: String) {
-        self.phase = ModalPhase::PortalJoin;
         self.panels.announce_punch_code(punch_code);
+        self.advance_phase(ModalPhase::PortalJoin);
     }
 
     fn complete_join(&mut self, surface: &dyn PlatformSurface) {
@@ -238,8 +259,8 @@ impl SessionModal for EscapeMenu {
     }
 
     fn report_join_failure(&mut self) {
-        self.phase = ModalPhase::PortalJoin;
         self.panels.report_join_failure();
+        self.advance_phase(ModalPhase::PortalJoin);
     }
 
     fn step(&mut self, dt: f32) {
@@ -248,10 +269,13 @@ impl SessionModal for EscapeMenu {
 
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
-        if matches!(self.phase, ModalPhase::EscapePause) {
-            self.panels.emit_pause_tablet(target);
+        let mapped = self.mapped_pointer();
+        if self.phase.tablet_hosted() {
+            self.panels.emit_tablet_stage(self.phase, mapped, avatar, self.frame.dialog_canvas(), target);
+        } else {
+            self.panels.emit_ui(self.phase, mapped, avatar, self.frame, target);
         }
-        self.panels.emit_ui(self.phase, self.pointer, avatar, self.frame, target);
+        self.panels.emit_chrome(self.phase, self.frame, target);
     }
 
     fn emit_studio(&self, target: &mut dyn MeshTarget) {
@@ -260,15 +284,14 @@ impl SessionModal for EscapeMenu {
         }
     }
 
-    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
+    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
         let mut stage_batch = QuadBatch::empty();
         self.emit_studio(&mut stage_batch);
-        if matches!(self.phase, ModalPhase::EscapePause) {
-            self.panels.emit_pause_tablet(&mut stage_batch);
-        }
         let mut ui_batch = QuadBatch::empty();
-        let active_frame = self.frame.reconciled_aspect(aspect);
-        self.panels.emit_ui(self.phase, self.pointer, avatar, active_frame, &mut ui_batch);
-        self.panels.draw_overlay(self.phase, pass, &stage_batch, &ui_batch, aspect);
+        let mapped = self.phase.canvas_for(frame).unproject(self.raw_cursor);
+        self.panels.emit_ui(self.phase, mapped, avatar, frame, &mut ui_batch);
+        let mut chrome_batch = QuadBatch::empty();
+        self.panels.emit_chrome(self.phase, frame, &mut chrome_batch);
+        self.panels.draw_overlay(self.phase, pass, (&stage_batch, &ui_batch, &chrome_batch), mapped, avatar, frame);
     }
 }

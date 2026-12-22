@@ -46,9 +46,14 @@ impl SlabContour {
         Self::expanse(0.310, 0.195)
     }
 
+    /// Sleek Expanse hand-terminal contour with compact grip notch for menu tablet pages.
+    pub const fn terminal(half_width: f32, half_height: f32) -> Self {
+        Self::new(half_width, half_height, 0.012, (-0.068, 0.022))
+    }
+
     /// Compact vertical Expanse hand-terminal silhouette for single-column stacked menus.
     pub const fn vertical_terminal() -> Self {
-        Self::new(0.158, 0.222, 0.012, (-0.068, 0.022))
+        Self::terminal(0.158, 0.222)
     }
 
     /// Feeds encapsulated half-extents to a consumer without exposing raw getters.

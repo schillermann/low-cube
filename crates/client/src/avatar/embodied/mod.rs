@@ -118,13 +118,13 @@ impl EmbodiedAvatar {
         self.gear.stage_with_tablet(self.body.controls_tablet_presentation())
     }
 
-    fn emit_active_inspection(&self, pose: &BodyPose, target: &mut dyn MeshTarget) -> bool {
+    fn emit_active_inspection(&self, pose: &BodyPose, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) -> bool {
         if self.body.controls_tablet_visible() {
-            self.body.emit_controls_tablet(&pose.view_frame(), self.gear.bindings(), target);
+            self.body.emit_controls_tablet(&pose.view_frame(), canvas, self.gear.bindings(), target);
             return true;
         }
         if self.gear.inspection_visible() {
-            self.gear_stage().emit_inspection(pose, target);
+            self.gear_stage().emit_inspection(pose, canvas, target);
             return true;
         }
         false

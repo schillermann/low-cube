@@ -73,15 +73,15 @@ impl AvatarOptics for EmbodiedAvatar {
         )
     }
 
-    fn emit_inspection_stage(&self, aspect: f32, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
+    fn emit_inspection_stage(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> {
         if self.body.perished() {
             return None;
         }
         let pose = self.visual_pose();
-        if !self.emit_active_inspection(&pose, target) {
+        if !self.emit_active_inspection(&pose, frame.dialog_canvas(), target) {
             return None;
         }
-        let vp = self.project_at_sight(aspect, SightMode::FirstPersonSight, None);
+        let vp = self.project_at_sight(frame.aspect(), SightMode::FirstPersonSight, None);
         Some((vp, pose.inspection_light()))
     }
 }

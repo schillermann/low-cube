@@ -1,10 +1,11 @@
 use glam::Vec3;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::avatar::BlackBoxDeck;
 use crate::black_box::{DiskDossier, FileBlackBox};
+use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
 use super::clipboard::TextClipboard;
-use super::glyph::PixelStamp;
-use super::view::{MenuView, TitledCard};
+use super::nostromo_button::{point_to_tablet, NostromoButton, NostromoStyle, AMBER, HAZARD_RED, PHOSPHOR};
 use super::widget::{ScreenBounds, ScreenPoint};
 
 /// Directive returned when interacting with the Flight Blackbox diagnostics panel.
@@ -44,68 +45,6 @@ impl BlackBoxLayout {
 
     pub fn back_button(&self) -> ScreenBounds {
         ScreenBounds::new(-0.28, -0.44, 0.28, -0.32)
-    }
-}
-
-/// Inner content of the Flight Blackbox panel decorated by `TitledCard`.
-pub struct BlackBoxBody<'a> {
-    pointer: ScreenPoint,
-    notice: BlackBoxNotice,
-    deck: &'a dyn BlackBoxDeck,
-}
-
-impl<'a> BlackBoxBody<'a> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(pointer: ScreenPoint, notice: BlackBoxNotice, deck: &'a dyn BlackBoxDeck) -> Self {
-        Self { pointer, notice, deck }
-    }
-}
-
-impl MenuView for BlackBoxBody<'_> {
-    fn emit(&self, target: &mut dyn MeshTarget) {
-        let layout = BlackBoxLayout::new();
-        let active = self.deck.black_box_active();
-        let populated = self.deck.black_box_populated();
-        let (ticks, anomalies) = self.deck.black_box_summary();
-
-        let status_line = if active {
-            format!("RING BUFFER: {ticks} TICKS  ANOMALIES: {anomalies}")
-        } else {
-            "MODE: SILENT NULL OBJECT (NO OVERHEAD)".to_string()
-        };
-        let status_col = if anomalies > 0 {
-            Vec3::new(0.96, 0.46, 0.28)
-        } else if active {
-            Vec3::new(0.56, 0.88, 0.68)
-        } else {
-            Vec3::new(0.62, 0.68, 0.76)
-        };
-        PixelStamp::caption(status_col).emit_centered(&status_line, 0.0, 0.24, target);
-
-        let (toggle_label, toggle_col) = if active {
-            ("LOG: ON", Vec3::new(0.18, 0.48, 0.28))
-        } else {
-            ("LOG: OFF", Vec3::new(0.28, 0.30, 0.36))
-        };
-        layout.toggle_button().emit_button(toggle_label, self.pointer, toggle_col, active, target);
-
-        let report_col = if populated {
-            Vec3::new(0.58, 0.38, 0.14)
-        } else {
-            Vec3::new(0.22, 0.24, 0.28)
-        };
-        layout.report_button().emit_button("CREATE LOG REPORT", self.pointer, report_col, populated, target);
-
-        let (note_text, note_col) = match self.notice {
-            BlackBoxNotice::Idle => ("CAPTURES LAST 15S FOR REPLAY REPORTS", Vec3::new(0.58, 0.64, 0.74)),
-            BlackBoxNotice::Activated => ("RECORDING LIVE 120HZ RING BUFFER", Vec3::new(0.52, 0.90, 0.64)),
-            BlackBoxNotice::Silenced => ("RECORDING STOPPED AND BUFFER CLEARED", Vec3::new(0.86, 0.72, 0.44)),
-            BlackBoxNotice::EmptyBuffer => ("PLAY A FEW TICKS WITH LOG ON FIRST", Vec3::new(0.94, 0.46, 0.36)),
-            BlackBoxNotice::ReportSaved => ("SAVED TO REPORTS/ AND COPIED PATH", Vec3::new(0.52, 0.90, 0.64)),
-        };
-        PixelStamp::caption(note_col).emit_centered(note_text, 0.0, -0.24, target);
-
-        layout.back_button().emit_button("BACK", self.pointer, Vec3::new(0.24, 0.28, 0.38), false, target);
     }
 }
 
@@ -176,12 +115,51 @@ impl BlackBoxPanel {
         }
     }
 
-    pub fn view<'a>(&'a self, pointer: ScreenPoint, deck: &'a dyn BlackBoxDeck) -> TitledCard<'static, BlackBoxBody<'a>> {
-        TitledCard::new(
-            ScreenBounds::new(-0.44, -0.54, 0.44, 0.44),
-            "FLIGHT LOG",
-            0.35,
-            BlackBoxBody::new(pointer, self.notice, deck),
-        )
+    /// Emits Flight Log telemetry and Nostromo command rows onto `frame`.
+    pub fn emit_nostromo(
+        &self,
+        pointer: ScreenPoint,
+        deck: &dyn BlackBoxDeck,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        let layout = BlackBoxLayout::new();
+        let active = deck.black_box_active();
+        let populated = deck.black_box_populated();
+        let (ticks, anomalies) = deck.black_box_summary();
+        let status_line = if active {
+            format!("RING: {ticks} TICKS // ANOMALIES: {anomalies}")
+        } else {
+            "MODE: SILENT STANDBY".to_string()
+        };
+        let status_col = if anomalies > 0 { HAZARD_RED } else if active { PHOSPHOR } else { Vec3::new(0.62, 0.84, 0.70) };
+        let (_, status_y) = point_to_tablet(0.0, 0.24);
+        DaylightInk::new(SlabInk::meta(status_col)).center(&status_line, 0.0, status_y, frame, target);
+
+        let toggle_bounds = layout.toggle_button();
+        let toggle_style = if active { NostromoStyle::Hero } else { NostromoStyle::Command };
+        let toggle_label = if active { "LOG: ON" } else { "LOG: OFF" };
+        let toggle_btn = NostromoButton::new("01", toggle_label, toggle_bounds, PHOSPHOR, toggle_style);
+        let toggle_btn = if active { toggle_btn.with_badge("LIVE") } else { toggle_btn };
+        toggle_btn.emit(frame, toggle_bounds.contains(pointer), active, target);
+
+        let report_bounds = layout.report_button();
+        let report_accent = if populated { AMBER } else { PHOSPHOR };
+        NostromoButton::new("02", "CREATE LOG REPORT", report_bounds, report_accent, NostromoStyle::Command)
+            .emit(frame, report_bounds.contains(pointer), populated, target);
+
+        let (note_text, note_col) = match self.notice {
+            BlackBoxNotice::Idle => ("CAPTURES LAST 15S FOR REPLAY REPORTS", Vec3::new(0.58, 0.80, 0.66)),
+            BlackBoxNotice::Activated => ("RECORDING LIVE 120HZ RING BUFFER", PHOSPHOR),
+            BlackBoxNotice::Silenced => ("RECORDING STOPPED // BUFFER CLEARED", AMBER),
+            BlackBoxNotice::EmptyBuffer => ("PLAY A FEW TICKS WITH LOG ON FIRST", HAZARD_RED),
+            BlackBoxNotice::ReportSaved => ("SAVED TO REPORTS/ // PATH COPIED", PHOSPHOR),
+        };
+        let (_, note_y) = point_to_tablet(0.0, -0.24);
+        DaylightInk::new(SlabInk::meta(note_col)).center(note_text, 0.0, note_y, frame, target);
+
+        let back_bounds = layout.back_button();
+        NostromoButton::new("03", "BACK", back_bounds, PHOSPHOR, NostromoStyle::Command)
+            .emit(frame, back_bounds.contains(pointer), false, target);
     }
 }

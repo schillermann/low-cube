@@ -113,7 +113,7 @@ fn test_split_stage_target_separates_expanse_glass_and_sdf_text_from_3d_hologram
     let (mut op_sink, mut gl_sink) = (VoidTarget, VoidTarget);
     let (mut opaque, mut glass) = (CountedMeshTarget::new(&mut op_sink), CountedMeshTarget::new(&mut gl_sink));
     let mut split = SplitStageTarget::new(&mut opaque, &mut glass);
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut split).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut split).is_some());
     assert!(glass.count() > 100, "Translucent pass must include Expanse glass + SDF glyph quads, got {}", glass.count());
     assert!(opaque.count() > 10, "Opaque pass must include 3D hologram miniature + edge diodes, got {}", opaque.count());
 }
@@ -125,7 +125,7 @@ fn test_inventory_satchel_renders_as_frameless_expanse_glass_tablet_with_sdf_tex
     assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
 
     let mut audit = BandAudit::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut audit).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut audit).is_some());
     assert!(audit.translucent >= 90, "Inventory tablet must emit clear glass slab + beveled edges + smoky slot tiles, got {}", audit.translucent);
     assert!(audit.sdf_glyphs >= 30, "Inventory tablet must emit SDF header, legend, and control glyphs, got {}", audit.sdf_glyphs);
 }

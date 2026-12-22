@@ -10,6 +10,9 @@ pub struct DisplayFrame {
 }
 
 impl DisplayFrame {
+    const DIALOG_REFERENCE_LOGICAL_H: f32 = 720.0;
+    const DIALOG_MIN_HEIGHT_SHARE: f32 = 0.48;
+
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(width_px: u32, height_px: u32, scale_factor: f32, ui_scale: f32) -> Self {
         Self { width_px, height_px, scale_factor, ui_scale }
@@ -25,6 +28,7 @@ impl DisplayFrame {
     }
 
     /// Reconciles `aspect` during mid-resize frames while preserving OS DPI `scale_factor` and `ui_scale`.
+    #[cfg(test)]
     pub fn reconciled_aspect(self, aspect: f32) -> Self {
         if (self.aspect() - aspect).abs() <= 0.02 {
             return self;
@@ -43,7 +47,26 @@ impl DisplayFrame {
         (1.0 / self.aspect().max(0.5)).clamp(0.25, 1.5)
     }
 
-    pub fn aspect_canvas(self) -> AspectCanvas {
+    /// Returns the OS-DPI-normalized logical viewport height in device-independent pixels.
+    pub fn logical_height(self) -> f32 {
+        (self.height_px.max(240) as f32) / self.scale_factor.clamp(0.75, 3.0)
+    }
+
+    /// Computes logical viewport zoom in `[0.48, 1.0]` keeping floating dialogs and terminals at 720p reference size.
+    pub fn dialog_zoom(self) -> f32 {
+        let logical_h = self.logical_height();
+        let desired_h = Self::DIALOG_REFERENCE_LOGICAL_H * self.ui_scale.clamp(0.75, 1.50);
+        let clamped_h = desired_h.clamp(logical_h * Self::DIALOG_MIN_HEIGHT_SHARE, logical_h);
+        (clamped_h / logical_h).clamp(Self::DIALOG_MIN_HEIGHT_SHARE, 1.0)
+    }
+
+    /// Aspect-preserving, logically capped 16:9 canvas for floating dialogs, handheld terminals, and edge chrome.
+    pub fn dialog_canvas(self) -> AspectCanvas {
+        AspectCanvas::scaled(self.aspect(), self.dialog_zoom())
+    }
+
+    /// Full-height aspect-preserving 16:9 canvas for full-frame studios (`CharacterWardrobe`, `ControlSettings`).
+    pub fn studio_canvas(self) -> AspectCanvas {
         AspectCanvas::new(self.aspect())
     }
 
@@ -82,6 +105,39 @@ mod tests {
         assert!(h_720 > 0.0068, "720p HUD text must lift to >= 12px cap height, got {h_720}");
         assert!((h_1440 - 0.0056).abs() < 1e-5, "1440p already exceeds floor and must keep nominal NDC scale");
         assert!((h_1440_large - 0.0070).abs() < 1e-5, "125% UI scale must enlarge 1440p HUD text proportionally");
+    }
+
+    #[test]
+    fn display_frame_dialog_zoom_preserves_720p_physical_size_on_fullscreen_hidpi_and_ui_scale() {
+        let hd = DisplayFrame::new(1280, 720, 1.0, 1.0);
+        let fhd = DisplayFrame::new(1920, 1080, 1.0, 1.0);
+        let qhd = DisplayFrame::new(2560, 1440, 1.0, 1.0);
+        let uhd_hidpi = DisplayFrame::new(3840, 2160, 1.5, 1.0);
+        let uhd_raw = DisplayFrame::new(3840, 2160, 1.0, 1.0);
+        let compact = DisplayFrame::new(800, 600, 1.0, 1.0);
+
+        assert!((hd.dialog_zoom() - 1.0).abs() < 1e-5);
+        assert!((fhd.dialog_zoom() - (720.0 / 1080.0)).abs() < 1e-5);
+        assert!((qhd.dialog_zoom() - 0.5).abs() < 1e-5);
+        assert!((uhd_hidpi.dialog_zoom() - 0.5).abs() < 1e-5, "4K @ 150% DPI must match 1440p logical size");
+        assert!((uhd_raw.dialog_zoom() - 0.48).abs() < 1e-5, "4K @ 100% DPI must hit legibility safety floor");
+        assert!((compact.dialog_zoom() - 1.0).abs() < 1e-5, "Sub-720p windows must fit at full zoom");
+
+        // Constant physical pixel height between 720p windowed and 1080p/1440p fullscreen
+        let px_720 = 720.0 * hd.dialog_canvas().scale().1;
+        let px_1080 = 1080.0 * fhd.dialog_canvas().scale().1;
+        let px_1440 = 1440.0 * qhd.dialog_canvas().scale().1;
+        assert!((px_720 - px_1080).abs() < 1e-3 && (px_720 - px_1440).abs() < 1e-3);
+
+        // UI SCALE 125% & 150% enlarge dialogs on 1440p while never overflowing 720p
+        assert!((qhd.with_ui_scale(1.25).dialog_zoom() - 0.625).abs() < 1e-5);
+        assert!((qhd.with_ui_scale(1.50).dialog_zoom() - 0.75).abs() < 1e-5);
+        assert!((hd.with_ui_scale(1.50).dialog_zoom() - 1.0).abs() < 1e-5);
+
+        // Studio canvas keeps full viewport height while preserving 16:9 width on ultrawide
+        let uw = DisplayFrame::new(3440, 1440, 1.0, 1.0);
+        let (studio_sx, studio_sy) = uw.studio_canvas().scale();
+        assert!((studio_sx - (16.0 / 9.0) / uw.aspect()).abs() < 1e-4 && (studio_sy - 1.0).abs() < 1e-4);
     }
 
     #[test]

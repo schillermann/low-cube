@@ -1,14 +1,58 @@
+use glam::{Mat4, Vec3};
 use winit::keyboard::KeyCode;
 use engine::{BlendPassMode, FramePass, QuadBatch};
 use world::{MeshTarget, Quad};
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
+use crate::lens::{PerspectiveLens, ProjectionLens};
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
 use super::{ModalDirective, SessionModal};
 
 const TRANSLUCENT_BAND_CEILING: f32 = -7.5;
+
+/// Unified 3D hand-tablet render stage clearing foreground depth and submitting split opaque + glass passes (`2` fields).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TabletStage {
+    vp: Mat4,
+    light: Vec3,
+}
+
+impl TabletStage {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) const fn new(vp: Mat4, light: Vec3) -> Self {
+        Self { vp, light }
+    }
+
+    /// Secondary constructor framing a camera-origin 3D tablet under the natural 65° human-eye lens.
+    pub(crate) fn human_eye(frame: DisplayFrame) -> Self {
+        let vp = PerspectiveLens::human_eye().projection_matrix(frame.aspect());
+        let light = Vec3::new(0.20, 0.55, 0.80).normalize();
+        Self::new(vp, light)
+    }
+
+    /// Streams depth-tested opaque UI/diodes followed by depth-tested translucent glass and SDF ink.
+    pub(crate) fn render(self, pass: &mut dyn FramePass, emit: impl FnOnce(&mut SplitStageTarget<'_>)) {
+        let (mut opaque_batch, mut glass_batch) = (QuadBatch::empty(), QuadBatch::empty());
+        let mut split = SplitStageTarget::new(&mut opaque_batch, &mut glass_batch);
+        emit(&mut split);
+        if opaque_batch.vacant() && glass_batch.vacant() {
+            return;
+        }
+        pass.clear_depth_layer();
+        pass.bind_camera(self.vp, self.light);
+        if !opaque_batch.vacant() {
+            pass.select_blend(BlendPassMode::OpaqueDepth);
+            pass.stream_quads(&opaque_batch);
+        }
+        if !glass_batch.vacant() {
+            pass.select_blend(BlendPassMode::TranslucentPlume);
+            pass.stream_quads(&glass_batch);
+            pass.select_blend(BlendPassMode::OpaqueDepth);
+        }
+    }
+}
 
 /// Pure-OOP `MeshTarget` decorator routing translucent glass quads separately from depth-writing opaque quads (`2` fields).
 pub struct SplitStageTarget<'a> {
@@ -146,7 +190,7 @@ impl<M: SessionModal> SessionModal for InspectionModal<M> {
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
         if !self.origin.open() {
-            let _ = avatar.emit_inspection_stage(16.0 / 9.0, target);
+            let _ = avatar.emit_inspection_stage(DisplayFrame::hd(), target);
         }
         self.origin.emit_ui(avatar, target);
     }
@@ -155,11 +199,11 @@ impl<M: SessionModal> SessionModal for InspectionModal<M> {
         self.origin.emit_studio(target);
     }
 
-    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
+    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
         if !self.origin.open() {
             let (mut opaque_batch, mut glass_batch) = (QuadBatch::empty(), QuadBatch::empty());
             let mut split = SplitStageTarget::new(&mut opaque_batch, &mut glass_batch);
-            if let Some((vp, light)) = avatar.emit_inspection_stage(aspect, &mut split) {
+            if let Some((vp, light)) = avatar.emit_inspection_stage(frame, &mut split) {
                 pass.clear_depth_layer();
                 pass.bind_camera(vp, light);
                 if !opaque_batch.vacant() {
@@ -173,6 +217,6 @@ impl<M: SessionModal> SessionModal for InspectionModal<M> {
                 }
             }
         }
-        self.origin.draw_layer(pass, avatar, aspect);
+        self.origin.draw_layer(pass, avatar, frame);
     }
 }

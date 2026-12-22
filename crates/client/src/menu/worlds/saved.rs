@@ -1,5 +1,6 @@
 use winit::keyboard::KeyCode;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{DiskWorldVault, WorldArchive, WorldSlug, WorldSpec};
@@ -102,11 +103,11 @@ impl WorldPanel for SavedWorldStudio {
         self.inner.append_creation_text(text);
     }
 
-    fn emit_roster(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget) {
-        self.inner.emit_roster(pointer, target);
+    fn emit_roster(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.inner.emit_roster(pointer, frame, target);
     }
 
-    fn emit_creation(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget) {
-        self.inner.emit_creation(pointer, target);
+    fn emit_creation(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.inner.emit_creation(pointer, frame, target);
     }
 }

@@ -28,9 +28,10 @@ impl<'a> SlateProjection<'a> {
         Self { category, entries, cursor_and_spin, manifest }
     }
 
-    pub(super) fn emit(
+    pub(super) fn emit_for_canvas(
         &self,
         view_frame: &LimbFrame,
+        canvas: crate::menu::AspectCanvas,
         presentation: TabletPresentation,
         armed_mold: BlockMold,
         target: &mut dyn MeshTarget,
@@ -52,7 +53,7 @@ impl<'a> SlateProjection<'a> {
             contour,
             armed_mold,
         );
-        PresentedSlab::new(slab, presentation).present(view_frame, target);
+        PresentedSlab::new(slab, presentation).present_for(view_frame, canvas, target);
     }
 
     fn emit_content(

@@ -194,7 +194,7 @@ impl<M: SessionModal> SessionModal for LobbyGateModal<M> {
         self.origin.emit_studio(target);
     }
 
-    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
-        self.origin.draw_layer(pass, avatar, aspect);
+    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
+        self.origin.draw_layer(pass, avatar, frame);
     }
 }

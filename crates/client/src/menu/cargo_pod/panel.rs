@@ -1,15 +1,17 @@
-use glam::{Mat4, Vec3};
+use glam::Vec3;
 use world::{MeshTarget, Quad, SatchelManifest};
-use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, LimbFrame};
+use crate::attire::{
+    BeltSatchel, EvaAttire, HeldRelic, LiftedTabletFrame, LimbFrame, ReadingTabletFrame,
+    TabletFrame, TabletPresentation,
+};
 use crate::holo_slate::{
     CubeLogoSlab, DaylightInk, FooterBandSlab, GlassSlab, HandheldGlassSlab, HeaderBandSlab,
     SlabContour, SlabInk, SmokyWellSlab, TabletInk,
 };
-use crate::menu::widget::ScreenPoint;
+use crate::menu::widget::{AspectCanvas, ScreenPoint};
 use super::transfer::{CargoTransferAction, TabletFocus};
 
-const TABLET_DISTANCE: f32 = 0.44;
-const TABLET_FOV_DEG: f32 = 62.0;
+const ACTION_PLANE_Z: f32 = 0.0142;
 const FOCUS_PILL_GLOW: f32 = -8.38;
 const PILL_GLOW: f32 = -8.46;
 const CYAN: Vec3 = Vec3::new(0.24, 0.88, 1.00);
@@ -195,7 +197,7 @@ pub(super) struct CargoPodPanel {
     satchel: SatchelManifest,
     pod: SatchelManifest,
     focus: TabletFocus,
-    pointer_aspect: (ScreenPoint, f32),
+    pointer_canvas: (ScreenPoint, AspectCanvas),
 }
 
 impl CargoPodPanel {
@@ -204,20 +206,15 @@ impl CargoPodPanel {
         satchel: SatchelManifest,
         pod: SatchelManifest,
         focus: TabletFocus,
-        pointer_aspect: (ScreenPoint, f32),
+        pointer_canvas: (ScreenPoint, AspectCanvas),
     ) -> Self {
-        Self { satchel, pod, focus, pointer_aspect }
-    }
-
-    pub(super) fn projection(aspect: f32) -> Mat4 {
-        Mat4::perspective_rh(TABLET_FOV_DEG.to_radians(), aspect.max(0.5), 0.05, 10.0)
+        Self { satchel, pod, focus, pointer_canvas }
     }
 
     fn tablet_pointer(&self) -> (f32, f32) {
-        let (cursor, aspect) = self.pointer_aspect;
-        let half_h = TABLET_DISTANCE * (TABLET_FOV_DEG.to_radians() * 0.5).tan();
-        let half_w = half_h * aspect.max(0.5);
-        cursor.transfer(|x, y| (x * half_w, y * half_h))
+        let (cursor, canvas) = self.pointer_canvas;
+        let (half_w, half_h) = ReadingTabletFrame::reference_half_extents();
+        canvas.unproject(cursor).transfer(|x, y| (x * half_w, y * half_h))
     }
 
     fn listed_items(&self, pod_col: bool) -> Vec<(HeldRelic, u32)> {
@@ -274,7 +271,8 @@ impl CargoPodPanel {
         CargoTransferAction::Idle
     }
 
-    pub(super) fn emit(&self, target: &mut dyn MeshTarget) {
+    pub(super) fn emit(&self, presentation: TabletPresentation, target: &mut dyn MeshTarget) {
+        let (_, canvas) = self.pointer_canvas;
         let contour = SlabContour::handheld();
         let pt = self.tablet_pointer();
         let sat_items = self.listed_items(false);
@@ -285,7 +283,9 @@ impl CargoPodPanel {
         let with_left = CargoColumnSlab::new(base, contour, &sat_items, ("EVA SATCHEL", false, self.focus, pt));
         let with_both = CargoColumnSlab::new(with_left, contour, &pod_items, ("CARGO POD", true, self.focus, pt));
         let slab = CargoActionBarSlab::new(with_both, contour, pt);
-        let slate = LimbFrame::new(Vec3::new(0.0, 0.0, -TABLET_DISTANCE), Vec3::X, Vec3::Y, Vec3::Z);
+        let view_frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
+        let resting = ReadingTabletFrame::centered_for(view_frame, canvas, ACTION_PLANE_Z);
+        let slate = LiftedTabletFrame::new(resting, presentation).frame();
         slab.emit(&slate, target);
     }
 }

@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.210.0] - 2026-12-22
+
+### Added
+- Added unified 3D hand-tablet physical reading-distance scaling (`DisplayFrame::dialog_zoom`, `DisplayFrame::dialog_canvas`, `DisplayFrame::studio_canvas`, `ReadingTabletFrame::reading_distance` / `handheld_for` / `centered_for`, and `TabletStage::human_eye`) so all 3D tablets (`MainMenuTablet`, `CargoPodPanel`, `ControlsTablet`, `SatchelTray`, `SlateProjection`, `FolioPlaque`) sit in front of the 65° human-eye lens at constant physical screen height across 720p windowed, 1080p/1440p/4K fullscreen, HiDPI, ultrawide, and `UI SCALE` settings.
+- Added on-tablet horizontal swipe navigation (`TabletSlide`, `ClippedTabletTarget`, `SubmenuRibbonSlab` in `crates/client/src/menu/escape_menu/`) sliding submenus (`Settings`, `Flight Log`, `Multiplayer`, `Portal Join`, `My Worlds`, `Create World`) smoothly to the left across the Nostromo glass bezel with reverse right-swipe on `BACK`/`ESC`, subtle 3D yaw recoil, and smooth glass contour width morphing.
+- Added shared 1979 Nostromo MU-TH-UR UI widgets (`NostromoButton`, `NostromoField`, `PortalNostromo`, `WorldRosterNostromo`, `CreateWorldNostromo`, `SettingsPanel::emit_nostromo`, `BlackBoxPanel::emit_nostromo`) and extracted `RealmPanels` (`crates/client/src/menu/escape_menu/realm.rs`) to keep all menu modules within 300 lines.
+
+### Changed
+- Unified `MainMenuTablet` and `CargoPodModal` onto the depth-tested `TabletStage` (`SplitStageTarget` opaque + translucent glass pass) with smooth `LiftedTabletFrame` lift-up animation and live per-frame `DisplayFrame` delivery through `SessionModal::draw_layer` and `AvatarOptics::emit_inspection_stage`.
+- Decoupled viewport-edge chrome (`VersionStamp`, `BeaconHud`, `ShortcutDockHud`, `ProximityChatModal`) onto real viewport-corner anchoring scaled by `DisplayFrame::dialog_canvas()` so edge overlays stay pinned cleanly on fullscreen and ultrawide monitors.
+- Updated Nostromo button code numbering (`01`, `02`, …) across the Main Menu and all tablet submenus to phosphor green (`PHOSPHOR`), keeping hazard/danger buttons (`QUIT`, `DELETE WORLD`, `CLEAR`, `CANCEL CONNECTION`) in hazard red (`HAZARD_RED`).
+
 ## [0.209.0] - 2026-12-22
 
 ### Added

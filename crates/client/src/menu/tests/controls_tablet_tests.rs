@@ -80,13 +80,13 @@ fn test_help_key_animates_controls_glass_tablet_up_stows_tool_and_reverses_on_cl
 
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyH)));
     let mut start_tablet = TabletLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut start_tablet).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut start_tablet).is_some());
 
     for _ in 0..30 {
         avatar.step_motion(1.0 / 60.0, &controls, &world);
     }
     let mut raised_tablet = TabletLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut raised_tablet).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut raised_tablet).is_some());
     assert!(
         raised_tablet.mean_y() > start_tablet.mean_y() + 0.15,
         "Help glass tablet must rise upward from below into reading position"
@@ -103,14 +103,14 @@ fn test_help_key_animates_controls_glass_tablet_up_stows_tool_and_reverses_on_cl
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Escape)));
     avatar.step_motion(0.05, &controls, &world);
     let mut lowering = TabletLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut lowering).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut lowering).is_some());
     assert!(lowering.mean_y() < raised_tablet.mean_y(), "Closing Help tablet must smoothly lower downward");
 
     for _ in 0..30 {
         avatar.step_motion(1.0 / 60.0, &controls, &world);
     }
     let mut closed = TabletLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut closed).is_none());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut closed).is_none());
     let mut restored_mesh = TabletLedger::empty();
     avatar.emit_appearance(&mut restored_mesh);
     assert_eq!(restored_mesh.quads.len(), armed_mesh.quads.len(), "Closing Help tablet must restore the right-hand tool");
@@ -137,7 +137,7 @@ fn test_switching_between_help_crafting_and_inventory_tablets_stows_cleanly_with
         avatar.step_motion(1.0 / 60.0, &controls, &world);
     }
     let mut after_craft = TabletLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut after_craft).is_none());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut after_craft).is_none());
 
     // Crafting Slate -> Help -> Close must work cleanly.
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
@@ -146,13 +146,13 @@ fn test_switching_between_help_crafting_and_inventory_tablets_stows_cleanly_with
     }
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyH)));
     let mut switched_help = TabletLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut switched_help).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut switched_help).is_some());
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyH)));
     for _ in 0..30 {
         avatar.step_motion(1.0 / 60.0, &controls, &world);
     }
     let mut after_help = TabletLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut after_help).is_none());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut after_help).is_none());
 }
 
 #[test]

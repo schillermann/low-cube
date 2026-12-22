@@ -149,6 +149,7 @@ impl CockpitConsole {
         &self,
         pilot: &VehiclePilot,
         view_frame: &LimbFrame,
+        canvas: crate::menu::AspectCanvas,
         bindings: &ActionBindings,
         target: &mut dyn MeshTarget,
     ) {
@@ -157,7 +158,8 @@ impl CockpitConsole {
                 pilot.driving(),
                 pilot.guidance_readout() != GuidanceReadout::Absent,
             );
-            ControlsTablet::new(bindings, context, self.slate.presentation()).emit(view_frame, target);
+            ControlsTablet::new(bindings, context, self.slate.presentation())
+                .emit_for_canvas(view_frame, canvas, target);
         }
     }
 
@@ -176,7 +178,7 @@ impl CockpitConsole {
             let mut halo = HaloInkTarget::hud(target);
             self.optics.emit_hud(pilot, posture, sight, vp, frame, &mut halo);
         }
-        ShortcutDockHud::new(bindings).emit_for_aspect(aspect, target);
+        ShortcutDockHud::new(bindings).emit_for_frame(frame, target);
         posture.emit_vital_overlay_for_aspect(aspect, target);
     }
 

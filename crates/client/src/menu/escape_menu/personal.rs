@@ -1,6 +1,7 @@
 use glam::Mat4;
 use winit::keyboard::KeyCode;
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::black_box_panel::{BlackBoxDirective, BlackBoxPanel};
@@ -8,7 +9,7 @@ use crate::menu::clipboard::TextClipboard;
 use crate::menu::settings::{ControlPanel, SavedControls, SettingsDirective};
 use crate::menu::settings_panel::{SettingsPanel, SettingsSelection};
 use crate::menu::studio::{SavedWardrobe, StudioDirective, WardrobePanel};
-use crate::menu::view::{MenuView, VersionedView};
+use crate::menu::view::MenuView;
 use crate::menu::widget::ScreenPoint;
 use crate::surface::{DisplayProfile, PlatformSurface, UiScale};
 use super::phase::ModalPhase;
@@ -157,15 +158,27 @@ impl PersonalPanels {
         self.studio.stage_projection(aspect)
     }
 
-    pub(super) fn emit_ui(&self, phase: ModalPhase, pointer: ScreenPoint, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
+    pub(super) fn emit_tablet_page(
+        &self,
+        phase: ModalPhase,
+        pointer: ScreenPoint,
+        avatar: &dyn Avatar,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
         match phase {
-            ModalPhase::CharacterWardrobe => VersionedView::current(&*self.studio).emit(target),
             ModalPhase::SettingsHub => {
-                VersionedView::current(SettingsPanel::new().view(pointer, avatar.black_box_active(), self.display))
-                    .emit(target);
+                SettingsPanel::new().emit_nostromo(pointer, avatar.black_box_active(), self.display, frame, target);
             }
-            ModalPhase::ControlSettings => VersionedView::current(&*self.settings).emit(target),
-            ModalPhase::FlightBlackBox => VersionedView::current(self.black_box.view(pointer, avatar)).emit(target),
+            ModalPhase::FlightBlackBox => self.black_box.emit_nostromo(pointer, avatar, frame, target),
+            _ => {}
+        }
+    }
+
+    pub(super) fn emit_ui(&self, phase: ModalPhase, _pointer: ScreenPoint, _avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
+        match phase {
+            ModalPhase::CharacterWardrobe => (&*self.studio).emit(target),
+            ModalPhase::ControlSettings => (&*self.settings).emit(target),
             _ => {}
         }
     }

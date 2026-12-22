@@ -34,19 +34,19 @@ fn test_glass_slate_opens_on_hotkey_emits_frameless_glass_and_closes_on_escape()
     let world = BiomedCubeWorld::barren(16);
     let mut avatar = equipped_slate_avatar(&world, &[]);
     let mut closed_sink = VoidTarget;
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut closed_sink).is_none());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut closed_sink).is_none());
 
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
     let mut sink = VoidTarget;
     let mut open_quads = CountedMeshTarget::new(&mut sink);
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut open_quads).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut open_quads).is_some());
     assert!(open_quads.count() > 120, "Open frameless glass slate must emit glass pane, tabs, rows, and 3D holo miniature");
 
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyD)), "D must advance category tab");
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyS)), "S must move selection down");
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Escape)), "Esc must stow glass slate");
     let mut closed_after = VoidTarget;
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut closed_after).is_none());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut closed_after).is_none());
 }
 
 #[test]

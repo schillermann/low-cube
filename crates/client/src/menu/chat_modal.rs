@@ -74,23 +74,33 @@ impl<M> ProximityChatModal<M> {
         }
     }
 
-    fn emit_overlay(&self, aspect: f32, target: &mut dyn MeshTarget) {
-        let sx = ((16.0 / 9.0) / aspect.max(0.5)).min(1.0);
+    fn emit_overlay(&self, frame: DisplayFrame, target: &mut dyn MeshTarget) {
+        let (sx, sy) = frame.dialog_canvas().scale();
         let box_x1 = -0.96 + 1.08 * sx;
         let base_x = -0.96 + 0.02 * sx;
-        let mut y = -0.74;
+        let mut y = -0.88 + 0.14 * sy;
         if let ChatCompose::Composing { ref draft, .. } = self.compose {
-            Self::emit_backdrop([-0.96, -0.88, box_x1, -0.80], Vec3::new(0.05, 0.08, 0.12), 0.78, target);
+            Self::emit_backdrop(
+                [-0.96, -0.88, box_x1, -0.88 + 0.08 * sy],
+                Vec3::new(0.05, 0.08, 0.12),
+                0.78,
+                target,
+            );
             let prompt = format!("NEARBY: {draft}_");
-            let stamp = PixelStamp::new(0.0044 * sx, 0.0076, Vec3::new(0.42, 0.96, 0.88));
-            Self::emit_left_text(stamp, &prompt, base_x, -0.84, target);
+            let stamp = PixelStamp::new(0.0044 * sx, 0.0076 * sy, Vec3::new(0.42, 0.96, 0.88));
+            Self::emit_left_text(stamp, &prompt, base_x, -0.88 + 0.04 * sy, target);
         }
         for (line, ttl) in self.feed.iter().rev() {
             let fade = (*ttl / 2.5).clamp(0.25, 1.0);
-            Self::emit_backdrop([-0.96, y - 0.028, box_x1, y + 0.028], Vec3::new(0.04, 0.06, 0.09), 0.48 * fade, target);
-            let stamp = PixelStamp::new(0.0044 * sx, 0.0076, Vec3::new(0.92, 0.95, 0.98) * fade);
+            Self::emit_backdrop(
+                [-0.96, y - 0.028 * sy, box_x1, y + 0.028 * sy],
+                Vec3::new(0.04, 0.06, 0.09),
+                0.48 * fade,
+                target,
+            );
+            let stamp = PixelStamp::new(0.0044 * sx, 0.0076 * sy, Vec3::new(0.92, 0.95, 0.98) * fade);
             Self::emit_left_text(stamp, line, base_x, y, target);
-            y += 0.064;
+            y += 0.064 * sy;
         }
     }
 }
@@ -244,7 +254,7 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
         }
         if self.composing() || !self.feed.is_empty() {
             self.origin.emit_ui(avatar, target);
-            self.emit_overlay(16.0 / 9.0, target);
+            self.emit_overlay(DisplayFrame::hd(), target);
             return;
         }
         self.origin.emit_ui(avatar, target);
@@ -256,13 +266,13 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
         }
     }
 
-    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, aspect: f32) {
-        self.origin.draw_layer(pass, avatar, aspect);
+    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
+        self.origin.draw_layer(pass, avatar, frame);
         if self.origin.open() || (!self.composing() && self.feed.is_empty()) {
             return;
         }
         let mut ui_batch = QuadBatch::with_quad_capacity(512);
-        self.emit_overlay(aspect, &mut ui_batch);
+        self.emit_overlay(frame, &mut ui_batch);
         pass.select_blend(BlendPassMode::OverlayHud);
         pass.bind_camera(Mat4::IDENTITY, Vec3::Z);
         pass.stream_quads(&ui_batch);

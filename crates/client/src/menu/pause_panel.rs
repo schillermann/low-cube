@@ -1,6 +1,6 @@
-use crate::attire::TabletPresentation;
-use super::pause_tablet::{MainMenuTablet, TABLET_DISTANCE, TABLET_FOV_DEG};
-use super::widget::{AspectCanvas, ScreenBounds, ScreenPoint};
+use crate::attire::{ReadingTabletFrame, TabletPresentation};
+use super::pause_tablet::MainMenuTablet;
+use super::widget::{ScreenBounds, ScreenPoint};
 
 /// Selection resolved from pointer hover/click or keyboard navigation on the Main Pause Menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,8 +50,7 @@ impl PausePanel {
     }
 
     fn tablet_bounds(mx0: f32, my0: f32, mx1: f32, my1: f32) -> ScreenBounds {
-        let half_h = TABLET_DISTANCE * (TABLET_FOV_DEG.to_radians() * 0.5).tan();
-        let half_w = half_h * AspectCanvas::REFERENCE_ASPECT;
+        let (half_w, half_h) = ReadingTabletFrame::reference_half_extents();
         ScreenBounds::new(mx0 / half_w, my0 / half_h, mx1 / half_w, my1 / half_h)
     }
 

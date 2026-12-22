@@ -52,10 +52,10 @@ pub trait AvatarOptics {
     fn launch_triptych(&self) -> Option<world::LaunchTriptych> { None }
     fn cargo_ballast(&self) -> f32 { 0.0 }
     fn emit_intercom_bust(&self, _aspect: f32, _target: &mut dyn MeshTarget) -> Option<Mat4> { None }
-    fn emit_inspection_stage(&self, _aspect: f32, _target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> { None }
+    fn emit_inspection_stage(&self, _frame: crate::surface::DisplayFrame, _target: &mut dyn MeshTarget) -> Option<(Mat4, Vec3)> { None }
     #[cfg(test)]
     fn emit_inspection(&self, target: &mut dyn MeshTarget) {
-        let _ = self.emit_inspection_stage(16.0 / 9.0, target);
+        let _ = self.emit_inspection_stage(crate::surface::DisplayFrame::hd(), target);
     }
 }
 

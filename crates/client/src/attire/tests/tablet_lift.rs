@@ -112,12 +112,12 @@ fn test_inventory_and_holo_slate_animate_tablet_up_and_reverse_on_close() {
     avatar.emit_appearance(&mut armed_mesh);
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
     let mut start_slate = QuadLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut start_slate).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut start_slate).is_some());
     for _ in 0..30 {
         avatar.step_motion(1.0 / 60.0, &controls, &world);
     }
     let mut raised_slate = QuadLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut raised_slate).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut raised_slate).is_some());
     assert!(
         mean_y(&raised_slate) > mean_y(&start_slate) + 0.15,
         "Crafting glass slate must rise upward from below into reading position"
@@ -133,13 +133,13 @@ fn test_inventory_and_holo_slate_animate_tablet_up_and_reverse_on_close() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Escape)));
     avatar.step_motion(0.05, &controls, &world);
     let mut lowering_slate = QuadLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut lowering_slate).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut lowering_slate).is_some());
     assert!(mean_y(&lowering_slate) < mean_y(&raised_slate), "Closing slate must smoothly lower downward");
     for _ in 0..30 {
         avatar.step_motion(1.0 / 60.0, &controls, &world);
     }
     let mut closed_slate = QuadLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut closed_slate).is_none());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut closed_slate).is_none());
     let mut restored_mesh = QuadLedger::empty();
     avatar.emit_appearance(&mut restored_mesh);
     assert_eq!(restored_mesh.quads.len(), armed_mesh.quads.len(), "Closing slate must restore the right-hand tool");
@@ -147,12 +147,12 @@ fn test_inventory_and_holo_slate_animate_tablet_up_and_reverse_on_close() {
     // 3. Open Inventory (Satchel) with Tab and verify identical lift + right-hand stow behavior.
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
     let mut start_inv = QuadLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut start_inv).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut start_inv).is_some());
     for _ in 0..30 {
         avatar.step_motion(1.0 / 60.0, &controls, &world);
     }
     let mut raised_inv = QuadLedger::empty();
-    assert!(avatar.emit_inspection_stage(16.0 / 9.0, &mut raised_inv).is_some());
+    assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut raised_inv).is_some());
     assert!(
         mean_y(&raised_inv) > mean_y(&start_inv) + 0.15,
         "Inventory glass tablet must rise upward from below into reading position"
@@ -175,7 +175,7 @@ fn test_inventory_and_holo_slate_animate_tablet_up_and_reverse_on_close() {
     }
     let mut final_closed = QuadLedger::empty();
     assert!(
-        avatar.emit_inspection_stage(16.0 / 9.0, &mut final_closed).is_none(),
+        avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut final_closed).is_none(),
         "Closing Crafting Table after switching from Inventory must stow cleanly without flashing Inventory"
     );
 }

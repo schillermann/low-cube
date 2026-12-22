@@ -1,9 +1,10 @@
 use glam::{Mat4, Vec3};
 use engine::{BlendPassMode, FramePass, QuadBatch};
 use world::MeshTarget;
-use crate::menu::pause_tablet::MainMenuTablet;
-use crate::menu::view::MenuView;
-use crate::menu::widget::AspectCanvas;
+use crate::menu::inspection_modal::TabletStage;
+use crate::menu::portal::{BeaconHud, PunchBeacon};
+use crate::menu::view::{MenuView, VersionedView};
+use crate::surface::DisplayFrame;
 use super::phase::ModalPhase;
 
 /// Null-Object `MenuView` emitting nothing when the foreground 3D glass tablet carries the panel content.
@@ -13,25 +14,35 @@ impl MenuView for SilentMenuView {
     fn emit(&self, _target: &mut dyn MeshTarget) {}
 }
 
-/// Phase-routed foreground renderer submitting 3D studio / glass-tablet stages before the 2D HUD overlay (`2` fields).
+/// Phase-routed foreground renderer submitting 3D stages, modal canvas UI, and viewport-edge chrome (`2` fields).
 pub(super) struct EscapeOverlay {
     phase: ModalPhase,
-    aspect: f32,
+    frame: DisplayFrame,
 }
 
 impl EscapeOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(phase: ModalPhase, aspect: f32) -> Self {
-        Self { phase, aspect }
+    pub(super) const fn new(phase: ModalPhase, frame: DisplayFrame) -> Self {
+        Self { phase, frame }
+    }
+
+    pub(super) fn emit_chrome(self, beacon: &PunchBeacon, target: &mut dyn MeshTarget) {
+        let top_banner = BeaconHud::for_frame(beacon, self.frame, SilentMenuView);
+        if matches!(self.phase, ModalPhase::Gameplay) {
+            top_banner.emit(target);
+        } else {
+            VersionedView::for_frame(self.frame, top_banner).emit(target);
+        }
     }
 
     pub(super) fn draw(
         self,
         pass: &mut dyn FramePass,
         stage_proj: Mat4,
-        stage_batch: &QuadBatch,
-        ui_batch: &QuadBatch,
+        batches: (&QuadBatch, &QuadBatch, &QuadBatch),
+        emit_tablet: impl FnOnce(&mut dyn MeshTarget),
     ) {
+        let (stage_batch, ui_batch, chrome_batch) = batches;
         match self.phase {
             ModalPhase::CharacterWardrobe => {
                 let light = Vec3::new(0.35, 0.55, 0.75).normalize();
@@ -40,21 +51,25 @@ impl EscapeOverlay {
                 pass.bind_camera(stage_proj, light);
                 pass.stream_quads(stage_batch);
             }
-            ModalPhase::EscapePause => {
-                pass.select_blend(BlendPassMode::OverlayHud);
-                pass.bind_camera(MainMenuTablet::projection(self.aspect), Vec3::Z);
-                pass.stream_quads(stage_batch);
+            phase if phase.tablet_hosted() => {
+                TabletStage::human_eye(self.frame).render(pass, |split| emit_tablet(split));
             }
             _ => {}
         }
         pass.select_blend(BlendPassMode::OverlayHud);
-        let ui_proj = if matches!(self.phase, ModalPhase::Gameplay) {
-            Mat4::IDENTITY
-        } else {
-            AspectCanvas::new(self.aspect).projection()
-        };
-        pass.bind_camera(ui_proj, Vec3::Z);
-        pass.stream_quads(ui_batch);
+        if !ui_batch.vacant() {
+            let ui_proj = if matches!(self.phase, ModalPhase::Gameplay) {
+                Mat4::IDENTITY
+            } else {
+                self.phase.canvas_for(self.frame).projection()
+            };
+            pass.bind_camera(ui_proj, Vec3::Z);
+            pass.stream_quads(ui_batch);
+        }
+        if !chrome_batch.vacant() {
+            pass.bind_camera(Mat4::IDENTITY, Vec3::Z);
+            pass.stream_quads(chrome_batch);
+        }
         pass.select_blend(BlendPassMode::OpaqueDepth);
     }
 }

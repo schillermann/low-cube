@@ -19,7 +19,7 @@ const AMBER: Vec3 = Vec3::new(1.00, 0.68, 0.16);
 
 /// Immutable glowing glass rectangle positioned in local tablet coordinates (`4` private fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct MenuSlabPane {
+pub(crate) struct MenuSlabPane {
     rect: (f32, f32, f32, f32),
     depth: f32,
     color: Vec3,
@@ -28,16 +28,16 @@ pub(super) struct MenuSlabPane {
 
 impl MenuSlabPane {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(rect: (f32, f32, f32, f32), depth: f32, color: Vec3, glow: f32) -> Self {
+    pub(crate) const fn new(rect: (f32, f32, f32, f32), depth: f32, color: Vec3, glow: f32) -> Self {
         Self { rect, depth, color, glow }
     }
 
     /// Opaque (`alpha = 1.0`) unshaded UI rectangle positioned in local tablet coordinates.
-    pub(super) const fn solid(rect: (f32, f32, f32, f32), depth: f32, color: Vec3) -> Self {
+    pub(crate) const fn solid(rect: (f32, f32, f32, f32), depth: f32, color: Vec3) -> Self {
         Self::new(rect, depth, color, SOLID_UI_GLOW)
     }
 
-    pub(super) fn emit(self, frame: &LimbFrame, normal: Vec3, target: &mut dyn MeshTarget) {
+    pub(crate) fn emit(self, frame: &LimbFrame, normal: Vec3, target: &mut dyn MeshTarget) {
         let (x0, y0, x1, y1) = self.rect;
         target.push_quad(Quad::glowing(
             frame.point(x0, y0, self.depth),
@@ -50,14 +50,14 @@ impl MenuSlabPane {
         ));
     }
 
-    pub(super) fn emit_solid(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    pub(crate) fn emit_solid(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         self.emit(frame, SOLID_UI_NORMAL, target);
     }
 }
 
 /// Thick, sharp-mitered double-chevron (`<<`) cutout punched through a focused Nostromo button (`4` private fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ChevronCutout {
+pub(crate) struct ChevronCutout {
     right_x: f32,
     center_y: f32,
     half_height: f32,
@@ -66,11 +66,11 @@ pub(super) struct ChevronCutout {
 
 impl ChevronCutout {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(right_x: f32, center_y: f32, half_height: f32, depth: f32) -> Self {
+    pub(crate) const fn new(right_x: f32, center_y: f32, half_height: f32, depth: f32) -> Self {
         Self { right_x, center_y, half_height, depth }
     }
 
-    pub(super) fn emit(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    pub(crate) fn emit(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let hh = self.half_height;
         let dx = hh * 0.78;
         let thick = hh * 0.30;

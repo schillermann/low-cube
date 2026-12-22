@@ -2,29 +2,36 @@ use glam::{Mat4, Vec3};
 use world::{MeshTarget, Quad};
 use super::glyph::{FittedInk, PixelStamp, TextInk};
 
-/// Aspect-preserving 16:9 virtual orthographic canvas preventing horizontal stretching on ultrawide monitors (`1` field).
+/// Aspect-preserving 16:9 virtual canvas with optional logical zoom for floating menus and 3D tablets (`2` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AspectCanvas {
     aspect: f32,
+    zoom: f32,
 }
 
 impl AspectCanvas {
     pub const REFERENCE_ASPECT: f32 = 16.0 / 9.0;
 
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn from_aspect(aspect: f32) -> Self {
-        Self { aspect }
+    pub const fn from_parts(aspect: f32, zoom: f32) -> Self {
+        Self { aspect, zoom }
     }
 
     pub fn new(aspect: f32) -> Self {
-        Self::from_aspect(aspect.max(0.25))
+        Self::from_parts(aspect.max(0.25), 1.0)
     }
 
-    /// Returns `(scale_x, scale_y)` fitting the 16:9 menu stage cleanly inside any viewport aspect ratio.
+    /// Secondary constructor fitting the 16:9 canvas with an explicit logical viewport zoom in `[0.25, 1.0]`.
+    pub fn scaled(aspect: f32, zoom: f32) -> Self {
+        Self::from_parts(aspect.max(0.25), zoom.clamp(0.25, 1.0))
+    }
+
+    /// Returns `(scale_x, scale_y)` fitting the 16:9 menu stage cleanly inside any viewport aspect ratio and zoom.
     pub fn scale(self) -> (f32, f32) {
         let aspect = self.aspect.max(0.25);
-        let sx = (Self::REFERENCE_ASPECT / aspect).min(1.0);
-        let sy = (aspect / Self::REFERENCE_ASPECT).min(1.0);
+        let zoom = self.zoom.clamp(0.25, 1.0);
+        let sx = (Self::REFERENCE_ASPECT / aspect).min(1.0) * zoom;
+        let sy = (aspect / Self::REFERENCE_ASPECT).min(1.0) * zoom;
         (sx, sy)
     }
 

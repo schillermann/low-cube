@@ -1,10 +1,17 @@
+#[cfg(test)]
 use glam::Vec3;
+#[cfg(test)]
 use world::MeshTarget;
+#[cfg(test)]
 use crate::menu::glyph::PixelStamp;
-use crate::menu::view::{MenuView, TitledCard};
+#[cfg(test)]
+use crate::menu::view::MenuView;
 use crate::menu::widget::{ScreenBounds, ScreenPoint};
+#[cfg(test)]
 use super::beacon::PortalStatus;
-use super::invite::{PortalDirective, PortalNotice};
+use super::invite::PortalDirective;
+#[cfg(test)]
+use super::invite::PortalNotice;
 
 /// Stateless button geometry for the dedicated Step 2/2 NAT Counter-Punch Waiting screen.
 pub struct WaitingBounds;
@@ -63,28 +70,22 @@ impl WaitingChoice {
 }
 
 /// Dedicated Step 2/2 Co-op Waiting card replacing the text-input form while awaiting host NAT punch.
+#[cfg(test)]
 #[derive(Clone, Copy)]
 pub struct PunchWaitBody<'a> {
     status: &'a PortalStatus,
     pointer: ScreenPoint,
 }
 
+#[cfg(test)]
 impl<'a> PunchWaitBody<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(status: &'a PortalStatus, pointer: ScreenPoint) -> Self {
         Self { status, pointer }
     }
-
-    pub const fn card(self) -> TitledCard<'static, Self> {
-        TitledCard::new(
-            ScreenBounds::new(-0.72, -0.68, 0.72, 0.50),
-            "STEP 2/2: SEND REPLY TO HOST",
-            0.39,
-            self,
-        )
-    }
 }
 
+#[cfg(test)]
 impl MenuView for PunchWaitBody<'_> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         let bounds = WaitingBounds::new();
