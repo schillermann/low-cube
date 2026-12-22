@@ -139,6 +139,7 @@ pub trait SessionModal {
     fn sync_world_chart(&mut self, _avatar: &dyn Avatar, _world: &dyn world::PlanetaryWorld) {}
     fn sync_portal_chat(&mut self, _world: &mut dyn world::PlanetaryWorld) {}
     fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective;
+    fn reopen_pause(&mut self) {}
     fn focus_regained(&mut self) -> ModalDirective { ModalDirective::ContinueSession }
     fn sync_viewport(&mut self, _frame: DisplayFrame, _fullscreen: bool, _ui_scale: UiScale) {}
     fn move_cursor(&mut self, point: ScreenPoint);

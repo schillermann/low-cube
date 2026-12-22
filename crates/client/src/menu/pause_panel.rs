@@ -2,19 +2,45 @@ use crate::attire::TabletPresentation;
 use super::pause_tablet::{MainMenuTablet, TABLET_DISTANCE, TABLET_FOV_DEG};
 use super::widget::{AspectCanvas, ScreenBounds, ScreenPoint};
 
-/// Selection resolved from a mouse click on the Main Pause Menu.
+/// Selection resolved from pointer hover/click or keyboard navigation on the Main Pause Menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PauseSelection {
     Unmatched,
     Resume,
     OpenWorlds,
+    OpenMultiplayer,
     OpenWardrobe,
     OpenSettings,
-    OpenMultiplayer,
     Quit,
 }
 
-/// Encapsulated Main Pause Menu Split-Deck layout, hit-testing, and Expanse glass tablet assembly.
+impl PauseSelection {
+    /// Moves keyboard focus one button upward (`W` / `ArrowUp`), wrapping from top to bottom.
+    pub const fn step_up(self) -> Self {
+        match self {
+            Self::Unmatched | Self::Resume => Self::Quit,
+            Self::OpenWorlds => Self::Resume,
+            Self::OpenMultiplayer => Self::OpenWorlds,
+            Self::OpenWardrobe => Self::OpenMultiplayer,
+            Self::OpenSettings => Self::OpenWardrobe,
+            Self::Quit => Self::OpenSettings,
+        }
+    }
+
+    /// Moves keyboard focus one button downward (`S` / `ArrowDown`), wrapping from bottom to top.
+    pub const fn step_down(self) -> Self {
+        match self {
+            Self::Unmatched | Self::Quit => Self::Resume,
+            Self::Resume => Self::OpenWorlds,
+            Self::OpenWorlds => Self::OpenMultiplayer,
+            Self::OpenMultiplayer => Self::OpenWardrobe,
+            Self::OpenWardrobe => Self::OpenSettings,
+            Self::OpenSettings => Self::Quit,
+        }
+    }
+}
+
+/// Encapsulated Main Pause Menu vertical-stack layout, hit-testing, and compact Expanse glass tablet assembly.
 pub struct PausePanel;
 
 impl PausePanel {
@@ -29,28 +55,32 @@ impl PausePanel {
         ScreenBounds::new(mx0 / half_w, my0 / half_h, mx1 / half_w, my1 / half_h)
     }
 
+    fn column_row(my0: f32, my1: f32) -> ScreenBounds {
+        Self::tablet_bounds(-0.124, my0, 0.124, my1)
+    }
+
     pub fn resume_button(&self) -> ScreenBounds {
-        Self::tablet_bounds(0.086, 0.056, 0.274, 0.116)
-    }
-
-    pub fn character_button(&self) -> ScreenBounds {
-        Self::tablet_bounds(-0.286, -0.048, -0.100, 0.016)
-    }
-
-    pub fn settings_button(&self) -> ScreenBounds {
-        Self::tablet_bounds(-0.084, -0.048, 0.102, 0.016)
-    }
-
-    pub fn multiplayer_button(&self) -> ScreenBounds {
-        Self::tablet_bounds(-0.286, -0.128, -0.100, -0.064)
+        Self::column_row(0.060, 0.104)
     }
 
     pub fn worlds_button(&self) -> ScreenBounds {
-        Self::tablet_bounds(-0.084, -0.128, 0.102, -0.064)
+        Self::column_row(0.010, 0.046)
+    }
+
+    pub fn multiplayer_button(&self) -> ScreenBounds {
+        Self::column_row(-0.034, 0.002)
+    }
+
+    pub fn character_button(&self) -> ScreenBounds {
+        Self::column_row(-0.078, -0.042)
+    }
+
+    pub fn settings_button(&self) -> ScreenBounds {
+        Self::column_row(-0.122, -0.086)
     }
 
     pub fn quit_button(&self) -> ScreenBounds {
-        Self::tablet_bounds(0.130, -0.126, 0.254, -0.076)
+        Self::column_row(-0.172, -0.136)
     }
 
     pub fn select(&self, pointer: ScreenPoint) -> PauseSelection {
@@ -71,12 +101,12 @@ impl PausePanel {
         }
     }
 
-    pub const fn tablet(
+    pub const fn focused_tablet(
         &self,
-        pointer: ScreenPoint,
+        focus: PauseSelection,
         hosted: bool,
         presentation: TabletPresentation,
     ) -> MainMenuTablet {
-        MainMenuTablet::new(pointer, hosted, presentation)
+        MainMenuTablet::focused(focus, hosted, presentation)
     }
 }

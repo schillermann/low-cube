@@ -2,6 +2,7 @@ mod beacon_tests;
 mod chat_tests;
 mod controls_tablet_tests;
 mod inspection_tests;
+mod pause_nav_tests;
 mod pause_tablet_tests;
 mod portal_tests;
 mod settings_tests;

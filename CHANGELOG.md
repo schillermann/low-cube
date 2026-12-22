@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.208.0] - 2026-12-22
+
+### Added
+- Added keyboard navigation for the Main Pause Menu (`PauseDeck` in `crates/client/src/menu/escape_menu/pause_deck.rs`, `PauseSelection::step_up` / `step_down`) supporting `W`/`S` and `ArrowUp`/`ArrowDown` vertical cycling with wrap-around, `Enter` activation, seamless pointer-hover focus synchronization, and `LobbyGateModal` startup guard protection (`SessionModal::reopen_pause`).
+- Added `SlabContour::vertical_terminal` (`crates/client/src/holo_slate/slab.rs`) providing a compact vertical Expanse hand-terminal silhouette (`0.316 m × 0.444 m`) for single-column stacked menus.
+
+### Changed
+- Redesigned `MainMenuTablet` and `PausePanel` (`pause_panel.rs`, `pause_slab.rs`, `pause_tablet.rs`) from a wide landscape split-deck into a laterally compact vertical tablet with all 6 command buttons (`RESUME >`, `WORLDS`, `MULTIPLAYER`, `CHARACTER`, `SETTINGS`, `QUIT`) stacked in one centered column.
+- Converted all Main Menu button faces, resting accent strips, and hover rims to 100% opaque unshaded UI quads (`MenuSlabPane::solid` / `emit_solid`) while preserving the surrounding translucent crystal-glass terminal shell.
+- Replaced the 6-layer generic `MainMenuTablet` decorator stack with flat sequential `GlassSlab` stages (`MainMenuRibbonSlab`, `MainMenuDeckSlab`, `MainMenuButtonsSlab`) and a `<= 3`-layer shell envelope.
+
 ## [0.207.0] - 2026-12-21
 
 ### Added

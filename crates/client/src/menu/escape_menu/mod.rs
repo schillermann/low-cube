@@ -1,5 +1,6 @@
 mod overlay;
 mod panels;
+mod pause_deck;
 mod personal;
 mod phase;
 
@@ -160,6 +161,11 @@ impl SessionModal for EscapeMenu {
         ModalDirective::ContinueSession
     }
 
+    fn reopen_pause(&mut self) {
+        self.phase = ModalPhase::EscapePause;
+        self.panels.open_pause();
+    }
+
     fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
         self.frame = frame;
         self.panels.sync_display(fullscreen, ui_scale);
@@ -243,7 +249,7 @@ impl SessionModal for EscapeMenu {
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
         if matches!(self.phase, ModalPhase::EscapePause) {
-            self.panels.emit_pause_tablet(self.pointer, target);
+            self.panels.emit_pause_tablet(target);
         }
         self.panels.emit_ui(self.phase, self.pointer, avatar, self.frame, target);
     }
@@ -258,7 +264,7 @@ impl SessionModal for EscapeMenu {
         let mut stage_batch = QuadBatch::empty();
         self.emit_studio(&mut stage_batch);
         if matches!(self.phase, ModalPhase::EscapePause) {
-            self.panels.emit_pause_tablet(self.pointer, &mut stage_batch);
+            self.panels.emit_pause_tablet(&mut stage_batch);
         }
         let mut ui_batch = QuadBatch::empty();
         let active_frame = self.frame.reconciled_aspect(aspect);

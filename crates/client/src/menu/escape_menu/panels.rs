@@ -1,7 +1,6 @@
 use winit::keyboard::KeyCode;
 use engine::{FramePass, QuadBatch};
 use world::MeshTarget;
-use crate::attire::TabletPresentation;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::clipboard::TextClipboard;
@@ -14,28 +13,27 @@ use crate::menu::ModalDirective;
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use crate::world_vault::DiskWorldVault;
 use super::overlay::{EscapeOverlay, SilentMenuView};
+use super::pause_deck::PauseDeck;
 use super::personal::PersonalPanels;
 use super::phase::{ModalPhase, PendingDirective};
 
-const TABLET_LIFT_ORIGIN: f32 = 0.45;
-
-/// Strictly encapsulated collaborator panels and pause tablet lift owned by `EscapeMenu` (`4` fields).
+/// Strictly encapsulated collaborator panels and pause tablet deck owned by `EscapeMenu` (`4` fields).
 pub(super) struct StudioPanels {
     worlds: Box<dyn WorldPanel>,
     portal: PortalStudio,
     personal: PersonalPanels,
-    pause_lift: TabletPresentation,
+    pause_deck: PauseDeck,
 }
 
 impl StudioPanels {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    fn with_lift(
+    fn with_deck(
         worlds: Box<dyn WorldPanel>,
         portal: PortalStudio,
         personal: PersonalPanels,
-        pause_lift: TabletPresentation,
+        pause_deck: PauseDeck,
     ) -> Self {
-        Self { worlds, portal, personal, pause_lift }
+        Self { worlds, portal, personal, pause_deck }
     }
 
     pub(super) fn new(
@@ -43,7 +41,7 @@ impl StudioPanels {
         portal: PortalStudio,
         personal: PersonalPanels,
     ) -> Self {
-        Self::with_lift(worlds, portal, personal, TabletPresentation::stowed())
+        Self::with_deck(worlds, portal, personal, PauseDeck::stowed())
     }
 
     pub(super) fn assembled(
@@ -81,23 +79,27 @@ impl StudioPanels {
     pub(super) fn clear_active_world(&mut self) { self.worlds.clear_active_world(); }
     pub(super) fn cancel_join_dial(&mut self) { self.portal.clear_dial_state(); }
     pub(super) fn cancel_rebind_focus(&mut self) { self.personal.cancel_rebind(); }
-    pub(super) fn move_pointer(&mut self, phase: ModalPhase, point: ScreenPoint) { self.personal.move_pointer(phase, point); }
+    pub(super) fn move_pointer(&mut self, phase: ModalPhase, point: ScreenPoint) {
+        if matches!(phase, ModalPhase::EscapePause) {
+            self.pause_deck.track_pointer(point);
+        }
+        self.personal.move_pointer(phase, point);
+    }
+
     pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) { self.personal.sync_display(fullscreen, ui_scale); }
     pub(super) fn release_grip(&mut self) { self.personal.release_grip(); }
 
     pub(super) fn open_pause(&mut self) {
         self.portal.refresh_startup_copy();
-        self.pause_lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
+        self.pause_deck.open();
     }
 
     pub(super) fn return_to_pause(&mut self) {
-        if !self.pause_lift.right_hand_stowed() {
-            self.pause_lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
-        }
+        self.pause_deck.return_from_subpanel();
     }
 
     pub(super) fn stow_pause(&mut self) {
-        self.pause_lift = TabletPresentation::stowed();
+        self.pause_deck.stow();
     }
 
     fn open_worlds(&mut self) -> ModalPhase {
@@ -110,11 +112,10 @@ impl StudioPanels {
         }
     }
 
-    pub(super) fn press_pause(&mut self, pointer: ScreenPoint, surface: &dyn PlatformSurface) -> (ModalPhase, ModalDirective) {
-        match PausePanel::new().select(pointer) {
+    fn activate_pause(&mut self, selection: PauseSelection, pointer: ScreenPoint) -> (ModalPhase, ModalDirective) {
+        match selection {
             PauseSelection::Resume => {
                 self.stow_pause();
-                surface.capture_cursor();
                 (ModalPhase::Gameplay, ModalDirective::ContinueSession)
             }
             PauseSelection::OpenWorlds => (self.open_worlds(), ModalDirective::ContinueSession),
@@ -127,6 +128,15 @@ impl StudioPanels {
             PauseSelection::Quit => (ModalPhase::EscapePause, ModalDirective::ExitGame),
             PauseSelection::Unmatched => (ModalPhase::EscapePause, ModalDirective::ContinueSession),
         }
+    }
+
+    pub(super) fn press_pause(&mut self, pointer: ScreenPoint, surface: &dyn PlatformSurface) -> (ModalPhase, ModalDirective) {
+        let selection = PausePanel::new().select(pointer);
+        let (next, directive) = self.activate_pause(selection, pointer);
+        if matches!(next, ModalPhase::Gameplay) {
+            surface.capture_cursor();
+        }
+        (next, directive)
     }
 
     fn resolve_world_step(
@@ -200,6 +210,17 @@ impl StudioPanels {
             ModalPhase::EscapePause | ModalPhase::MultiplayerHub if ctrl_held && code == KeyCode::KeyV => {
                 phase.apply_portal(self.portal.paste_guest_reply())
             }
+            ModalPhase::EscapePause if !ctrl_held && matches!(code, KeyCode::KeyW | KeyCode::ArrowUp) => {
+                self.pause_deck.step_up();
+                (phase, ModalDirective::ContinueSession)
+            }
+            ModalPhase::EscapePause if !ctrl_held && matches!(code, KeyCode::KeyS | KeyCode::ArrowDown) => {
+                self.pause_deck.step_down();
+                (phase, ModalDirective::ContinueSession)
+            }
+            ModalPhase::EscapePause if !ctrl_held && matches!(code, KeyCode::Enter | KeyCode::NumpadEnter) => {
+                self.activate_pause(self.pause_deck.focused(), ScreenPoint::center())
+            }
             _ => (phase, ModalDirective::ContinueSession),
         }
     }
@@ -229,7 +250,7 @@ impl StudioPanels {
         self.portal.step(dt);
         match phase {
             ModalPhase::CharacterWardrobe => self.personal.step_wardrobe(dt),
-            ModalPhase::EscapePause => self.pause_lift = self.pause_lift.step_toward(true, dt),
+            ModalPhase::EscapePause => self.pause_deck.step(dt),
             _ => {}
         }
     }
@@ -238,10 +259,8 @@ impl StudioPanels {
         self.personal.emit_stage(target);
     }
 
-    pub(super) fn emit_pause_tablet(&self, pointer: ScreenPoint, target: &mut dyn MeshTarget) {
-        PausePanel::new()
-            .tablet(pointer, self.portal.hosted_active(), self.pause_lift)
-            .emit(target);
+    pub(super) fn emit_pause_tablet(&self, target: &mut dyn MeshTarget) {
+        self.pause_deck.emit(self.portal.hosted_active(), target);
     }
 
     pub(super) fn emit_ui(&self, phase: ModalPhase, pointer: ScreenPoint, avatar: &dyn Avatar, frame: DisplayFrame, target: &mut dyn MeshTarget) {

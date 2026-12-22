@@ -29,6 +29,17 @@ impl PauseTabletProbe {
             .count()
     }
 
+    fn opaque_ui_count(&self) -> usize {
+        self.quads
+            .iter()
+            .filter(|q| {
+                !q.holographic()
+                    && q.radiate(|g| (g + 1.0).abs() < 1e-4)
+                    && q.transfer(|_, _, _, _, n, _| n.z >= 0.999)
+            })
+            .count()
+    }
+
     fn emissive_count(&self) -> usize {
         self.quads
             .iter()
@@ -59,14 +70,19 @@ impl MeshTarget for PauseTabletProbe {
 
 #[test]
 fn test_main_menu_tablet_renders_split_deck_glass_low_cube_emblem_and_daylight_sdf_ink() {
-    let off_button = ScreenPoint::new(-0.95, 0.95);
+    let off_button = PausePanel::new().select(ScreenPoint::new(-0.95, 0.95));
     let mut idle = PauseTabletProbe::empty();
-    MainMenuTablet::new(off_button, false, TabletPresentation::raised()).emit(&mut idle);
+    MainMenuTablet::focused(off_button, false, TabletPresentation::raised()).emit(&mut idle);
 
     assert!(
-        idle.glass_count() >= 55,
-        "Split-Deck Main Menu tablet must emit crystal plate, bevels, 15-beam LOW CUBE logo, obsidian ribbon, rectangular buttons, and telemetry card, got {}",
+        idle.glass_count() >= 45,
+        "Compact vertical Main Menu tablet must emit crystal plate, bevels, 15-beam LOW CUBE logo, header, obsidian ribbon, and deck well, got {}",
         idle.glass_count()
+    );
+    assert_eq!(
+        idle.opaque_ui_count(),
+        10,
+        "Idle Main Menu must render all 6 button bodies and 4 resting accent strips as 100% opaque UI quads"
     );
     let logo_beams = idle
         .quads
@@ -74,7 +90,7 @@ fn test_main_menu_tablet_renders_split_deck_glass_low_cube_emblem_and_daylight_s
         .filter(|q| {
             !q.holographic()
                 && q.radiate(|g| (-8.48..=-8.36).contains(&g))
-                && q.transfer(|v0, _, _, _, _, col| v0.x > 0.24 && v0.y > 0.14 && col.x > 0.65 && col.z > 0.85)
+                && q.transfer(|v0, _, _, _, _, col| v0.x > 0.10 && v0.y > 0.18 && col.x > 0.65 && col.z > 0.85)
         })
         .count();
     assert_eq!(
@@ -96,7 +112,7 @@ fn test_main_menu_tablet_renders_split_deck_glass_low_cube_emblem_and_daylight_s
     assert!(idle.all_steady_daylight_ink(), "All Main Menu tablet SDF ink must be steady solid-glass ink with daylight halo");
 
     let mut hosted = PauseTabletProbe::empty();
-    MainMenuTablet::new(off_button, true, TabletPresentation::raised()).emit(&mut hosted);
+    MainMenuTablet::focused(off_button, true, TabletPresentation::raised()).emit(&mut hosted);
     assert_eq!(
         hosted.emissive_count(),
         6,
@@ -126,17 +142,22 @@ fn test_escape_key_animates_main_menu_glass_tablet_upward_and_highlights_hovered
         "Opening Main Menu must smoothly lift the Expanse glass tablet upward into reading position"
     );
 
-    let char_btn = PausePanel::new().character_button();
+    let panel = PausePanel::new();
+    let char_btn = panel.character_button();
     let mut hovered = PauseTabletProbe::empty();
-    MainMenuTablet::new(
-        ScreenPoint::new(char_btn.center_x(), char_btn.center_y()),
+    MainMenuTablet::focused(
+        panel.select(ScreenPoint::new(char_btn.center_x(), char_btn.center_y())),
         false,
         TabletPresentation::raised(),
     )
     .emit(&mut hovered);
     let mut unhovered = PauseTabletProbe::empty();
-    MainMenuTablet::new(ScreenPoint::new(-0.95, 0.95), false, TabletPresentation::raised())
-        .emit(&mut unhovered);
+    MainMenuTablet::focused(
+        panel.select(ScreenPoint::new(-0.95, 0.95)),
+        false,
+        TabletPresentation::raised(),
+    )
+    .emit(&mut unhovered);
 
     assert!(
         hovered.emissive_count() > unhovered.emissive_count() && hovered.quads.len() > unhovered.quads.len(),
@@ -173,5 +194,79 @@ fn test_main_menu_tablet_projection_aligns_buttons_with_aspect_canvas_across_all
                 btn.center_y() * sy
             );
         }
+    }
+}
+
+#[test]
+fn test_main_menu_is_laterally_compact_with_vertically_stacked_buttons_and_contained_ink() {
+    let panel = PausePanel::new();
+    let ordered = [
+        panel.resume_button(),
+        panel.worlds_button(),
+        panel.multiplayer_button(),
+        panel.character_button(),
+        panel.settings_button(),
+        panel.quit_button(),
+    ];
+
+    let (first_x0, _, first_x1, _) = ordered[0].transfer(|x0, y0, x1, y1| (x0, y0, x1, y1));
+    assert!(
+        first_x1 - first_x0 < 0.60,
+        "Stacked main menu buttons must stay laterally compact in NDC width, got {}",
+        first_x1 - first_x0
+    );
+
+    for pair in ordered.windows(2) {
+        let (ax0, ay0, ax1, _) = pair[0].transfer(|x0, y0, x1, y1| (x0, y0, x1, y1));
+        let (bx0, _, bx1, by1) = pair[1].transfer(|x0, y0, x1, y1| (x0, y0, x1, y1));
+        assert!(
+            (ax0 - bx0).abs() < 1e-5 && (ax1 - bx1).abs() < 1e-5,
+            "All stacked buttons must share one single vertical column"
+        );
+        assert!(
+            by1 < ay0,
+            "Each button must sit strictly below the previous button without overlap ({by1} >= {ay0})"
+        );
+    }
+
+    for hosted in [false, true] {
+        let mut probe = PauseTabletProbe::empty();
+        MainMenuTablet::focused(
+            panel.select(ScreenPoint::new(-0.95, 0.95)),
+            hosted,
+            TabletPresentation::raised(),
+        )
+        .emit(&mut probe);
+        let max_abs_x = probe
+            .quads
+            .iter()
+            .map(|q| {
+                q.transfer(|v0, v1, v2, v3, _, _| {
+                    v0.x.abs().max(v1.x.abs()).max(v2.x.abs()).max(v3.x.abs())
+                })
+            })
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_abs_x <= 0.162,
+            "Compact vertical main menu slab and all SDF ink (hosted={hosted}) must stay within +/-0.162m, got {max_abs_x}"
+        );
+        let header_ink_outside_pill = probe
+            .quads
+            .iter()
+            .filter(|q| q.radiate(|g| g <= SDF_GLOW_BASE + 0.5))
+            .filter(|q| q.transfer(|v0, _, _, _, _, _| v0.y > 0.184))
+            .filter(|q| {
+                q.transfer(|v0, v1, v2, v3, _, _| {
+                    let min_x = v0.x.min(v1.x).min(v2.x).min(v3.x);
+                    let max_x = v0.x.max(v1.x).max(v2.x).max(v3.x);
+                    min_x < -0.096 || max_x > 0.098
+                })
+            })
+            .count();
+        assert_eq!(
+            header_ink_outside_pill,
+            0,
+            "Header banner text (hosted={hosted}) must fit cleanly inside the compact header pill without touching pips or logo"
+        );
     }
 }

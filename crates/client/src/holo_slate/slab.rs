@@ -45,6 +45,11 @@ impl SlabContour {
         Self::expanse(0.310, 0.195)
     }
 
+    /// Compact vertical Expanse hand-terminal silhouette for single-column stacked menus.
+    pub const fn vertical_terminal() -> Self {
+        Self::new(0.158, 0.222, 0.012, (-0.068, 0.022))
+    }
+
     /// Feeds encapsulated half-extents to a consumer without exposing raw getters.
     pub(crate) fn measure<T>(&self, consumer: impl FnOnce(f32, f32) -> T) -> T {
         consumer(self.half_width, self.half_height)

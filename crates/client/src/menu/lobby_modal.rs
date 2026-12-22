@@ -139,7 +139,12 @@ impl<M: SessionModal> SessionModal for LobbyGateModal<M> {
             ModalDirective::OpenPortal if matches!(self.gate, LobbyGate::Guarding) => {
                 ModalDirective::ContinueSession
             }
-            other => other,
+            other => {
+                if matches!(self.gate, LobbyGate::Guarding) && !self.origin.open() {
+                    self.origin.reopen_pause();
+                }
+                other
+            }
         }
     }
 
