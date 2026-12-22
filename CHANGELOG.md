@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.209.0] - 2026-12-22
+
+### Added
+- Added `NostromoGlassSlab` (`crates/client/src/holo_slate/handheld.rs`) and `CrystalPlate::nostromo` / `CrystalPlate::tinted` (`crates/client/src/holo_slate/slab.rs`) rendering a dark smoked 1979 Alien / USCSS Nostromo CRT phosphor-black glass tablet housing with phosphor-green beveled walls and edges.
+- Added `ChevronCutout` (`crates/client/src/menu/pause_slab.rs`) rendering a crisp white vector `<<` focus marker matched to the uppercase height and stroke width of each button label.
+
+### Changed
+- Restyled `MainMenuTablet`, `MainMenuHeaderSlab`, `MainMenuRibbonSlab`, `MainMenuDeckSlab`, and `CommandButton` (`pause_slab.rs`, `pause_tablet.rs`) in a Ridley Scott *Alien* (1979) MU-TH-UR 6000 CRT phosphor-green, amber, and hazard-red industrial terminal palette with `MU-TH-UR // 2037` header, numbered command rows (`01`–`06`), subtle CRT scanlines without an enclosing button-group box, and a two-tone footer rendering `NAV`, `//`, and `SELECT` in pure white alongside phosphor-green key hints.
+
 ## [0.208.0] - 2026-12-22
 
 ### Added

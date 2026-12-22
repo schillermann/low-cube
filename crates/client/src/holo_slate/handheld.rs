@@ -134,6 +134,35 @@ impl GlassSlab for HandheldGlassSlab {
     }
 }
 
+/// Dark smoked 1979 Nostromo CRT glass slab uniting phosphor-black plate, green bevel walls, and diodes (`2` private fields).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct NostromoGlassSlab {
+    contour: SlabContour,
+    accent: Vec3,
+}
+
+impl NostromoGlassSlab {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) const fn new(contour: SlabContour, accent: Vec3) -> Self {
+        Self { contour, accent }
+    }
+}
+
+impl GlassSlab for NostromoGlassSlab {
+    fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        EdgeDiodeSlab::new(
+            BeveledEdgeSlab::new(
+                CrystalPlate::nostromo(self.contour),
+                self.contour,
+                Vec3::new(0.28, 0.84, 0.44),
+            ),
+            self.contour,
+            self.accent,
+        )
+        .emit(frame, target);
+    }
+}
+
 /// Pure-OOP decorator lifting any `GlassSlab` into eye-level reading position on the steady solid-glass pipeline (`2` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PresentedSlab<S> {

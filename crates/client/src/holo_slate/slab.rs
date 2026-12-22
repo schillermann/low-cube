@@ -5,6 +5,7 @@ use crate::attire::LimbFrame;
 const GLASS_FRONT_Z: f32 = 0.0170;
 const GLASS_BACK_Z: f32 = 0.0205;
 const CLEAR_GLASS_GLOW: f32 = -8.09;
+const SMOKED_CRT_GLOW: f32 = -8.85;
 const EDGE_WALL_GLOW: f32 = -8.26;
 const EDGE_RIM_GLOW: f32 = -8.22;
 const SMOKY_WELL_GLOW: f32 = -8.52;
@@ -80,22 +81,33 @@ impl SlabContour {
     }
 }
 
-/// Core frameless clear-glass plate composed of four non-overlapping translucent bands (`2` private fields).
+/// Core frameless glass plate composed of four non-overlapping translucent bands (`3` private fields).
 #[derive(Clone, Copy, Debug)]
 pub struct CrystalPlate {
     contour: SlabContour,
     tint: Vec3,
+    glow: f32,
 }
 
 impl CrystalPlate {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn tinted(contour: SlabContour, tint: Vec3, glow: f32) -> Self {
+        Self { contour, tint, glow }
+    }
+
+    /// Secondary constructor for clear-glass tint using the standard translucent glass alpha.
     pub const fn new(contour: SlabContour, tint: Vec3) -> Self {
-        Self { contour, tint }
+        Self::tinted(contour, tint, CLEAR_GLASS_GLOW)
     }
 
     /// Crystal-clear cool-tinted Expanse glass pane.
     pub const fn expanse(contour: SlabContour) -> Self {
         Self::new(contour, Vec3::new(0.46, 0.78, 0.92))
+    }
+
+    /// Deep smoked 1979 Nostromo CRT phosphor-black glass housing plate.
+    pub const fn nostromo(contour: SlabContour) -> Self {
+        Self::tinted(contour, Vec3::new(0.016, 0.044, 0.024), SMOKED_CRT_GLOW)
     }
 }
 
@@ -118,7 +130,7 @@ impl GlassSlab for CrystalPlate {
                 frame.point(d.0, d.1, GLASS_BACK_Z),
                 normal,
                 self.tint,
-                CLEAR_GLASS_GLOW,
+                self.glow,
             ));
         }
     }

@@ -81,8 +81,8 @@ fn test_main_menu_tablet_renders_split_deck_glass_low_cube_emblem_and_daylight_s
     );
     assert_eq!(
         idle.opaque_ui_count(),
-        10,
-        "Idle Main Menu must render all 6 button bodies and 4 resting accent strips as 100% opaque UI quads"
+        22,
+        "Idle Main Menu must render all 6 Nostromo button bodies, 6 index rails, 6 code dividers, and 4 resting strips as 100% opaque UI quads"
     );
     let logo_beams = idle
         .quads
@@ -160,8 +160,9 @@ fn test_escape_key_animates_main_menu_glass_tablet_upward_and_highlights_hovered
     .emit(&mut unhovered);
 
     assert!(
-        hovered.emissive_count() > unhovered.emissive_count() && hovered.quads.len() > unhovered.quads.len(),
-        "Hovering a rectangular Main Menu button must illuminate its top strip and rectangular rim"
+        hovered.emissive_count() > unhovered.emissive_count()
+            && hovered.opaque_ui_count() == unhovered.opaque_ui_count() + 7,
+        "Focusing a Nostromo button must illuminate its strip and add 4 opaque rim + 4 opaque << cutout quads (-1 resting strip => +7)"
     );
 }
 
@@ -267,6 +268,17 @@ fn test_main_menu_is_laterally_compact_with_vertically_stacked_buttons_and_conta
             header_ink_outside_pill,
             0,
             "Header banner text (hosted={hosted}) must fit cleanly inside the compact header pill without touching pips or logo"
+        );
+        let white_footer_glyphs = probe
+            .quads
+            .iter()
+            .filter(|q| q.radiate(|g| g <= SDF_GLOW_BASE + 0.5))
+            .filter(|q| q.transfer(|v0, _, _, _, _, col| v0.y < -0.19 && col.x > 0.99 && col.y > 0.99 && col.z > 0.99))
+            .count();
+        assert_eq!(
+            white_footer_glyphs,
+            11,
+            "Footer must render 'NAV', '//', and 'SELECT' (11 non-space glyphs) in white"
         );
     }
 }
