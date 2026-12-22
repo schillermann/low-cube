@@ -72,6 +72,20 @@ All code in this project must strictly adhere to **Pure Object-Oriented Programm
 - **No `is_` Prefix for Methods/Functions**: In Elegant Objects, boolean-returning methods must never be prefixed with `is_` (or `has_`). Use declarative adjectives, predicates, or nouns directly (e.g., `passable()`, `unobstructed()`, `precipice()`, `floor_contact()`, `cliff_impact()`, `crouching()`, `expanded()`, `in_zone()`, `reciprocal_to()`, `walkable_with()`).
 - **Fail Fast (Never Fail Safe)**: Never swallow errors, suppress failures, or silently substitute dummy fallback values when an invalid state, contract violation, or corrupt condition occurs. Fail immediately at the earliest possible moment (e.g., via panic or error propagation) rather than masking defects with fail-safe compromises.
 
+### 3. Avoid Deep Generic Decorator Towers (Rust Ergonomics)
+
+Decorator composition must stay hidden behind interfaces—never leak deeply nested generic types (like `Stage<A<B<C<D<E>>>>>`) across module or subsystem boundaries. Deep generic towers break encapsulation, slow incremental builds via monomorphization bloat, inflate stack frames, and produce unreadable compiler errors.
+
+- **Cap generic nesting (`<= 3` layers, module-internal & tests only):** Never expose nested generic decorator types in public structs, type aliases, or cross-module signatures.
+- **Hide cohesive stacks in named Domain Envelopes:** Wrap an internal 2–3-layer decorator stack in a single private-field domain object implementing the same trait (e.g., `StyledHelm`, `ServerGpuChoice`, `SessionDisplay`). Never reach through `.inner().inner()` chains.
+- **Use `dyn Trait` at coarse subsystem seams, never in hot loops:**
+  - **Coarse boundaries (per frame, pass, or subsystem):** Assemble concrete stacks flat at the composition root and cross boundaries via `Box<dyn Trait>`, `&dyn Trait`, or `&mut dyn Trait` (`PlanetaryWorld`, `Avatar`, `ScenePass`, `PlatformSurface`, `SoundDeck`). Keep boundary traits object-safe and segregated (prefer `<= 5` methods per sub-trait).
+  - **Hot inner loops (per voxel, quad, vertex, or audio sample):** Keep execution concrete and contiguous (`Brick8`, `PackedQuad`, `GreedyBrickQuads`, stack-allocated physics steps)—never dispatch `dyn Trait` per element.
+- **Tell-Don't-Ask sinks for large output, immutable values for small state:** Stream large or recurring frame/mesh/audio output into reusable `&mut` sinks (`&mut dyn MeshTarget`, `&mut QuadBatch`, `&mut dyn FramePass`) instead of allocating per layer. Keep small `Copy` domain objects (`SpaceState`, `CosmicPos`, `CraftPose`) immutable and returned by value.
+- **Prefer explicit pass objects over 5+ stacked decorators:** When a frame stage requires 5+ sequential transformations, model it as collaborating pass/sink objects driven in sequence rather than wrapping one type five layers deep.
+
+**Self-Check:** Before finishing a change, inspect every new or modified `pub` struct, type alias, and signature—replace any leaked decorator nesting with a **named Domain Envelope**, a **coarse `dyn Trait` seam**, or an **explicit pass**, and verify no `dyn Trait` dispatch sits inside a per-voxel/per-vertex/per-sample loop.
+
 ---
 
 ## Domain & Decorator Map (Fast Navigation)
