@@ -190,7 +190,17 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
         self.origin.release_mouse();
     }
 
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
+    fn accepts_text(&self) -> bool {
+        !self.chart_open() && self.origin.accepts_text()
+    }
+
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
         if self.chart_open() {
             if self.bindings.get().matches(ControlAction::SystemMap, InputTrigger::Key(code)) {
                 self.close_chart();
@@ -201,7 +211,7 @@ impl<M: SessionModal> SessionModal for SolarChartModal<M> {
             }
             return ModalDirective::ContinueSession;
         }
-        self.origin.handle_key(code, ctrl_held, avatar)
+        self.origin.handle_key(code, ctrl_held, surface, avatar)
     }
 
     fn handle_text(&mut self, text: &str) {

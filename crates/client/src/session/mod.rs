@@ -174,11 +174,12 @@ impl Session for GameSession {
                 }
                 if self.stage.modal_open() {
                     if pressed {
+                        let accepted_text = self.stage.modal_accepts_text();
                         if matches!(self.stage.handle_modal_key(code, &mut self.display), ModalDirective::ExitGame) {
                             event_loop.exit();
                             return;
                         }
-                        if !self.stage.ctrl_active() {
+                        if accepted_text && !self.stage.ctrl_active() {
                             let typed = text.as_deref().or_else(|| match &logical_key {
                                 winit::keyboard::Key::Character(s) => Some(s.as_str()),
                                 _ => None,

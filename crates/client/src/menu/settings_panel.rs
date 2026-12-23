@@ -8,7 +8,7 @@ use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, COBALT};
 use super::view::{MenuView, TitledCard};
 use super::widget::{ScreenBounds, ScreenPoint};
 
-/// Selection resolved from a mouse click on the Settings submenu.
+/// Selection resolved from pointer hover/click or keyboard navigation on the Settings submenu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsSelection {
     Unmatched,
@@ -17,6 +17,16 @@ pub enum SettingsSelection {
     CycleUiScale,
     OpenBlackBox,
     ReturnToPauseMenu,
+}
+
+impl SettingsSelection {
+    pub(crate) const ROWS: [Self; 5] = [
+        Self::OpenKeybindings,
+        Self::ToggleFullscreen,
+        Self::CycleUiScale,
+        Self::OpenBlackBox,
+        Self::ReturnToPauseMenu,
+    ];
 }
 
 /// Button content of the Settings submenu decorated by `TitledCard` (`3` private fields).
@@ -127,7 +137,7 @@ impl SettingsPanel {
     /// Emits all 5 Settings command rows in native 1979 Nostromo MU-TH-UR style onto `frame`.
     pub fn emit_nostromo(
         &self,
-        pointer: ScreenPoint,
+        focus: SettingsSelection,
         log_active: bool,
         display: DisplayProfile,
         frame: &LimbFrame,
@@ -141,14 +151,14 @@ impl SettingsPanel {
         let log_btn = NostromoButton::new("04", "LOG", self.log_button(), log_accent, NostromoStyle::Command);
         let log_btn = if log_active { log_btn.with_badge("REC") } else { log_btn };
         let rows = [
-            (NostromoButton::new("01", "KEYBINDINGS", self.keybindings_button(), COBALT, NostromoStyle::Command), self.keybindings_button(), false),
-            (disp_btn, self.display_button(), display.fullscreen()),
-            (NostromoButton::new("03", display.scale_button_label(), self.ui_scale_button(), scale_accent, NostromoStyle::Command), self.ui_scale_button(), scale_active),
-            (log_btn, self.log_button(), log_active),
-            (NostromoButton::new("05", "BACK", self.back_button(), COBALT, NostromoStyle::Command), self.back_button(), false),
+            (SettingsSelection::OpenKeybindings, NostromoButton::new("01", "KEYBINDINGS", self.keybindings_button(), COBALT, NostromoStyle::Command), false),
+            (SettingsSelection::ToggleFullscreen, disp_btn, display.fullscreen()),
+            (SettingsSelection::CycleUiScale, NostromoButton::new("03", display.scale_button_label(), self.ui_scale_button(), scale_accent, NostromoStyle::Command), scale_active),
+            (SettingsSelection::OpenBlackBox, log_btn, log_active),
+            (SettingsSelection::ReturnToPauseMenu, NostromoButton::new("05", "BACK", self.back_button(), COBALT, NostromoStyle::Command), false),
         ];
-        for (button, bounds, active) in rows {
-            button.emit(frame, bounds.contains(pointer), active, target);
+        for (selection, button, active) in rows {
+            button.emit(frame, focus == selection, active, target);
         }
     }
 

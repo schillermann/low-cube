@@ -83,6 +83,16 @@ impl WorldPanel for SavedWorldStudio {
         self.inner.press_roster(pointer, &mut persisted)
     }
 
+    fn handle_roster_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        sink: &mut dyn WorldDirectiveSink,
+    ) -> WorldPanelDirective {
+        let mut persisted = PersistedWorldSink::new(sink, self.archive.as_mut());
+        self.inner.handle_roster_key(code, ctrl_held, &mut persisted)
+    }
+
     fn press_creation(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
         let mut persisted = PersistedWorldSink::new(sink, self.archive.as_mut());
         self.inner.press_creation(pointer, &mut persisted)

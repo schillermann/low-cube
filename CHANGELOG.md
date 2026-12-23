@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.213.0] - 2026-12-23
+
+### Added
+- Added reusable Pure-OOP `CommandDeck` (`crates/client/src/menu/command_deck.rs`) and `KeypadDigit` (`crates/client/src/menu/nostromo_button.rs`) unifying `W`/`S`, arrow-key, `Enter`, mouse-hover, and top-row/numpad digit shortcuts (`1`–`9`) across numbered Nostromo tablet menus (`PauseDeck`, `SettingsDeck`, `PortalFocus`, and `WorldStudio`).
+- Enabled full `W`/`S`, arrow-key, and `Enter` navigation in the Settings (`01`–`05`), Flight Log (`01`–`03`), Multiplayer Hub (`01`–`04`), NAT Waiting (`01`–`03`), and My Worlds (`01`–`08`) tablet submenus, routing `&dyn PlatformSurface` through `SessionModal::handle_key` so fullscreen, UI scale, and cursor capture work seamlessly via keyboard.
+- Added `SessionModal::accepts_text` gating in `crates/client/src/session/mod.rs` so pressing a digit shortcut that opens a text-entry form (`CREATE WORLD`, `JOIN CO-OP`) never leaks that digit into the newly focused input box.
+
+### Changed
+- Removed decorative numeric prefixes from buttons on text-input forms (`CREATE WORLD`, `JOIN CO-OP`) so every displayed button number (`01`–`08`) across the UI corresponds to a live keyboard shortcut, and extended `CargoPodModal` shortcuts to accept `Numpad1`–`Numpad3`.
+
+### Fixed
+- Eliminated unused-import compiler warnings in `crates/client/src/holo_slate/mod.rs` by scoping test-only re-exports (`SmokyWellSlab`, `FooterBandSlab`, `HeaderBandSlab`) under `#[cfg(test)]`.
+- Guarded `StudioPanels::transition_phase` against self-transitions (`from == to`) so in-page `W`/`S` navigation preserves focus cleanly across submenu renders and viewport resizes.
+
 ## [0.212.1] - 2026-12-23
 
 ### Changed

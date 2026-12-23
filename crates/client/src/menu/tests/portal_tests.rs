@@ -54,7 +54,7 @@ fn test_in_game_menu_supports_twelve_char_code_fritzbox_punch_clipboard_paste_an
     let guest_punch = host_code.mint_punch(guest_ep).encode();
     menu.handle_text(&guest_punch.to_ascii_lowercase());
     assert_eq!(
-        menu.handle_key(KeyCode::Enter, false, &mut avatar),
+        menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar),
         ModalDirective::PunchGuest(guest_ep)
     );
 
@@ -74,7 +74,7 @@ fn test_in_game_menu_supports_twelve_char_code_fritzbox_punch_clipboard_paste_an
     let remote_code = PortalCode::new(Ipv4Addr::new(79, 210, 14, 88), 27833, 205);
     menu.handle_text(&remote_code.encode().replace('-', "").to_ascii_lowercase());
     assert_eq!(
-        menu.handle_key(KeyCode::Enter, false, &mut avatar),
+        menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar),
         ModalDirective::JoinPortal(JoinTarget::Wormhole(remote_code))
     );
 

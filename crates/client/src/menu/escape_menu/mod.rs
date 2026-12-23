@@ -4,8 +4,11 @@ mod pause_deck;
 mod personal;
 mod phase;
 mod realm;
+mod settings_deck;
 mod tablet_slide;
 mod tablet_surface;
+#[cfg(test)]
+mod test_fixtures;
 
 use winit::keyboard::KeyCode;
 use engine::{FramePass, QuadBatch};
@@ -14,17 +17,9 @@ use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use crate::world_vault::DiskWorldVault;
-#[cfg(test)]
-use super::black_box_panel::BlackBoxPanel;
 use super::clipboard::TextClipboard;
-#[cfg(test)]
-use super::clipboard::{MemoryClipboard, SystemClipboard};
 use super::portal::PortalInvite;
-#[cfg(test)]
-use super::portal::PortalStudio;
 use super::widget::ScreenPoint;
-#[cfg(test)]
-use super::worlds::{WorldPanel, WorldStudio};
 use super::{ModalDirective, SessionModal};
 use panels::StudioPanels;
 use phase::ModalPhase;
@@ -52,7 +47,7 @@ impl EscapeMenu {
     }
 
     fn resync_subpanel_pointer(&mut self) {
-        if !matches!(self.phase, ModalPhase::EscapePause) {
+        if !self.phase.tablet_hosted() {
             let mapped = self.mapped_pointer();
             self.panels.move_pointer(self.phase, mapped);
         }
@@ -63,40 +58,6 @@ impl EscapeMenu {
         self.phase = next;
         self.panels.transition_phase(prev, next);
         self.resync_subpanel_pointer();
-    }
-
-    #[cfg(test)]
-    pub fn closed() -> Self {
-        Self::with_clipboard(PortalInvite::empty(), Box::new(MemoryClipboard::seeded("")))
-    }
-
-    #[cfg(test)]
-    pub fn with_custom_portal(portal: PortalStudio) -> Self {
-        let bb = BlackBoxPanel::with_clipboard(Box::new(MemoryClipboard::seeded("")));
-        Self::new(ModalPhase::Gameplay, ScreenPoint::center(), StudioPanels::seeded(Box::new(WorldStudio::empty()), portal, bb))
-    }
-
-    #[cfg(test)]
-    pub fn with_custom_black_box(black_box: BlackBoxPanel) -> Self {
-        let portal = PortalStudio::with_invite(PortalInvite::empty(), Box::new(MemoryClipboard::seeded("")));
-        Self::new(ModalPhase::Gameplay, ScreenPoint::center(), StudioPanels::seeded(Box::new(WorldStudio::empty()), portal, black_box))
-    }
-
-    #[cfg(test)]
-    pub fn with_clipboard(invite: PortalInvite, clipboard: Box<dyn TextClipboard>) -> Self {
-        let portal = PortalStudio::with_invite(invite, clipboard);
-        let bb = BlackBoxPanel::with_clipboard(SystemClipboard::new().detached());
-        Self::new(ModalPhase::Gameplay, ScreenPoint::center(), StudioPanels::seeded(Box::new(WorldStudio::empty()), portal, bb))
-    }
-
-    #[cfg(test)]
-    pub fn opened_on_worlds(worlds: Box<dyn WorldPanel>) -> Self {
-        let portal = PortalStudio::with_invite(PortalInvite::empty(), Box::new(MemoryClipboard::seeded("")));
-        let bb = BlackBoxPanel::with_clipboard(Box::new(MemoryClipboard::seeded("")));
-        let mut panels = StudioPanels::seeded(worlds, portal, bb);
-        let phase = ModalPhase::initial_worlds(panels.empty_worlds());
-        panels.raised_on(phase);
-        Self::new(phase, ScreenPoint::center(), panels)
     }
 
     pub fn with_vault_and_clipboards(
@@ -183,9 +144,12 @@ impl SessionModal for EscapeMenu {
         ModalDirective::ContinueSession
     }
 
-    fn reopen_pause(&mut self) {
-        self.phase = ModalPhase::EscapePause;
-        self.panels.open_pause();
+    fn accepts_text(&self) -> bool {
+        match self.phase {
+            ModalPhase::WorldCreation => true,
+            ModalPhase::PortalJoin => !self.panels.dialing_active(),
+            _ => false,
+        }
     }
 
     fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
@@ -219,8 +183,15 @@ impl SessionModal for EscapeMenu {
         self.panels.release_grip();
     }
 
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
-        let (next_phase, directive) = self.panels.handle_key(self.phase, code, ctrl_held, avatar);
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
+        let (next_phase, directive) = self.panels.handle_key(self.phase, code, ctrl_held, surface, avatar);
+        self.frame = surface.display_frame();
         self.advance_phase(next_phase);
         directive
     }

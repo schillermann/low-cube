@@ -181,7 +181,17 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
 
     fn release_mouse(&mut self) { self.origin.release_mouse(); }
 
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
+    fn accepts_text(&self) -> bool {
+        self.composing() || self.origin.accepts_text()
+    }
+
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
         if let ChatCompose::Composing { ref mut draft, ref mut swallow_open_char } = self.compose {
             *swallow_open_char = false;
             match code {
@@ -203,7 +213,7 @@ impl<M: SessionModal> SessionModal for ProximityChatModal<M> {
             }
             return ModalDirective::ContinueSession;
         }
-        self.origin.handle_key(code, ctrl_held, avatar)
+        self.origin.handle_key(code, ctrl_held, surface, avatar)
     }
 
     fn handle_text(&mut self, text: &str) {

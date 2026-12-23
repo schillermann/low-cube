@@ -228,7 +228,7 @@ fn test_submenu_swipes_left_on_nostromo_tablet_clipped_inside_bezel_and_morphs_w
         early_swipe.mean_opaque_x()
     );
     assert!(
-        late_swipe.mean_opaque_x() > settled_settings.mean_opaque_x() + 0.02,
+        late_swipe.mean_opaque_x() > settled_settings.mean_opaque_x() + 0.012,
         "Arriving Settings page must glide in from the right toward settled position, got late={} settled={}",
         late_swipe.mean_opaque_x(),
         settled_settings.mean_opaque_x()

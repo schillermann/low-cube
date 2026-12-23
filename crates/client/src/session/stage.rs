@@ -208,6 +208,7 @@ impl SessionStage {
         self.apply_transition(transition, display)
     }
 
+    pub(super) fn modal_accepts_text(&self) -> bool { self.overlay.modal_accepts_text() }
     pub(super) fn handle_modal_text(&mut self, text: &str) { self.overlay.handle_text(text); }
     pub(super) fn typing_avatar_text(&self) -> bool { self.avatar.typing_text() }
     pub(super) fn handle_avatar_text(&mut self, text: &str) -> bool { self.avatar.accept_typed_text(text) }

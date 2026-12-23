@@ -90,10 +90,16 @@ impl StudioPanels {
             self.pause_deck.track_pointer(point);
         }
         self.personal.move_pointer(phase, point);
+        self.realm.move_pointer(phase, point);
     }
 
     pub(super) fn transition_phase(&mut self, from: ModalPhase, to: ModalPhase) {
+        if from == to {
+            return;
+        }
         self.pause_deck.transition_page(from, to, self.realm.expanded_hub());
+        self.personal.transition_phase(from, to);
+        self.realm.transition_phase(from, to);
     }
 
     pub(super) fn open_pause(&mut self) {
@@ -101,12 +107,30 @@ impl StudioPanels {
         self.pause_deck.open();
     }
 
-    fn activate_pause(&mut self, selection: PauseSelection, pointer: ScreenPoint) -> (ModalPhase, ModalDirective) {
-        match selection {
-            PauseSelection::Resume => {
-                self.stow_pause();
-                (ModalPhase::Gameplay, ModalDirective::ContinueSession)
-            }
+    fn settle_transition(
+        &mut self,
+        from: ModalPhase,
+        next: ModalPhase,
+        out: ModalDirective,
+        surface: &dyn PlatformSurface,
+    ) -> (ModalPhase, ModalDirective) {
+        if matches!(next, ModalPhase::Gameplay) {
+            self.stow_pause();
+            surface.capture_cursor();
+        } else if matches!(next, ModalPhase::EscapePause) && !matches!(from, ModalPhase::EscapePause) {
+            self.return_to_pause();
+        }
+        (next, out)
+    }
+
+    fn activate_pause(
+        &mut self,
+        selection: PauseSelection,
+        pointer: ScreenPoint,
+        surface: &dyn PlatformSurface,
+    ) -> (ModalPhase, ModalDirective) {
+        let (next, directive) = match selection {
+            PauseSelection::Resume => (ModalPhase::Gameplay, ModalDirective::ContinueSession),
             PauseSelection::OpenWorlds => (self.realm.open_worlds(), ModalDirective::ContinueSession),
             PauseSelection::OpenWardrobe => {
                 self.personal.focus_wardrobe(pointer);
@@ -116,16 +140,13 @@ impl StudioPanels {
             PauseSelection::OpenMultiplayer => (ModalPhase::MultiplayerHub, ModalDirective::ContinueSession),
             PauseSelection::Quit => (ModalPhase::EscapePause, ModalDirective::ExitGame),
             PauseSelection::Unmatched => (ModalPhase::EscapePause, ModalDirective::ContinueSession),
-        }
+        };
+        self.settle_transition(ModalPhase::EscapePause, next, directive, surface)
     }
 
     pub(super) fn press_pause(&mut self, pointer: ScreenPoint, surface: &dyn PlatformSurface) -> (ModalPhase, ModalDirective) {
         let selection = PausePanel::new().select(pointer);
-        let (next, directive) = self.activate_pause(selection, pointer);
-        if matches!(next, ModalPhase::Gameplay) {
-            surface.capture_cursor();
-        }
-        (next, directive)
+        self.activate_pause(selection, pointer, surface)
     }
 
     pub(super) fn press_subpanel(
@@ -141,13 +162,7 @@ impl StudioPanels {
             }
             other => (self.personal.press_panel(other, pointer, surface, avatar), ModalDirective::ContinueSession),
         };
-        if matches!(next, ModalPhase::Gameplay) {
-            self.stow_pause();
-            surface.capture_cursor();
-        } else if matches!(next, ModalPhase::EscapePause) {
-            self.return_to_pause();
-        }
-        (next, out)
+        self.settle_transition(phase, next, out, surface)
     }
 
     pub(super) fn handle_key(
@@ -155,30 +170,27 @@ impl StudioPanels {
         phase: ModalPhase,
         code: KeyCode,
         ctrl_held: bool,
+        surface: &dyn PlatformSurface,
         avatar: &mut dyn Avatar,
     ) -> (ModalPhase, ModalDirective) {
         match phase {
-            ModalPhase::CharacterWardrobe | ModalPhase::ControlSettings => {
-                self.personal.handle_key(phase, code, avatar);
-                (phase, ModalDirective::ContinueSession)
+            ModalPhase::CharacterWardrobe
+            | ModalPhase::ControlSettings
+            | ModalPhase::SettingsHub
+            | ModalPhase::FlightBlackBox => {
+                let next = self.personal.handle_key(phase, code, ctrl_held, surface, avatar);
+                self.settle_transition(phase, next, ModalDirective::ContinueSession, surface)
             }
-            ModalPhase::EscapePause if !ctrl_held && matches!(code, KeyCode::KeyW | KeyCode::ArrowUp) => {
-                self.pause_deck.step_up();
-                (phase, ModalDirective::ContinueSession)
-            }
-            ModalPhase::EscapePause if !ctrl_held && matches!(code, KeyCode::KeyS | KeyCode::ArrowDown) => {
-                self.pause_deck.step_down();
-                (phase, ModalDirective::ContinueSession)
-            }
-            ModalPhase::EscapePause if !ctrl_held && matches!(code, KeyCode::Enter | KeyCode::NumpadEnter) => {
-                self.activate_pause(self.pause_deck.focused(), ScreenPoint::center())
+            ModalPhase::EscapePause if !ctrl_held => {
+                if let Some(sel) = self.pause_deck.step_key(code) {
+                    self.activate_pause(sel, ScreenPoint::center(), surface)
+                } else {
+                    (phase, ModalDirective::ContinueSession)
+                }
             }
             other => {
                 let (next, out) = self.realm.handle_key(other, code, ctrl_held);
-                if matches!(next, ModalPhase::EscapePause) && !matches!(other, ModalPhase::EscapePause) {
-                    self.return_to_pause();
-                }
-                (next, out)
+                self.settle_transition(other, next, out, surface)
             }
         }
     }
@@ -210,7 +222,7 @@ impl StudioPanels {
                 | ModalPhase::WorldCreation
                 | ModalPhase::MultiplayerHub
                 | ModalPhase::PortalJoin => self.realm.emit_tablet_page(page, pointer, frame, out),
-                other => self.personal.emit_tablet_page(other, pointer, avatar, frame, out),
+                other => self.personal.emit_tablet_page(other, avatar, frame, out),
             },
             target,
         );

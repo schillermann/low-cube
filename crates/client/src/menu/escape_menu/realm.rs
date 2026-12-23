@@ -2,23 +2,28 @@ use winit::keyboard::KeyCode;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
-use crate::menu::portal::{PortalInvite, PortalStudio, PunchBeacon};
+use crate::menu::portal::{PortalFocus, PortalInvite, PortalStudio, PunchBeacon};
 use crate::menu::widget::ScreenPoint;
 use crate::menu::worlds::{SavedWorldStudio, WorldPanel, WorldPanelDirective};
 use crate::menu::ModalDirective;
 use crate::world_vault::DiskWorldVault;
 use super::phase::{ModalPhase, PendingDirective};
 
-/// Encapsulated World Vault and Co-op Portal subpanels paired with `PersonalPanels` (`2` fields).
+/// Encapsulated World Vault, Co-op Portal subpanels, and portal keyboard focus paired with `PersonalPanels` (`3` fields).
 pub(super) struct RealmPanels {
     worlds: Box<dyn WorldPanel>,
     portal: PortalStudio,
+    portal_focus: PortalFocus,
 }
 
 impl RealmPanels {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    fn from_parts(worlds: Box<dyn WorldPanel>, portal: PortalStudio, portal_focus: PortalFocus) -> Self {
+        Self { worlds, portal, portal_focus }
+    }
+
     pub(super) fn new(worlds: Box<dyn WorldPanel>, portal: PortalStudio) -> Self {
-        Self { worlds, portal }
+        Self::from_parts(worlds, portal, PortalFocus::initial())
     }
 
     pub(super) fn live(vault: DiskWorldVault, invite: PortalInvite, clipboard: Box<dyn TextClipboard>) -> Self {
@@ -35,9 +40,35 @@ impl RealmPanels {
     pub(super) fn refresh_startup_copy(&mut self) { self.portal.refresh_startup_copy(); }
     pub(super) fn announce_portal(&mut self, invite: PortalInvite) { self.portal.announce_hosted(invite); }
     pub(super) fn announce_auto_punch(&mut self) { self.portal.announce_auto_punch(); }
-    pub(super) fn announce_punch_code(&mut self, code: String) { self.portal.announce_punch_reply(code); }
+    pub(super) fn announce_punch_code(&mut self, code: String) {
+        self.portal.announce_punch_reply(code);
+        self.portal_focus.enter_waiting();
+    }
     pub(super) fn report_join_failure(&mut self) { self.portal.report_connection_failure(); }
     pub(super) fn step(&mut self, dt: f32) { self.portal.step(dt); }
+
+    pub(super) fn transition_phase(&mut self, _from: ModalPhase, to: ModalPhase) {
+        match to {
+            ModalPhase::MultiplayerHub => self.portal_focus.enter_hub(),
+            ModalPhase::PortalJoin if self.portal.awaiting_host_punch() => {
+                self.portal_focus.enter_waiting();
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn move_pointer(&mut self, phase: ModalPhase, pointer: ScreenPoint) {
+        match phase {
+            ModalPhase::MultiplayerHub => {
+                self.portal_focus
+                    .track_hub_pointer(pointer, self.portal.hosted_active(), self.portal.awaiting_host_punch());
+            }
+            ModalPhase::PortalJoin if self.portal.awaiting_host_punch() => {
+                self.portal_focus.track_waiting_pointer(pointer);
+            }
+            _ => {}
+        }
+    }
 
     pub(super) fn open_worlds(&mut self) -> ModalPhase {
         self.worlds.sync_roster();
@@ -80,10 +111,22 @@ impl RealmPanels {
 
     pub(super) fn handle_key(&mut self, phase: ModalPhase, code: KeyCode, ctrl_held: bool) -> (ModalPhase, ModalDirective) {
         match phase {
+            ModalPhase::WorldRoster => {
+                let mut pending = PendingDirective::idle();
+                let dir = self.worlds.handle_roster_key(code, ctrl_held, &mut pending);
+                self.resolve_worlds(phase, dir, pending.into_directive())
+            }
             ModalPhase::WorldCreation => {
                 let mut pending = PendingDirective::idle();
                 let dir = self.worlds.handle_creation_key(code, ctrl_held, self.portal.clipboard(), &mut pending);
                 self.resolve_worlds(phase, dir, pending.into_directive())
+            }
+            ModalPhase::PortalJoin if self.portal.awaiting_host_punch() && !ctrl_held => {
+                if let Some(choice) = self.portal_focus.step_waiting_key(code) {
+                    phase.apply_portal(self.portal.activate_waiting(choice))
+                } else {
+                    (phase, ModalDirective::ContinueSession)
+                }
             }
             ModalPhase::PortalJoin => phase.apply_portal(self.portal.handle_key(code, ctrl_held)),
             ModalPhase::EscapePause | ModalPhase::MultiplayerHub if ctrl_held && code == KeyCode::KeyC => {
@@ -92,6 +135,13 @@ impl RealmPanels {
             }
             ModalPhase::EscapePause | ModalPhase::MultiplayerHub if ctrl_held && code == KeyCode::KeyV => {
                 phase.apply_portal(self.portal.paste_guest_reply())
+            }
+            ModalPhase::MultiplayerHub if !ctrl_held => {
+                if let Some(selection) = self.portal_focus.step_hub_key(code, self.portal.hosted_active()) {
+                    phase.apply_portal(self.portal.activate_hub(selection))
+                } else {
+                    (phase, ModalDirective::ContinueSession)
+                }
             }
             _ => (phase, ModalDirective::ContinueSession),
         }
@@ -109,8 +159,8 @@ impl RealmPanels {
         match phase {
             ModalPhase::WorldRoster => self.worlds.emit_roster(pointer, frame, target),
             ModalPhase::WorldCreation => self.worlds.emit_creation(pointer, frame, target),
-            ModalPhase::MultiplayerHub => self.portal.emit_hub_nostromo(pointer, frame, target),
-            ModalPhase::PortalJoin => self.portal.emit_join_nostromo(pointer, frame, target),
+            ModalPhase::MultiplayerHub => self.portal.emit_hub_nostromo(self.portal_focus, pointer, frame, target),
+            ModalPhase::PortalJoin => self.portal.emit_join_nostromo(self.portal_focus, pointer, frame, target),
             _ => {}
         }
     }

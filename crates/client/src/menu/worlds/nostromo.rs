@@ -135,11 +135,11 @@ impl<'a> CreateWorldNostromo<'a> {
             .emit(frame, rand_b.contains(self.pointer), false, target);
 
         let create_b = layout.create_button();
-        NostromoButton::new("01", "CREATE WORLD", create_b, COBALT, NostromoStyle::Hero)
+        NostromoButton::new("", "CREATE WORLD", create_b, COBALT, NostromoStyle::Hero)
             .emit(frame, create_b.contains(self.pointer), true, target);
 
         let back_b = layout.create_back_button();
-        NostromoButton::new("02", "BACK", back_b, COBALT, NostromoStyle::Command)
+        NostromoButton::new("", "BACK", back_b, COBALT, NostromoStyle::Command)
             .emit(frame, back_b.contains(self.pointer), false, target);
     }
 }

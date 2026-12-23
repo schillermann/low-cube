@@ -13,6 +13,7 @@ mod black_box_panel;
 mod cargo_pod;
 mod chat_modal;
 mod clipboard;
+mod command_deck;
 mod controls_slab;
 mod controls_slate;
 mod controls_tablet;
@@ -140,13 +141,19 @@ pub trait SessionModal {
     fn sync_world_chart(&mut self, _avatar: &dyn Avatar, _world: &dyn world::PlanetaryWorld) {}
     fn sync_portal_chat(&mut self, _world: &mut dyn world::PlanetaryWorld) {}
     fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective;
-    fn reopen_pause(&mut self) {}
+    fn accepts_text(&self) -> bool { false }
     fn focus_regained(&mut self) -> ModalDirective { ModalDirective::ContinueSession }
     fn sync_viewport(&mut self, _frame: DisplayFrame, _fullscreen: bool, _ui_scale: UiScale) {}
     fn move_cursor(&mut self, point: ScreenPoint);
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective;
     fn release_mouse(&mut self);
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective;
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective;
     fn handle_text(&mut self, _text: &str) {}
     fn handle_trigger(&mut self, _trigger: InputTrigger, _avatar: &mut dyn Avatar) -> bool {
         false
@@ -195,7 +202,7 @@ impl SessionModal for Box<dyn SessionModal> {
     fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
         (**self).toggle_escape(surface)
     }
-    fn reopen_pause(&mut self) { (**self).reopen_pause(); }
+    fn accepts_text(&self) -> bool { (**self).accepts_text() }
     fn focus_regained(&mut self) -> ModalDirective { (**self).focus_regained() }
     fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
         (**self).sync_viewport(frame, fullscreen, ui_scale);
@@ -205,8 +212,14 @@ impl SessionModal for Box<dyn SessionModal> {
         (**self).press_mouse(surface, avatar)
     }
     fn release_mouse(&mut self) { (**self).release_mouse(); }
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
-        (**self).handle_key(code, ctrl_held, avatar)
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
+        (**self).handle_key(code, ctrl_held, surface, avatar)
     }
     fn handle_text(&mut self, text: &str) { (**self).handle_text(text); }
     fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {

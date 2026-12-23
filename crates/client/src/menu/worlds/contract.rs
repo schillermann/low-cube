@@ -22,6 +22,12 @@ pub trait WorldPanel {
     fn prepare_new_draft(&mut self);
     fn clear_active_world(&mut self);
     fn press_roster(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective;
+    fn handle_roster_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        sink: &mut dyn WorldDirectiveSink,
+    ) -> WorldPanelDirective;
     fn press_creation(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective;
     fn handle_creation_key(
         &mut self,

@@ -147,8 +147,18 @@ impl<M: SessionModal> SessionModal for InspectionModal<M> {
         self.origin.release_mouse()
     }
 
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
-        self.origin.handle_key(code, ctrl_held, avatar)
+    fn accepts_text(&self) -> bool {
+        self.origin.accepts_text()
+    }
+
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
+        self.origin.handle_key(code, ctrl_held, surface, avatar)
     }
 
     fn handle_text(&mut self, text: &str) {

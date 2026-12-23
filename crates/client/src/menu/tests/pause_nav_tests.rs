@@ -1,10 +1,14 @@
 use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{MeshTarget, Quad};
-use crate::avatar::PlanetaryAvatar;
+use crate::avatar::{BlackBoxDeck as _, PlanetaryAvatar};
+use crate::black_box::{BlackBoxAvatar, SilentTape};
 use crate::menu::{
-    EscapeMenu, LobbyGateModal, ModalDirective, PausePanel, ScreenPoint, SessionModal, WorldStudio,
+    BlackBoxPanel, EscapeMenu, LobbyGateModal, MemoryClipboard, ModalDirective, PausePanel,
+    ScreenPoint, SessionModal, WorldStudio,
 };
+use crate::surface::UiScale;
+use crate::world_vault::{ScaleTier, SeedPhrase, WorldSpec, WorldTitle};
 use super::FakeSurface;
 
 struct FocusProbe {
@@ -65,7 +69,7 @@ fn test_main_menu_navigates_up_and_down_with_w_and_s_keys_and_activates_with_ent
     menu.emit_ui(&avatar, &mut at_resume);
     assert_eq!(at_resume.emissive_count(), 5);
 
-    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
     let mut at_worlds = FocusProbe::empty();
     menu.emit_ui(&avatar, &mut at_worlds);
     assert_eq!(
@@ -75,17 +79,17 @@ fn test_main_menu_navigates_up_and_down_with_w_and_s_keys_and_activates_with_ent
     );
 
     // Pressing W moves back to RESUME >, and W again wraps up to QUIT
-    assert_eq!(menu.handle_key(KeyCode::KeyW, false, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(menu.handle_key(KeyCode::KeyW, false, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::KeyW, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::KeyW, false, &surface, &mut avatar), ModalDirective::ContinueSession);
     assert_eq!(
-        menu.handle_key(KeyCode::Enter, false, &mut avatar),
+        menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar),
         ModalDirective::ExitGame,
         "Wrapping upward from RESUME with W must focus QUIT and activate ExitGame on Enter"
     );
 
     // Pressing S from QUIT wraps back to RESUME > and Enter closes the pause menu
-    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(menu.handle_key(KeyCode::Enter, false, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
     assert!(!menu.open(), "Pressing Enter on RESUME must close the main menu into gameplay");
 }
 
@@ -100,14 +104,14 @@ fn test_main_menu_w_s_steps_from_mouse_hovered_button_and_respects_lobby_gate() 
     menu.move_cursor(ScreenPoint::new(char_btn.center_x(), char_btn.center_y()));
 
     // Hover CHARACTER -> S steps down to SETTINGS -> S steps down to QUIT
-    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(menu.handle_key(KeyCode::Enter, false, &mut avatar), ModalDirective::ExitGame);
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ExitGame);
 
     // Guarded startup LobbyGateModal must remain open if Enter is pressed on RESUME before a world exists
     let mut guarded = LobbyGateModal::guarding(EscapeMenu::opened_on_worlds(Box::new(WorldStudio::empty())));
     let _ = guarded.toggle_escape(&surface);
-    assert_eq!(guarded.handle_key(KeyCode::Enter, false, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(guarded.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
     assert!(guarded.open(), "LobbyGateModal must keep menu guarded on Enter before a world is entered");
 }
 
@@ -181,4 +185,103 @@ fn test_opening_submenu_from_main_menu_keeps_tablet_plane_stationary_without_rec
             && (settings_span.3 - main_span.3).abs() < 1e-4,
         "Settled Settings tablet must match Main Menu size exactly: {settings_span:?} vs {main_span:?}"
     );
+}
+
+#[test]
+fn test_settings_and_flight_log_submenus_navigate_with_w_s_and_activate_with_enter_and_digits() {
+    let surface = FakeSurface::active();
+    let mut avatar = BlackBoxAvatar::wrapping(
+        Box::new(PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0))),
+        Box::new(SilentTape::new()),
+    );
+    let tmp = std::env::temp_dir();
+    let profile = tmp.join("test_nav_blackbox_profile.toml");
+    let _ = std::fs::remove_file(&profile);
+    let bb = BlackBoxPanel::sandboxed(
+        Box::new(MemoryClipboard::seeded("")),
+        profile.to_string_lossy().to_string(),
+        tmp.to_string_lossy().to_string(),
+    );
+    let mut menu = EscapeMenu::with_custom_black_box(bb);
+
+    menu.toggle_escape(&surface);
+    // Main Menu 05 SETTINGS via keyboard digit 5
+    assert_eq!(menu.handle_key(KeyCode::Digit5, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+
+    // Settings starts focused on 01 KEYBINDINGS -> S moves to 02 DISPLAY -> Enter toggles fullscreen on
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert!(surface.fullscreen(), "W/S + Enter on 02 DISPLAY must toggle fullscreen on");
+
+    // S moves to 03 UI SCALE -> Enter cycles scale to Large; W moves back to 02 DISPLAY -> Enter restores windowed
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(surface.ui_scale(), UiScale::Large);
+    assert_eq!(menu.handle_key(KeyCode::KeyW, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert!(!surface.fullscreen(), "W + Enter must return to 02 DISPLAY and restore windowed mode");
+
+    // Direct numpad digit 3 cycles UI scale to ExtraLarge; digit 4 opens 04 LOG (FlightBlackBox)
+    assert_eq!(menu.handle_key(KeyCode::Numpad3, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(surface.ui_scale(), UiScale::ExtraLarge);
+    assert_eq!(menu.handle_key(KeyCode::Digit4, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+
+    // Inside Flight Log: 01 toggles logging on via Enter, W wraps to 03 BACK, Enter returns to Settings
+    assert!(!avatar.black_box_active());
+    assert_eq!(menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert!(avatar.black_box_active(), "Enter on Flight Log 01 must toggle flight logging on");
+    assert_eq!(menu.handle_key(KeyCode::KeyW, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+
+    // Settings digit 5 returns to Main Menu, and Main Menu digit 1 resumes gameplay and captures cursor
+    assert_eq!(menu.handle_key(KeyCode::Digit5, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Digit1, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert!(!menu.open() && surface.cursor_captured(), "Main Menu digit 1 must resume gameplay");
+    let _ = std::fs::remove_file(&profile);
+}
+
+#[test]
+fn test_numbered_buttons_trigger_across_main_menu_multiplayer_and_world_roster() {
+    let surface = FakeSurface::active();
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
+
+    let mut menu = EscapeMenu::closed();
+    menu.toggle_escape(&surface);
+    assert_eq!(menu.handle_key(KeyCode::Digit6, false, &surface, &mut avatar), ModalDirective::ExitGame);
+
+    // Main Menu 03 MULTIPLAYER -> 01 OPEN -> 02 JOIN (accepts_text flips false -> true)
+    assert!(!menu.accepts_text());
+    assert_eq!(menu.handle_key(KeyCode::Digit3, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Digit1, false, &surface, &mut avatar), ModalDirective::OpenPortal);
+    assert!(!menu.accepts_text());
+    assert_eq!(menu.handle_key(KeyCode::Digit2, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert!(menu.accepts_text(), "Join code input form must accept typed digits");
+
+    // Waiting screen (01..03): digit 3 cancels connection back to MultiplayerHub
+    menu.announce_punch_code("ABCD-EFGH-JKMN".to_string());
+    assert!(!menu.accepts_text());
+    assert_eq!(menu.handle_key(KeyCode::Digit3, false, &surface, &mut avatar), ModalDirective::CancelJoin);
+    assert_eq!(menu.handle_key(KeyCode::Digit3, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+
+    // World Roster: digit 2 selects second world, digit 5 launches it, digit 8 returns to Main Menu
+    let alpha = WorldSpec::new(
+        WorldTitle::sanitized("ALPHA").derive_slug(),
+        WorldTitle::sanitized("ALPHA"),
+        ScaleTier::clamped(1),
+        SeedPhrase::from_input("111"),
+    );
+    let beta = WorldSpec::new(
+        WorldTitle::sanitized("BETA").derive_slug(),
+        WorldTitle::sanitized("BETA"),
+        ScaleTier::clamped(1),
+        SeedPhrase::from_input("222"),
+    );
+    let mut roster = EscapeMenu::opened_on_worlds(Box::new(WorldStudio::seeded(vec![alpha, beta.clone()])));
+    assert_eq!(roster.handle_key(KeyCode::Digit2, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    let ModalDirective::ActivateWorld(launched) =
+        roster.handle_key(KeyCode::Digit5, false, &surface, &mut avatar)
+    else {
+        panic!("Pressing 5 on MY WORLDS must activate the selected world");
+    };
+    assert!(launched.same_slug(beta.slug()), "Pressing 2 then 5 must launch world slot 02 (BETA)");
 }

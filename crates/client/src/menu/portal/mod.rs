@@ -1,14 +1,15 @@
 mod auto_punch;
 mod beacon;
 mod draft;
+mod hub_focus;
 mod invite;
 mod layout;
 mod nostromo;
 mod waiting;
 
 use winit::keyboard::KeyCode;
+#[cfg(test)]
 use world::MeshTarget;
-use crate::attire::LimbFrame;
 use super::clipboard::TextClipboard;
 #[cfg(test)]
 use super::view::{MenuView, TitledCard};
@@ -17,6 +18,7 @@ use super::widget::ScreenPoint;
 pub use auto_punch::AutoPunchModal;
 pub use beacon::{BeaconHud, PortalStatus, PunchBeacon, ReticleHud};
 pub use draft::PortalDraft;
+pub use hub_focus::{HubSelection, PortalFocus};
 pub use invite::{PortalDirective, PortalInvite, PortalNotice};
 #[cfg(test)]
 pub use layout::{MultiplayerHubBody, PortalLayout};
@@ -219,39 +221,41 @@ impl PortalStudio {
         }
     }
 
-    pub fn press_hub_pointer(&mut self, pointer: ScreenPoint) -> PortalDirective {
-        let bounds = PortalBounds::new(self.hosted_active() || self.awaiting_host_punch());
-        if bounds.portal_button().contains(pointer) {
-            if self.hosted_active() {
+    pub fn activate_hub(&mut self, selection: HubSelection) -> PortalDirective {
+        match selection {
+            HubSelection::HostOrCopy if self.hosted_active() => {
                 self.copy_hosted_ticket();
                 PortalDirective::StayInPortal
-            } else {
-                PortalDirective::OpenLivePortal
             }
-        } else if bounds.join_portal_button().contains(pointer) {
-            PortalDirective::OpenJoinScreen
-        } else if self.hosted_active() && bounds.hub_paste_button().contains(pointer) {
-            self.paste_guest_reply()
-        } else if bounds.hub_back_button().contains(pointer) {
-            PortalDirective::ReturnToPauseMenu
-        } else {
-            PortalDirective::StayInPortal
+            HubSelection::HostOrCopy => PortalDirective::OpenLivePortal,
+            HubSelection::Join => PortalDirective::OpenJoinScreen,
+            HubSelection::PasteReply if self.hosted_active() => self.paste_guest_reply(),
+            HubSelection::Back => PortalDirective::ReturnToPauseMenu,
+            HubSelection::PasteReply | HubSelection::Unmatched => PortalDirective::StayInPortal,
         }
+    }
+
+    pub fn press_hub_pointer(&mut self, pointer: ScreenPoint) -> PortalDirective {
+        let sel = HubSelection::from_pointer(pointer, self.hosted_active(), self.awaiting_host_punch());
+        self.activate_hub(sel)
+    }
+
+    pub fn activate_waiting(&mut self, choice: WaitingChoice) -> PortalDirective {
+        match choice {
+            WaitingChoice::CopyReply => {
+                let _ = self.status.copy_beacon(self.clipboard.as_ref());
+            }
+            WaitingChoice::CancelConnection => self.status.silence_beacon(),
+            WaitingChoice::PlayWhileWaiting => {}
+        }
+        choice.into_directive()
     }
 
     pub fn press_pointer(&mut self, pointer: ScreenPoint) -> PortalDirective {
         if self.status.listening() {
-            let Some(choice) = WaitingBounds::new().select(pointer) else {
-                return PortalDirective::StayInPortal;
-            };
-            match choice {
-                WaitingChoice::CopyReply => {
-                    let _ = self.status.copy_beacon(self.clipboard.as_ref());
-                }
-                WaitingChoice::CancelConnection => self.status.silence_beacon(),
-                WaitingChoice::PlayWhileWaiting => {}
-            }
-            return choice.into_directive();
+            return WaitingBounds::new()
+                .select(pointer)
+                .map_or(PortalDirective::StayInPortal, |choice| self.activate_waiting(choice));
         }
         let bounds = PortalBounds::compact();
         if bounds.paste_button().contains(pointer) {
@@ -273,12 +277,8 @@ impl PortalStudio {
         self.invite.active() || self.status.listening()
     }
 
-    pub fn emit_hub_nostromo(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        PortalNostromo::new(&self.invite, &self.draft, &self.status, pointer).emit_hub(frame, target);
-    }
-
-    pub fn emit_join_nostromo(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        PortalNostromo::new(&self.invite, &self.draft, &self.status, pointer).emit_join(frame, target);
+    fn nostromo(&self, pointer: ScreenPoint) -> PortalNostromo<'_> {
+        PortalNostromo::new(&self.invite, &self.draft, &self.status, pointer)
     }
 
     #[cfg(test)]

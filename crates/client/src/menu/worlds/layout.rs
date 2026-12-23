@@ -1,4 +1,32 @@
-use crate::menu::widget::ScreenBounds;
+use crate::menu::nostromo_button::KeypadDigit;
+use crate::menu::widget::{ScreenBounds, ScreenPoint};
+
+/// Selection resolved from a pointer click or keyboard digit on the `MY WORLDS` roster page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum RosterChoice {
+    Unmatched,
+    Slot(usize),
+    PrevPage,
+    NextPage,
+    Play,
+    NewWorld,
+    Delete,
+    Back,
+}
+
+impl RosterChoice {
+    /// Maps a keyboard digit (`1`–`8`) to the matching numbered `MY WORLDS` button.
+    pub(super) const fn from_digit(digit: KeypadDigit) -> Self {
+        match digit.ordinal() {
+            slot @ 1..=4 => Self::Slot((slot - 1) as usize),
+            5 => Self::Play,
+            6 => Self::NewWorld,
+            7 => Self::Delete,
+            8 => Self::Back,
+            _ => Self::Unmatched,
+        }
+    }
+}
 
 /// Normalized screen bounds for the `MY WORLDS` roster and `CREATE WORLD` configurator panels.
 #[derive(Clone, Copy, Debug)]
@@ -75,5 +103,28 @@ impl WorldLayout {
 
     pub fn create_back_button(&self) -> ScreenBounds {
         ScreenBounds::new(-0.34, -0.64, 0.34, -0.52)
+    }
+
+    pub(super) fn select_roster(&self, pointer: ScreenPoint, paged: bool) -> RosterChoice {
+        for slot in 0..Self::PAGE_SIZE {
+            if self.slot_row(slot).contains(pointer) {
+                return RosterChoice::Slot(slot);
+            }
+        }
+        if paged && self.prev_page_button().contains(pointer) {
+            RosterChoice::PrevPage
+        } else if paged && self.next_page_button().contains(pointer) {
+            RosterChoice::NextPage
+        } else if self.play_button().contains(pointer) {
+            RosterChoice::Play
+        } else if self.new_world_button().contains(pointer) {
+            RosterChoice::NewWorld
+        } else if self.delete_button().contains(pointer) {
+            RosterChoice::Delete
+        } else if self.roster_back_button().contains(pointer) {
+            RosterChoice::Back
+        } else {
+            RosterChoice::Unmatched
+        }
     }
 }

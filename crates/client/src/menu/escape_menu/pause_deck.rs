@@ -1,7 +1,9 @@
 use glam::Vec3;
+use winit::keyboard::KeyCode;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::holo_slate::GlassSlab;
+use crate::menu::command_deck::CommandDeck;
 use crate::menu::nostromo_button::{AMBER, COBALT};
 use crate::menu::pause_panel::{PausePanel, PauseSelection};
 use crate::menu::pause_tablet::MainMenuTablet;
@@ -12,31 +14,31 @@ use super::tablet_surface::{ClippedTabletTarget, SubmenuRibbonSlab};
 
 const TABLET_LIFT_ORIGIN: f32 = 0.45;
 
-/// Encapsulated Main Menu glass-tablet lift state, W/S keyboard focus, and horizontal page swipe (`3` private fields).
+/// Encapsulated Main Menu glass-tablet lift state, keyboard focus deck, and horizontal page swipe (`3` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PauseDeck {
     lift: TabletPresentation,
-    focus: PauseSelection,
+    deck: CommandDeck,
     slide: TabletSlide,
 }
 
 impl PauseDeck {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(lift: TabletPresentation, focus: PauseSelection, slide: TabletSlide) -> Self {
-        Self { lift, focus, slide }
+    const fn new(lift: TabletPresentation, deck: CommandDeck, slide: TabletSlide) -> Self {
+        Self { lift, deck, slide }
     }
 
     pub(super) const fn stowed() -> Self {
-        Self::new(TabletPresentation::stowed(), PauseSelection::Resume, TabletSlide::settled(ModalPhase::EscapePause))
+        Self::new(TabletPresentation::stowed(), CommandDeck::first(), TabletSlide::settled(ModalPhase::EscapePause))
     }
 
     pub(super) const fn raised_on(phase: ModalPhase) -> Self {
-        Self::new(TabletPresentation::raised(), PauseSelection::Resume, TabletSlide::settled(phase))
+        Self::new(TabletPresentation::raised(), CommandDeck::first(), TabletSlide::settled(phase))
     }
 
     pub(super) fn open(&mut self) {
         self.lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
-        self.focus = PauseSelection::Resume;
+        self.deck.reset_first();
         self.slide = TabletSlide::settled(ModalPhase::EscapePause);
     }
 
@@ -44,9 +46,7 @@ impl PauseDeck {
         if !self.lift.right_hand_stowed() {
             self.lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
         }
-        if matches!(self.focus, PauseSelection::Unmatched) {
-            self.focus = PauseSelection::Resume;
-        }
+        self.deck.ensure_focused();
     }
 
     pub(super) fn transition_page(&mut self, from: ModalPhase, to: ModalPhase, mp_expanded: bool) {
@@ -78,19 +78,17 @@ impl PauseDeck {
     }
 
     pub(super) fn track_pointer(&mut self, pointer: ScreenPoint) {
-        self.focus = PausePanel::new().select(pointer);
+        self.deck.track_choice(PausePanel::new().select(pointer), &PauseSelection::ROWS);
     }
 
-    pub(super) fn step_up(&mut self) {
-        self.focus = self.focus.step_up();
+    pub(super) fn step_key(&mut self, code: KeyCode) -> Option<PauseSelection> {
+        self.deck.step_key(code, &PauseSelection::ROWS)
     }
 
-    pub(super) fn step_down(&mut self) {
-        self.focus = self.focus.step_down();
-    }
-
-    pub(super) const fn focused(&self) -> PauseSelection {
-        self.focus
+    fn focused(&self) -> PauseSelection {
+        self.deck
+            .focused_in(&PauseSelection::ROWS)
+            .unwrap_or(PauseSelection::Unmatched)
     }
 
     pub(super) fn emit_tablet(
@@ -107,7 +105,7 @@ impl PauseDeck {
         let (rx, _) = contour.measure(|x, y| (x, y));
         let clip_x = (rx - 0.012).max(0.05);
         let span = rx * 2.15;
-        let tablet = PausePanel::new().focused_tablet(self.focus, hosted, self.lift);
+        let tablet = PausePanel::new().focused_tablet(self.focused(), hosted, self.lift);
         let lifted = tablet.lifted_frame(canvas);
         MainMenuTablet::emit_shell(contour, hosted, &lifted, target);
 

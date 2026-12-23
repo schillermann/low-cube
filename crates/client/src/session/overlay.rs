@@ -76,6 +76,7 @@ impl StageOverlay {
     }
 
     pub(super) fn modal_open(&self) -> bool { self.modal.open() }
+    pub(super) fn modal_accepts_text(&self) -> bool { self.modal.accepts_text() }
     #[cfg(test)]
     pub(super) fn dialing_active(&self) -> bool { self.modal.dialing_active() }
     pub(super) fn controls(&self) -> &dyn KeyboardControls { self.controls.as_ref() }
@@ -205,7 +206,7 @@ impl StageOverlay {
         display: &SessionDisplay,
         avatar: &mut dyn Avatar,
     ) -> OverlayTransition {
-        let directive = self.modal.handle_key(code, self.modifiers.ctrl(), avatar);
+        let directive = self.modal.handle_key(code, self.modifiers.ctrl(), display.surface(), avatar);
         if !self.modal.open() {
             display.capture_cursor();
         }

@@ -60,6 +60,12 @@ pub enum WaitingChoice {
 }
 
 impl WaitingChoice {
+    pub(crate) const ROWS: [Self; 3] = [
+        Self::CopyReply,
+        Self::PlayWhileWaiting,
+        Self::CancelConnection,
+    ];
+
     pub const fn into_directive(self) -> PortalDirective {
         match self {
             Self::CopyReply => PortalDirective::StayInPortal,

@@ -15,29 +15,14 @@ pub enum PauseSelection {
 }
 
 impl PauseSelection {
-    /// Moves keyboard focus one button upward (`W` / `ArrowUp`), wrapping from top to bottom.
-    pub const fn step_up(self) -> Self {
-        match self {
-            Self::Unmatched | Self::Resume => Self::Quit,
-            Self::OpenWorlds => Self::Resume,
-            Self::OpenMultiplayer => Self::OpenWorlds,
-            Self::OpenWardrobe => Self::OpenMultiplayer,
-            Self::OpenSettings => Self::OpenWardrobe,
-            Self::Quit => Self::OpenSettings,
-        }
-    }
-
-    /// Moves keyboard focus one button downward (`S` / `ArrowDown`), wrapping from bottom to top.
-    pub const fn step_down(self) -> Self {
-        match self {
-            Self::Unmatched | Self::Quit => Self::Resume,
-            Self::Resume => Self::OpenWorlds,
-            Self::OpenWorlds => Self::OpenMultiplayer,
-            Self::OpenMultiplayer => Self::OpenWardrobe,
-            Self::OpenWardrobe => Self::OpenSettings,
-            Self::OpenSettings => Self::Quit,
-        }
-    }
+    pub(crate) const ROWS: [Self; 6] = [
+        Self::Resume,
+        Self::OpenWorlds,
+        Self::OpenMultiplayer,
+        Self::OpenWardrobe,
+        Self::OpenSettings,
+        Self::Quit,
+    ];
 }
 
 /// Encapsulated Main Pause Menu vertical-stack layout, hit-testing, and compact Expanse glass tablet assembly.

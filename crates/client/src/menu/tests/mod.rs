@@ -136,7 +136,7 @@ fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
     let satchel_btn = ctrl_layout.action_bounds(ControlAction::Satchel);
     menu.move_cursor(ScreenPoint::new(satchel_btn.center_x(), satchel_btn.center_y()));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
-    assert_eq!(menu.handle_key(winit::keyboard::KeyCode::KeyN, false, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(winit::keyboard::KeyCode::KeyN, false, &surface, &mut avatar), ModalDirective::ContinueSession);
     assert!(!avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab));
     assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyN));
 

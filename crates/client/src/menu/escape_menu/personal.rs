@@ -4,22 +4,23 @@ use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
-use crate::menu::black_box_panel::{BlackBoxDirective, BlackBoxPanel};
+use crate::menu::black_box_panel::{BlackBoxDirective, BlackBoxPanel, BlackBoxSelection};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::settings::{ControlPanel, SavedControls, SettingsDirective};
 use crate::menu::settings_panel::{SettingsPanel, SettingsSelection};
 use crate::menu::studio::{SavedWardrobe, StudioDirective, WardrobePanel};
 use crate::menu::view::MenuView;
 use crate::menu::widget::ScreenPoint;
-use crate::surface::{DisplayProfile, PlatformSurface, UiScale};
+use crate::surface::{PlatformSurface, UiScale};
 use super::phase::ModalPhase;
+use super::settings_deck::SettingsDeck;
 
-/// Encapsulated Character Wardrobe, Keybinding Settings, Flight Blackbox, and Display preferences (`4` fields).
+/// Encapsulated Character Wardrobe, Keybinding Settings, Flight Blackbox, and Settings tablet deck (`4` fields).
 pub(super) struct PersonalPanels {
     studio: Box<dyn WardrobePanel>,
     settings: Box<dyn ControlPanel>,
     black_box: BlackBoxPanel,
-    display: DisplayProfile,
+    deck: SettingsDeck,
 }
 
 impl PersonalPanels {
@@ -28,9 +29,9 @@ impl PersonalPanels {
         studio: Box<dyn WardrobePanel>,
         settings: Box<dyn ControlPanel>,
         black_box: BlackBoxPanel,
-        display: DisplayProfile,
+        deck: SettingsDeck,
     ) -> Self {
-        Self { studio, settings, black_box, display }
+        Self { studio, settings, black_box, deck }
     }
 
     pub(super) fn new(
@@ -38,7 +39,7 @@ impl PersonalPanels {
         settings: Box<dyn ControlPanel>,
         black_box: BlackBoxPanel,
     ) -> Self {
-        Self::from_parts(studio, settings, black_box, DisplayProfile::windowed())
+        Self::from_parts(studio, settings, black_box, SettingsDeck::windowed())
     }
 
     pub(super) fn live(report_clipboard: Box<dyn TextClipboard>) -> Self {
@@ -50,7 +51,11 @@ impl PersonalPanels {
     }
 
     pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) {
-        self.display = DisplayProfile::from_flags(fullscreen, ui_scale);
+        self.deck.sync_display(fullscreen, ui_scale);
+    }
+
+    pub(super) fn transition_phase(&mut self, from: ModalPhase, to: ModalPhase) {
+        self.deck.transition_phase(from, to);
     }
 
     pub(super) fn cancel_rebind(&mut self) {
@@ -65,12 +70,56 @@ impl PersonalPanels {
         match phase {
             ModalPhase::CharacterWardrobe => self.studio.move_pointer(point),
             ModalPhase::ControlSettings => self.settings.move_pointer(point),
+            ModalPhase::SettingsHub | ModalPhase::FlightBlackBox => self.deck.track_pointer(phase, point),
             _ => {}
         }
     }
 
     pub(super) fn focus_wardrobe(&mut self, point: ScreenPoint) {
         self.studio.move_pointer(point);
+    }
+
+    fn activate_settings(
+        &mut self,
+        selection: SettingsSelection,
+        pointer: ScreenPoint,
+        surface: &dyn PlatformSurface,
+    ) -> ModalPhase {
+        match selection {
+            SettingsSelection::OpenKeybindings => {
+                self.settings.move_pointer(pointer);
+                ModalPhase::ControlSettings
+            }
+            SettingsSelection::ToggleFullscreen => {
+                let next = surface.toggle_fullscreen();
+                self.deck.set_fullscreen(next);
+                ModalPhase::SettingsHub
+            }
+            SettingsSelection::CycleUiScale => {
+                let next = surface.cycle_ui_scale();
+                self.deck.set_ui_scale(next);
+                ModalPhase::SettingsHub
+            }
+            SettingsSelection::OpenBlackBox => ModalPhase::FlightBlackBox,
+            SettingsSelection::ReturnToPauseMenu => ModalPhase::EscapePause,
+            SettingsSelection::Unmatched => ModalPhase::SettingsHub,
+        }
+    }
+
+    fn activate_black_box(
+        &mut self,
+        selection: BlackBoxSelection,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalPhase {
+        match self.black_box.activate(selection, avatar) {
+            BlackBoxDirective::StayInBlackBox => ModalPhase::FlightBlackBox,
+            BlackBoxDirective::ReturnToSettings => ModalPhase::SettingsHub,
+            BlackBoxDirective::ResumeWithPolaroid => {
+                surface.capture_cursor();
+                ModalPhase::Gameplay
+            }
+        }
     }
 
     pub(super) fn press_panel(
@@ -88,25 +137,9 @@ impl PersonalPanels {
                     phase
                 }
             }
-            ModalPhase::SettingsHub => match SettingsPanel::new().select(pointer) {
-                SettingsSelection::OpenKeybindings => {
-                    self.settings.move_pointer(pointer);
-                    ModalPhase::ControlSettings
-                }
-                SettingsSelection::ToggleFullscreen => {
-                    let next = surface.toggle_fullscreen();
-                    self.display = DisplayProfile::from_flags(next, self.display.ui_scale());
-                    ModalPhase::SettingsHub
-                }
-                SettingsSelection::CycleUiScale => {
-                    let next = surface.cycle_ui_scale();
-                    self.display = self.display.with_scale(next);
-                    ModalPhase::SettingsHub
-                }
-                SettingsSelection::OpenBlackBox => ModalPhase::FlightBlackBox,
-                SettingsSelection::ReturnToPauseMenu => ModalPhase::EscapePause,
-                SettingsSelection::Unmatched => phase,
-            },
+            ModalPhase::SettingsHub => {
+                self.activate_settings(SettingsPanel::new().select(pointer), pointer, surface)
+            }
             ModalPhase::ControlSettings => {
                 if matches!(self.settings.press_pointer(&mut avatar), SettingsDirective::ReturnToSettings) {
                     ModalPhase::SettingsHub
@@ -114,27 +147,52 @@ impl PersonalPanels {
                     phase
                 }
             }
-            ModalPhase::FlightBlackBox => match self.black_box.press_pointer(pointer, avatar) {
-                BlackBoxDirective::StayInBlackBox => phase,
-                BlackBoxDirective::ReturnToSettings => ModalPhase::SettingsHub,
-                BlackBoxDirective::ResumeWithPolaroid => {
-                    surface.capture_cursor();
-                    ModalPhase::Gameplay
+            ModalPhase::FlightBlackBox => {
+                match self.black_box.press_pointer(pointer, avatar) {
+                    BlackBoxDirective::StayInBlackBox => phase,
+                    BlackBoxDirective::ReturnToSettings => ModalPhase::SettingsHub,
+                    BlackBoxDirective::ResumeWithPolaroid => {
+                        surface.capture_cursor();
+                        ModalPhase::Gameplay
+                    }
                 }
-            },
+            }
             _ => phase,
         }
     }
 
-    pub(super) fn handle_key(&mut self, phase: ModalPhase, code: KeyCode, mut avatar: &mut dyn Avatar) {
+    pub(super) fn handle_key(
+        &mut self,
+        phase: ModalPhase,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        mut avatar: &mut dyn Avatar,
+    ) -> ModalPhase {
         match phase {
             ModalPhase::CharacterWardrobe => {
                 let _ = self.studio.handle_key(code, &mut avatar);
+                phase
             }
             ModalPhase::ControlSettings => {
                 let _ = self.settings.handle_trigger(InputTrigger::Key(code), &mut avatar);
+                phase
             }
-            _ => {}
+            ModalPhase::SettingsHub if !ctrl_held => {
+                if let Some(selection) = self.deck.step_settings_key(code) {
+                    self.activate_settings(selection, ScreenPoint::center(), surface)
+                } else {
+                    phase
+                }
+            }
+            ModalPhase::FlightBlackBox if !ctrl_held => {
+                if let Some(selection) = self.deck.step_black_box_key(code) {
+                    self.activate_black_box(selection, surface, avatar)
+                } else {
+                    phase
+                }
+            }
+            _ => phase,
         }
     }
 
@@ -161,16 +219,23 @@ impl PersonalPanels {
     pub(super) fn emit_tablet_page(
         &self,
         phase: ModalPhase,
-        pointer: ScreenPoint,
         avatar: &dyn Avatar,
         frame: &LimbFrame,
         target: &mut dyn MeshTarget,
     ) {
         match phase {
             ModalPhase::SettingsHub => {
-                SettingsPanel::new().emit_nostromo(pointer, avatar.black_box_active(), self.display, frame, target);
+                SettingsPanel::new().emit_nostromo(
+                    self.deck.settings_focus(),
+                    avatar.black_box_active(),
+                    self.deck.display(),
+                    frame,
+                    target,
+                );
             }
-            ModalPhase::FlightBlackBox => self.black_box.emit_nostromo(pointer, avatar, frame, target),
+            ModalPhase::FlightBlackBox => {
+                self.black_box.emit_nostromo(self.deck.black_box_focus(), avatar, frame, target);
+            }
             _ => {}
         }
     }

@@ -57,7 +57,7 @@ fn test_lobby_gate_decorator_guards_startup_and_create_world_configures_name_siz
     menu.move_cursor(ScreenPoint::new(clear_btn.center_x(), clear_btn.center_y()));
     let _ = menu.press_mouse(&surface, &mut avatar);
     menu.handle_text("Heimat!");
-    let _ = menu.handle_key(KeyCode::Backspace, false, &mut avatar);
+    let _ = menu.handle_key(KeyCode::Backspace, false, &surface, &mut avatar);
     menu.handle_text("t");
 
     // Advance world size twice: 1X (128m) -> 2X (256m) -> 4X (512m)
@@ -71,7 +71,7 @@ fn test_lobby_gate_decorator_guards_startup_and_create_world_configures_name_siz
     menu.move_cursor(ScreenPoint::new(seed_box.center_x(), seed_box.center_y()));
     let _ = menu.press_mouse(&surface, &mut avatar);
     for _ in 0..16 {
-        let _ = menu.handle_key(KeyCode::Backspace, false, &mut avatar);
+        let _ = menu.handle_key(KeyCode::Backspace, false, &surface, &mut avatar);
     }
     menu.handle_text("alpine-7");
 

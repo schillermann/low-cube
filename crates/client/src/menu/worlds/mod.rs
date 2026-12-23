@@ -8,10 +8,12 @@ use winit::keyboard::KeyCode;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
+use crate::menu::nostromo_button::KeypadDigit;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WallEpoch, WorldSlug, WorldSpec};
 pub use self::contract::{WorldDirectiveSink, WorldPanel, WorldPanelDirective};
 use self::draft::WorldDraft;
+use self::layout::RosterChoice;
 pub use self::layout::WorldLayout;
 use self::nostromo::{CreateWorldNostromo, WorldRosterNostromo};
 pub use self::saved::SavedWorldStudio;
@@ -69,6 +71,86 @@ impl WorldStudio {
         self.selection = (0, 0);
         WorldPanelDirective::CloseIntoWorld
     }
+
+    fn select_page_slot(&mut self, slot: usize) {
+        let total = self.entries.len();
+        let page_count = total.max(1).div_ceil(WorldLayout::PAGE_SIZE);
+        let safe_page = self.selection.1.min(page_count - 1);
+        let idx = safe_page * WorldLayout::PAGE_SIZE + slot;
+        if idx < total {
+            self.selection = (idx, safe_page);
+        }
+    }
+
+    fn step_selection(&mut self, delta: isize) {
+        let total = self.entries.len();
+        if total == 0 {
+            return;
+        }
+        let next = (self.selection.0 as isize + delta).rem_euclid(total as isize) as usize;
+        self.selection = (next, next / WorldLayout::PAGE_SIZE);
+    }
+
+    fn play_selected(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
+        if let Some(spec) = self.entries.get(self.selection.0).cloned() {
+            self.active_slug = spec.slug().clone();
+            sink.enter_existing(spec);
+            WorldPanelDirective::CloseIntoWorld
+        } else {
+            WorldPanelDirective::Stay
+        }
+    }
+
+    fn delete_selected(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
+        if let Some(spec) = self.entries.get(self.selection.0).cloned() {
+            let slug = spec.slug().clone();
+            let was_active = spec.same_slug(&self.active_slug);
+            if was_active {
+                self.active_slug = WorldSlug::absent();
+            }
+            self.entries.retain(|w| !w.same_slug(&slug));
+            self.clamp_selection();
+            sink.discard_world(slug, was_active);
+            if self.entries.is_empty() {
+                self.prepare_new_draft();
+                return WorldPanelDirective::OpenCreation;
+            }
+        }
+        WorldPanelDirective::Stay
+    }
+    fn activate_roster(
+        &mut self,
+        choice: RosterChoice,
+        sink: &mut dyn WorldDirectiveSink,
+    ) -> WorldPanelDirective {
+        let total = self.entries.len();
+        let page_count = total.max(1).div_ceil(WorldLayout::PAGE_SIZE);
+        let safe_page = self.selection.1.min(page_count - 1);
+        match choice {
+            RosterChoice::Slot(slot) => {
+                self.select_page_slot(slot);
+                WorldPanelDirective::Stay
+            }
+            RosterChoice::PrevPage => {
+                let next_p = if safe_page == 0 { page_count - 1 } else { safe_page - 1 };
+                self.selection = ((next_p * WorldLayout::PAGE_SIZE).min(total.saturating_sub(1)), next_p);
+                WorldPanelDirective::Stay
+            }
+            RosterChoice::NextPage => {
+                let next_p = (safe_page + 1) % page_count;
+                self.selection = ((next_p * WorldLayout::PAGE_SIZE).min(total.saturating_sub(1)), next_p);
+                WorldPanelDirective::Stay
+            }
+            RosterChoice::Play => self.play_selected(sink),
+            RosterChoice::NewWorld => {
+                self.prepare_new_draft();
+                WorldPanelDirective::OpenCreation
+            }
+            RosterChoice::Delete => self.delete_selected(sink),
+            RosterChoice::Back => WorldPanelDirective::ReturnToMainMenu,
+            RosterChoice::Unmatched => WorldPanelDirective::Stay,
+        }
+    }
 }
 
 impl WorldPanel for WorldStudio {
@@ -90,62 +172,34 @@ impl WorldPanel for WorldStudio {
     }
 
     fn press_roster(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
-        let layout = WorldLayout::new();
-        let total = self.entries.len();
-        let page_count = total.max(1).div_ceil(WorldLayout::PAGE_SIZE);
-        let safe_page = self.selection.1.min(page_count - 1);
-        let start = safe_page * WorldLayout::PAGE_SIZE;
+        let paged = self.entries.len().max(1).div_ceil(WorldLayout::PAGE_SIZE) > 1;
+        let choice = WorldLayout::new().select_roster(pointer, paged);
+        self.activate_roster(choice, sink)
+    }
 
-        for slot in 0..WorldLayout::PAGE_SIZE {
-            let idx = start + slot;
-            if idx < total && layout.slot_row(slot).contains(pointer) {
-                self.selection = (idx, safe_page);
-                return WorldPanelDirective::Stay;
+    fn handle_roster_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        sink: &mut dyn WorldDirectiveSink,
+    ) -> WorldPanelDirective {
+        if ctrl_held {
+            return WorldPanelDirective::Stay;
+        }
+        match code {
+            KeyCode::KeyW | KeyCode::ArrowUp => {
+                self.step_selection(-1);
+                WorldPanelDirective::Stay
             }
-        }
-        if page_count > 1 && layout.prev_page_button().contains(pointer) {
-            let next_p = if safe_page == 0 { page_count - 1 } else { safe_page - 1 };
-            self.selection = ((next_p * WorldLayout::PAGE_SIZE).min(total.saturating_sub(1)), next_p);
-            return WorldPanelDirective::Stay;
-        }
-        if page_count > 1 && layout.next_page_button().contains(pointer) {
-            let next_p = (safe_page + 1) % page_count;
-            self.selection = ((next_p * WorldLayout::PAGE_SIZE).min(total.saturating_sub(1)), next_p);
-            return WorldPanelDirective::Stay;
-        }
-        if layout.play_button().contains(pointer) {
-            if let Some(spec) = self.entries.get(self.selection.0).cloned() {
-                self.active_slug = spec.slug().clone();
-                sink.enter_existing(spec);
-                return WorldPanelDirective::CloseIntoWorld;
+            KeyCode::KeyS | KeyCode::ArrowDown => {
+                self.step_selection(1);
+                WorldPanelDirective::Stay
             }
-            return WorldPanelDirective::Stay;
+            KeyCode::Enter | KeyCode::NumpadEnter => self.play_selected(sink),
+            other => KeypadDigit::from_key(other)
+                .map(RosterChoice::from_digit)
+                .map_or(WorldPanelDirective::Stay, |choice| self.activate_roster(choice, sink)),
         }
-        if layout.new_world_button().contains(pointer) {
-            self.prepare_new_draft();
-            return WorldPanelDirective::OpenCreation;
-        }
-        if layout.delete_button().contains(pointer) {
-            if let Some(spec) = self.entries.get(self.selection.0).cloned() {
-                let slug = spec.slug().clone();
-                let was_active = spec.same_slug(&self.active_slug);
-                if was_active {
-                    self.active_slug = WorldSlug::absent();
-                }
-                self.entries.retain(|w| !w.same_slug(&slug));
-                self.clamp_selection();
-                sink.discard_world(slug, was_active);
-                if self.entries.is_empty() {
-                    self.prepare_new_draft();
-                    return WorldPanelDirective::OpenCreation;
-                }
-            }
-            return WorldPanelDirective::Stay;
-        }
-        if layout.roster_back_button().contains(pointer) {
-            return WorldPanelDirective::ReturnToMainMenu;
-        }
-        WorldPanelDirective::Stay
     }
 
     fn press_creation(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {

@@ -181,9 +181,19 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
 
     fn release_mouse(&mut self) { self.origin.release_mouse(); }
 
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
+    fn accepts_text(&self) -> bool {
+        !self.pod_open() && self.origin.accepts_text()
+    }
+
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
         let CargoModalState::Open(anchor, focus, cursor, lift) = self.state else {
-            return self.origin.handle_key(code, ctrl_held, avatar);
+            return self.origin.handle_key(code, ctrl_held, surface, avatar);
         };
         let panel = CargoPodPanel::new(
             avatar.snapshot_manifest(),
@@ -209,13 +219,13 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
             KeyCode::Enter | KeyCode::Space => {
                 let _ = self.apply_transfer(anchor, panel.confirm_selected(), avatar);
             }
-            KeyCode::Digit1 => {
+            KeyCode::Digit1 | KeyCode::Numpad1 => {
                 let _ = self.apply_transfer(anchor, CargoTransferAction::StowCargo, avatar);
             }
-            KeyCode::Digit2 => {
+            KeyCode::Digit2 | KeyCode::Numpad2 => {
                 let _ = self.apply_transfer(anchor, CargoTransferAction::StowAll, avatar);
             }
-            KeyCode::Digit3 => {
+            KeyCode::Digit3 | KeyCode::Numpad3 => {
                 let _ = self.apply_transfer(anchor, CargoTransferAction::TakeAll, avatar);
             }
             _ => {}

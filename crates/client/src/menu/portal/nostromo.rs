@@ -9,9 +9,10 @@ use crate::menu::nostromo_button::{
 use crate::menu::widget::{ScreenBounds, ScreenPoint};
 use super::beacon::PortalStatus;
 use super::draft::PortalDraft;
+use super::hub_focus::{HubSelection, PortalFocus};
 use super::invite::{PortalInvite, PortalNotice};
 use super::layout::PortalBounds;
-use super::waiting::WaitingBounds;
+use super::waiting::{WaitingBounds, WaitingChoice};
 
 /// Native 3D 1979 Nostromo MU-TH-UR renderer for the Multiplayer Hub and Co-op Join/Wait pages (`4` fields).
 #[derive(Clone, Copy)]
@@ -33,16 +34,17 @@ impl<'a> PortalNostromo<'a> {
         Self { invite, draft, status, pointer }
     }
 
-    pub(super) fn emit_hub(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    pub(super) fn emit_hub(self, focus: PortalFocus, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let active = self.invite.active();
         let waiting = self.status.listening();
         let bounds = PortalBounds::new(active || waiting);
+        let hub_focus = focus.hub(active);
 
         let host_label = if active { "COPY INVITE TICKET" } else { "OPEN" };
         let host_style = if active { NostromoStyle::Hero } else { NostromoStyle::Command };
         let host_btn = NostromoButton::new("01", host_label, bounds.portal_button(), if active { AMBER } else { COBALT }, host_style);
         let host_btn = if active { host_btn.with_badge("LIVE") } else { host_btn };
-        host_btn.emit(frame, bounds.portal_button().contains(self.pointer), active, target);
+        host_btn.emit(frame, hub_focus == HubSelection::HostOrCopy, active, target);
 
         let join_label = if waiting {
             "WAITING FOR HOST (OPEN)"
@@ -53,7 +55,7 @@ impl<'a> PortalNostromo<'a> {
         };
         let join_accent = if waiting { AMBER } else { COBALT };
         NostromoButton::new("02", join_label, bounds.join_portal_button(), join_accent, NostromoStyle::Command)
-            .emit(frame, bounds.join_portal_button().contains(self.pointer), waiting, target);
+            .emit(frame, hub_focus == HubSelection::Join, waiting, target);
 
         let back_code = if active { "04" } else { "03" };
         if active {
@@ -69,17 +71,17 @@ impl<'a> PortalNostromo<'a> {
             DaylightInk::new(SlabInk::meta(sub_col)).center(sub, 0.0, y_sub, frame, target);
             let paste_active = matches!(self.status.notice(), PortalNotice::AutoPunchSent | PortalNotice::NatPunchSent);
             NostromoButton::new("03", "PASTE GUEST REPLY (CTRL+V)", bounds.hub_paste_button(), COBALT, NostromoStyle::Command)
-                .emit(frame, bounds.hub_paste_button().contains(self.pointer), paste_active, target);
+                .emit(frame, hub_focus == HubSelection::PasteReply, paste_active, target);
         } else {
             self.status.beacon().emit_nostromo_hub_summary(frame, target);
         }
         NostromoButton::new(back_code, "BACK", bounds.hub_back_button(), COBALT, NostromoStyle::Command)
-            .emit(frame, bounds.hub_back_button().contains(self.pointer), false, target);
+            .emit(frame, hub_focus == HubSelection::Back, false, target);
     }
 
-    pub(super) fn emit_join(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    pub(super) fn emit_join(self, focus: PortalFocus, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         if self.status.listening() {
-            self.emit_waiting(frame, target);
+            self.emit_waiting(focus.waiting(), frame, target);
             return;
         }
         let bounds = PortalBounds::compact();
@@ -88,9 +90,9 @@ impl<'a> PortalNostromo<'a> {
             .center("TYPE 12 CODE CHARS, TICKET, OR IP", 0.0, y_hint, frame, target);
         self.draft.emit_nostromo_box(ScreenBounds::new(-0.64, 0.06, 0.64, 0.20), frame, target);
 
-        NostromoButton::new("01", "PASTE", bounds.paste_button(), COBALT, NostromoStyle::Command)
+        NostromoButton::new("", "PASTE", bounds.paste_button(), COBALT, NostromoStyle::Command)
             .emit(frame, bounds.paste_button().contains(self.pointer), false, target);
-        NostromoButton::new("02", "CLEAR", bounds.clear_button(), HAZARD_RED, NostromoStyle::Hazard)
+        NostromoButton::new("", "CLEAR", bounds.clear_button(), HAZARD_RED, NostromoStyle::Hazard)
             .emit(frame, bounds.clear_button().contains(self.pointer), false, target);
 
         let action_label = if self.draft.verify_punch_for(self.invite).is_some() {
@@ -98,18 +100,18 @@ impl<'a> PortalNostromo<'a> {
         } else {
             "JOIN HOST"
         };
-        NostromoButton::new("03", action_label, bounds.join_button(), COBALT, NostromoStyle::Hero)
+        NostromoButton::new("", action_label, bounds.join_button(), COBALT, NostromoStyle::Hero)
             .emit(frame, bounds.join_button().contains(self.pointer), false, target);
 
         let (status_text, status_col) = self.status_line();
         let (_, y_status) = point_to_tablet(0.0, -0.41);
         DaylightInk::new(SlabInk::meta(status_col)).center(&status_text, 0.0, y_status, frame, target);
 
-        NostromoButton::new("04", "BACK", bounds.back_button(), COBALT, NostromoStyle::Command)
+        NostromoButton::new("", "BACK", bounds.back_button(), COBALT, NostromoStyle::Command)
             .emit(frame, bounds.back_button().contains(self.pointer), false, target);
     }
 
-    fn emit_waiting(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    fn emit_waiting(self, focus: WaitingChoice, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let bounds = WaitingBounds::new();
         let (headline, col) = match self.status.notice() {
             PortalNotice::ReplyCopied => ("1. AUTO-COPIED! PASTE IN CHAT TO HOST", COBALT),
@@ -121,11 +123,11 @@ impl<'a> PortalNostromo<'a> {
 
         let copied = matches!(self.status.notice(), PortalNotice::ReplyCopied);
         NostromoButton::new("01", "COPY REPLY CODE (CTRL+C)", bounds.copy_reply_button(), COBALT, NostromoStyle::Command)
-            .emit(frame, bounds.copy_reply_button().contains(self.pointer), copied, target);
+            .emit(frame, focus == WaitingChoice::CopyReply, copied, target);
         NostromoButton::new("02", "PLAY WHILE WAITING (ESC)", bounds.play_waiting_button(), COBALT, NostromoStyle::Hero)
-            .emit(frame, bounds.play_waiting_button().contains(self.pointer), true, target);
+            .emit(frame, focus == WaitingChoice::PlayWhileWaiting, true, target);
         NostromoButton::new("03", "CANCEL CONNECTION", bounds.cancel_dial_button(), HAZARD_RED, NostromoStyle::Hazard)
-            .emit(frame, bounds.cancel_dial_button().contains(self.pointer), false, target);
+            .emit(frame, focus == WaitingChoice::CancelConnection, false, target);
     }
 
     fn status_line(&self) -> (String, Vec3) {
@@ -153,5 +155,27 @@ impl<'a> PortalNostromo<'a> {
                 }
             }
         }
+    }
+}
+
+impl super::PortalStudio {
+    pub fn emit_hub_nostromo(
+        &self,
+        focus: PortalFocus,
+        pointer: ScreenPoint,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        self.nostromo(pointer).emit_hub(focus, frame, target);
+    }
+
+    pub fn emit_join_nostromo(
+        &self,
+        focus: PortalFocus,
+        pointer: ScreenPoint,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        self.nostromo(pointer).emit_join(focus, frame, target);
     }
 }

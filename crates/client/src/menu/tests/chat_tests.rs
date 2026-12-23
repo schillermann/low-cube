@@ -71,7 +71,7 @@ fn test_proximity_chat_modal_decorator_composes_submits_and_fades_feed() {
 
     modal.handle_text("t");
     modal.handle_text("Glück auf!");
-    assert_eq!(modal.handle_key(KeyCode::Enter, false, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(modal.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
     assert!(!modal.open(), "Submitting with Enter must return to gameplay");
 
     modal.sync_portal_chat(&mut world);

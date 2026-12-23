@@ -119,7 +119,7 @@ fn test_system_map_key_m_opens_clicks_mars_and_jupiter_and_plots_curved_slingsho
         }
     });
 
-    let _ = modal.handle_key(KeyCode::Tab, false, &mut pilot);
+    let _ = modal.handle_key(KeyCode::Tab, false, &surface, &mut pilot);
     for _ in 0..4 {
         let _ = modal.handle_trigger(InputTrigger::WheelDown, &mut pilot);
     }

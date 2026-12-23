@@ -21,9 +21,10 @@ pub(crate) use self::handheld::{
     SlabLayers, TabletInk,
 };
 pub(crate) use self::sight::SightCapture;
-pub(crate) use self::slab::{GlassSlab, SlabContour, SmokyWellSlab};
+pub(crate) use self::slab::{GlassSlab, SlabContour};
 #[cfg(test)]
-pub(crate) use self::slab::CrystalPlate;
+pub(crate) use self::slab::{CrystalPlate, SmokyWellSlab};
+#[cfg(test)]
 pub(crate) use self::slab_bands::{FooterBandSlab, HeaderBandSlab};
 #[cfg(test)]
 pub use self::catalog::{ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};

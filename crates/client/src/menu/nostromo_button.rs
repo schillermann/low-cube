@@ -1,4 +1,5 @@
 use glam::Vec3;
+use winit::keyboard::KeyCode;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, ReadingTabletFrame};
 use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
@@ -219,5 +220,38 @@ impl<'a> NostromoField<'a> {
         let avail = (x1 - x0 - 0.022).max(0.03);
         let text_ink = SlabInk::fitted(self.text, 0.00195, avail, ink);
         DaylightInk::new(text_ink).center(self.text, (x0 + x1) * 0.5, cy, frame, target);
+    }
+}
+
+/// Pressed keyboard digit (`1`–`9` on top row or numpad) activating a numbered `NostromoButton` (`1` field).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct KeypadDigit {
+    slot: u8,
+}
+
+impl KeypadDigit {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(slot: u8) -> Self {
+        Self { slot }
+    }
+
+    pub(crate) const fn from_key(code: KeyCode) -> Option<Self> {
+        let slot = match code {
+            KeyCode::Digit1 | KeyCode::Numpad1 => 1,
+            KeyCode::Digit2 | KeyCode::Numpad2 => 2,
+            KeyCode::Digit3 | KeyCode::Numpad3 => 3,
+            KeyCode::Digit4 | KeyCode::Numpad4 => 4,
+            KeyCode::Digit5 | KeyCode::Numpad5 => 5,
+            KeyCode::Digit6 | KeyCode::Numpad6 => 6,
+            KeyCode::Digit7 | KeyCode::Numpad7 => 7,
+            KeyCode::Digit8 | KeyCode::Numpad8 => 8,
+            KeyCode::Digit9 | KeyCode::Numpad9 => 9,
+            _ => return None,
+        };
+        Some(Self::new(slot))
+    }
+
+    pub(crate) const fn ordinal(self) -> u8 {
+        self.slot
     }
 }

@@ -104,6 +104,10 @@ impl<M: SessionModal> SessionModal for LobbyGateModal<M> {
         self.reconcile(dir, surface)
     }
 
+    fn accepts_text(&self) -> bool {
+        self.origin.accepts_text()
+    }
+
     fn focus_regained(&mut self) -> ModalDirective {
         self.origin.focus_regained()
     }
@@ -125,27 +129,15 @@ impl<M: SessionModal> SessionModal for LobbyGateModal<M> {
         self.origin.release_mouse();
     }
 
-    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
-        let dir = self.origin.handle_key(code, ctrl_held, avatar);
-        match dir {
-            ModalDirective::ActivateWorld(spec) => {
-                self.gate = LobbyGate::Habited;
-                ModalDirective::ActivateWorld(spec)
-            }
-            ModalDirective::EvictWorld(slug) => {
-                self.gate = LobbyGate::Guarding;
-                ModalDirective::EvictWorld(slug)
-            }
-            ModalDirective::OpenPortal if matches!(self.gate, LobbyGate::Guarding) => {
-                ModalDirective::ContinueSession
-            }
-            other => {
-                if matches!(self.gate, LobbyGate::Guarding) && !self.origin.open() {
-                    self.origin.reopen_pause();
-                }
-                other
-            }
-        }
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
+        let dir = self.origin.handle_key(code, ctrl_held, surface, avatar);
+        self.reconcile(dir, surface)
     }
 
     fn handle_text(&mut self, text: &str) {
