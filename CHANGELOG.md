@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.212.0] - 2026-12-23
+
+### Added
+- Upgraded the embedded Rajdhani SemiBold glyph atlas (`crates/engine/src/glyph_atlas/`) from single-channel `R8Unorm` SDF to pure-Rust Multi-Channel + True Signed Distance Field (**MTSDF**, `1024×512 Rgba8Unorm`, preserving the `2 MB` VRAM footprint) via `GlyphContour` corner/fillet coloring, `MsdfField` orthogonality-tie-broken pseudo-distances, winding-sign consistency, and opposing-channel bilinear clash healing, plus 4-channel `SdfMipChain` upload in `ShadowLutPair`.
+- Added `SlabInk::fitted` and `SlabInk::width_of` in `crates/client/src/holo_slate/handheld.rs` for unified width-aware typography fitting and exact segment layout measurement without duplicated helpers.
+
+### Fixed
+- Eliminated small-glyph blur in `crates/engine/src/wgsl/free_quad.wgsl` by sampling mip 0 (`lod = clamp(log2(max(duv * 4.0, 1.0)), 0.0, 1.5)`) for all readable glyphs (`>= 4 px`), evaluating 3-channel `sdf_median(r, g, b)` with Nyquist-calibrated 4-tap RGSS anti-aliasing (`0.18 / SDF_SPREAD`), and compositing daylight halos from the true-SDF alpha channel using exact Porter-Duff Source-Over (`fill_a + halo_a * (1.0 - fill_a)`) so antialiased edges never darken.
+- Lifted small Main Menu and submenu chrome typography (`MU-TH-UR` header pill, `SYS.LINK` title ribbon, `01`–`06` button numbering, `LIVE` badge, `[W/S] NAV // [ENTER] SELECT` footer, and `[ESC] BACK` submenu footer) from `SlabInk::meta` to crisp `SlabInk::row` (`0.00180 m`) / `SlabInk::body` while keeping the 3D `LiftedTabletFrame` animation and compact bezel bounds intact.
+
 ## [0.211.1] - 2026-12-23
 
 ### Fixed

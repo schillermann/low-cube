@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LiftedTabletFrame, LimbFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
-use crate::menu::{HaloInkTarget, PixelStamp};
+use crate::menu::{HaloInkTarget, PixelStamp, TextInk};
 use super::slab::{BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, GlassSlab, SlabContour};
 
 const SLAB_INK_Z: f32 = 0.014;
@@ -53,6 +53,22 @@ impl SlabInk {
     /// Compact two-line preview brief scale fitting the narrow Crafting preview card (`0.00125 m`).
     pub(crate) const fn brief(color: Vec3) -> Self {
         Self::new(PixelStamp::new(0.00125, 0.00125, color))
+    }
+
+    /// Shrinks `base_cell` only when `text` would overflow `max_width`, keeping short labels at full crisp scale.
+    pub(crate) fn fitted(text: &str, base_cell: f32, max_width: f32, color: Vec3) -> Self {
+        let measured = PixelStamp::new(base_cell, base_cell, color).width_of(text);
+        let cell = if measured > max_width && measured > 1e-5 {
+            (base_cell * (max_width / measured)).max(0.00105)
+        } else {
+            base_cell
+        };
+        Self::new(PixelStamp::new(cell, cell, color))
+    }
+
+    /// Measures horizontal advance width of `text` in local tablet meters using the exact same SDF stamp.
+    pub(crate) fn width_of(&self, text: &str) -> f32 {
+        self.stamp.width_of(text)
     }
 }
 

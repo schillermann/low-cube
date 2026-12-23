@@ -1,24 +1,27 @@
 mod contour;
 mod metrics;
+mod msdf_field;
 #[cfg(test)]
 mod tests;
 
 use ttf_parser::Face;
 use self::contour::GlyphContour;
 use self::metrics::{GlyphCatalog, GlyphMetricTable};
+use self::msdf_field::MsdfField;
 
 pub const ATLAS_COLS: u32 = 16;
 pub const ATLAS_ROWS: u32 = 8;
-pub const CELL_DIM: u32 = 128;
+pub const CELL_DIM: u32 = 64;
+pub const ATLAS_CHANNELS: u32 = 4;
 pub const ATLAS_WIDTH: u32 = ATLAS_COLS * CELL_DIM;
 pub const ATLAS_HEIGHT: u32 = ATLAS_ROWS * CELL_DIM;
-pub const ATLAS_BYTES: usize = (ATLAS_WIDTH * ATLAS_HEIGHT) as usize;
+pub const ATLAS_BYTES: usize = (ATLAS_WIDTH * ATLAS_HEIGHT * ATLAS_CHANNELS) as usize;
 pub const ATLAS_MIP_LEVELS: u32 = 5;
 pub const SDF_GLOW_BASE: f32 = -16.0;
 pub const SDF_BOX_EM_SPAN: f32 = 1.05;
 pub const SDF_SPREAD: f32 = 0.12;
 
-/// Immutable `R8Unorm` SDF mipmap chain emitting successively 2×2 box-filtered levels (`3` private fields).
+/// Immutable `Rgba8Unorm` MTSDF mipmap chain emitting successively 2×2 box-filtered levels (`3` private fields).
 #[derive(Clone, Debug)]
 pub struct SdfMipChain {
     width: u32,
@@ -38,17 +41,21 @@ impl SdfMipChain {
 
     fn downsampled(&self) -> Self {
         let (nw, nh) = ((self.width / 2).max(1), (self.height / 2).max(1));
-        let mut next = vec![0u8; (nw * nh) as usize];
-        let stride = self.width as usize;
+        let channels = ATLAS_CHANNELS as usize;
+        let mut next = vec![0u8; (nw * nh) as usize * channels];
+        let stride = (self.width as usize) * channels;
         for y in 0..nh {
             let (sy0, sy1) = ((y * 2) as usize * stride, (y * 2 + 1) as usize * stride);
             for x in 0..nw {
-                let sx = (x * 2) as usize;
-                let sum = u32::from(self.texels[sy0 + sx])
-                    + u32::from(self.texels[sy0 + sx + 1])
-                    + u32::from(self.texels[sy1 + sx])
-                    + u32::from(self.texels[sy1 + sx + 1]);
-                next[(y * nw + x) as usize] = ((sum + 2) / 4) as u8;
+                let sx = (x * 2) as usize * channels;
+                let dst = ((y * nw + x) as usize) * channels;
+                for c in 0..channels {
+                    let sum = u32::from(self.texels[sy0 + sx + c])
+                        + u32::from(self.texels[sy0 + sx + channels + c])
+                        + u32::from(self.texels[sy1 + sx + c])
+                        + u32::from(self.texels[sy1 + sx + channels + c]);
+                    next[dst + c] = ((sum + 2) / 4) as u8;
+                }
             }
         }
         Self::new(nw, nh, next)
@@ -102,13 +109,14 @@ impl TrueTypeSdfAtlas {
 
 impl GlyphAtlas for TrueTypeSdfAtlas {
     fn bake_sdf(&self, out: &mut [u8]) {
-        assert_eq!(out.len(), ATLAS_BYTES, "SDF atlas buffer must match 2048x1024 R8Unorm footprint");
+        assert_eq!(out.len(), ATLAS_BYTES, "MTSDF atlas buffer must match 1024x512 Rgba8Unorm footprint");
         out.fill(0);
         let face = self.parsed_face();
         let units_per_em = face.units_per_em() as f32;
         let box_span = SDF_BOX_EM_SPAN * units_per_em;
         let inv_cell = 1.0 / (CELL_DIM as f32);
         let table = GlyphMetricTable::build_from(self.font_bytes);
+        let mut cell_buf = vec![[0u8; 4]; (CELL_DIM * CELL_DIM) as usize];
 
         table.visit_bakeable(|slot, ch| {
             let Some(glyph_id) = face.glyph_index(ch) else {
@@ -119,23 +127,31 @@ impl GlyphAtlas for TrueTypeSdfAtlas {
                 return;
             }
             let adv_w = face.glyph_hor_advance(glyph_id).unwrap_or(units_per_em as u16) as f32;
-            let (min_p, max_p) = outline.normalize_into_cell(adv_w, units_per_em, box_span);
+            let field = outline.into_msdf_field(adv_w, units_per_em, box_span);
+            if field.empty_field() {
+                return;
+            }
+            cell_buf.fill([0u8; 4]);
+            let (x_lo, x_hi, y_lo, y_hi) = field.pixel_window(self.spread, CELL_DIM);
+            for py in y_lo..=y_hi {
+                let ny = ((py as f32) + 0.5) * inv_cell;
+                let row_off = (py * CELL_DIM) as usize;
+                for px in x_lo..=x_hi {
+                    let nx = ((px as f32) + 0.5) * inv_cell;
+                    cell_buf[row_off + (px as usize)] = field.sample_rgba(nx, ny, self.spread);
+                }
+            }
+            MsdfField::heal_bilinear_clashes(&mut cell_buf, CELL_DIM, self.spread);
             let slot_u32 = u32::from(slot);
             let ox = (slot_u32 % ATLAS_COLS) * CELL_DIM;
             let oy = (slot_u32 / ATLAS_COLS) * CELL_DIM;
-            let x_lo = ((min_p[0] - self.spread) * (CELL_DIM as f32)).floor().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
-            let x_hi = ((max_p[0] + self.spread) * (CELL_DIM as f32)).ceil().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
-            let y_lo = ((min_p[1] - self.spread) * (CELL_DIM as f32)).floor().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
-            let y_hi = ((max_p[1] + self.spread) * (CELL_DIM as f32)).ceil().clamp(0.0, (CELL_DIM - 1) as f32) as u32;
-
-            for py in y_lo..=y_hi {
-                let ny = ((py as f32) + 0.5) * inv_cell;
-                let dst_row = ((oy + py) * ATLAS_WIDTH + ox) as usize;
-                for px in x_lo..=x_hi {
-                    let nx = ((px as f32) + 0.5) * inv_cell;
-                    let sd = outline.signed_distance(nx, ny);
-                    let encoded = (0.5 + sd / self.spread).clamp(0.0, 1.0);
-                    out[dst_row + (px as usize)] = (encoded * 255.0).round() as u8;
+            for py in 0..CELL_DIM {
+                let src_row = (py * CELL_DIM) as usize;
+                let dst_row = (((oy + py) * ATLAS_WIDTH + ox) * ATLAS_CHANNELS) as usize;
+                for px in 0..CELL_DIM {
+                    let rgba = cell_buf[src_row + (px as usize)];
+                    let dst = dst_row + (px * ATLAS_CHANNELS) as usize;
+                    out[dst..dst + 4].copy_from_slice(&rgba);
                 }
             }
         });

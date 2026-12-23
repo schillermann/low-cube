@@ -2,7 +2,6 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, ReadingTabletFrame};
 use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
-use super::glyph::{PixelStamp, TextInk};
 use super::pause_slab::{ChevronCutout, MenuSlabPane};
 use super::widget::ScreenBounds;
 
@@ -87,17 +86,6 @@ pub(crate) fn point_to_tablet(nx: f32, ny: f32) -> (f32, f32) {
     (nx * half_w, ny * half_h)
 }
 
-fn fitted_slab_ink(text: &str, base_cell: f32, max_width: f32, color: Vec3) -> DaylightInk<SlabInk> {
-    let ruler = PixelStamp::new(base_cell, base_cell, color);
-    let measured = ruler.width_of(text);
-    let cell = if measured > max_width && measured > 1e-5 {
-        (base_cell * (max_width / measured)).max(0.00105)
-    } else {
-        base_cell
-    };
-    DaylightInk::new(SlabInk::new(PixelStamp::new(cell, cell, color)))
-}
-
 /// Interactive opaque 1979 Nostromo MU-TH-UR command row shared by Main Menu and all tablet submenus (`4` fields).
 #[derive(Clone, Copy)]
 pub(crate) struct NostromoButton<'a> {
@@ -157,7 +145,7 @@ impl<'a> NostromoButton<'a> {
         }
 
         let code_col = if matches!(self.style, NostromoStyle::Hazard) {
-            if focused { Vec3::new(1.0, 0.74, 0.68) } else { HAZARD_RED }
+            if focused { Vec3::new(1.0, 0.78, 0.72) } else { HAZARD_RED }
         } else if focused {
             ICE_BLUE
         } else {
@@ -172,25 +160,26 @@ impl<'a> NostromoButton<'a> {
         };
         let show_badge = !badge.is_empty();
         let right_pad = if focused && show_badge {
-            0.056
+            0.058
         } else if focused || show_badge {
-            0.026
+            0.028
         } else {
             0.010
         };
         if numbered {
-            DaylightInk::new(SlabInk::meta(code_col)).left(code, x0 + 0.012, cy, frame, target);
+            DaylightInk::new(SlabInk::row(code_col)).center(code, x0 + 0.021, cy, frame, target);
             let label_x = x0 + 0.046;
             let avail = (x1 - right_pad - label_x).max(0.024);
-            fitted_slab_ink(label, self.style.label_scale(), avail, ink_col).left(label, label_x, cy, frame, target);
+            let label_ink = SlabInk::fitted(label, self.style.label_scale(), avail, ink_col);
+            DaylightInk::new(label_ink).left(label, label_x, cy, frame, target);
         } else {
             let avail = (x1 - x0 - 0.020).max(0.020);
-            fitted_slab_ink(label, self.style.label_scale(), avail, ink_col)
-                .center(label, (x0 + x1) * 0.5 + 0.003, cy, frame, target);
+            let label_ink = SlabInk::fitted(label, self.style.label_scale(), avail, ink_col);
+            DaylightInk::new(label_ink).center(label, (x0 + x1) * 0.5 + 0.003, cy, frame, target);
         }
         if show_badge {
             let badge_x = if focused { x1 - 0.028 } else { x1 - 0.010 };
-            DaylightInk::new(SlabInk::meta(AMBER)).right(badge, badge_x, cy, frame, target);
+            DaylightInk::new(SlabInk::body(AMBER)).right(badge, badge_x, cy, frame, target);
         }
         if focused && (x1 - x0) >= 0.085 {
             ChevronCutout::new(x1 - 0.012, cy, self.style.chevron_half_height(), 0.0141).emit(frame, target);
@@ -228,6 +217,7 @@ impl<'a> NostromoField<'a> {
             MenuSlabPane::solid(edge, 0.0141, rim).emit_solid(frame, target);
         }
         let avail = (x1 - x0 - 0.022).max(0.03);
-        fitted_slab_ink(self.text, 0.00195, avail, ink).center(self.text, (x0 + x1) * 0.5, cy, frame, target);
+        let text_ink = SlabInk::fitted(self.text, 0.00195, avail, ink);
+        DaylightInk::new(text_ink).center(self.text, (x0 + x1) * 0.5, cy, frame, target);
     }
 }

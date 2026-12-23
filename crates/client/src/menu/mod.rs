@@ -52,7 +52,7 @@ pub use controls_slate::{ControlsSlate, SlateContext};
 pub use controls_tablet::ControlsTablet;
 pub use shortcut_dock::ShortcutDockHud;
 pub use escape_menu::EscapeMenu;
-pub use glyph::{HaloInkTarget, PixelStamp};
+pub use glyph::{HaloInkTarget, PixelStamp, TextInk};
 pub use inspection_modal::InspectionModal;
 #[cfg(test)]
 pub use inspection_modal::SplitStageTarget;

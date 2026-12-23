@@ -5,10 +5,10 @@ use world::{BiomedCubeWorld, BlockMold, CountedMeshTarget, MeshTarget, Planetary
 use crate::attire::{EvaAttire, HeldRelic, LimbFrame};
 use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{ActionBindings, InputTrigger};
-use crate::menu::{HaloInkTarget, PixelStamp, SplitStageTarget};
+use crate::menu::{HaloInkTarget, MainMenuTablet, PausePanel, PixelStamp, ScreenPoint, SplitStageTarget};
 use super::{
     BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, FooterBandSlab, GlassSlab, HeaderBandSlab,
-    HoloSlateAvatar, SlabContour, SmokyWellSlab,
+    HoloSlateAvatar, SlabContour, SlabInk, SmokyWellSlab,
 };
 
 struct VoidTarget;
@@ -128,4 +128,55 @@ fn test_inventory_satchel_renders_as_frameless_expanse_glass_tablet_with_sdf_tex
     assert!(avatar.emit_inspection_stage(crate::surface::DisplayFrame::hd(), &mut audit).is_some());
     assert!(audit.translucent >= 90, "Inventory tablet must emit clear glass slab + beveled edges + smoky slot tiles, got {}", audit.translucent);
     assert!(audit.sdf_glyphs >= 30, "Inventory tablet must emit SDF header, legend, and control glyphs, got {}", audit.sdf_glyphs);
+}
+
+#[test]
+fn test_main_menu_small_chrome_labels_reach_crisp_row_scale_and_fit_bounds() {
+    struct GlyphHeights {
+        header: Vec<f32>,
+        ribbon: Vec<f32>,
+        codes: Vec<f32>,
+        footer: Vec<f32>,
+    }
+    impl MeshTarget for GlyphHeights {
+        fn push_quad(&mut self, quad: Quad) {
+            if quad.radiate(|g| g > SDF_GLOW_BASE + 0.5) {
+                return;
+            }
+            quad.transfer(|v0, v1, v2, v3, _, _| {
+                let cx = (v0.x + v1.x + v2.x + v3.x) * 0.25;
+                let cy = (v0.y + v1.y + v2.y + v3.y) * 0.25;
+                let h = v0.y.max(v1.y).max(v2.y).max(v3.y) - v0.y.min(v1.y).min(v2.y).min(v3.y);
+                if cy > 0.184 {
+                    self.header.push(h);
+                } else if cy > 0.148 {
+                    self.ribbon.push(h);
+                } else if (-0.116..=-0.090).contains(&cx) && (-0.172..=0.104).contains(&cy) {
+                    self.codes.push(h);
+                } else if cy < -0.190 {
+                    self.footer.push(h);
+                }
+            });
+        }
+    }
+
+    let off = PausePanel::new().select(ScreenPoint::new(-0.95, 0.95));
+    let mut probe = GlyphHeights { header: Vec::new(), ribbon: Vec::new(), codes: Vec::new(), footer: Vec::new() };
+    MainMenuTablet::focused(off, false, crate::attire::TabletPresentation::raised()).emit(&mut probe);
+
+    let min_crisp_quad_h = 0.00175 * 7.4;
+    for (zone, heights) in [
+        ("header", &probe.header),
+        ("syslink ribbon", &probe.ribbon),
+        ("button codes", &probe.codes),
+        ("footer", &probe.footer),
+    ] {
+        assert!(!heights.is_empty(), "{zone} must emit SDF glyphs");
+        for &h in heights {
+            assert!(h >= min_crisp_quad_h, "{zone} glyph quad height {h:.5} must be >= {min_crisp_quad_h:.5} for crisp legibility");
+        }
+    }
+
+    let tight = SlabInk::fitted("MU-TH-UR // PORTAL LIVE", 0.00180, 0.10, Vec3::ONE);
+    assert!(tight.width_of("MU-TH-UR // PORTAL LIVE") <= 0.101, "SlabInk::fitted must shrink overflowing text");
 }

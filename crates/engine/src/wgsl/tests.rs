@@ -96,3 +96,27 @@ fn test_flat_glow_wgsl_decorator_fails_fast_when_holo_is_not_flat() {
     let decoy = "struct VsOut { @location(5) @interpolate(flat) glow: f32, @location(6) holo: f32, };";
     let _ = FlatGlowWgsl::new(EmbeddedWgsl::new(decoy)).assemble();
 }
+
+#[test]
+fn test_free_quad_wgsl_preserves_mip0_sdf_crispness_and_porter_duff_halo_compositing() {
+    assert!(
+        FREE_QUAD_WGSL.contains("sdf_median(t0.r, t0.g, t0.b)"),
+        "Fragment shader must evaluate 3-channel MSDF median for razor-sharp corners"
+    );
+    assert!(
+        FREE_QUAD_WGSL.contains("smoothstep(0.41 - aa, 0.41 + aa, t0.a)"),
+        "Daylight halo must sample true Euclidean SDF alpha channel without MSDF corner spikes"
+    );
+    assert!(
+        FREE_QUAD_WGSL.contains("log2(max(duv * 4.0, 1.0))"),
+        "SDF fragment shader must keep mip-0 (lod=0) for all readable >=4px glyphs instead of box-filtered mip blurring"
+    );
+    assert!(
+        FREE_QUAD_WGSL.contains("0.18 / SDF_SPREAD"),
+        "4-tap RGSS SDF AA must match sub-pixel Nyquist width without double-blurring small stems"
+    );
+    assert!(
+        FREE_QUAD_WGSL.contains("fill_a + halo_a * (1.0 - fill_a)"),
+        "Daylight halo must composite glyph-over-outline via Porter-Duff so antialiased strokes never darken"
+    );
+}

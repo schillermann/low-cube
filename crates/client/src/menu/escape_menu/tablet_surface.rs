@@ -81,6 +81,7 @@ impl GlassSlab for SubmenuRibbonSlab {
         let (x0, x1) = (-rx + 0.014, rx - 0.014);
         let (y0, y1) = (ry - 0.102, ry - 0.048);
         let footer_y = -ry + 0.020;
+        let (foot_x0, foot_x1) = (x0, rx - 0.024);
         for (rect, z, color, glow) in [
             ((x0, y0, x1, y1), 0.0154, Vec3::new(0.010, 0.045, 0.068), RIBBON_WELL_GLOW),
             ((x0, y1 - 0.0022, x1, y1), 0.0148, self.accent, RIBBON_LINE_GLOW),
@@ -90,7 +91,7 @@ impl GlassSlab for SubmenuRibbonSlab {
             ((x0, -0.008, x1, -0.005), 0.0150, ICE_BLUE, SCANLINE_GLOW),
             ((x0, -0.080, x1, -0.077), 0.0150, ICE_BLUE, SCANLINE_GLOW),
             ((x0, -0.152, x1, -0.149), 0.0150, ICE_BLUE, SCANLINE_GLOW),
-            ((x0, footer_y - 0.010, rx - 0.024, footer_y + 0.010), 0.0152, Vec3::new(0.012, 0.052, 0.078), FOOTER_PILL_GLOW),
+            ((foot_x0, footer_y - 0.011, foot_x1, footer_y + 0.011), 0.0152, Vec3::new(0.012, 0.052, 0.078), FOOTER_PILL_GLOW),
         ] {
             target.push_quad(Quad::glowing(
                 frame.point(rect.0, rect.1, z),
@@ -103,8 +104,8 @@ impl GlassSlab for SubmenuRibbonSlab {
             ));
         }
         let (tag, title) = self.banner;
-        DaylightInk::new(SlabInk::meta(AMBER)).center(tag, 0.0, y1 - 0.017, frame, target);
+        DaylightInk::new(SlabInk::row(AMBER)).center(tag, 0.0, y1 - 0.016, frame, target);
         DaylightInk::new(SlabInk::dossier(COBALT)).center(title, 0.0, y0 + 0.016, frame, target);
-        DaylightInk::new(SlabInk::meta(ICE_BLUE)).center("[ESC] BACK", 0.0, footer_y, frame, target);
+        DaylightInk::new(SlabInk::row(ICE_BLUE)).center("[ESC] BACK", (foot_x0 + foot_x1) * 0.5, footer_y, frame, target);
     }
 }

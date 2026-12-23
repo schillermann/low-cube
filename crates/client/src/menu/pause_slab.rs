@@ -2,7 +2,6 @@ use glam::Vec3;
 use world::{MeshTarget, Quad};
 use crate::attire::LimbFrame;
 use crate::holo_slate::{DaylightInk, GlassSlab, SlabContour, SlabInk, TabletInk};
-use super::glyph::{PixelStamp, TextInk};
 use super::nostromo_button::{AMBER, COBALT, ICE_BLUE};
 
 const RIBBON_WELL_GLOW: f32 = -8.68;
@@ -147,7 +146,8 @@ impl<S: GlassSlab> GlassSlab for MainMenuHeaderSlab<S> {
         } else {
             "MU-TH-UR // 2037"
         };
-        DaylightInk::new(SlabInk::meta(ICE_BLUE)).center(banner, (pill_x0 + pill_x1) * 0.5, cy, frame, target);
+        let header_ink = SlabInk::fitted(banner, 0.00180, (pill_x1 - pill_x0) - 0.014, ICE_BLUE);
+        DaylightInk::new(header_ink).center(banner, (pill_x0 + pill_x1) * 0.5, cy, frame, target);
     }
 }
 
@@ -185,8 +185,8 @@ impl GlassSlab for MainMenuRibbonSlab {
             "SYS.LINK"
         };
         let tel_col = if self.hosted { COBALT } else { AMBER };
-        DaylightInk::new(SlabInk::meta(tel_col)).center(telemetry, 0.0, 0.157, frame, target);
-        DaylightInk::new(SlabInk::dossier(COBALT)).center("LOW CUBE", 0.0, 0.136, frame, target);
+        DaylightInk::new(SlabInk::row(tel_col)).center(telemetry, 0.0, 0.158, frame, target);
+        DaylightInk::new(SlabInk::dossier(COBALT)).center("LOW CUBE", 0.0, 0.1355, frame, target);
     }
 }
 
@@ -203,19 +203,20 @@ impl MainMenuDeckSlab {
         Self { contour, accent }
     }
 
-    fn emit_footer(&self, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    fn emit_footer(&self, center_x: f32, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let segments = [
             ("[W/S] ", COBALT),
             ("NAV // ", Vec3::ONE),
             ("[ENTER] ", COBALT),
             ("SELECT", Vec3::ONE),
         ];
-        let ruler = PixelStamp::new(0.00150, 0.00150, COBALT);
+        let ruler = SlabInk::row(COBALT);
         let total_w: f32 = segments.iter().map(|(text, _)| ruler.width_of(text)).sum();
-        let mut cursor_x = -total_w * 0.5;
+        let mut cursor_x = center_x - total_w * 0.5;
         for (text, color) in segments {
-            DaylightInk::new(SlabInk::meta(color)).left(text, cursor_x, y, frame, target);
-            cursor_x += ruler.width_of(text);
+            let ink = SlabInk::row(color);
+            DaylightInk::new(ink).left(text, cursor_x, y, frame, target);
+            cursor_x += ink.width_of(text);
         }
     }
 }
@@ -225,6 +226,7 @@ impl GlassSlab for MainMenuDeckSlab {
         let (rx, ry) = self.contour.measure(|x, y| (x, y));
         let normal = self.contour.normal_on(frame);
         let footer_y = -ry + 0.020;
+        let (pill_x0, pill_x1) = (-rx + 0.014, rx - 0.024);
         for pane in [
             MenuSlabPane::new((-0.134, 0.080, 0.134, 0.083), 0.0150, ICE_BLUE, SCANLINE_GLOW),
             MenuSlabPane::new((-0.134, 0.012, 0.134, 0.015), 0.0150, ICE_BLUE, SCANLINE_GLOW),
@@ -232,10 +234,10 @@ impl GlassSlab for MainMenuDeckSlab {
             MenuSlabPane::new((-0.134, -0.148, 0.134, -0.145), 0.0150, ICE_BLUE, SCANLINE_GLOW),
             MenuSlabPane::new((-0.124, 0.052, 0.124, 0.0538), 0.0146, self.accent * 0.85, HAIRLINE_GLOW),
             MenuSlabPane::new((-0.124, -0.129, 0.124, -0.1272), 0.0146, AMBER * 0.85, HAIRLINE_GLOW),
-            MenuSlabPane::new((-rx + 0.014, footer_y - 0.010, rx - 0.024, footer_y + 0.010), 0.0152, Vec3::new(0.012, 0.052, 0.078), FOOTER_PILL_GLOW),
+            MenuSlabPane::new((pill_x0, footer_y - 0.011, pill_x1, footer_y + 0.011), 0.0152, Vec3::new(0.012, 0.052, 0.078), FOOTER_PILL_GLOW),
         ] {
             pane.emit(frame, normal, target);
         }
-        self.emit_footer(footer_y, frame, target);
+        self.emit_footer((pill_x0 + pill_x1) * 0.5, footer_y, frame, target);
     }
 }
