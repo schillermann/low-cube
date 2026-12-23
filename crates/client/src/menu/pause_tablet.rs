@@ -2,62 +2,63 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LiftedTabletFrame, LimbFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
 use crate::holo_slate::{CubeLogoSlab, GlassSlab, NostromoGlassSlab, SlabContour, SlabLayers};
-use super::nostromo_button::{
-    NostromoButton, NostromoStyle, AMBER, BUTTON_PLANE_Z, COBALT, HAZARD_RED,
-};
-use super::pause_panel::{PausePanel, PauseSelection};
+use super::nostromo_button::{AMBER, BUTTON_PLANE_Z, COBALT};
+use super::pause_panel::{MenuPosture, PauseSelection};
 use super::pause_slab::{MainMenuDeckSlab, MainMenuHeaderSlab, MainMenuRibbonSlab};
 use super::widget::AspectCanvas;
 
-/// Compact `GlassSlab` stage layering all 6 vertically stacked Nostromo command buttons (`2` private fields).
+#[cfg(test)]
+static INHABITED_POSTURE: MenuPosture = MenuPosture::InhabitedPause;
+
+/// Compact `GlassSlab` stage delegating vertical Nostromo command rows to `MenuPosture` (`3` private fields).
 #[derive(Clone, Copy)]
-struct MainMenuButtonsSlab {
+struct MainMenuButtonsSlab<'a> {
+    posture: &'a MenuPosture,
     focus: PauseSelection,
     hosted: bool,
 }
 
-impl MainMenuButtonsSlab {
-    const fn new(focus: PauseSelection, hosted: bool) -> Self {
-        Self { focus, hosted }
+impl<'a> MainMenuButtonsSlab<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(posture: &'a MenuPosture, focus: PauseSelection, hosted: bool) -> Self {
+        Self { posture, focus, hosted }
     }
 }
 
-impl GlassSlab for MainMenuButtonsSlab {
+impl GlassSlab for MainMenuButtonsSlab<'_> {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let layout = PausePanel::new();
-        let mp_accent = if self.hosted { AMBER } else { COBALT };
-        let mp_btn = NostromoButton::new("03", "MULTIPLAYER", layout.multiplayer_button(), mp_accent, NostromoStyle::Command);
-        let mp_btn = if self.hosted { mp_btn.with_badge("LIVE") } else { mp_btn };
-        let buttons = [
-            (PauseSelection::Resume, NostromoButton::new("01", "RESUME", layout.resume_button(), COBALT, NostromoStyle::Hero), false),
-            (PauseSelection::OpenWorlds, NostromoButton::new("02", "WORLDS", layout.worlds_button(), COBALT, NostromoStyle::Command), false),
-            (PauseSelection::OpenMultiplayer, mp_btn, self.hosted),
-            (PauseSelection::OpenWardrobe, NostromoButton::new("04", "CHARACTER", layout.character_button(), COBALT, NostromoStyle::Command), false),
-            (PauseSelection::OpenSettings, NostromoButton::new("05", "SETTINGS", layout.settings_button(), AMBER, NostromoStyle::Command), false),
-            (PauseSelection::Quit, NostromoButton::new("06", "QUIT", layout.quit_button(), HAZARD_RED, NostromoStyle::Hazard), false),
-        ];
-        for (selection, button, live) in buttons {
-            button.emit(frame, self.focus == selection, live, target);
-        }
+        self.posture.emit_buttons(self.focus, self.hosted, frame, target);
     }
 }
 
-/// Compact vertical Expanse crystal-glass tablet rendering the Main Menu with smooth 3D lift animation (`3` private fields).
+/// Compact vertical Expanse crystal-glass tablet rendering the Main Menu with smooth 3D lift animation (`4` private fields).
 #[derive(Clone, Copy, Debug)]
-pub struct MainMenuTablet {
+pub struct MainMenuTablet<'a> {
+    posture: &'a MenuPosture,
     focus: PauseSelection,
     hosted: bool,
     presentation: TabletPresentation,
 }
 
-impl MainMenuTablet {
+impl<'a> MainMenuTablet<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn focused(
+    pub const fn with_posture(
+        posture: &'a MenuPosture,
         focus: PauseSelection,
         hosted: bool,
         presentation: TabletPresentation,
     ) -> Self {
-        Self { focus, hosted, presentation }
+        Self { posture, focus, hosted, presentation }
+    }
+
+    /// Secondary constructor for the inhabited in-game pause menu posture.
+    #[cfg(test)]
+    pub const fn focused(
+        focus: PauseSelection,
+        hosted: bool,
+        presentation: TabletPresentation,
+    ) -> MainMenuTablet<'static> {
+        MainMenuTablet::with_posture(&INHABITED_POSTURE, focus, hosted, presentation)
     }
 
     /// Compact vertical Expanse hand-terminal silhouette keeping the Main Menu laterally slim.
@@ -79,13 +80,13 @@ impl MainMenuTablet {
         SlabLayers::new(&layers).emit(frame, target);
     }
 
-    /// Emits only the Main Menu page content (ribbon, scanline deck, 6 command rows, footer) onto `frame`.
+    /// Emits only the Main Menu page content (ribbon, scanline deck, command rows, footer) onto `frame`.
     pub(super) fn emit_page_content(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let contour = Self::contour();
         let accent = if self.hosted { AMBER } else { COBALT };
         MainMenuRibbonSlab::new(contour, accent, self.hosted).emit(frame, target);
         MainMenuDeckSlab::new(contour, accent).emit(frame, target);
-        MainMenuButtonsSlab::new(self.focus, self.hosted).emit(frame, target);
+        MainMenuButtonsSlab::new(self.posture, self.focus, self.hosted).emit(frame, target);
     }
 
     /// Builds the lifted physical 3D tablet frame positioned at reading distance for `canvas`.

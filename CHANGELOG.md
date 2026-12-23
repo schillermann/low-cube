@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.214.0] - 2026-12-23
+
+### Added
+- Added polymorphic `MenuPosture` (`FreshArrival`, `ReturningTitle`, `InhabitedPause`) in `crates/client/src/menu/pause_panel.rs` and `Habitation` in `crates/client/src/menu/escape_menu/pause_deck.rs` so cold startup opens on the vertical Nostromo Main Menu (`EscapeMenu::startup_title`) with context-sensitive actions (`01 NEW WORLD` + `02 JOIN CO-OP` when empty; `01 CONTINUE <world badge>` + `02 WORLDS` + `03 JOIN CO-OP` when saved worlds exist; `01 RESUME` + `03 MULTIPLAYER` when paused in-world).
+- Added `last_played_epoch` tracking in `WorldSpec` / `DiskWorldVault` (`crates/client/src/world_vault/`) and `PersistedWorldSink::enter_existing`, sorting the world roster by recency so `01 CONTINUE` and the new `--continue` CLI switch (`PortalConfig::ContinueRecent`) immediately enter the most recently played world.
+- Added polymorphic `RosterFocus` with `DeleteGate` (`crates/client/src/menu/worlds/focus.rs`) enforcing two-step delete confirmation (`DELETE WORLD` -> `CONFIRM DELETE?`) that automatically disarms on row, page, or menu changes.
+- Added polymorphic `ColdLaunch` strategies (`TitleLaunch`, `ContinuedLaunch`, `DirectPortalLaunch`) in `crates/client/src/launch.rs` and `MountedRealm::pan_backdrop` (`crates/client/src/session/mounted_realm.rs`) to gently pan across a living forested title planet while keeping paused in-world cameras stationary.
+
+### Changed
+- Segregated `WorldPanel` (`crates/client/src/menu/worlds/contract.rs`) into cohesive `<= 5`-method sub-traits (`WorldCatalog`, `WorldSessionLink`, `WorldControls`, `WorldStageView`), moved `CREATE WORLD` pointer/key dispatch into `WorldDraft`, and generalized `NostromoButton` badges to width-fitted `&str` labels.
+
 ## [0.213.0] - 2026-12-23
 
 ### Added

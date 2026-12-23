@@ -16,7 +16,7 @@ use world::MeshTarget;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
-use crate::world_vault::DiskWorldVault;
+use crate::world_vault::{DiskWorldVault, WorldSlug};
 use super::clipboard::TextClipboard;
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
@@ -73,16 +73,20 @@ impl EscapeMenu {
         )
     }
 
-    pub fn startup_worlds(
+    pub fn startup_title(
         vault: DiskWorldVault,
         invite: PortalInvite,
         portal_clipboard: Box<dyn TextClipboard>,
         report_clipboard: Box<dyn TextClipboard>,
     ) -> Self {
         let mut panels = StudioPanels::assembled(vault, invite, portal_clipboard, report_clipboard);
-        let phase = ModalPhase::initial_worlds(panels.empty_worlds());
-        panels.raised_on(phase);
-        Self::new(phase, ScreenPoint::center(), panels)
+        panels.raised_title();
+        Self::new(ModalPhase::EscapePause, ScreenPoint::center(), panels)
+    }
+
+    pub fn with_active_world(mut self, slug: WorldSlug) -> Self {
+        self.panels.mark_active_world(slug);
+        self
     }
 }
 
@@ -97,49 +101,39 @@ impl SessionModal for EscapeMenu {
     }
 
     fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
+        let habitation = self.panels.habitation();
         let next = match self.phase {
             ModalPhase::Gameplay => {
                 self.panels.open_pause();
-                surface.release_cursor();
                 ModalPhase::EscapePause
             }
-            ModalPhase::EscapePause => {
-                self.panels.stow_pause();
-                surface.capture_cursor();
-                ModalPhase::Gameplay
-            }
+            ModalPhase::EscapePause => habitation.escape_from_pause(),
             ModalPhase::WorldCreation => {
-                surface.release_cursor();
                 if self.panels.empty_worlds() {
-                    self.panels.return_to_pause();
                     ModalPhase::EscapePause
                 } else {
                     ModalPhase::WorldRoster
                 }
             }
             ModalPhase::WorldRoster | ModalPhase::CharacterWardrobe | ModalPhase::SettingsHub | ModalPhase::MultiplayerHub => {
-                self.panels.return_to_pause();
-                surface.release_cursor();
                 ModalPhase::EscapePause
             }
-            ModalPhase::PortalJoin if self.panels.dialing_active() => {
-                surface.capture_cursor();
-                ModalPhase::Gameplay
-            }
-            ModalPhase::PortalJoin => {
-                surface.release_cursor();
-                ModalPhase::MultiplayerHub
-            }
+            ModalPhase::PortalJoin => habitation.escape_from_portal_join(self.panels.dialing_active()),
             ModalPhase::ControlSettings => {
                 self.panels.cancel_rebind_focus();
-                surface.release_cursor();
                 ModalPhase::SettingsHub
             }
-            ModalPhase::FlightBlackBox => {
-                surface.release_cursor();
-                ModalPhase::SettingsHub
-            }
+            ModalPhase::FlightBlackBox => ModalPhase::SettingsHub,
         };
+        if matches!(next, ModalPhase::Gameplay) {
+            self.panels.stow_pause();
+            surface.capture_cursor();
+        } else {
+            if matches!(next, ModalPhase::EscapePause) && !matches!(self.phase, ModalPhase::Gameplay | ModalPhase::EscapePause) {
+                self.panels.return_to_pause();
+            }
+            surface.release_cursor();
+        }
         self.advance_phase(next);
         ModalDirective::ContinueSession
     }
@@ -224,6 +218,7 @@ impl SessionModal for EscapeMenu {
     fn complete_join(&mut self, surface: &dyn PlatformSurface) {
         self.panels.cancel_join_dial();
         self.panels.clear_active_world();
+        self.panels.enter_world();
         self.panels.stow_pause();
         self.phase = ModalPhase::Gameplay;
         surface.capture_cursor();

@@ -1,5 +1,6 @@
 mod contract;
 mod draft;
+mod focus;
 mod layout;
 mod nostromo;
 mod saved;
@@ -9,10 +10,15 @@ use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::nostromo_button::KeypadDigit;
+use crate::menu::pause_panel::MenuPosture;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WallEpoch, WorldSlug, WorldSpec};
-pub use self::contract::{WorldDirectiveSink, WorldPanel, WorldPanelDirective};
-use self::draft::WorldDraft;
+pub use self::contract::{
+    WorldCatalog, WorldControls, WorldDirectiveSink, WorldPanel, WorldPanelDirective,
+    WorldSessionLink, WorldStageView,
+};
+use self::draft::{DraftOutcome, WorldDraft};
+use self::focus::RosterFocus;
 use self::layout::RosterChoice;
 pub use self::layout::WorldLayout;
 use self::nostromo::{CreateWorldNostromo, WorldRosterNostromo};
@@ -22,19 +28,19 @@ pub use self::saved::SavedWorldStudio;
 pub struct WorldStudio {
     entries: Vec<WorldSpec>,
     active_slug: WorldSlug,
-    selection: (usize, usize),
+    focus: RosterFocus,
     draft: WorldDraft,
 }
 
 impl WorldStudio {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(
+    const fn new(
         entries: Vec<WorldSpec>,
         active_slug: WorldSlug,
-        selection: (usize, usize),
+        focus: RosterFocus,
         draft: WorldDraft,
     ) -> Self {
-        Self { entries, active_slug, selection, draft }
+        Self { entries, active_slug, focus, draft }
     }
 
     pub fn seeded(entries: Vec<WorldSpec>) -> Self {
@@ -42,7 +48,7 @@ impl WorldStudio {
         Self::new(
             entries,
             WorldSlug::absent(),
-            (0, 0),
+            RosterFocus::origin(),
             WorldDraft::fresh(next_ordinal, WallEpoch::new().nanos()),
         )
     }
@@ -52,64 +58,49 @@ impl WorldStudio {
         Self::seeded(Vec::new())
     }
 
-    fn clamp_selection(&mut self) {
-        if self.entries.is_empty() {
-            self.selection = (0, 0);
-        } else {
-            let idx = self.selection.0.min(self.entries.len() - 1);
-            let max_page = self.entries.len().div_ceil(WorldLayout::PAGE_SIZE).saturating_sub(1);
-            self.selection = (idx, self.selection.1.min(max_page));
-        }
-    }
-
     fn commit_draft(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
         let minted = self.draft.mint_spec(self.entries.len() + 1, WallEpoch::new().nanos());
         let saved = sink.create_and_enter(minted);
         self.active_slug = saved.slug().clone();
         self.entries.retain(|w| !w.same_slug(saved.slug()));
         self.entries.insert(0, saved);
-        self.selection = (0, 0);
+        self.focus = RosterFocus::origin();
         WorldPanelDirective::CloseIntoWorld
     }
 
-    fn select_page_slot(&mut self, slot: usize) {
-        let total = self.entries.len();
-        let page_count = total.max(1).div_ceil(WorldLayout::PAGE_SIZE);
-        let safe_page = self.selection.1.min(page_count - 1);
-        let idx = safe_page * WorldLayout::PAGE_SIZE + slot;
-        if idx < total {
-            self.selection = (idx, safe_page);
+    fn enter_at(&mut self, idx: usize, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
+        if idx >= self.entries.len() {
+            return WorldPanelDirective::Stay;
         }
-    }
-
-    fn step_selection(&mut self, delta: isize) {
-        let total = self.entries.len();
-        if total == 0 {
-            return;
-        }
-        let next = (self.selection.0 as isize + delta).rem_euclid(total as isize) as usize;
-        self.selection = (next, next / WorldLayout::PAGE_SIZE);
+        let spec = self.entries.remove(idx);
+        self.active_slug = spec.slug().clone();
+        self.entries.insert(0, spec.clone());
+        self.focus = RosterFocus::origin();
+        sink.enter_existing(spec);
+        WorldPanelDirective::CloseIntoWorld
     }
 
     fn play_selected(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
-        if let Some(spec) = self.entries.get(self.selection.0).cloned() {
-            self.active_slug = spec.slug().clone();
-            sink.enter_existing(spec);
-            WorldPanelDirective::CloseIntoWorld
-        } else {
-            WorldPanelDirective::Stay
-        }
+        let Some((idx, _)) = self.focus.selected_in(&self.entries) else {
+            return WorldPanelDirective::Stay;
+        };
+        self.enter_at(idx, sink)
     }
 
     fn delete_selected(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
-        if let Some(spec) = self.entries.get(self.selection.0).cloned() {
+        let (next_focus, confirmed) = self.focus.arm_or_confirm_delete(self.entries.len());
+        self.focus = next_focus;
+        if !confirmed {
+            return WorldPanelDirective::Stay;
+        }
+        if let Some((_, spec)) = self.focus.selected_in(&self.entries).map(|(i, s)| (i, s.clone())) {
             let slug = spec.slug().clone();
             let was_active = spec.same_slug(&self.active_slug);
             if was_active {
                 self.active_slug = WorldSlug::absent();
             }
             self.entries.retain(|w| !w.same_slug(&slug));
-            self.clamp_selection();
+            self.focus = self.focus.clamped(self.entries.len());
             sink.discard_world(slug, was_active);
             if self.entries.is_empty() {
                 self.prepare_new_draft();
@@ -118,59 +109,98 @@ impl WorldStudio {
         }
         WorldPanelDirective::Stay
     }
+
     fn activate_roster(
         &mut self,
         choice: RosterChoice,
         sink: &mut dyn WorldDirectiveSink,
     ) -> WorldPanelDirective {
         let total = self.entries.len();
-        let page_count = total.max(1).div_ceil(WorldLayout::PAGE_SIZE);
-        let safe_page = self.selection.1.min(page_count - 1);
         match choice {
             RosterChoice::Slot(slot) => {
-                self.select_page_slot(slot);
+                self.focus = self.focus.select_slot(slot, total);
                 WorldPanelDirective::Stay
             }
             RosterChoice::PrevPage => {
-                let next_p = if safe_page == 0 { page_count - 1 } else { safe_page - 1 };
-                self.selection = ((next_p * WorldLayout::PAGE_SIZE).min(total.saturating_sub(1)), next_p);
+                self.focus = self.focus.prev_page(total);
                 WorldPanelDirective::Stay
             }
             RosterChoice::NextPage => {
-                let next_p = (safe_page + 1) % page_count;
-                self.selection = ((next_p * WorldLayout::PAGE_SIZE).min(total.saturating_sub(1)), next_p);
+                self.focus = self.focus.next_page(total);
                 WorldPanelDirective::Stay
             }
             RosterChoice::Play => self.play_selected(sink),
             RosterChoice::NewWorld => {
+                self.focus = self.focus.disarmed();
                 self.prepare_new_draft();
                 WorldPanelDirective::OpenCreation
             }
             RosterChoice::Delete => self.delete_selected(sink),
-            RosterChoice::Back => WorldPanelDirective::ReturnToMainMenu,
-            RosterChoice::Unmatched => WorldPanelDirective::Stay,
+            RosterChoice::Back => {
+                self.focus = self.focus.disarmed();
+                WorldPanelDirective::ReturnToMainMenu
+            }
+            RosterChoice::Unmatched => {
+                self.focus = self.focus.disarmed();
+                WorldPanelDirective::Stay
+            }
+        }
+    }
+    fn settle_draft(
+        &mut self,
+        outcome: DraftOutcome,
+        sink: &mut dyn WorldDirectiveSink,
+    ) -> WorldPanelDirective {
+        match outcome {
+            DraftOutcome::Stay => WorldPanelDirective::Stay,
+            DraftOutcome::Commit => self.commit_draft(sink),
+            DraftOutcome::Back if self.entries.is_empty() => WorldPanelDirective::ReturnToMainMenu,
+            DraftOutcome::Back => WorldPanelDirective::OpenRoster,
         }
     }
 }
 
-impl WorldPanel for WorldStudio {
+impl WorldCatalog for WorldStudio {
     fn empty_roster(&self) -> bool {
         self.entries.is_empty()
     }
 
+    fn title_posture(&self) -> MenuPosture {
+        match self.entries.first() {
+            Some(recent) => MenuPosture::ReturningTitle(recent.continue_badge()),
+            None => MenuPosture::FreshArrival,
+        }
+    }
+
     fn replace_roster(&mut self, entries: Vec<WorldSpec>) {
         self.entries = entries;
-        self.clamp_selection();
+        self.focus = self.focus.clamped(self.entries.len());
     }
 
     fn prepare_new_draft(&mut self) {
         self.draft = WorldDraft::fresh(self.entries.len() + 1, WallEpoch::new().nanos());
+    }
+}
+
+impl WorldSessionLink for WorldStudio {
+    fn mark_active_world(&mut self, slug: WorldSlug) {
+        self.active_slug = slug;
     }
 
     fn clear_active_world(&mut self) {
         self.active_slug = WorldSlug::absent();
     }
 
+    fn disarm_delete(&mut self) {
+        self.focus = self.focus.disarmed();
+    }
+
+    fn enter_recent(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
+        self.enter_at(0, sink)
+    }
+}
+
+impl WorldControls for WorldStudio {
     fn press_roster(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
         let paged = self.entries.len().max(1).div_ceil(WorldLayout::PAGE_SIZE) > 1;
         let choice = WorldLayout::new().select_roster(pointer, paged);
@@ -186,13 +216,14 @@ impl WorldPanel for WorldStudio {
         if ctrl_held {
             return WorldPanelDirective::Stay;
         }
+        let total = self.entries.len();
         match code {
             KeyCode::KeyW | KeyCode::ArrowUp => {
-                self.step_selection(-1);
+                self.focus = self.focus.stepped(-1, total);
                 WorldPanelDirective::Stay
             }
             KeyCode::KeyS | KeyCode::ArrowDown => {
-                self.step_selection(1);
+                self.focus = self.focus.stepped(1, total);
                 WorldPanelDirective::Stay
             }
             KeyCode::Enter | KeyCode::NumpadEnter => self.play_selected(sink),
@@ -203,42 +234,8 @@ impl WorldPanel for WorldStudio {
     }
 
     fn press_creation(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
-        let layout = WorldLayout::new();
-        if layout.name_field().contains(pointer) {
-            self.draft.focus_name();
-            return WorldPanelDirective::Stay;
-        }
-        if layout.clear_name_button().contains(pointer) {
-            self.draft.clear_name();
-            return WorldPanelDirective::Stay;
-        }
-        if layout.size_prev_button().contains(pointer) {
-            self.draft.prev_scale();
-            return WorldPanelDirective::Stay;
-        }
-        if layout.size_next_button().contains(pointer) {
-            self.draft.next_scale();
-            return WorldPanelDirective::Stay;
-        }
-        if layout.seed_field().contains(pointer) {
-            self.draft.focus_seed();
-            return WorldPanelDirective::Stay;
-        }
-        if layout.random_seed_button().contains(pointer) {
-            self.draft.reroll_seed(WallEpoch::new().nanos().wrapping_add(17));
-            return WorldPanelDirective::Stay;
-        }
-        if layout.create_button().contains(pointer) {
-            return self.commit_draft(sink);
-        }
-        if layout.create_back_button().contains(pointer) {
-            return if self.entries.is_empty() {
-                WorldPanelDirective::ReturnToMainMenu
-            } else {
-                WorldPanelDirective::OpenRoster
-            };
-        }
-        WorldPanelDirective::Stay
+        let outcome = self.draft.press_pointer(pointer);
+        self.settle_draft(outcome, sink)
     }
 
     fn handle_creation_key(
@@ -248,41 +245,18 @@ impl WorldPanel for WorldStudio {
         clipboard: &dyn TextClipboard,
         sink: &mut dyn WorldDirectiveSink,
     ) -> WorldPanelDirective {
-        if ctrl_held && code == KeyCode::KeyV {
-            let pasted = clipboard.read_text();
-            if !pasted.is_empty() {
-                self.draft.append_text(&pasted);
-            }
-            return WorldPanelDirective::Stay;
-        }
-        match code {
-            KeyCode::Backspace => {
-                self.draft.backspace();
-                WorldPanelDirective::Stay
-            }
-            KeyCode::Tab => {
-                self.draft.toggle_focus();
-                WorldPanelDirective::Stay
-            }
-            KeyCode::ArrowLeft => {
-                self.draft.prev_scale();
-                WorldPanelDirective::Stay
-            }
-            KeyCode::ArrowRight => {
-                self.draft.next_scale();
-                WorldPanelDirective::Stay
-            }
-            KeyCode::Enter | KeyCode::NumpadEnter => self.commit_draft(sink),
-            _ => WorldPanelDirective::Stay,
-        }
+        let outcome = self.draft.handle_key(code, ctrl_held, clipboard);
+        self.settle_draft(outcome, sink)
     }
 
     fn append_creation_text(&mut self, text: &str) {
         self.draft.append_text(text);
     }
+}
 
+impl WorldStageView for WorldStudio {
     fn emit_roster(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        WorldRosterNostromo::new(&self.entries, self.selection, &self.active_slug, pointer)
+        WorldRosterNostromo::new(&self.entries, self.focus, &self.active_slug, pointer)
             .emit(frame, target);
     }
 

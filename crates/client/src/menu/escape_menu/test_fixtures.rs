@@ -40,6 +40,14 @@ impl EscapeMenu {
         )
     }
 
+    pub fn title_screen(worlds: Box<dyn WorldPanel>) -> Self {
+        let portal = PortalStudio::with_invite(PortalInvite::empty(), Box::new(MemoryClipboard::seeded("")));
+        let bb = BlackBoxPanel::with_clipboard(Box::new(MemoryClipboard::seeded("")));
+        let mut panels = StudioPanels::seeded(worlds, portal, bb);
+        panels.raised_title();
+        Self::new(ModalPhase::EscapePause, ScreenPoint::center(), panels)
+    }
+
     pub fn opened_on_worlds(worlds: Box<dyn WorldPanel>) -> Self {
         let portal = PortalStudio::with_invite(PortalInvite::empty(), Box::new(MemoryClipboard::seeded("")));
         let bb = BlackBoxPanel::with_clipboard(Box::new(MemoryClipboard::seeded("")));

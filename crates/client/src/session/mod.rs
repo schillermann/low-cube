@@ -17,6 +17,7 @@ use crate::menu::ModalDirective;
 pub use self::display::{PolaroidScenePass, SessionDisplay, ShadedScenePass};
 #[cfg(test)]
 pub use self::headless::{HeadlessSession, HeadlessSurface};
+pub use self::mounted_realm::MountedRealm;
 use self::pulse::EpochPulse;
 pub use self::stage::SessionStage;
 

@@ -5,7 +5,6 @@ use crate::cosmos_scale::{AssembledCosmos, CosmosScale};
 use crate::menu::{ModalDirective, SessionModal};
 use crate::portal_config::LivePortal;
 use crate::surface::PlatformSurface;
-use crate::world_vault::RealmPort;
 use super::display::SessionDisplay;
 use super::mounted_realm::MountedRealm;
 use super::overlay::{OverlayTransition, StageOverlay};
@@ -30,15 +29,15 @@ impl SessionStage {
         Self { world, avatar, overlay, realm }
     }
 
-    /// Secondary constructor assembling the stage with an owned `RealmPort`.
-    pub fn with_port(
+    /// Secondary constructor assembling the stage with an explicit `MountedRealm` posture.
+    pub fn with_realm(
         world: Box<dyn PlanetaryWorld>,
         avatar: Box<dyn Avatar>,
         controls: Box<dyn KeyboardControls>,
         modal: Box<dyn SessionModal>,
-        port: Box<dyn RealmPort>,
+        realm: MountedRealm,
     ) -> Self {
-        Self::from_parts(world, avatar, StageOverlay::new(controls, modal), MountedRealm::unbound(port))
+        Self::from_parts(world, avatar, StageOverlay::new(controls, modal), realm)
     }
 
     pub(super) fn modal_open(&self) -> bool { self.overlay.modal_open() }
@@ -125,7 +124,7 @@ impl SessionStage {
 
     fn activate_remote_world(&mut self, remote: Box<dyn PlanetaryWorld>, display: &mut SessionDisplay) {
         self.avatar.seal_world_presence(self.world.as_mut());
-        self.realm.unbind();
+        self.realm.enter_remote();
         self.world = remote;
         self.avatar.land_on_world(self.world.as_mut());
         self.overlay.complete_join(display.surface());
@@ -232,6 +231,7 @@ impl SessionStage {
             let dt = beat.modal_seconds();
             if dt > 0.0 {
                 self.overlay.step_modal(dt);
+                self.realm.pan_backdrop(dt, self.avatar.as_mut(), self.world.as_mut());
                 if let Some(remote) = self.overlay.advance_dial(dt, display.surface()) {
                     self.activate_remote_world(remote, display);
                     return;

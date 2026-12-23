@@ -1,4 +1,16 @@
-use crate::world_vault::{ScaleTier, SeedPhrase, WorldSpec, WorldTitle};
+use winit::keyboard::KeyCode;
+use crate::menu::clipboard::TextClipboard;
+use crate::menu::widget::ScreenPoint;
+use crate::world_vault::{ScaleTier, SeedPhrase, WallEpoch, WorldSpec, WorldTitle};
+use super::layout::WorldLayout;
+
+/// Polymorphic interaction outcome returned by `WorldDraft` form handling.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum DraftOutcome {
+    Stay,
+    Commit,
+    Back,
+}
 
 /// Active keyboard input target on the `CREATE WORLD` configurator screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,6 +113,52 @@ impl WorldDraft {
             CreationFocus::NameField => self.title = self.title.appended(raw),
             CreationFocus::SeedField => self.phrase = self.phrase.appended(raw),
         }
+    }
+
+    pub(super) fn press_pointer(&mut self, pointer: ScreenPoint) -> DraftOutcome {
+        let layout = WorldLayout::new();
+        if layout.name_field().contains(pointer) {
+            self.focus_name();
+        } else if layout.clear_name_button().contains(pointer) {
+            self.clear_name();
+        } else if layout.size_prev_button().contains(pointer) {
+            self.prev_scale();
+        } else if layout.size_next_button().contains(pointer) {
+            self.next_scale();
+        } else if layout.seed_field().contains(pointer) {
+            self.focus_seed();
+        } else if layout.random_seed_button().contains(pointer) {
+            self.reroll_seed(WallEpoch::new().nanos().wrapping_add(17));
+        } else if layout.create_button().contains(pointer) {
+            return DraftOutcome::Commit;
+        } else if layout.create_back_button().contains(pointer) {
+            return DraftOutcome::Back;
+        }
+        DraftOutcome::Stay
+    }
+
+    pub(super) fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        clipboard: &dyn TextClipboard,
+    ) -> DraftOutcome {
+        if ctrl_held && code == KeyCode::KeyV {
+            let pasted = clipboard.read_text();
+            if !pasted.is_empty() {
+                self.append_text(&pasted);
+            }
+            return DraftOutcome::Stay;
+        }
+        match code {
+            KeyCode::Backspace => self.backspace(),
+            KeyCode::Tab => self.toggle_focus(),
+            KeyCode::ArrowLeft => self.prev_scale(),
+            KeyCode::ArrowRight => self.next_scale(),
+            KeyCode::Enter | KeyCode::NumpadEnter => return DraftOutcome::Commit,
+            _ => {}
+        }
+        DraftOutcome::Stay
     }
 
     pub fn mint_spec(&self, fallback_ordinal: usize, fallback_entropy: u64) -> WorldSpec {

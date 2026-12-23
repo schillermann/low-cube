@@ -207,17 +207,21 @@ impl LivePortal {
     }
 }
 
-/// Polymorphic session topology unifying solitary play, P2P co-op hosting, and direct remote join.
+/// Polymorphic session topology unifying title-screen entry, `--continue`, P2P hosting, and remote join.
 #[derive(Clone, Debug)]
 pub enum PortalConfig {
     Solitary,
+    ContinueRecent,
     HostSanctuary { port: u16 },
     JoinRemote { target: JoinTarget },
 }
 
 impl PortalConfig {
     pub fn from_process() -> Self {
-        let flags = CommandFlags::process();
+        Self::from_flags(&CommandFlags::process())
+    }
+
+    pub fn from_flags(flags: &CommandFlags) -> Self {
         if let Some(join_spec) = flags.value_of("--join").or_else(|| std::env::var("LOWCUBE_JOIN").ok()) {
             let target = JoinTarget::parse(&join_spec)
                 .unwrap_or_else(|| panic!("Invalid --join 12-char code, ticket, or host:port `{join_spec}`"));
@@ -230,6 +234,9 @@ impl PortalConfig {
                 .unwrap_or(0);
             return Self::HostSanctuary { port };
         }
+        if flags.contains_switch("--continue") {
+            return Self::ContinueRecent;
+        }
         Self::Solitary
     }
 
@@ -238,7 +245,7 @@ impl PortalConfig {
             CelestialSystem::heliosphere(proportions, 1.0)
         };
         match *self {
-            Self::Solitary => {
+            Self::Solitary | Self::ContinueRecent => {
                 let callsign = ClientPassportBook::from_process().host_callsign();
                 Box::new(LoopbackPlanet::ephemeral(
                     local_authoritative(),

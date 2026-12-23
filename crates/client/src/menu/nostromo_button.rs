@@ -92,7 +92,7 @@ pub(crate) fn point_to_tablet(nx: f32, ny: f32) -> (f32, f32) {
 pub(crate) struct NostromoButton<'a> {
     caption: (&'a str, &'a str),
     bounds: ScreenBounds,
-    accent_and_badge: (Vec3, &'static str),
+    accent_and_badge: (Vec3, &'a str),
     style: NostromoStyle,
 }
 
@@ -108,7 +108,7 @@ impl<'a> NostromoButton<'a> {
         Self { caption: (code, label), bounds, accent_and_badge: (accent, ""), style }
     }
 
-    pub(crate) const fn with_badge(mut self, badge: &'static str) -> Self {
+    pub(crate) const fn with_badge(mut self, badge: &'a str) -> Self {
         self.accent_and_badge = (self.accent_and_badge.0, badge);
         self
     }
@@ -160,9 +160,13 @@ impl<'a> NostromoButton<'a> {
             _ => Vec3::new(0.72, 0.88, 1.00),
         };
         let show_badge = !badge.is_empty();
+        let badge_ink = SlabInk::fitted(badge, 0.00165, 0.068, AMBER);
+        let badge_w = if show_badge { badge_ink.width_of(badge) } else { 0.0 };
         let right_pad = if focused && show_badge {
-            0.058
-        } else if focused || show_badge {
+            0.036 + badge_w
+        } else if show_badge {
+            0.018 + badge_w
+        } else if focused {
             0.028
         } else {
             0.010
@@ -180,7 +184,7 @@ impl<'a> NostromoButton<'a> {
         }
         if show_badge {
             let badge_x = if focused { x1 - 0.028 } else { x1 - 0.010 };
-            DaylightInk::new(SlabInk::body(AMBER)).right(badge, badge_x, cy, frame, target);
+            DaylightInk::new(badge_ink).right(badge, badge_x, cy, frame, target);
         }
         if focused && (x1 - x0) >= 0.085 {
             ChevronCutout::new(x1 - 0.012, cy, self.style.chevron_half_height(), 0.0141).emit(frame, target);

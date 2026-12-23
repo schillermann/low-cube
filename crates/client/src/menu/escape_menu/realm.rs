@@ -2,11 +2,13 @@ use winit::keyboard::KeyCode;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
+use crate::menu::pause_panel::MenuPosture;
 use crate::menu::portal::{PortalFocus, PortalInvite, PortalStudio, PunchBeacon};
 use crate::menu::widget::ScreenPoint;
 use crate::menu::worlds::{SavedWorldStudio, WorldPanel, WorldPanelDirective};
 use crate::menu::ModalDirective;
-use crate::world_vault::DiskWorldVault;
+use crate::world_vault::{DiskWorldVault, WorldSlug};
+use super::pause_deck::Habitation;
 use super::phase::{ModalPhase, PendingDirective};
 
 /// Encapsulated World Vault, Co-op Portal subpanels, and portal keyboard focus paired with `PersonalPanels` (`3` fields).
@@ -31,10 +33,12 @@ impl RealmPanels {
     }
 
     pub(super) fn empty_worlds(&self) -> bool { self.worlds.empty_roster() }
+    pub(super) fn title_posture(&self) -> MenuPosture { self.worlds.title_posture() }
     pub(super) fn dialing_active(&self) -> bool { self.portal.awaiting_host_punch() }
     pub(super) fn hosted_active(&self) -> bool { self.portal.hosted_active() }
     pub(super) fn expanded_hub(&self) -> bool { self.portal.expanded_hub() }
     pub(super) fn beacon(&self) -> &PunchBeacon { self.portal.beacon() }
+    pub(super) fn mark_active_world(&mut self, slug: WorldSlug) { self.worlds.mark_active_world(slug); }
     pub(super) fn clear_active_world(&mut self) { self.worlds.clear_active_world(); }
     pub(super) fn cancel_join_dial(&mut self) { self.portal.clear_dial_state(); }
     pub(super) fn refresh_startup_copy(&mut self) { self.portal.refresh_startup_copy(); }
@@ -47,7 +51,10 @@ impl RealmPanels {
     pub(super) fn report_join_failure(&mut self) { self.portal.report_connection_failure(); }
     pub(super) fn step(&mut self, dt: f32) { self.portal.step(dt); }
 
-    pub(super) fn transition_phase(&mut self, _from: ModalPhase, to: ModalPhase) {
+    pub(super) fn transition_phase(&mut self, from: ModalPhase, to: ModalPhase) {
+        if matches!(from, ModalPhase::WorldRoster) && !matches!(to, ModalPhase::WorldRoster) {
+            self.worlds.disarm_delete();
+        }
         match to {
             ModalPhase::MultiplayerHub => self.portal_focus.enter_hub(),
             ModalPhase::PortalJoin if self.portal.awaiting_host_punch() => {
@@ -80,6 +87,17 @@ impl RealmPanels {
         }
     }
 
+    pub(super) fn open_creation(&mut self) -> ModalPhase {
+        self.worlds.prepare_new_draft();
+        ModalPhase::WorldCreation
+    }
+
+    pub(super) fn continue_recent(&mut self) -> (ModalPhase, ModalDirective) {
+        let mut pending = PendingDirective::idle();
+        let dir = self.worlds.enter_recent(&mut pending);
+        self.resolve_worlds(ModalPhase::EscapePause, dir, pending.into_directive())
+    }
+
     fn resolve_worlds(
         &mut self,
         phase: ModalPhase,
@@ -92,7 +110,12 @@ impl RealmPanels {
         phase.apply_worlds(dir, outcome)
     }
 
-    pub(super) fn press_pointer(&mut self, phase: ModalPhase, pointer: ScreenPoint) -> (ModalPhase, ModalDirective) {
+    pub(super) fn press_pointer(
+        &mut self,
+        phase: ModalPhase,
+        pointer: ScreenPoint,
+        habitation: Habitation,
+    ) -> (ModalPhase, ModalDirective) {
         match phase {
             ModalPhase::WorldRoster | ModalPhase::WorldCreation => {
                 let mut pending = PendingDirective::idle();
@@ -103,13 +126,19 @@ impl RealmPanels {
                 };
                 self.resolve_worlds(phase, dir, pending.into_directive())
             }
-            ModalPhase::MultiplayerHub => phase.apply_portal(self.portal.press_hub_pointer(pointer)),
-            ModalPhase::PortalJoin => phase.apply_portal(self.portal.press_pointer(pointer)),
+            ModalPhase::MultiplayerHub => phase.apply_portal(self.portal.press_hub_pointer(pointer), habitation),
+            ModalPhase::PortalJoin => phase.apply_portal(self.portal.press_pointer(pointer), habitation),
             _ => (phase, ModalDirective::ContinueSession),
         }
     }
 
-    pub(super) fn handle_key(&mut self, phase: ModalPhase, code: KeyCode, ctrl_held: bool) -> (ModalPhase, ModalDirective) {
+    pub(super) fn handle_key(
+        &mut self,
+        phase: ModalPhase,
+        code: KeyCode,
+        ctrl_held: bool,
+        habitation: Habitation,
+    ) -> (ModalPhase, ModalDirective) {
         match phase {
             ModalPhase::WorldRoster => {
                 let mut pending = PendingDirective::idle();
@@ -123,22 +152,22 @@ impl RealmPanels {
             }
             ModalPhase::PortalJoin if self.portal.awaiting_host_punch() && !ctrl_held => {
                 if let Some(choice) = self.portal_focus.step_waiting_key(code) {
-                    phase.apply_portal(self.portal.activate_waiting(choice))
+                    phase.apply_portal(self.portal.activate_waiting(choice), habitation)
                 } else {
                     (phase, ModalDirective::ContinueSession)
                 }
             }
-            ModalPhase::PortalJoin => phase.apply_portal(self.portal.handle_key(code, ctrl_held)),
+            ModalPhase::PortalJoin => phase.apply_portal(self.portal.handle_key(code, ctrl_held), habitation),
             ModalPhase::EscapePause | ModalPhase::MultiplayerHub if ctrl_held && code == KeyCode::KeyC => {
                 self.portal.copy_hosted_ticket();
                 (phase, ModalDirective::ContinueSession)
             }
             ModalPhase::EscapePause | ModalPhase::MultiplayerHub if ctrl_held && code == KeyCode::KeyV => {
-                phase.apply_portal(self.portal.paste_guest_reply())
+                phase.apply_portal(self.portal.paste_guest_reply(), habitation)
             }
             ModalPhase::MultiplayerHub if !ctrl_held => {
                 if let Some(selection) = self.portal_focus.step_hub_key(code, self.portal.hosted_active()) {
-                    phase.apply_portal(self.portal.activate_hub(selection))
+                    phase.apply_portal(self.portal.activate_hub(selection), habitation)
                 } else {
                     (phase, ModalDirective::ContinueSession)
                 }

@@ -5,7 +5,7 @@ use crate::attire::{LimbFrame, TabletPresentation};
 use crate::holo_slate::GlassSlab;
 use crate::menu::command_deck::CommandDeck;
 use crate::menu::nostromo_button::{AMBER, COBALT};
-use crate::menu::pause_panel::{PausePanel, PauseSelection};
+use crate::menu::pause_panel::{MenuPosture, PausePanel, PauseSelection};
 use crate::menu::pause_tablet::MainMenuTablet;
 use crate::menu::widget::{AspectCanvas, ScreenPoint};
 use super::phase::ModalPhase;
@@ -14,26 +14,113 @@ use super::tablet_surface::{ClippedTabletTarget, SubmenuRibbonSlab};
 
 const TABLET_LIFT_ORIGIN: f32 = 0.45;
 
-/// Encapsulated Main Menu glass-tablet lift state, keyboard focus deck, and horizontal page swipe (`3` private fields).
+/// Polymorphic session habitation owning Title vs. Inhabited navigation and posture decisions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Habitation {
+    Title,
+    Inhabited,
+}
+
+impl Habitation {
+    pub(super) const fn escape_from_pause(self) -> ModalPhase {
+        match self {
+            Self::Inhabited => ModalPhase::Gameplay,
+            Self::Title => ModalPhase::EscapePause,
+        }
+    }
+
+    pub(super) const fn portal_parent(self) -> ModalPhase {
+        match self {
+            Self::Inhabited => ModalPhase::MultiplayerHub,
+            Self::Title => ModalPhase::EscapePause,
+        }
+    }
+
+    pub(super) const fn waiting_destination(self) -> ModalPhase {
+        match self {
+            Self::Inhabited => ModalPhase::Gameplay,
+            Self::Title => ModalPhase::EscapePause,
+        }
+    }
+
+    pub(super) const fn escape_from_portal_join(self, dialing: bool) -> ModalPhase {
+        match self {
+            Self::Inhabited if dialing => ModalPhase::Gameplay,
+            Self::Inhabited => ModalPhase::MultiplayerHub,
+            Self::Title => ModalPhase::EscapePause,
+        }
+    }
+
+    pub(super) fn menu_posture(self, title_posture: impl FnOnce() -> MenuPosture) -> MenuPosture {
+        match self {
+            Self::Inhabited => MenuPosture::InhabitedPause,
+            Self::Title => title_posture(),
+        }
+    }
+}
+
+/// Encapsulated Main Menu glass-tablet lift, focus deck, swipe, and habitation posture (`4` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PauseDeck {
     lift: TabletPresentation,
     deck: CommandDeck,
     slide: TabletSlide,
+    habitation: Habitation,
 }
 
 impl PauseDeck {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(lift: TabletPresentation, deck: CommandDeck, slide: TabletSlide) -> Self {
-        Self { lift, deck, slide }
+    const fn new(
+        lift: TabletPresentation,
+        deck: CommandDeck,
+        slide: TabletSlide,
+        habitation: Habitation,
+    ) -> Self {
+        Self { lift, deck, slide, habitation }
     }
 
     pub(super) const fn stowed() -> Self {
-        Self::new(TabletPresentation::stowed(), CommandDeck::first(), TabletSlide::settled(ModalPhase::EscapePause))
+        Self::new(
+            TabletPresentation::stowed(),
+            CommandDeck::first(),
+            TabletSlide::settled(ModalPhase::EscapePause),
+            Habitation::Inhabited,
+        )
     }
 
+    pub(super) const fn raised_title() -> Self {
+        Self::new(
+            TabletPresentation::raised(),
+            CommandDeck::first(),
+            TabletSlide::settled(ModalPhase::EscapePause),
+            Habitation::Title,
+        )
+    }
+
+    #[cfg(test)]
     pub(super) const fn raised_on(phase: ModalPhase) -> Self {
-        Self::new(TabletPresentation::raised(), CommandDeck::first(), TabletSlide::settled(phase))
+        Self::new(
+            TabletPresentation::raised(),
+            CommandDeck::first(),
+            TabletSlide::settled(phase),
+            Habitation::Title,
+        )
+    }
+
+    pub(super) const fn habitation(&self) -> Habitation {
+        self.habitation
+    }
+
+    pub(super) fn enter_world(&mut self) {
+        self.habitation = Habitation::Inhabited;
+    }
+
+    pub(super) fn return_to_title(&mut self) {
+        self.habitation = Habitation::Title;
+        self.deck.reset_first();
+        if !self.lift.right_hand_stowed() {
+            self.lift = TabletPresentation::raised();
+        }
     }
 
     pub(super) fn open(&mut self) {
@@ -77,23 +164,24 @@ impl PauseDeck {
         self.slide = self.slide.step(dt);
     }
 
-    pub(super) fn track_pointer(&mut self, pointer: ScreenPoint) {
-        self.deck.track_choice(PausePanel::new().select(pointer), &PauseSelection::ROWS);
+    pub(super) fn track_pointer(&mut self, posture: &MenuPosture, pointer: ScreenPoint) {
+        self.deck.track_choice(PausePanel::new().select_in(posture, pointer), posture.rows());
     }
 
-    pub(super) fn step_key(&mut self, code: KeyCode) -> Option<PauseSelection> {
-        self.deck.step_key(code, &PauseSelection::ROWS)
+    pub(super) fn step_key(&mut self, posture: &MenuPosture, code: KeyCode) -> Option<PauseSelection> {
+        self.deck.step_key(code, posture.rows())
     }
 
-    fn focused(&self) -> PauseSelection {
+    fn focused(&self, posture: &MenuPosture) -> PauseSelection {
         self.deck
-            .focused_in(&PauseSelection::ROWS)
+            .focused_in(posture.rows())
             .unwrap_or(PauseSelection::Unmatched)
     }
 
     pub(super) fn emit_tablet(
         &self,
         phase: ModalPhase,
+        posture: &MenuPosture,
         meta: (bool, bool, bool),
         canvas: AspectCanvas,
         emit_submenu: impl Fn(ModalPhase, &LimbFrame, &mut dyn MeshTarget),
@@ -105,7 +193,7 @@ impl PauseDeck {
         let (rx, _) = contour.measure(|x, y| (x, y));
         let clip_x = (rx - 0.012).max(0.05);
         let span = rx * 2.15;
-        let tablet = PausePanel::new().focused_tablet(self.focused(), hosted, self.lift);
+        let tablet = PausePanel::new().focused_tablet(posture, self.focused(posture), hosted, self.lift);
         let lifted = tablet.lifted_frame(canvas);
         MainMenuTablet::emit_shell(contour, hosted, &lifted, target);
 

@@ -72,7 +72,7 @@ pub use orrery_hud::{
     TouchdownGhostOverlay, WireframeShipOverlay,
 };
 #[cfg(test)]
-pub use pause_panel::PausePanel;
+pub use pause_panel::{MenuPosture, PausePanel};
 #[cfg(test)]
 pub use pause_tablet::MainMenuTablet;
 pub use portal::{AutoPunchModal, PortalInvite};

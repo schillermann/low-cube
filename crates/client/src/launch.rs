@@ -21,9 +21,11 @@ use crate::server_celestial::ServerCelestial;
 use crate::server_physics::ServerPhysics;
 use crate::server_satchel::ServerSatchel;
 use crate::session::{
-    GameSession, PolaroidScenePass, Session, SessionDisplay, SessionStage, ShadedScenePass,
+    GameSession, MountedRealm, PolaroidScenePass, Session, SessionDisplay, SessionStage,
+    ShadedScenePass,
 };
-use crate::world_vault::DiskWorldVault;
+use crate::surface::PlatformSurface;
+use crate::world_vault::{DiskWorldVault, RealmPort as _, WorldArchive as _, WorldSpec};
 
 /// Interface for assembling an active display session.
 pub trait SessionAssembly {
@@ -91,25 +93,90 @@ impl SessionLaunch {
     }
 }
 
+/// Focused polymorphic cold-launch strategy eliminating external topology switches.
+trait ColdLaunch {
+    fn prepare_cursor(&self, surface: &dyn PlatformSurface);
+    fn mount_planet(
+        &self,
+        portal: &PortalConfig,
+        proportions: SolarProportions,
+        vault: &mut DiskWorldVault,
+    ) -> Box<dyn PlanetaryWorld>;
+    fn assemble_shell(
+        self: Box<Self>,
+        vault: DiskWorldVault,
+        invite: PortalInvite,
+        surface: &dyn PlatformSurface,
+    ) -> (Box<dyn SessionModal>, MountedRealm);
+}
+
+struct TitleLaunch;
+struct ContinuedLaunch { spec: WorldSpec }
+struct DirectPortalLaunch;
+
+impl ContinuedLaunch {
+    const fn new(spec: WorldSpec) -> Self { Self { spec } }
+}
+
+impl ColdLaunch for TitleLaunch {
+    fn prepare_cursor(&self, surface: &dyn PlatformSurface) { surface.release_cursor(); }
+    fn mount_planet(&self, _p: &PortalConfig, _prop: SolarProportions, _v: &mut DiskWorldVault) -> Box<dyn PlanetaryWorld> {
+        world::CelestialSystem::heliosphere(SolarProportions::true_scale(128), 1.0)
+    }
+    fn assemble_shell(self: Box<Self>, vault: DiskWorldVault, invite: PortalInvite, surface: &dyn PlatformSurface) -> (Box<dyn SessionModal>, MountedRealm) {
+        let menu = EscapeMenu::startup_title(vault.clone(), invite, surface.attach_clipboard(), surface.attach_clipboard());
+        (Box::new(LobbyGateModal::guarding(menu)), MountedRealm::title_backdrop(Box::new(vault)))
+    }
+}
+
+impl ColdLaunch for ContinuedLaunch {
+    fn prepare_cursor(&self, surface: &dyn PlatformSurface) { surface.capture_cursor(); }
+    fn mount_planet(&self, _p: &PortalConfig, _prop: SolarProportions, vault: &mut DiskWorldVault) -> Box<dyn PlanetaryWorld> {
+        vault.touch_played(&self.spec);
+        vault.mount_solitary(&self.spec)
+    }
+    fn assemble_shell(self: Box<Self>, vault: DiskWorldVault, invite: PortalInvite, surface: &dyn PlatformSurface) -> (Box<dyn SessionModal>, MountedRealm) {
+        let menu = EscapeMenu::with_vault_and_clipboards(vault.clone(), invite, surface.attach_clipboard(), surface.attach_clipboard())
+            .with_active_world(self.spec.slug().clone());
+        (Box::new(menu), MountedRealm::local(Box::new(vault), self.spec))
+    }
+}
+
+impl ColdLaunch for DirectPortalLaunch {
+    fn prepare_cursor(&self, surface: &dyn PlatformSurface) { surface.capture_cursor(); }
+    fn mount_planet(&self, portal: &PortalConfig, proportions: SolarProportions, _v: &mut DiskWorldVault) -> Box<dyn PlanetaryWorld> {
+        portal.assemble_planet(proportions)
+    }
+    fn assemble_shell(self: Box<Self>, vault: DiskWorldVault, invite: PortalInvite, surface: &dyn PlatformSurface) -> (Box<dyn SessionModal>, MountedRealm) {
+        let menu = EscapeMenu::with_vault_and_clipboards(vault.clone(), invite, surface.attach_clipboard(), surface.attach_clipboard());
+        (Box::new(menu), MountedRealm::ephemeral(Box::new(vault)))
+    }
+}
+
+impl SessionLaunch {
+    fn resolve_entry(&self, portal: &PortalConfig, vault: &DiskWorldVault) -> Box<dyn ColdLaunch> {
+        match portal {
+            PortalConfig::Solitary => Box::new(TitleLaunch),
+            PortalConfig::ContinueRecent => match vault.most_recent() {
+                Some(spec) => Box::new(ContinuedLaunch::new(spec)),
+                None => Box::new(TitleLaunch),
+            },
+            PortalConfig::HostSanctuary { .. } | PortalConfig::JoinRemote { .. } => Box::new(DirectPortalLaunch),
+        }
+    }
+}
+
 impl SessionAssembly for SessionLaunch {
     fn assemble(&self, event_loop: &ActiveEventLoop) -> Box<dyn Session> {
         let surface = self.host_env.attach(event_loop);
         let portal_cfg = PortalConfig::from_process();
-        let title_launch = matches!(portal_cfg, PortalConfig::Solitary);
-        if title_launch {
-            surface.release_cursor();
-        } else {
-            surface.capture_cursor();
-        }
+        let mut vault = DiskWorldVault::live(self.cosmos.proportions);
+        let entry = self.resolve_entry(&portal_cfg, &vault);
+        entry.prepare_cursor(surface.as_ref());
         surface.request_redraw();
 
-        let vault = DiskWorldVault::live(self.cosmos.proportions);
         let world_blocks = self.cosmos.proportions.earth_blocks();
-        let mut planet: Box<dyn PlanetaryWorld> = if title_launch {
-            world::CelestialSystem::barren_heliosphere(SolarProportions::true_scale(128), 1.0)
-        } else {
-            portal_cfg.assemble_planet(self.cosmos.proportions)
-        };
+        let mut planet = entry.mount_planet(&portal_cfg, self.cosmos.proportions, &mut vault);
         let initial_invite = PortalInvite::hosted(
             planet.portal_phrase().unwrap_or_default(),
             planet.portal_ticket().unwrap_or_default(),
@@ -184,22 +251,7 @@ impl SessionAssembly for SessionLaunch {
 
         let controls = Box::new(SprintControls::with_bindings(bindings));
         let cargo_path = std::path::PathBuf::from("worlds/cargo.toml");
-        let mut modal: Box<dyn SessionModal> = if title_launch {
-            let escape_menu = EscapeMenu::startup_worlds(
-                vault.clone(),
-                initial_invite.clone(),
-                surface.attach_clipboard(),
-                surface.attach_clipboard(),
-            );
-            Box::new(LobbyGateModal::guarding(escape_menu))
-        } else {
-            Box::new(EscapeMenu::with_vault_and_clipboards(
-                vault.clone(),
-                initial_invite.clone(),
-                surface.attach_clipboard(),
-                surface.attach_clipboard(),
-            ))
-        };
+        let (mut modal, realm) = entry.assemble_shell(vault, initial_invite.clone(), surface.as_ref());
         modal = Box::new(InspectionModal::new(modal));
         modal = Box::new(AutoPunchModal::wrapping(modal, initial_invite, surface.attach_clipboard()));
         modal = Box::new(SolarChartModal::with_bindings(modal, bindings));
@@ -212,7 +264,7 @@ impl SessionAssembly for SessionLaunch {
             initial_ring,
         ));
         let display = SessionDisplay::new(surface, Box::new(shaded_pass));
-        let stage = SessionStage::with_port(planet, avatar, controls, modal, Box::new(vault));
+        let stage = SessionStage::with_realm(planet, avatar, controls, modal, realm);
 
         Box::new(GameSession::new(stage, display))
     }

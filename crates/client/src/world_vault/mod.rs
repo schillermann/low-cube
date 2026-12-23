@@ -42,6 +42,7 @@ impl WallEpoch {
 pub trait WorldArchive {
     fn load_roster(&self) -> Vec<WorldSpec>;
     fn persist_world(&mut self, spec: &WorldSpec) -> WorldSpec;
+    fn touch_played(&mut self, _spec: &WorldSpec) {}
     fn erase_world(&mut self, slug: &WorldSlug) -> bool;
 }
 
@@ -84,6 +85,10 @@ impl DiskWorldVault {
     #[cfg(test)]
     pub fn at_path(root: impl AsRef<Path>, starter_kit: SatchelManifest) -> Self {
         Self::new(root.as_ref().to_path_buf(), 1.0, starter_kit)
+    }
+
+    pub fn most_recent(&self) -> Option<WorldSpec> {
+        self.load_roster().into_iter().next()
     }
 
     fn unique_slug(&self, base: WorldSlug) -> WorldSlug {
@@ -132,8 +137,13 @@ impl WorldArchive for DiskWorldVault {
     fn persist_world(&mut self, spec: &WorldSpec) -> WorldSpec {
         let unique = self.unique_slug(spec.slug().clone());
         let resolved = if spec.same_slug(&unique) { spec.clone() } else { spec.with_slug(unique) };
-        resolved.write_manifest(&self.root, WallEpoch::new().seconds());
+        let now = WallEpoch::new().seconds();
+        resolved.write_manifest(&self.root, now, now);
         resolved
+    }
+
+    fn touch_played(&mut self, spec: &WorldSpec) {
+        spec.stamp_played(&self.root, WallEpoch::new().seconds());
     }
 
     fn erase_world(&mut self, slug: &WorldSlug) -> bool {

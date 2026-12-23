@@ -121,8 +121,13 @@ fn test_saved_world_studio_decorator_persists_roster_and_relocks_lobby_gate_on_a
     let _ = menu.press_mouse(&surface, &mut avatar);
     let del_btn = layout.delete_button();
     menu.move_cursor(ScreenPoint::new(del_btn.center_x(), del_btn.center_y()));
+    assert_eq!(
+        menu.press_mouse(&surface, &mut avatar),
+        ModalDirective::ContinueSession,
+        "First click on DELETE WORLD must arm confirmation rather than erasing immediately"
+    );
     let ModalDirective::EvictWorld(evicted_slug) = menu.press_mouse(&surface, &mut avatar) else {
-        panic!("Expected EvictWorld when deleting active world");
+        panic!("Expected EvictWorld when confirming deletion of active world");
     };
     vault.purge_evicted(&evicted_slug);
     assert_eq!(vault.load_roster().len(), 1);

@@ -5,6 +5,7 @@ use crate::menu::worlds::{WorldDirectiveSink, WorldPanelDirective};
 use crate::menu::ModalDirective;
 use crate::surface::DisplayFrame;
 use crate::world_vault::{WorldSlug, WorldSpec};
+use super::pause_deck::Habitation;
 
 /// Tell-Don't-Ask sink capturing a `WorldPanel` event as a `ModalDirective` (`1` field).
 pub(super) struct PendingDirective {
@@ -59,6 +60,7 @@ pub(super) enum ModalPhase {
 }
 
 impl ModalPhase {
+    #[cfg(test)]
     pub(super) const fn initial_worlds(empty_roster: bool) -> Self {
         if empty_roster { Self::WorldCreation } else { Self::WorldRoster }
     }
@@ -141,15 +143,15 @@ impl ModalPhase {
         (next, outcome)
     }
 
-    pub(super) fn apply_portal(self, directive: PortalDirective) -> (Self, ModalDirective) {
+    pub(super) fn apply_portal(self, directive: PortalDirective, habitation: Habitation) -> (Self, ModalDirective) {
         match directive {
             PortalDirective::StayInPortal => (self, ModalDirective::ContinueSession),
             PortalDirective::OpenLivePortal => (self, ModalDirective::OpenPortal),
             PortalDirective::OpenJoinScreen => (Self::PortalJoin, ModalDirective::ContinueSession),
-            PortalDirective::ReturnToMultiplayer => (Self::MultiplayerHub, ModalDirective::ContinueSession),
+            PortalDirective::ReturnToMultiplayer => (habitation.portal_parent(), ModalDirective::ContinueSession),
             PortalDirective::ReturnToPauseMenu => (Self::EscapePause, ModalDirective::ContinueSession),
-            PortalDirective::ResumeWaitingInWorld => (Self::Gameplay, ModalDirective::ContinueSession),
-            PortalDirective::CancelPunchDial => (Self::MultiplayerHub, ModalDirective::CancelJoin),
+            PortalDirective::ResumeWaitingInWorld => (habitation.waiting_destination(), ModalDirective::ContinueSession),
+            PortalDirective::CancelPunchDial => (habitation.portal_parent(), ModalDirective::CancelJoin),
             PortalDirective::ConnectToWorld(target) => (self, ModalDirective::JoinPortal(target)),
             PortalDirective::PunchGuest(peer) => (self, ModalDirective::PunchGuest(peer)),
         }

@@ -4,7 +4,7 @@ use world::MeshTarget;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::clipboard::TextClipboard;
-use crate::menu::pause_panel::{PausePanel, PauseSelection};
+use crate::menu::pause_panel::{MenuPosture, PausePanel, PauseSelection};
 use crate::menu::portal::{PortalInvite, ReticleHud};
 #[cfg(test)]
 use crate::menu::portal::PortalStudio;
@@ -14,9 +14,9 @@ use crate::menu::widget::{AspectCanvas, ScreenPoint};
 use crate::menu::worlds::WorldPanel;
 use crate::menu::ModalDirective;
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
-use crate::world_vault::DiskWorldVault;
+use crate::world_vault::{DiskWorldVault, WorldSlug};
 use super::overlay::EscapeOverlay;
-use super::pause_deck::PauseDeck;
+use super::pause_deck::{Habitation, PauseDeck};
 use super::personal::PersonalPanels;
 use super::phase::ModalPhase;
 use super::realm::RealmPanels;
@@ -64,14 +64,19 @@ impl StudioPanels {
         )
     }
 
+    pub(super) fn habitation(&self) -> Habitation { self.pause_deck.habitation() }
     pub(super) fn empty_worlds(&self) -> bool { self.realm.empty_worlds() }
     pub(super) fn dialing_active(&self) -> bool { self.realm.dialing_active() }
+    pub(super) fn mark_active_world(&mut self, slug: WorldSlug) { self.realm.mark_active_world(slug); }
     pub(super) fn clear_active_world(&mut self) { self.realm.clear_active_world(); }
     pub(super) fn cancel_join_dial(&mut self) { self.realm.cancel_join_dial(); }
     pub(super) fn cancel_rebind_focus(&mut self) { self.personal.cancel_rebind(); }
     pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) { self.personal.sync_display(fullscreen, ui_scale); }
     pub(super) fn release_grip(&mut self) { self.personal.release_grip(); }
+    pub(super) fn raised_title(&mut self) { self.pause_deck = PauseDeck::raised_title(); }
+    #[cfg(test)]
     pub(super) fn raised_on(&mut self, phase: ModalPhase) { self.pause_deck = PauseDeck::raised_on(phase); }
+    pub(super) fn enter_world(&mut self) { self.pause_deck.enter_world(); }
     pub(super) fn return_to_pause(&mut self) { self.pause_deck.return_from_subpanel(); }
     pub(super) fn stow_pause(&mut self) { self.pause_deck.stow(); }
     pub(super) fn announce_portal(&mut self, invite: PortalInvite) { self.realm.announce_portal(invite); }
@@ -85,9 +90,14 @@ impl StudioPanels {
     pub(super) fn sync_controls(&self, controls: &mut dyn KeyboardControls) { self.personal.sync_controls(controls); }
     pub(super) fn emit_studio(&self, target: &mut dyn MeshTarget) { self.personal.emit_stage(target); }
 
+    pub(super) fn posture(&self) -> MenuPosture {
+        self.pause_deck.habitation().menu_posture(|| self.realm.title_posture())
+    }
+
     pub(super) fn move_pointer(&mut self, phase: ModalPhase, point: ScreenPoint) {
         if matches!(phase, ModalPhase::EscapePause) {
-            self.pause_deck.track_pointer(point);
+            let posture = self.posture();
+            self.pause_deck.track_pointer(&posture, point);
         }
         self.personal.move_pointer(phase, point);
         self.realm.move_pointer(phase, point);
@@ -114,6 +124,12 @@ impl StudioPanels {
         out: ModalDirective,
         surface: &dyn PlatformSurface,
     ) -> (ModalPhase, ModalDirective) {
+        if matches!(out, ModalDirective::ActivateWorld(_)) {
+            self.pause_deck.enter_world();
+        } else if matches!(out, ModalDirective::EvictWorld(_)) {
+            self.pause_deck.return_to_title();
+            surface.release_cursor();
+        }
         if matches!(next, ModalPhase::Gameplay) {
             self.stow_pause();
             surface.capture_cursor();
@@ -130,7 +146,9 @@ impl StudioPanels {
         surface: &dyn PlatformSurface,
     ) -> (ModalPhase, ModalDirective) {
         let (next, directive) = match selection {
-            PauseSelection::Resume => (ModalPhase::Gameplay, ModalDirective::ContinueSession),
+            PauseSelection::Resume => (self.pause_deck.habitation().escape_from_pause(), ModalDirective::ContinueSession),
+            PauseSelection::ContinueRecent => self.realm.continue_recent(),
+            PauseSelection::StartNewWorld => (self.realm.open_creation(), ModalDirective::ContinueSession),
             PauseSelection::OpenWorlds => (self.realm.open_worlds(), ModalDirective::ContinueSession),
             PauseSelection::OpenWardrobe => {
                 self.personal.focus_wardrobe(pointer);
@@ -138,6 +156,7 @@ impl StudioPanels {
             }
             PauseSelection::OpenSettings => (ModalPhase::SettingsHub, ModalDirective::ContinueSession),
             PauseSelection::OpenMultiplayer => (ModalPhase::MultiplayerHub, ModalDirective::ContinueSession),
+            PauseSelection::JoinCoop => (ModalPhase::PortalJoin, ModalDirective::ContinueSession),
             PauseSelection::Quit => (ModalPhase::EscapePause, ModalDirective::ExitGame),
             PauseSelection::Unmatched => (ModalPhase::EscapePause, ModalDirective::ContinueSession),
         };
@@ -145,7 +164,8 @@ impl StudioPanels {
     }
 
     pub(super) fn press_pause(&mut self, pointer: ScreenPoint, surface: &dyn PlatformSurface) -> (ModalPhase, ModalDirective) {
-        let selection = PausePanel::new().select(pointer);
+        let posture = self.posture();
+        let selection = PausePanel::new().select_in(&posture, pointer);
         self.activate_pause(selection, pointer, surface)
     }
 
@@ -156,9 +176,10 @@ impl StudioPanels {
         surface: &dyn PlatformSurface,
         avatar: &mut dyn Avatar,
     ) -> (ModalPhase, ModalDirective) {
+        let habitation = self.pause_deck.habitation();
         let (next, out) = match phase {
             ModalPhase::WorldRoster | ModalPhase::WorldCreation | ModalPhase::MultiplayerHub | ModalPhase::PortalJoin => {
-                self.realm.press_pointer(phase, pointer)
+                self.realm.press_pointer(phase, pointer, habitation)
             }
             other => (self.personal.press_panel(other, pointer, surface, avatar), ModalDirective::ContinueSession),
         };
@@ -173,6 +194,7 @@ impl StudioPanels {
         surface: &dyn PlatformSurface,
         avatar: &mut dyn Avatar,
     ) -> (ModalPhase, ModalDirective) {
+        let habitation = self.pause_deck.habitation();
         match phase {
             ModalPhase::CharacterWardrobe
             | ModalPhase::ControlSettings
@@ -182,14 +204,15 @@ impl StudioPanels {
                 self.settle_transition(phase, next, ModalDirective::ContinueSession, surface)
             }
             ModalPhase::EscapePause if !ctrl_held => {
-                if let Some(sel) = self.pause_deck.step_key(code) {
+                let posture = self.posture();
+                if let Some(sel) = self.pause_deck.step_key(&posture, code) {
                     self.activate_pause(sel, ScreenPoint::center(), surface)
                 } else {
                     (phase, ModalDirective::ContinueSession)
                 }
             }
             other => {
-                let (next, out) = self.realm.handle_key(other, code, ctrl_held);
+                let (next, out) = self.realm.handle_key(other, code, ctrl_held, habitation);
                 self.settle_transition(other, next, out, surface)
             }
         }
@@ -212,9 +235,11 @@ impl StudioPanels {
         canvas: AspectCanvas,
         target: &mut dyn MeshTarget,
     ) {
+        let posture = self.posture();
         let meta = (self.realm.hosted_active(), self.realm.dialing_active(), self.realm.expanded_hub());
         self.pause_deck.emit_tablet(
             phase,
+            &posture,
             meta,
             canvas,
             |page, frame, out| match page {

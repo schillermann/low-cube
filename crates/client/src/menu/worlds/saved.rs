@@ -2,9 +2,13 @@ use winit::keyboard::KeyCode;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
+use crate::menu::pause_panel::MenuPosture;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{DiskWorldVault, WorldArchive, WorldSlug, WorldSpec};
-use super::{WorldDirectiveSink, WorldPanel, WorldPanelDirective, WorldStudio};
+use super::{
+    WorldCatalog, WorldControls, WorldDirectiveSink, WorldPanel, WorldPanelDirective,
+    WorldSessionLink, WorldStageView, WorldStudio,
+};
 
 /// Decorator over `WorldDirectiveSink` persisting world creation and inactive deletion to a `WorldArchive` (`2` fields).
 struct PersistedWorldSink<'a> {
@@ -26,6 +30,7 @@ impl WorldDirectiveSink for PersistedWorldSink<'_> {
     }
 
     fn enter_existing(&mut self, spec: WorldSpec) {
+        self.archive.touch_played(&spec);
         self.inner.enter_existing(spec);
     }
 
@@ -56,9 +61,13 @@ impl SavedWorldStudio {
     }
 }
 
-impl WorldPanel for SavedWorldStudio {
+impl WorldCatalog for SavedWorldStudio {
     fn empty_roster(&self) -> bool {
         self.inner.empty_roster()
+    }
+
+    fn title_posture(&self) -> MenuPosture {
+        self.inner.title_posture()
     }
 
     fn sync_roster(&mut self) {
@@ -73,11 +82,29 @@ impl WorldPanel for SavedWorldStudio {
         self.sync_roster();
         self.inner.prepare_new_draft();
     }
+}
+
+impl WorldSessionLink for SavedWorldStudio {
+    fn mark_active_world(&mut self, slug: WorldSlug) {
+        self.inner.mark_active_world(slug);
+    }
 
     fn clear_active_world(&mut self) {
         self.inner.clear_active_world();
     }
 
+    fn disarm_delete(&mut self) {
+        self.inner.disarm_delete();
+    }
+
+    fn enter_recent(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
+        self.sync_roster();
+        let mut persisted = PersistedWorldSink::new(sink, self.archive.as_mut());
+        self.inner.enter_recent(&mut persisted)
+    }
+}
+
+impl WorldControls for SavedWorldStudio {
     fn press_roster(&mut self, pointer: ScreenPoint, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
         let mut persisted = PersistedWorldSink::new(sink, self.archive.as_mut());
         self.inner.press_roster(pointer, &mut persisted)
@@ -112,7 +139,9 @@ impl WorldPanel for SavedWorldStudio {
     fn append_creation_text(&mut self, text: &str) {
         self.inner.append_creation_text(text);
     }
+}
 
+impl WorldStageView for SavedWorldStudio {
     fn emit_roster(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         self.inner.emit_roster(pointer, frame, target);
     }

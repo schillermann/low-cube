@@ -8,12 +8,13 @@ use crate::menu::nostromo_button::{
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WorldSlug, WorldSpec};
 use super::draft::WorldDraft;
+use super::focus::RosterFocus;
 use super::layout::WorldLayout;
 
 /// Native 3D 1979 Nostromo MU-TH-UR renderer for the `MY WORLDS` roster page (`4` fields).
 pub(super) struct WorldRosterNostromo<'a> {
     entries: &'a [WorldSpec],
-    selection: (usize, usize),
+    focus: RosterFocus,
     active_slug: &'a WorldSlug,
     pointer: ScreenPoint,
 }
@@ -22,17 +23,17 @@ impl<'a> WorldRosterNostromo<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
         entries: &'a [WorldSpec],
-        selection: (usize, usize),
+        focus: RosterFocus,
         active_slug: &'a WorldSlug,
         pointer: ScreenPoint,
     ) -> Self {
-        Self { entries, selection, active_slug, pointer }
+        Self { entries, focus, active_slug, pointer }
     }
 
     pub(super) fn emit(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let layout = WorldLayout::new();
-        let (selected_idx, page) = self.selection;
         let total = self.entries.len();
+        let (selected_idx, page, delete_armed) = self.focus.transfer(total, |s, p, a| (s, p, a));
         let page_count = total.max(1).div_ceil(WorldLayout::PAGE_SIZE);
         let safe_page = page.min(page_count - 1);
         let start = safe_page * WorldLayout::PAGE_SIZE;
@@ -82,8 +83,9 @@ impl<'a> WorldRosterNostromo<'a> {
             .emit(frame, new_b.contains(self.pointer), false, target);
 
         let del_b = layout.delete_button();
-        NostromoButton::new("07", "DELETE WORLD", del_b, HAZARD_RED, NostromoStyle::Hazard)
-            .emit(frame, del_b.contains(self.pointer), false, target);
+        let del_label = if delete_armed { "CONFIRM DELETE?" } else { "DELETE WORLD" };
+        NostromoButton::new("07", del_label, del_b, HAZARD_RED, NostromoStyle::Hazard)
+            .emit(frame, del_b.contains(self.pointer) || delete_armed, delete_armed, target);
 
         let back_b = layout.roster_back_button();
         NostromoButton::new("08", "MAIN MENU", back_b, COBALT, NostromoStyle::Command)

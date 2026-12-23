@@ -92,6 +92,12 @@ impl WorldTitle {
         if short.is_empty() { "WORLD".to_string() } else { short }
     }
 
+    pub fn short_badge(&self) -> String {
+        let short: String = self.text.chars().take(10).collect();
+        let trimmed = short.trim();
+        if trimmed.is_empty() { "WORLD".to_string() } else { trimmed.to_string() }
+    }
+
     pub fn inscribe_toml(&self, out: &mut String) {
         out.push_str(&format!("name = \"{}\"\n", self.text));
     }

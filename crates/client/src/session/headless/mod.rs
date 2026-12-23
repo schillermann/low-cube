@@ -73,7 +73,7 @@ impl HeadlessSession {
         ));
         let display = SessionDisplay::new(surface, Box::new(shaded));
         let controls = Box::new(SprintControls::with_bindings(ActionBindings::seeded()));
-        let stage = SessionStage::with_port(world, avatar, controls, modal, port);
+        let stage = SessionStage::with_realm(world, avatar, controls, modal, super::MountedRealm::ephemeral(port));
         Self::new(stage, display, ui_quads)
     }
 
