@@ -3,6 +3,7 @@ use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::pause_panel::MenuPosture;
+use crate::menu::terminal_dossier::MissionBrief;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WorldSlug, WorldSpec};
 
@@ -52,10 +53,11 @@ pub trait WorldControls {
     fn append_creation_text(&mut self, text: &str);
 }
 
-/// Focused 3D Nostromo tablet rendering contract for world panels (`2` methods).
+/// Focused 3D Nostromo tablet rendering contract for world panels (`3` methods).
 pub trait WorldStageView {
     fn emit_roster(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget);
     fn emit_creation(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget);
+    fn mission_brief(&self) -> MissionBrief;
 }
 
 /// Composed coarse-seam contract for world roster & creation studios and persistence decorators.

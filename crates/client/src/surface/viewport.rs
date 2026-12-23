@@ -1,3 +1,4 @@
+use engine::ScissorMask;
 use crate::menu::AspectCanvas;
 
 /// Immutable physical viewport, OS DPI scale, and user UI-scale profile (`4` private fields).
@@ -83,6 +84,20 @@ impl DisplayFrame {
     pub fn hud_text_gain(self, ref_cell_h: f32, min_cap_dp: f32) -> f32 {
         let safe_ref = ref_cell_h.max(0.001);
         (self.hud_cell_h(safe_ref, min_cap_dp) / safe_ref).clamp(0.85, 1.60)
+    }
+
+    /// Converts NDC bounds `[-1, 1]` into a polymorphic top-down physical pixel `ScissorMask` inside this viewport.
+    pub fn scissor_from_ndc(self, min_x: f32, min_y: f32, max_x: f32, max_y: f32) -> ScissorMask {
+        let (w, h) = (self.width_px.max(1) as f32, self.height_px.max(1) as f32);
+        let x0 = ((min_x * 0.5 + 0.5) * w).floor().clamp(0.0, w) as u32;
+        let x1 = ((max_x * 0.5 + 0.5) * w).ceil().clamp(0.0, w) as u32;
+        let y0 = ((1.0 - (max_y * 0.5 + 0.5)) * h).floor().clamp(0.0, h) as u32;
+        let y1 = ((1.0 - (min_y * 0.5 + 0.5)) * h).ceil().clamp(0.0, h) as u32;
+        if x1 > x0 && y1 > y0 {
+            ScissorMask::Bounded([x0, y0, x1 - x0, y1 - y0])
+        } else {
+            ScissorMask::Unrestricted
+        }
     }
 }
 
@@ -177,5 +192,13 @@ mod tests {
         );
 
         let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn display_frame_scissor_from_ndc_maps_centered_box_to_top_down_pixels() {
+        let hd = DisplayFrame::new(1280, 720, 1.0, 1.0);
+        assert_eq!(hd.scissor_from_ndc(-0.5, -0.5, 0.5, 0.5), engine::ScissorMask::Bounded([320, 180, 640, 360]));
+        assert_eq!(hd.scissor_from_ndc(-1.5, -1.5, 1.5, 1.5), engine::ScissorMask::Bounded([0, 0, 1280, 720]));
+        assert_eq!(hd.scissor_from_ndc(0.5, 0.0, 0.5, 0.5), engine::ScissorMask::Unrestricted);
     }
 }

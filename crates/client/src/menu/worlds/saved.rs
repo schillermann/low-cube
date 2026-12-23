@@ -3,6 +3,7 @@ use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::pause_panel::MenuPosture;
+use crate::menu::terminal_dossier::MissionBrief;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{DiskWorldVault, WorldArchive, WorldSlug, WorldSpec};
 use super::{
@@ -148,5 +149,9 @@ impl WorldStageView for SavedWorldStudio {
 
     fn emit_creation(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         self.inner.emit_creation(pointer, frame, target);
+    }
+
+    fn mission_brief(&self) -> MissionBrief {
+        self.inner.mission_brief()
     }
 }

@@ -2,24 +2,25 @@ use crate::holo_slate::SlabContour;
 use super::phase::ModalPhase;
 
 const SLIDE_RATE: f32 = 4.6;
+const SLIDE_CLEARANCE: f32 = 0.040;
 
-/// Smooth horizontal touchscreen swipe state transitioning pages left/right on the 3D Nostromo tablet (`4` fields).
+/// Smooth horizontal touchscreen swipe state transitioning pages left/right on the rigid 3D Nostromo tablet (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct TabletSlide {
     previous: ModalPhase,
     progress: f32,
     direction: f32,
-    from_extent: (f32, f32),
+    from_rx: f32,
 }
 
 impl TabletSlide {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(previous: ModalPhase, progress: f32, direction: f32, from_extent: (f32, f32)) -> Self {
-        Self { previous, progress, direction, from_extent }
+    const fn new(previous: ModalPhase, progress: f32, direction: f32, from_rx: f32) -> Self {
+        Self { previous, progress, direction, from_rx }
     }
 
     pub(super) const fn settled(phase: ModalPhase) -> Self {
-        Self::new(phase, 1.0, -1.0, (0.158, 0.222))
+        Self::new(phase, 1.0, -1.0, 0.340)
     }
 
     /// Starts a left-swipe (`-1.0`) when entering a deeper submenu or right-swipe (`+1.0`) when returning back.
@@ -28,8 +29,8 @@ impl TabletSlide {
             return Self::settled(to);
         }
         let direction = if to.menu_depth() >= from.menu_depth() { -1.0 } else { 1.0 };
-        let extent = from_contour.measure(|rx, ry| (rx, ry));
-        Self::new(from, 0.0, direction, extent)
+        let from_rx = from_contour.measure(|rx, _| rx);
+        Self::new(from, 0.0, direction, from_rx)
     }
 
     pub(super) fn step(self, dt: f32) -> Self {
@@ -37,7 +38,7 @@ impl TabletSlide {
             return self;
         }
         let next = (self.progress + dt.max(0.0) * SLIDE_RATE).min(1.0);
-        Self::new(self.previous, next, self.direction, self.from_extent)
+        Self::new(self.previous, next, self.direction, self.from_rx)
     }
 
     pub(super) const fn active(self) -> bool {
@@ -53,25 +54,19 @@ impl TabletSlide {
         1.0 - inv * inv * inv
     }
 
-    /// Horizontal offset in local tablet meters for the departing page (`0 -> -span` on left-swipe).
-    pub(super) fn outgoing_offset_x(self, span: f32) -> f32 {
-        self.direction * span * self.eased()
+    /// Constant non-overlapping travel distance guaranteeing departing and arriving pages never collide or drift back.
+    fn travel_span(self, target: SlabContour) -> f32 {
+        let target_rx = target.measure(|rx, _| rx);
+        self.from_rx + target_rx + SLIDE_CLEARANCE
     }
 
-    /// Horizontal offset in local tablet meters for the arriving submenu page (`+span -> 0` on left-swipe).
-    pub(super) fn incoming_offset_x(self, span: f32) -> f32 {
-        -self.direction * span * (1.0 - self.eased())
+    /// Horizontal offset in local tablet meters for the departing page (`0 -> direction * span`).
+    pub(super) fn outgoing_offset_x(self, target: SlabContour) -> f32 {
+        self.direction * self.travel_span(target) * self.eased()
     }
 
-    /// Smoothly morphs the physical Nostromo glass tablet silhouette toward `target` during the swipe.
-    pub(super) fn contour_toward(self, target: SlabContour) -> SlabContour {
-        if !self.active() {
-            return target;
-        }
-        let t = self.eased();
-        let (tx, ty) = target.measure(|rx, ry| (rx, ry));
-        let rx = self.from_extent.0 + (tx - self.from_extent.0) * t;
-        let ry = self.from_extent.1 + (ty - self.from_extent.1) * t;
-        SlabContour::terminal(rx, ry)
+    /// Horizontal offset in local tablet meters for the arriving submenu page (`-direction * span -> 0`).
+    pub(super) fn incoming_offset_x(self, target: SlabContour) -> f32 {
+        -self.direction * self.travel_span(target) * (1.0 - self.eased())
     }
 }

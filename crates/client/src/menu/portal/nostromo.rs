@@ -2,10 +2,11 @@ use glam::Vec3;
 use sanctuary::JoinPreview;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
-use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
+use crate::holo_slate::{DaylightInk, GlassSlab, SlabInk, TabletInk};
 use crate::menu::nostromo_button::{
-    point_to_tablet, NostromoButton, NostromoStyle, AMBER, COBALT, HAZARD_RED, MUTED_BLUE,
+    point_to_tablet, NostromoButton, NostromoStyle, AMBER, COBALT, HAZARD_RED, ICE_BLUE, MUTED_BLUE,
 };
+use crate::menu::terminal_dossier::{DossierBriefSlab, DossierCodeSlab, DossierFrameSlab, DossierRow, DossierRowsSlab};
 use crate::menu::widget::{ScreenBounds, ScreenPoint};
 use super::beacon::PortalStatus;
 use super::draft::PortalDraft;
@@ -59,24 +60,53 @@ impl<'a> PortalNostromo<'a> {
 
         let back_code = if active { "04" } else { "03" };
         if active {
-            let (_, y_head) = point_to_tablet(0.0, -0.13);
-            let (_, y_sub) = point_to_tablet(0.0, -0.22);
-            DaylightInk::new(SlabInk::heading(AMBER)).center(&self.invite.banner_headline(), 0.0, y_head, frame, target);
-            let (sub, sub_col) = match self.status.notice() {
-                PortalNotice::AutoPunchSent | PortalNotice::NatPunchSent => ("GUEST REPLY ACCEPTED // NAT PUNCH SENT", COBALT),
-                PortalNotice::InvalidTarget => ("CLIPBOARD HAS NO VALID GUEST REPLY CODE", HAZARD_RED),
-                PortalNotice::ClipboardEmpty => ("CLIPBOARD EMPTY", AMBER),
-                _ => ("SHARE 12-CHAR CODE WITH FRIEND", MUTED_BLUE),
-            };
-            DaylightInk::new(SlabInk::meta(sub_col)).center(sub, 0.0, y_sub, frame, target);
             let paste_active = matches!(self.status.notice(), PortalNotice::AutoPunchSent | PortalNotice::NatPunchSent);
             NostromoButton::new("03", "PASTE GUEST REPLY (CTRL+V)", bounds.hub_paste_button(), COBALT, NostromoStyle::Command)
                 .emit(frame, hub_focus == HubSelection::PasteReply, paste_active, target);
-        } else {
-            self.status.beacon().emit_nostromo_hub_summary(frame, target);
         }
         NostromoButton::new(back_code, "BACK", bounds.hub_back_button(), COBALT, NostromoStyle::Command)
             .emit(frame, hub_focus == HubSelection::Back, false, target);
+
+        let accent = if active || waiting { AMBER } else { COBALT };
+        let shell = DossierFrameSlab::new(accent, "COMMS.LINK", "WORMHOLE");
+        if active {
+            let (sub, sub_col) = match self.status.notice() {
+                PortalNotice::AutoPunchSent | PortalNotice::NatPunchSent => ("GUEST REPLY ACCEPTED // PUNCH SENT", COBALT),
+                PortalNotice::InvalidTarget => ("CLIPBOARD HAS NO VALID REPLY CODE", HAZARD_RED),
+                PortalNotice::ClipboardEmpty => ("CLIPBOARD IS CURRENTLY EMPTY", AMBER),
+                _ => ("SHARE 12-CHAR CODE WITH FRIEND", ICE_BLUE),
+            };
+            let headline = self.invite.banner_headline();
+            let rows = [
+                DossierRow::new("LINK", "PORTAL LIVE", AMBER),
+                DossierRow::new("KEYS", "CTRL+C COPY // CTRL+V", COBALT),
+            ];
+            let tabled = DossierRowsSlab::new(&shell, accent, &rows);
+            let coded = DossierCodeSlab::new(&tabled, (-0.072, -0.022), &headline, (AMBER, ICE_BLUE));
+            DossierBriefSlab::new(
+                &coded,
+                "HOST CHANNEL // ACTIVE",
+                (sub, "PASTE GUEST REPLY TO PUNCH NAT"),
+                sub_col,
+            )
+            .emit(frame, target);
+        } else if waiting {
+            self.status.beacon().emit_nostromo_hub_dossier(&shell, frame, target);
+        } else {
+            let rows = [
+                DossierRow::new("LINK", "STANDBY // OFFLINE", MUTED_BLUE),
+                DossierRow::new("HOSTING", "01 OPENS NAT PORTAL", ICE_BLUE),
+                DossierRow::new("JOINING", "02 ENTERS 12-CHAR CODE", ICE_BLUE),
+                DossierRow::new("RELAY", "PEER-TO-PEER UDP PUNCH", COBALT),
+            ];
+            let (head, a, b, col) = match hub_focus {
+                HubSelection::HostOrCopy => ("01 // OPEN PORTAL", "PUBLISH LIVE 12-CHAR CO-OP CODE", "COPIES INVITE TO CLIPBOARD", COBALT),
+                HubSelection::Join => ("02 // JOIN CO-OP", "CONNECT VIA 12-CHAR CODE OR IP", "AUTOMATIC NAT HOLE-PUNCH", COBALT),
+                _ => ("03 // RETURN", "BACK TO MAIN COMMAND DECK", "[ESC] ALSO RETURNS", MUTED_BLUE),
+            };
+            let tabled = DossierRowsSlab::new(&shell, accent, &rows);
+            DossierBriefSlab::new(&tabled, head, (a, b), col).emit(frame, target);
+        }
     }
 
     pub(super) fn emit_join(self, focus: PortalFocus, frame: &LimbFrame, target: &mut dyn MeshTarget) {
@@ -88,7 +118,7 @@ impl<'a> PortalNostromo<'a> {
         let (_, y_hint) = point_to_tablet(0.0, 0.27);
         DaylightInk::new(SlabInk::meta(MUTED_BLUE))
             .center("TYPE 12 CODE CHARS, TICKET, OR IP", 0.0, y_hint, frame, target);
-        self.draft.emit_nostromo_box(ScreenBounds::new(-0.64, 0.06, 0.64, 0.20), frame, target);
+        self.draft.emit_nostromo_box(ScreenBounds::new(-0.60, 0.06, 0.60, 0.20), frame, target);
 
         NostromoButton::new("", "PASTE", bounds.paste_button(), COBALT, NostromoStyle::Command)
             .emit(frame, bounds.paste_button().contains(self.pointer), false, target);

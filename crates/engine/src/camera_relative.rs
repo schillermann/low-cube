@@ -3,7 +3,7 @@ use crate::instanced_module::ModuleInstance;
 use crate::lighting::{PointLightCluster, PointLightEntry, MAX_POINT_LIGHTS};
 use crate::quad_batch::QuadBatch;
 use crate::upload_ring::BufferSlot;
-use crate::{BlendPassMode, FirmamentUniform, FramePass};
+use crate::{BlendPassMode, FirmamentUniform, FramePass, ScissorMask};
 
 const TICKS_PER_METER: f64 = 10_000.0;
 const METERS_PER_TICK: f64 = 1.0e-4;
@@ -154,6 +154,10 @@ impl FramePass for CameraRelativePass<'_> {
 
     fn select_blend(&mut self, mode: BlendPassMode) {
         self.origin.select_blend(mode);
+    }
+
+    fn restrict_scissor(&mut self, mask: ScissorMask) {
+        self.origin.restrict_scissor(mask);
     }
 
     fn upload_sky_lut(&mut self, rgba8_texels: &[u8]) {

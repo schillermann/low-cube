@@ -33,6 +33,7 @@ mod settings_panel;
 mod solar_chart;
 mod stage;
 mod studio;
+mod terminal_dossier;
 #[cfg(test)]
 mod tests;
 mod version_stamp;

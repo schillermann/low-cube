@@ -9,6 +9,7 @@ use crate::vram_ledger::VramAccount;
 pub use super::monitor_target::{
     MonitorTarget, MONITOR_ATLAS_SLOTS, MONITOR_TILE_H, MONITOR_TILE_W,
 };
+use super::scratch::ScissorClip;
 
 /// Resizable `Depth32Float` attachment tracked in `VramAccount` (`4` private fields).
 pub struct DepthAttachment {
@@ -57,6 +58,9 @@ impl DepthAttachment {
     }
 
     pub const fn view(&self) -> &wgpu::TextureView { &self.view }
+    pub const fn scissor_clip(&self, viewport: Option<[u32; 4]>) -> ScissorClip {
+        ScissorClip::for_target(viewport, self.dimensions)
+    }
 }
 
 /// `1024²` Sun shadow map (`4 MB`) + `128 × 64` Sky-LUT (`32 KB`) + `32³` 3D Radiance Volume (`128 KB`, `3` private fields).
@@ -277,6 +281,9 @@ impl WgpuTargets {
     }
 
     pub const fn main_depth(&self) -> &wgpu::TextureView { self.main_depth.view() }
+    pub const fn main_scissor(&self, viewport: Option<[u32; 4]>) -> ScissorClip {
+        self.main_depth.scissor_clip(viewport)
+    }
     pub const fn shadow_lut(&self) -> &ShadowLutPair { &self.shadow_lut }
     pub const fn monitors(&self) -> &MonitorTarget { &self.monitors }
     pub const fn shadow_sampler(&self) -> &wgpu::Sampler { &self.samplers.0 }

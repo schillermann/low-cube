@@ -185,8 +185,8 @@ fn test_multiplayer_hub_renders_open_join_and_back_button_labels() {
         "Compact Multiplayer hub must keep identical vertical spacing between OPEN, JOIN, and BACK"
     );
     assert!(
-        hub_positions.iter().all(|v| v.x.abs() <= 0.371),
-        "Compact Multiplayer hub card width must stay compact (-0.36..0.36 plus border)"
+        hub_positions.iter().all(|v| v.x.abs() <= 0.671),
+        "Split-deck Multiplayer hub card width must stay inside (-0.66..0.66 plus border)"
     );
     let expected = [
         (bounds.portal_button(), "OPEN"),

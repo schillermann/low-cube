@@ -153,120 +153,6 @@ fn test_cargo_pod_opens_on_free_hand_click_and_scales_clicks_on_fullscreen_ultra
 }
 
 #[test]
-fn test_submenu_swipes_left_on_nostromo_tablet_clipped_inside_bezel_and_morphs_width() {
-    struct TabletBounds {
-        quads: Vec<Quad>,
-    }
-    impl TabletBounds {
-        fn empty() -> Self { Self { quads: Vec::new() } }
-        fn x_span_on_tablet(&self) -> (f32, f32) {
-            self.quads
-                .iter()
-                .filter(|q| q.transfer(|v0, _, _, _, _, _| v0.z < -0.1))
-                .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), q| {
-                    q.transfer(|v0, v1, v2, v3, _, _| {
-                        let mut a = lo;
-                        let mut b = hi;
-                        for v in [v0, v1, v2, v3] {
-                            a = a.min(v.x);
-                            b = b.max(v.x);
-                        }
-                        (a, b)
-                    })
-                })
-        }
-        fn mean_opaque_x(&self) -> f32 {
-            let mut sum = 0.0_f32;
-            let mut n = 0usize;
-            for q in &self.quads {
-                if q.transfer(|v0, _, _, _, _, _| v0.z < -0.1) && q.radiate(|g| (g + 1.0).abs() < 1e-4) {
-                    q.transfer(|v0, v1, v2, v3, _, _| {
-                        sum += (v0.x + v1.x + v2.x + v3.x) * 0.25;
-                        n += 1;
-                    });
-                }
-            }
-            sum / (n.max(1) as f32)
-        }
-    }
-    impl MeshTarget for TabletBounds {
-        fn push_quad(&mut self, quad: Quad) { self.quads.push(quad); }
-    }
-
-    let surface = FakeSurface::active();
-    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
-    let mut menu = EscapeMenu::closed();
-    menu.toggle_escape(&surface);
-    for _ in 0..25 {
-        menu.step(1.0 / 60.0);
-    }
-
-    // Open SETTINGS from Main Menu -> triggers left-swipe across the 3D Nostromo tablet
-    let settings_btn = PausePanel::new().settings_button();
-    menu.move_cursor(ScreenPoint::new(settings_btn.center_x(), settings_btn.center_y()));
-    let _ = menu.press_mouse(&surface, &mut avatar);
-
-    menu.step(0.008);
-    let mut early_swipe = TabletBounds::empty();
-    menu.emit_ui(&avatar, &mut early_swipe);
-    let (mid_min_x, mid_max_x) = early_swipe.x_span_on_tablet();
-
-    menu.step(0.092);
-    let mut late_swipe = TabletBounds::empty();
-    menu.emit_ui(&avatar, &mut late_swipe);
-
-    for _ in 0..25 {
-        menu.step(1.0 / 60.0);
-    }
-    let mut settled_settings = TabletBounds::empty();
-    menu.emit_ui(&avatar, &mut settled_settings);
-    let (set_min_x, set_max_x) = settled_settings.x_span_on_tablet();
-
-    assert!(
-        early_swipe.mean_opaque_x() < -0.02,
-        "Early left-swipe must slide departing Main Menu buttons leftward, got mean_x={}",
-        early_swipe.mean_opaque_x()
-    );
-    assert!(
-        late_swipe.mean_opaque_x() > settled_settings.mean_opaque_x() + 0.012,
-        "Arriving Settings page must glide in from the right toward settled position, got late={} settled={}",
-        late_swipe.mean_opaque_x(),
-        settled_settings.mean_opaque_x()
-    );
-    assert!(
-        mid_min_x >= -0.185 && mid_max_x <= 0.185,
-        "Sliding page quads must stay cleanly clipped inside the Nostromo tablet bezel, got ({mid_min_x}, {mid_max_x})"
-    );
-    assert!(
-        (set_min_x + set_max_x).abs() < 0.01 && set_min_x >= -0.180 && set_max_x <= 0.180,
-        "Settled Settings page must sit centered inside its Nostromo tablet contour, got ({set_min_x}, {set_max_x})"
-    );
-
-    // Return to Main Menu with ESC, then open WORLDS -> smoothly widens Nostromo tablet while swiping left
-    let _ = menu.toggle_escape(&surface);
-    for _ in 0..25 {
-        menu.step(1.0 / 60.0);
-    }
-    let worlds_btn = PausePanel::new().worlds_button();
-    menu.move_cursor(ScreenPoint::new(worlds_btn.center_x(), worlds_btn.center_y()));
-    let _ = menu.press_mouse(&surface, &mut avatar);
-    menu.step(0.05);
-    let mut widening = TabletBounds::empty();
-    menu.emit_ui(&avatar, &mut widening);
-    let (_, wide_mid_x) = widening.x_span_on_tablet();
-    for _ in 0..25 {
-        menu.step(1.0 / 60.0);
-    }
-    let mut wide_done = TabletBounds::empty();
-    menu.emit_ui(&avatar, &mut wide_done);
-    let (_, wide_done_x) = wide_done.x_span_on_tablet();
-    assert!(
-        wide_mid_x > 0.175 && wide_mid_x < wide_done_x - 0.02 && wide_done_x > 0.31,
-        "Entering Worlds submenu must smoothly expand Nostromo tablet width during the left-swipe: mid={wide_mid_x}, done={wide_done_x}"
-    );
-}
-
-#[test]
 fn test_nostromo_button_numbers_are_blue_except_hazard_red_button() {
     let mut main_quads = Vec::new();
     struct Sink<'a>(&'a mut Vec<Quad>);
@@ -283,7 +169,7 @@ fn test_nostromo_button_numbers_are_blue_except_hazard_red_button() {
             q.transfer(|v0, v1, v2, v3, _, col| {
                 let cx = (v0.x + v1.x + v2.x + v3.x) * 0.25;
                 let cy = (v0.y + v1.y + v2.y + v3.y) * 0.25;
-                ((-0.116..=-0.090).contains(&cx) && (-0.172..=0.104).contains(&cy)).then_some((cy, col))
+                ((-0.298..=-0.272).contains(&cx) && (-0.172..=0.104).contains(&cy)).then_some((cy, col))
             })
         })
         .collect();

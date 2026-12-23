@@ -17,9 +17,9 @@ fn clip_local_x(verts: [Vec3; 4], glow: f32, clip_x: f32) -> Option<[Vec3; 4]> {
     if max_x <= -clip_x || min_x >= clip_x {
         return None;
     }
-    if glow <= SDF_GLOW_BASE + 0.5 {
-        let cx = (min_x + max_x) * 0.5;
-        return (cx >= -clip_x && cx <= clip_x).then_some(verts);
+    let axis_aligned = (verts[0].x - verts[3].x).abs() < 1e-5 && (verts[1].x - verts[2].x).abs() < 1e-5;
+    if glow <= SDF_GLOW_BASE + 0.5 || !axis_aligned {
+        return Some(verts);
     }
     let clamped = verts.map(|v| Vec3::new(v.x.clamp(-clip_x, clip_x), v.y, v.z));
     let new_min = clamped.iter().map(|v| v.x).fold(f32::INFINITY, f32::min);

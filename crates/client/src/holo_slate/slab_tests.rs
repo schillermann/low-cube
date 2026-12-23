@@ -141,7 +141,7 @@ fn test_main_menu_small_chrome_labels_reach_crisp_row_scale_and_fit_bounds() {
                     self.header.push(h);
                 } else if cy > 0.148 {
                     self.ribbon.push(h);
-                } else if (-0.116..=-0.090).contains(&cx) && (-0.172..=0.104).contains(&cy) {
+                } else if (-0.298..=-0.272).contains(&cx) && (-0.172..=0.104).contains(&cy) {
                     self.codes.push(h);
                 } else if cy < -0.190 {
                     self.footer.push(h);

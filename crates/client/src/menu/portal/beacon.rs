@@ -2,10 +2,11 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::avatar::AvatarMotor;
-use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
+use crate::holo_slate::{DaylightInk, GlassSlab, SlabInk, TabletInk};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::glyph::PixelStamp;
 use crate::menu::nostromo_button::{point_to_tablet, NostromoField, AMBER, COBALT, ICE_BLUE, MUTED_BLUE};
+use crate::menu::terminal_dossier::{DossierBriefSlab, DossierCodeSlab, DossierRow, DossierRowsSlab};
 use crate::menu::view::MenuView;
 use crate::menu::widget::ScreenBounds;
 use super::invite::PortalNotice;
@@ -119,20 +120,29 @@ impl PunchBeacon {
             .center("CLOSING THIS MENU KEEPS YOUR CONNECTION OPEN", 0.0, y_sub, frame, target);
     }
 
-    pub fn emit_nostromo_hub_summary(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    pub(crate) fn emit_nostromo_hub_dossier(
+        &self,
+        shell: &dyn GlassSlab,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
         let Self::Listening { ref reply_code, remaining } = *self else {
             return;
         };
-        let head = format!("REPLY: {reply_code}");
-        let sub = format!(
-            "SIGNAL OPEN {} {} // WAITING FOR HOST",
-            self.pulse_glyph(remaining),
-            self.countdown_label(remaining),
-        );
-        let (_, y_head) = point_to_tablet(0.0, -0.18);
-        let (_, y_sub) = point_to_tablet(0.0, -0.29);
-        DaylightInk::new(SlabInk::heading(AMBER)).center(&head, 0.0, y_head, frame, target);
-        DaylightInk::new(SlabInk::meta(COBALT)).center(&sub, 0.0, y_sub, frame, target);
+        let clock = format!("{} {}", self.pulse_glyph(remaining), self.countdown_label(remaining));
+        let rows = [
+            DossierRow::new("LINK", "DIALING HOST", AMBER),
+            DossierRow::new("BEACON", &clock, COBALT),
+        ];
+        let tabled = DossierRowsSlab::new(shell, AMBER, &rows);
+        let coded = DossierCodeSlab::new(&tabled, (-0.072, -0.022), reply_code, (AMBER, ICE_BLUE));
+        DossierBriefSlab::new(
+            &coded,
+            "NAT HANDSHAKE // WAITING",
+            ("SEND REPLY CODE TO YOUR HOST", "CLOSING MENU KEEPS SIGNAL LIVE"),
+            AMBER,
+        )
+        .emit(frame, target);
     }
 
     #[cfg(test)]

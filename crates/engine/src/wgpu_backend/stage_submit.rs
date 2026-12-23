@@ -6,6 +6,7 @@ use crate::shadow_cast::{NocturnalLampCast, ShadowCast, SunShadowCast};
 use super::binds::{PolaroidReadback, WgpuBindGroups, WgpuDeviceQueue};
 use super::canvas::PassDraft;
 use super::pipelines::StagePipelines;
+use super::scratch::ScissorClip;
 use super::storage_arena::WgpuBufferArena;
 use super::targets::{WgpuTargets, MONITOR_ATLAS_SLOTS, MONITOR_TILE_H, MONITOR_TILE_W};
 use super::uniforms::{AlignedMonitorUniform, CockpitScreenUniform, SceneUniformBlock};
@@ -82,7 +83,7 @@ impl<'a> StageDispatch<'a> {
         draft.execute_color_pass(
             &mut enc,
             (target_view, self.targets.main_depth()),
-            (false, None),
+            (false, None, self.targets.main_scissor(None)),
             self.pipelines,
             (binds.scene_bg(), binds.firmament_bg()),
             &self.arena_binds.0,
@@ -112,7 +113,7 @@ impl<'a> StageDispatch<'a> {
         draft.execute_color_pass(
             &mut enc,
             (mon.tile_color_view(), mon.tile_depth_view()),
-            (false, None),
+            (false, None, ScissorClip::for_target(None, (MONITOR_TILE_W, MONITOR_TILE_H))),
             self.pipelines,
             (binds.scene_bg(), binds.firmament_bg()),
             &self.arena_binds.0,
@@ -152,7 +153,7 @@ impl<'a> StageDispatch<'a> {
         draft.execute_color_pass(
             &mut enc,
             (screen.color_view(), screen.depth_view()),
-            (false, None),
+            (false, None, ScissorClip::for_target(None, (MONITOR_TILE_W, MONITOR_TILE_H))),
             self.pipelines,
             (binds.scene_bg(), binds.firmament_bg()),
             &self.arena_binds.0,
@@ -245,7 +246,7 @@ impl<'a> StageDispatch<'a> {
                 span.ops(),
                 &mut enc,
                 (target_view, self.targets.main_depth()),
-                (true, scissor),
+                (true, scissor, self.targets.main_scissor(scissor)),
                 self.pipelines,
                 (binds.scene_bg(), binds.firmament_bg()),
                 &self.arena_binds.0,

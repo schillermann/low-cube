@@ -79,8 +79,8 @@ fn test_main_menu_tablet_renders_split_deck_glass_low_cube_emblem_and_daylight_s
     );
     assert_eq!(
         idle.opaque_ui_count(),
-        22,
-        "Idle Main Menu must render all 6 Nostromo button bodies, 6 index rails, 6 code dividers, and 4 resting strips as 100% opaque UI quads"
+        23,
+        "Idle Main Menu must render all 6 Nostromo button bodies, 6 index rails, 6 code dividers, 4 resting strips, and 1 dossier accent bar as 100% opaque UI quads"
     );
     let logo_beams = idle
         .quads
@@ -257,26 +257,26 @@ fn test_main_menu_is_laterally_compact_with_vertically_stacked_buttons_and_conta
             })
             .fold(0.0_f32, f32::max);
         assert!(
-            max_abs_x <= 0.162,
-            "Compact vertical main menu slab and all SDF ink (hosted={hosted}) must stay within +/-0.162m, got {max_abs_x}"
+            max_abs_x <= 0.345,
+            "Rigid Nostromo menu terminal slab and all SDF ink (hosted={hosted}) must stay within +/-0.345m, got {max_abs_x}"
         );
         let header_ink_outside_pill = probe
             .quads
             .iter()
             .filter(|q| q.radiate(|g| g <= SDF_GLOW_BASE + 0.5))
-            .filter(|q| q.transfer(|v0, _, _, _, _, _| v0.y > 0.184))
+            .filter(|q| q.transfer(|v0, _, _, _, _, _| v0.y > 0.190))
             .filter(|q| {
                 q.transfer(|v0, v1, v2, v3, _, _| {
                     let min_x = v0.x.min(v1.x).min(v2.x).min(v3.x);
                     let max_x = v0.x.max(v1.x).max(v2.x).max(v3.x);
-                    min_x < -0.096 || max_x > 0.098
+                    min_x < -0.278 || max_x > 0.280
                 })
             })
             .count();
         assert_eq!(
             header_ink_outside_pill,
             0,
-            "Header banner text (hosted={hosted}) must fit cleanly inside the compact header pill without touching pips or logo"
+            "Header banner text (hosted={hosted}) must fit cleanly inside the rigid header pill without touching pips or logo"
         );
         let white_footer_glyphs = probe
             .quads

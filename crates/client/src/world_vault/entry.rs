@@ -52,6 +52,13 @@ impl WorldSpec {
         self.title.short_badge()
     }
 
+    pub fn dossier_summary(&self) -> (String, String) {
+        (
+            self.title.short_label(),
+            format!("{} // {}", self.tier.compact_label(), self.phrase.short_label()),
+        )
+    }
+
     pub fn roster_button_label(&self, active: bool) -> String {
         let summary = format!(
             "{}  |  {}  |  SEED {}",

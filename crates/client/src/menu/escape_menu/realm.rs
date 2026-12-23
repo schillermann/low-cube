@@ -4,6 +4,7 @@ use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::pause_panel::MenuPosture;
 use crate::menu::portal::{PortalFocus, PortalInvite, PortalStudio, PunchBeacon};
+use crate::menu::terminal_dossier::MissionBrief;
 use crate::menu::widget::ScreenPoint;
 use crate::menu::worlds::{SavedWorldStudio, WorldPanel, WorldPanelDirective};
 use crate::menu::ModalDirective;
@@ -36,7 +37,16 @@ impl RealmPanels {
     pub(super) fn title_posture(&self) -> MenuPosture { self.worlds.title_posture() }
     pub(super) fn dialing_active(&self) -> bool { self.portal.awaiting_host_punch() }
     pub(super) fn hosted_active(&self) -> bool { self.portal.hosted_active() }
-    pub(super) fn expanded_hub(&self) -> bool { self.portal.expanded_hub() }
+    pub(super) fn mission_brief(&self) -> MissionBrief {
+        let comms = if self.portal.hosted_active() {
+            self.portal.invite_headline()
+        } else if self.portal.awaiting_host_punch() {
+            "DIALING CO-OP HOST".to_string()
+        } else {
+            "SOLITARY LINK".to_string()
+        };
+        self.worlds.mission_brief().with_comms(comms)
+    }
     pub(super) fn beacon(&self) -> &PunchBeacon { self.portal.beacon() }
     pub(super) fn mark_active_world(&mut self, slug: WorldSlug) { self.worlds.mark_active_world(slug); }
     pub(super) fn clear_active_world(&mut self) { self.worlds.clear_active_world(); }

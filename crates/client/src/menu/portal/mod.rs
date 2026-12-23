@@ -273,8 +273,8 @@ impl PortalStudio {
         }
     }
 
-    pub fn expanded_hub(&self) -> bool {
-        self.invite.active() || self.status.listening()
+    pub fn invite_headline(&self) -> String {
+        self.invite.banner_headline()
     }
 
     fn nostromo(&self, pointer: ScreenPoint) -> PortalNostromo<'_> {

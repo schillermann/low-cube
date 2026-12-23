@@ -51,9 +51,9 @@ impl SlabContour {
         Self::new(half_width, half_height, 0.012, (-0.068, 0.022))
     }
 
-    /// Compact vertical Expanse hand-terminal silhouette for single-column stacked menus.
-    pub const fn vertical_terminal() -> Self {
-        Self::terminal(0.158, 0.222)
+    /// Unified rigid Nostromo MU-TH-UR hand-terminal silhouette shared across every menu & submenu page (`0.340 × 0.228 m`).
+    pub const fn menu_terminal() -> Self {
+        Self::terminal(0.340, 0.228)
     }
 
     /// Feeds encapsulated half-extents to a consumer without exposing raw getters.

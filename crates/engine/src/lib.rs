@@ -85,6 +85,19 @@ pub enum BlendPassMode {
     OverlayHud,
 }
 
+/// Polymorphic render-pass scissor mask eliminating nullable `Option<[u32; 4]>` clip states.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScissorMask {
+    Unrestricted,
+    Bounded([u32; 4]),
+}
+
+impl ScissorMask {
+    pub const fn bounded(self) -> bool {
+        matches!(self, Self::Bounded(_))
+    }
+}
+
 /// Focused contract reclaiming released GPU storage-buffer slots.
 pub trait SlotReclamation {
     fn reclaim_slot(&mut self, slot: BufferSlot);
@@ -102,6 +115,7 @@ pub trait FramePass {
     fn bind_camera(&mut self, view_proj: Mat4, light_dir: Vec3);
     fn apply_model(&mut self, model: Mat4);
     fn select_blend(&mut self, mode: BlendPassMode);
+    fn restrict_scissor(&mut self, _mask: ScissorMask) {}
     fn upload_sky_lut(&mut self, rgba8_texels: &[u8]);
     fn draw_sky_lut(&mut self, uniform: FirmamentUniform);
     fn draw_packed_quads(&mut self, slot: BufferSlot, quad_count: u32, patch_origin: [f32; 4]);

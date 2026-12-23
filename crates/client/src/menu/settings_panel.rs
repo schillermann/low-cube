@@ -1,9 +1,11 @@
 #[cfg(test)]
 use glam::Vec3;
 use world::MeshTarget;
-use crate::attire::{LimbFrame, ReadingTabletFrame};
+use crate::attire::LimbFrame;
+use crate::holo_slate::GlassSlab;
 use crate::surface::{DisplayProfile, UiScale};
-use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, COBALT};
+use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, COBALT, ICE_BLUE, MUTED_BLUE};
+use super::terminal_dossier::{DossierBriefSlab, DossierFrameSlab, DossierRow, DossierRowsSlab, SplitDeckColumn};
 #[cfg(test)]
 use super::view::{MenuView, TitledCard};
 use super::widget::{ScreenBounds, ScreenPoint};
@@ -93,9 +95,7 @@ impl SettingsPanel {
     }
 
     fn column_row(ny0: f32, ny1: f32) -> ScreenBounds {
-        let (half_w, _) = ReadingTabletFrame::reference_half_extents();
-        let nx = 0.124 / half_w;
-        ScreenBounds::new(-nx, ny0, nx, ny1)
+        SplitDeckColumn::new().row_ndc(ny0, ny1)
     }
 
     pub fn keybindings_button(&self) -> ScreenBounds {
@@ -160,6 +160,57 @@ impl SettingsPanel {
         for (selection, button, active) in rows {
             button.emit(frame, focus == selection, active, target);
         }
+
+        let shell = DossierFrameSlab::new(COBALT, "SYS.CONFIG", "LIVE PROFILE");
+        let disp_val = if display.fullscreen() { "FULLSCREEN" } else { "WINDOWED" };
+        let disp_col = if display.fullscreen() { AMBER } else { ICE_BLUE };
+        let scale_val = match display.ui_scale() {
+            UiScale::Nominal => "100% NOMINAL",
+            UiScale::Large => "125% LARGE",
+            UiScale::ExtraLarge => "150% EXTRA",
+        };
+        let log_val = if log_active { "RECORDING 120HZ" } else { "SILENT STANDBY" };
+        let telemetry = [
+            DossierRow::new("DISPLAY", disp_val, disp_col),
+            DossierRow::new("UI SCALE", scale_val, scale_accent),
+            DossierRow::new("FLIGHT LOG", log_val, if log_active { AMBER } else { MUTED_BLUE }),
+            DossierRow::new("KEYBINDS", "27 ACTIONS", ICE_BLUE),
+        ];
+
+        let (head, a, b, accent) = match focus {
+            SettingsSelection::OpenKeybindings => (
+                "01 // KEYBINDINGS",
+                "REMAP MOVEMENT, FLIGHT & TOOLS",
+                "SAVES IMMEDIATELY TO PROFILE",
+                COBALT,
+            ),
+            SettingsSelection::ToggleFullscreen => (
+                "02 // DISPLAY MODE",
+                "SWITCH BORDERLESS FULLSCREEN",
+                "KEEPS CONSTANT LOGICAL UI SIZE",
+                disp_col,
+            ),
+            SettingsSelection::CycleUiScale => (
+                "03 // UI SCALE",
+                "CYCLE 100% / 125% / 150% ZOOM",
+                "ADJUSTS ALL 3D TABLETS & HUD",
+                scale_accent,
+            ),
+            SettingsSelection::OpenBlackBox => (
+                "04 // FLIGHT BLACKBOX",
+                "TOGGLE 120HZ RING TELEMETRY",
+                "EXPORT POLAROID BUG DOSSIERS",
+                log_accent,
+            ),
+            _ => (
+                "05 // RETURN",
+                "BACK TO MAIN COMMAND DECK",
+                "[ESC] ALSO RETURNS",
+                MUTED_BLUE,
+            ),
+        };
+        let tabled = DossierRowsSlab::new(&shell, COBALT, &telemetry);
+        DossierBriefSlab::new(&tabled, head, (a, b), accent).emit(frame, target);
     }
 
     #[cfg(test)]

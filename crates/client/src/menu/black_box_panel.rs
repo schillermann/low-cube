@@ -2,11 +2,12 @@ use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::avatar::BlackBoxDeck;
 use crate::black_box::{DiskDossier, FileBlackBox};
-use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
+use crate::holo_slate::GlassSlab;
 use super::clipboard::TextClipboard;
 use super::nostromo_button::{
-    point_to_tablet, NostromoButton, NostromoStyle, AMBER, COBALT, HAZARD_RED, MUTED_BLUE,
+    NostromoButton, NostromoStyle, AMBER, COBALT, HAZARD_RED, ICE_BLUE, MUTED_BLUE,
 };
+use super::terminal_dossier::{DossierBriefSlab, DossierFrameSlab, DossierRow, DossierRowsSlab, SplitDeckColumn};
 use super::widget::{ScreenBounds, ScreenPoint};
 
 /// Selection resolved from pointer hover/click or keyboard navigation on the Flight Blackbox panel.
@@ -54,15 +55,15 @@ impl BlackBoxLayout {
     }
 
     pub fn toggle_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.34, 0.04, 0.34, 0.16)
+        SplitDeckColumn::new().row_ndc(0.08, 0.20)
     }
 
     pub fn report_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.34, -0.16, 0.34, -0.04)
+        SplitDeckColumn::new().row_ndc(-0.12, 0.00)
     }
 
     pub fn back_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.28, -0.44, 0.28, -0.32)
+        SplitDeckColumn::new().row_ndc(-0.36, -0.24)
     }
 
     pub fn select(&self, pointer: ScreenPoint) -> BlackBoxSelection {
@@ -161,14 +162,6 @@ impl BlackBoxPanel {
         let active = deck.black_box_active();
         let populated = deck.black_box_populated();
         let (ticks, anomalies) = deck.black_box_summary();
-        let status_line = if active {
-            format!("RING: {ticks} TICKS // ANOMALIES: {anomalies}")
-        } else {
-            "MODE: SILENT STANDBY".to_string()
-        };
-        let status_col = if anomalies > 0 { HAZARD_RED } else if active { COBALT } else { MUTED_BLUE };
-        let (_, status_y) = point_to_tablet(0.0, 0.24);
-        DaylightInk::new(SlabInk::meta(status_col)).center(&status_line, 0.0, status_y, frame, target);
 
         let toggle_bounds = layout.toggle_button();
         let toggle_style = if active { NostromoStyle::Hero } else { NostromoStyle::Command };
@@ -182,18 +175,31 @@ impl BlackBoxPanel {
         NostromoButton::new("02", "CREATE LOG REPORT", report_bounds, report_accent, NostromoStyle::Command)
             .emit(frame, focus == BlackBoxSelection::CreateReport, populated, target);
 
-        let (note_text, note_col) = match self.notice {
-            BlackBoxNotice::Idle => ("CAPTURES LAST 15S FOR REPLAY REPORTS", MUTED_BLUE),
-            BlackBoxNotice::Activated => ("RECORDING LIVE 120HZ RING BUFFER", COBALT),
-            BlackBoxNotice::Silenced => ("RECORDING STOPPED // BUFFER CLEARED", AMBER),
-            BlackBoxNotice::EmptyBuffer => ("PLAY A FEW TICKS WITH LOG ON FIRST", HAZARD_RED),
-            BlackBoxNotice::ReportSaved => ("SAVED TO REPORTS/ // PATH COPIED", COBALT),
-        };
-        let (_, note_y) = point_to_tablet(0.0, -0.24);
-        DaylightInk::new(SlabInk::meta(note_col)).center(note_text, 0.0, note_y, frame, target);
-
         let back_bounds = layout.back_button();
         NostromoButton::new("03", "BACK", back_bounds, COBALT, NostromoStyle::Command)
             .emit(frame, focus == BlackBoxSelection::ReturnToSettings, false, target);
+
+        let accent = if anomalies > 0 { HAZARD_RED } else if active { AMBER } else { COBALT };
+        let shell = DossierFrameSlab::new(accent, "FLIGHT.LOG", "RING BUFFER");
+        let mode_text = if active { "LIVE 120HZ RING" } else { "SILENT STANDBY" };
+        let tick_text = format!("{ticks} TICKS");
+        let anom_text = format!("{anomalies}");
+        let rows = [
+            DossierRow::new("MODE", mode_text, if active { COBALT } else { MUTED_BLUE }),
+            DossierRow::new("BUFFER", &tick_text, ICE_BLUE),
+            DossierRow::new("ANOMALIES", &anom_text, if anomalies > 0 { HAZARD_RED } else { COBALT }),
+            DossierRow::new("EXPORT", "REPORTS/ + CLIP", MUTED_BLUE),
+        ];
+
+        let (note_head, note_text, note_col) = match self.notice {
+            BlackBoxNotice::Idle => ("STATUS // READY", "CAPTURES LAST 15S FOR REPORTS", MUTED_BLUE),
+            BlackBoxNotice::Activated => ("STATUS // RECORDING", "LIVE 120HZ RING BUFFER ACTIVE", COBALT),
+            BlackBoxNotice::Silenced => ("STATUS // STOPPED", "RECORDING STOPPED // CLEARED", AMBER),
+            BlackBoxNotice::EmptyBuffer => ("STATUS // BUFFER EMPTY", "PLAY A FEW TICKS WITH LOG ON", HAZARD_RED),
+            BlackBoxNotice::ReportSaved => ("STATUS // SAVED", "SAVED TO REPORTS/ // COPIED", COBALT),
+        };
+        let tabled = DossierRowsSlab::new(&shell, accent, &rows);
+        DossierBriefSlab::new(&tabled, note_head, (note_text, "POLAROID + TELEMETRY DOSSIER"), note_col)
+            .emit(frame, target);
     }
 }

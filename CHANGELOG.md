@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.215.0] - 2026-12-23
+
+### Added
+- Added polymorphic `ScissorMask` (`Unrestricted`, `Bounded`) and `FramePass::restrict_scissor` in `crates/engine` (`lib.rs`, `camera_relative.rs`, `wgpu_backend/{scratch,camera_span,targets,canvas,stage_submit}.rs`) along with `DisplayFrame::scissor_from_ndc`, `ScissoredPass`, `TabletStage::render_clipped`, and `PauseDeck::inner_scissor` to clip swiping 3D tablet pages, SDF glyphs, and diagonal `<<` chevrons pixel-exactly to the inner glass bezel.
+- Added composable non-generic `GlassSlab` dossier decorators (`DossierFrameSlab`, `DossierRowsSlab`, `DossierCodeSlab`, `DossierBriefSlab`), `SplitDeckColumn`, and `MissionBrief` in `crates/client/src/menu/terminal_dossier.rs` powering live right-column MU-TH-UR status dossiers and focus readouts across Main Menu (`MainMenuDossierSlab`), Settings, Multiplayer Hub, and Flight Blackbox.
+
+### Changed
+- Unified every tablet-hosted menu and submenu (`EscapePause`, `WorldRoster`, `WorldCreation`, `SettingsHub`, `MultiplayerHub`, `PortalJoin`, `FlightBlackBox`) onto one rigid Nostromo hand-terminal silhouette (`SlabContour::menu_terminal()`, `0.340 × 0.228 m`) with identical title ribbon, scanline, and footer geometry and a uniform two-column split-deck layout on compact pages.
+
+### Fixed
+- Fixed departing button overlap, reverse drift, and final-frame pop-out when swiping from wide submenus (`WorldRoster`, `PortalJoin`) back to the Main Menu by replacing morphed-width `rx * 2.15` slide travel in `TabletSlide` with a constant non-overlapping `from_rx + target_rx + 0.04 m` clearance span and disabling vertex-squashing on diagonal chevrons and whole-glyph center culling in `ClippedTabletTarget`.
+
 ## [0.214.0] - 2026-12-23
 
 ### Added

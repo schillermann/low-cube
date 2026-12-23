@@ -7,6 +7,7 @@ mod pause_tablet_tests;
 mod portal_tests;
 mod scaling_tests;
 mod settings_tests;
+mod tablet_swipe_tests;
 mod title_menu_tests;
 mod world_tests;
 

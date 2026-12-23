@@ -2,11 +2,11 @@ use glam::{Mat4, Vec3, Vec4};
 use crate::instanced_module::ModuleInstance;
 use crate::quad_batch::QuadBatch;
 use crate::upload_ring::BufferSlot;
-use crate::{BlendPassMode, FirmamentUniform, FramePass};
-use super::camera_span::CameraSpan;
+use crate::{BlendPassMode, FirmamentUniform, FramePass, ScissorMask};
+use super::camera_span::{CameraSpan, SpanEnvelope};
 use super::frame_belt::{STREAM_FREE_CAP, STREAM_MODULE_CAP, STREAM_PACKED_CAP};
 use super::pipelines::StagePipelines;
-use super::scratch::{CapturedPassState, FrameStreamScratch, RecordedOp};
+use super::scratch::{CapturedPassState, FrameStreamScratch, RecordedOp, ScissorClip};
 use super::storage_arena::WgpuBufferArena;
 
 /// Decoupled `FramePass` recorder eliminating mid-pass borrow conflicts (`3` private fields).
@@ -120,7 +120,7 @@ impl PassDraft {
         &self,
         encoder: &mut wgpu::CommandEncoder,
         targets: (&wgpu::TextureView, &wgpu::TextureView),
-        flags: (bool, Option<[u32; 4]>),
+        flags: (bool, Option<[u32; 4]>, ScissorClip),
         pipelines: &StagePipelines,
         binds: (&wgpu::BindGroup, &wgpu::BindGroup),
         arena: &WgpuBufferArena,
@@ -134,39 +134,21 @@ impl PassDraft {
         span: std::ops::Range<usize>,
         encoder: &mut wgpu::CommandEncoder,
         targets: (&wgpu::TextureView, &wgpu::TextureView),
-        (preserve_color, viewport_scissor): (bool, Option<[u32; 4]>),
+        (preserve_color, viewport_scissor, clip): (bool, Option<[u32; 4]>, ScissorClip),
         pipelines: &StagePipelines,
         binds: (&wgpu::BindGroup, &wgpu::BindGroup),
         arena: &WgpuBufferArena,
     ) {
-        let carried_blend = self.ops[..span.start].iter().rev().find_map(|op| match *op {
-            RecordedOp::SelectBlend(m) => Some(m),
-            _ => None,
-        }).unwrap_or(BlendPassMode::OpaqueDepth);
-        let ops = &self.ops[span];
-        let clear = ops.iter().find_map(|op| match *op {
-            RecordedOp::ClearSky(c) => Some(c),
-            _ => None,
-        }).unwrap_or(Vec4::new(0.085, 0.125, 0.175, 1.0));
-
+        let env = SpanEnvelope::slice(&self.ops, span);
+        let (carried_blend, mut active_scissor) = env.carried(|b, s| (b, s));
+        let clear = env.sky_clear();
         let init_color_load = if preserve_color {
             wgpu::LoadOp::Load
         } else {
             wgpu::LoadOp::Clear(wgpu::Color { r: clear.x as f64, g: clear.y as f64, b: clear.z as f64, a: 1.0 })
         };
         let init_depth_load = if preserve_color { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(0.0) };
-
-        let mut segments: Vec<&[RecordedOp]> = Vec::new();
-        let mut seg_start = 0usize;
-        for (i, op) in ops.iter().enumerate() {
-            if matches!(op, RecordedOp::ClearDepth) {
-                if i > seg_start || !preserve_color {
-                    segments.push(&ops[seg_start..i]);
-                }
-                seg_start = i + 1;
-            }
-        }
-        segments.push(&ops[seg_start..]);
+        let (segments, seg_start) = env.depth_segments(preserve_color);
 
         for (seg_idx, seg_ops) in segments.iter().enumerate() {
             let c_load = if seg_idx == 0 { init_color_load } else { wgpu::LoadOp::Load };
@@ -188,7 +170,9 @@ impl PassDraft {
             });
             if let Some([vx, vy, vw, vh]) = viewport_scissor {
                 rp.set_viewport(vx as f32, vy as f32, vw as f32, vh as f32, 0.0, 1.0);
-                rp.set_scissor_rect(vx, vy, vw, vh);
+                clip.apply(active_scissor, &mut rp);
+            } else if active_scissor.bounded() {
+                clip.apply(active_scissor, &mut rp);
             }
             let mut blend = if seg_idx == 0 { carried_blend } else { BlendPassMode::OpaqueDepth };
             for &op in *seg_ops {
@@ -199,6 +183,10 @@ impl PassDraft {
                         rp.draw(0..3, 0..1);
                     }
                     RecordedOp::SelectBlend(m) => blend = m,
+                    RecordedOp::SetScissor(rect) => {
+                        active_scissor = rect;
+                        clip.apply(rect, &mut rp);
+                    }
                     RecordedOp::DrawSlotPacked { slot, patch_idx } => {
                         if let Some((bg, live_count)) = arena.active_binding(slot) {
                             rp.set_pipeline(pipelines.quads().packed_opaque());
@@ -262,6 +250,7 @@ impl FramePass for PassDraft {
     }
     fn apply_model(&mut self, model: Mat4) { self.state.record_model(model); }
     fn select_blend(&mut self, mode: BlendPassMode) { self.ops.push(RecordedOp::SelectBlend(mode)); }
+    fn restrict_scissor(&mut self, mask: ScissorMask) { self.ops.push(RecordedOp::SetScissor(mask)); }
     fn upload_sky_lut(&mut self, texels: &[u8]) { self.state.record_lut(texels); }
     fn draw_sky_lut(&mut self, uniform: FirmamentUniform) {
         self.state.record_firmament(uniform);

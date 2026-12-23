@@ -11,6 +11,7 @@ use crate::attire::LimbFrame;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::nostromo_button::KeypadDigit;
 use crate::menu::pause_panel::MenuPosture;
+use crate::menu::terminal_dossier::MissionBrief;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WallEpoch, WorldSlug, WorldSpec};
 pub use self::contract::{
@@ -262,5 +263,25 @@ impl WorldStageView for WorldStudio {
 
     fn emit_creation(&self, pointer: ScreenPoint, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         CreateWorldNostromo::new(&self.draft, pointer).emit(frame, target);
+    }
+
+    fn mission_brief(&self) -> MissionBrief {
+        let chosen = self
+            .entries
+            .iter()
+            .find(|w| w.same_slug(&self.active_slug))
+            .or_else(|| self.entries.first());
+        match chosen {
+            Some(spec) => {
+                let (sector, terrain) = spec.dossier_summary();
+                MissionBrief::new(sector, terrain, self.entries.len(), "SOLITARY LINK".to_string())
+            }
+            None => MissionBrief::new(
+                "UNASSIGNED".to_string(),
+                "READY TO GENERATE".to_string(),
+                0,
+                "SOLITARY LINK".to_string(),
+            ),
+        }
     }
 }

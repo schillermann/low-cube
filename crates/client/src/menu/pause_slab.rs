@@ -3,6 +3,7 @@ use world::{MeshTarget, Quad};
 use crate::attire::LimbFrame;
 use crate::holo_slate::{DaylightInk, GlassSlab, SlabContour, SlabInk, TabletInk};
 use super::nostromo_button::{AMBER, COBALT, ICE_BLUE};
+use super::terminal_dossier::{SPLIT_LEFT_X0, SPLIT_LEFT_X1};
 
 const RIBBON_WELL_GLOW: f32 = -8.68;
 const RIBBON_LINE_GLOW: f32 = -8.30;
@@ -168,9 +169,10 @@ impl MainMenuRibbonSlab {
 
 impl GlassSlab for MainMenuRibbonSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let (rx, _) = self.contour.measure(|x, y| (x, y));
+        let (rx, ry) = self.contour.measure(|x, y| (x, y));
         let normal = self.contour.normal_on(frame);
-        let (x0, y0, x1, y1) = (-rx + 0.014, 0.120, rx - 0.014, 0.174);
+        let (x0, x1) = (-rx + 0.014, rx - 0.014);
+        let (y0, y1) = (ry - 0.102, ry - 0.048);
         MenuSlabPane::new((x0, y0, x1, y1), 0.0154, Vec3::new(0.010, 0.045, 0.068), RIBBON_WELL_GLOW)
             .emit(frame, normal, target);
         MenuSlabPane::new((x0, y1 - 0.0022, x1, y1), 0.0148, self.accent, RIBBON_LINE_GLOW)
@@ -185,8 +187,8 @@ impl GlassSlab for MainMenuRibbonSlab {
             "SYS.LINK"
         };
         let tel_col = if self.hosted { COBALT } else { AMBER };
-        DaylightInk::new(SlabInk::row(tel_col)).center(telemetry, 0.0, 0.158, frame, target);
-        DaylightInk::new(SlabInk::dossier(COBALT)).center("LOW CUBE", 0.0, 0.1355, frame, target);
+        DaylightInk::new(SlabInk::row(tel_col)).center(telemetry, 0.0, y1 - 0.016, frame, target);
+        DaylightInk::new(SlabInk::dossier(COBALT)).center("LOW CUBE", 0.0, y0 + 0.016, frame, target);
     }
 }
 
@@ -226,14 +228,15 @@ impl GlassSlab for MainMenuDeckSlab {
         let (rx, ry) = self.contour.measure(|x, y| (x, y));
         let normal = self.contour.normal_on(frame);
         let footer_y = -ry + 0.020;
-        let (pill_x0, pill_x1) = (-rx + 0.014, rx - 0.024);
+        let (x0, x1) = (-rx + 0.014, rx - 0.014);
+        let (pill_x0, pill_x1) = (x0, rx - 0.024);
         for pane in [
-            MenuSlabPane::new((-0.134, 0.080, 0.134, 0.083), 0.0150, ICE_BLUE, SCANLINE_GLOW),
-            MenuSlabPane::new((-0.134, 0.012, 0.134, 0.015), 0.0150, ICE_BLUE, SCANLINE_GLOW),
-            MenuSlabPane::new((-0.134, -0.056, 0.134, -0.053), 0.0150, ICE_BLUE, SCANLINE_GLOW),
-            MenuSlabPane::new((-0.134, -0.148, 0.134, -0.145), 0.0150, ICE_BLUE, SCANLINE_GLOW),
-            MenuSlabPane::new((-0.124, 0.052, 0.124, 0.0538), 0.0146, self.accent * 0.85, HAIRLINE_GLOW),
-            MenuSlabPane::new((-0.124, -0.129, 0.124, -0.1272), 0.0146, AMBER * 0.85, HAIRLINE_GLOW),
+            MenuSlabPane::new((x0, 0.064, x1, 0.067), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            MenuSlabPane::new((x0, -0.008, x1, -0.005), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            MenuSlabPane::new((x0, -0.080, x1, -0.077), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            MenuSlabPane::new((x0, -0.152, x1, -0.149), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            MenuSlabPane::new((SPLIT_LEFT_X0, 0.052, SPLIT_LEFT_X1, 0.0538), 0.0146, self.accent * 0.85, HAIRLINE_GLOW),
+            MenuSlabPane::new((SPLIT_LEFT_X0, -0.129, SPLIT_LEFT_X1, -0.1272), 0.0146, AMBER * 0.85, HAIRLINE_GLOW),
             MenuSlabPane::new((pill_x0, footer_y - 0.011, pill_x1, footer_y + 0.011), 0.0152, Vec3::new(0.012, 0.052, 0.078), FOOTER_PILL_GLOW),
         ] {
             pane.emit(frame, normal, target);

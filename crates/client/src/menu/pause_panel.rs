@@ -1,7 +1,8 @@
 use world::MeshTarget;
-use crate::attire::{LimbFrame, ReadingTabletFrame, TabletPresentation};
+use crate::attire::{LimbFrame, TabletPresentation};
 use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, COBALT, HAZARD_RED};
 use super::pause_tablet::MainMenuTablet;
+use super::terminal_dossier::SplitDeckColumn;
 use super::widget::{ScreenBounds, ScreenPoint};
 
 /// Selection resolved from pointer hover/click or keyboard navigation on the Main Menu.
@@ -127,13 +128,8 @@ impl PausePanel {
         Self
     }
 
-    fn tablet_bounds(mx0: f32, my0: f32, mx1: f32, my1: f32) -> ScreenBounds {
-        let (half_w, half_h) = ReadingTabletFrame::reference_half_extents();
-        ScreenBounds::new(mx0 / half_w, my0 / half_h, mx1 / half_w, my1 / half_h)
-    }
-
     fn column_row(my0: f32, my1: f32) -> ScreenBounds {
-        Self::tablet_bounds(-0.124, my0, 0.124, my1)
+        SplitDeckColumn::new().row_meters(my0, my1)
     }
 
     pub fn resume_button(&self) -> ScreenBounds {

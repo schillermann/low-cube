@@ -6,12 +6,10 @@ use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::pause_panel::{MenuPosture, PausePanel, PauseSelection};
 use crate::menu::portal::{PortalInvite, ReticleHud};
-#[cfg(test)]
-use crate::menu::portal::PortalStudio;
 use crate::menu::view::MenuView;
-use crate::menu::widget::{AspectCanvas, ScreenPoint};
 #[cfg(test)]
-use crate::menu::worlds::WorldPanel;
+use crate::menu::widget::AspectCanvas;
+use crate::menu::widget::ScreenPoint;
 use crate::menu::ModalDirective;
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use crate::world_vault::{DiskWorldVault, WorldSlug};
@@ -30,7 +28,7 @@ pub(super) struct StudioPanels {
 
 impl StudioPanels {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    fn with_deck(realm: RealmPanels, personal: PersonalPanels, pause_deck: PauseDeck) -> Self {
+    pub(super) fn with_deck(realm: RealmPanels, personal: PersonalPanels, pause_deck: PauseDeck) -> Self {
         Self { realm, personal, pause_deck }
     }
 
@@ -43,23 +41,6 @@ impl StudioPanels {
         Self::with_deck(
             RealmPanels::live(vault, invite, portal_clipboard),
             PersonalPanels::live(report_clipboard),
-            PauseDeck::stowed(),
-        )
-    }
-
-    #[cfg(test)]
-    pub(super) fn seeded(
-        worlds: Box<dyn WorldPanel>,
-        portal: PortalStudio,
-        black_box: crate::menu::black_box_panel::BlackBoxPanel,
-    ) -> Self {
-        Self::with_deck(
-            RealmPanels::new(worlds, portal),
-            PersonalPanels::new(
-                Box::new(crate::menu::studio::WardrobeStudio::seeded()),
-                Box::new(crate::menu::settings::ControlStudio::seeded()),
-                black_box,
-            ),
             PauseDeck::stowed(),
         )
     }
@@ -107,7 +88,7 @@ impl StudioPanels {
         if from == to {
             return;
         }
-        self.pause_deck.transition_page(from, to, self.realm.expanded_hub());
+        self.pause_deck.transition_page(from, to);
         self.personal.transition_phase(from, to);
         self.realm.transition_phase(from, to);
     }
@@ -227,6 +208,24 @@ impl StudioPanels {
         }
     }
 
+    fn emit_submenu_page(
+        &self,
+        page: ModalPhase,
+        pointer: ScreenPoint,
+        avatar: &dyn Avatar,
+        frame: &crate::attire::LimbFrame,
+        out: &mut dyn MeshTarget,
+    ) {
+        match page {
+            ModalPhase::WorldRoster
+            | ModalPhase::WorldCreation
+            | ModalPhase::MultiplayerHub
+            | ModalPhase::PortalJoin => self.realm.emit_tablet_page(page, pointer, frame, out),
+            other => self.personal.emit_tablet_page(other, avatar, frame, out),
+        }
+    }
+
+    #[cfg(test)]
     pub(super) fn emit_tablet_stage(
         &self,
         phase: ModalPhase,
@@ -236,19 +235,15 @@ impl StudioPanels {
         target: &mut dyn MeshTarget,
     ) {
         let posture = self.posture();
-        let meta = (self.realm.hosted_active(), self.realm.dialing_active(), self.realm.expanded_hub());
+        let brief = self.realm.mission_brief();
+        let flags = (self.realm.hosted_active(), self.realm.dialing_active());
         self.pause_deck.emit_tablet(
             phase,
             &posture,
-            meta,
+            &brief,
+            flags,
             canvas,
-            |page, frame, out| match page {
-                ModalPhase::WorldRoster
-                | ModalPhase::WorldCreation
-                | ModalPhase::MultiplayerHub
-                | ModalPhase::PortalJoin => self.realm.emit_tablet_page(page, pointer, frame, out),
-                other => self.personal.emit_tablet_page(other, avatar, frame, out),
-            },
+            |page, frame, out| self.emit_submenu_page(page, pointer, avatar, frame, out),
             target,
         );
     }
@@ -274,11 +269,15 @@ impl StudioPanels {
         avatar: &dyn Avatar,
         frame: DisplayFrame,
     ) {
+        let posture = self.posture();
+        let flags = (self.realm.hosted_active(), self.realm.dialing_active());
         EscapeOverlay::new(phase, frame).draw(
             pass,
             self.personal.stage_projection(frame.aspect()),
             batches,
-            |target| self.emit_tablet_stage(phase, pointer, avatar, frame.dialog_canvas(), target),
+            (&self.pause_deck, &posture, flags),
+            || self.realm.mission_brief(),
+            |page, f, out| self.emit_submenu_page(page, pointer, avatar, f, out),
         );
     }
 }

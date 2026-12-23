@@ -88,17 +88,10 @@ impl ModalPhase {
         }
     }
 
-    /// Target Nostromo tablet contour dimensions fitting the page's controls cleanly inside the glass bezel.
-    pub(super) const fn tablet_contour(self, mp_expanded: bool) -> SlabContour {
-        match self {
-            Self::EscapePause | Self::SettingsHub => SlabContour::vertical_terminal(),
-            Self::MultiplayerHub if mp_expanded => SlabContour::terminal(0.224, 0.222),
-            Self::MultiplayerHub => SlabContour::terminal(0.172, 0.222),
-            Self::FlightBlackBox => SlabContour::terminal(0.205, 0.222),
-            Self::WorldRoster | Self::WorldCreation => SlabContour::terminal(0.332, 0.232),
-            Self::PortalJoin => SlabContour::terminal(0.352, 0.226),
-            Self::Gameplay | Self::CharacterWardrobe | Self::ControlSettings => SlabContour::vertical_terminal(),
-        }
+    /// Rigid Nostromo MU-TH-UR terminal contour shared across every menu and submenu page (`0.340 × 0.228 m`).
+    pub(super) const fn tablet_contour(self) -> SlabContour {
+        let _ = self;
+        SlabContour::menu_terminal()
     }
 
     /// Telemetry tag and CRT section title stamped on the tablet's title ribbon for submenu pages.

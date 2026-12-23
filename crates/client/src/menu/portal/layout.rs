@@ -8,6 +8,7 @@ use world::MeshTarget;
 use crate::menu::glyph::PixelStamp;
 #[cfg(test)]
 use crate::menu::view::{MenuView, TitledCard};
+use crate::menu::terminal_dossier::SplitDeckColumn;
 use crate::menu::widget::ScreenBounds;
 #[cfg(test)]
 use crate::menu::widget::ScreenPoint;
@@ -36,51 +37,39 @@ impl PortalBounds {
 
     #[cfg(test)]
     pub const fn hub_card(&self) -> ScreenBounds {
-        if self.expanded {
-            ScreenBounds::new(-0.58, -0.66, 0.58, 0.44)
-        } else {
-            ScreenBounds::new(-0.36, -0.30, 0.36, 0.44)
-        }
-    }
-
-    fn hub_half_width(&self) -> f32 {
-        if self.expanded { 0.38 } else { 0.28 }
+        ScreenBounds::new(-0.66, -0.60, 0.66, 0.44)
     }
 
     pub fn portal_button(&self) -> ScreenBounds {
-        let w = self.hub_half_width();
-        ScreenBounds::new(-w, 0.14, w, 0.26)
+        SplitDeckColumn::new().row_ndc(0.14, 0.26)
     }
 
     pub fn join_portal_button(&self) -> ScreenBounds {
-        let w = self.hub_half_width();
-        ScreenBounds::new(-w, -0.04, w, 0.08)
+        SplitDeckColumn::new().row_ndc(-0.04, 0.08)
     }
 
     pub fn hub_paste_button(&self) -> ScreenBounds {
-        let w = self.hub_half_width();
-        ScreenBounds::new(-w, -0.40, w, -0.28)
+        SplitDeckColumn::new().row_ndc(-0.22, -0.10)
     }
 
     pub fn hub_back_button(&self) -> ScreenBounds {
-        let w = self.hub_half_width();
         if self.expanded {
-            ScreenBounds::new(-w, -0.58, w, -0.46)
+            SplitDeckColumn::new().row_ndc(-0.40, -0.28)
         } else {
-            ScreenBounds::new(-w, -0.22, w, -0.10)
+            SplitDeckColumn::new().row_ndc(-0.22, -0.10)
         }
     }
 
     pub fn paste_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.64, -0.14, -0.03, -0.01)
+        ScreenBounds::new(-0.60, -0.14, -0.02, -0.01)
     }
 
     pub fn clear_button(&self) -> ScreenBounds {
-        ScreenBounds::new(0.03, -0.14, 0.64, -0.01)
+        ScreenBounds::new(0.02, -0.14, 0.60, -0.01)
     }
 
     pub fn join_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.64, -0.34, 0.64, -0.20)
+        ScreenBounds::new(-0.60, -0.34, 0.60, -0.20)
     }
 
     pub fn back_button(&self) -> ScreenBounds {

@@ -1,13 +1,17 @@
 use glam::Vec3;
 use winit::keyboard::KeyCode;
+use engine::ScissorMask;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::holo_slate::GlassSlab;
+use crate::lens::{PerspectiveLens, ProjectionLens};
 use crate::menu::command_deck::CommandDeck;
-use crate::menu::nostromo_button::{AMBER, COBALT};
+use crate::menu::nostromo_button::{AMBER, BUTTON_PLANE_Z, COBALT};
 use crate::menu::pause_panel::{MenuPosture, PausePanel, PauseSelection};
 use crate::menu::pause_tablet::MainMenuTablet;
+use crate::menu::terminal_dossier::MissionBrief;
 use crate::menu::widget::{AspectCanvas, ScreenPoint};
+use crate::surface::DisplayFrame;
 use super::phase::ModalPhase;
 use super::tablet_slide::TabletSlide;
 use super::tablet_surface::{ClippedTabletTarget, SubmenuRibbonSlab};
@@ -136,7 +140,7 @@ impl PauseDeck {
         self.deck.ensure_focused();
     }
 
-    pub(super) fn transition_page(&mut self, from: ModalPhase, to: ModalPhase, mp_expanded: bool) {
+    pub(super) fn transition_page(&mut self, from: ModalPhase, to: ModalPhase) {
         if from == to {
             return;
         }
@@ -146,8 +150,7 @@ impl PauseDeck {
             return;
         }
         if from.tablet_hosted() && to.tablet_hosted() {
-            let current_contour = self.slide.contour_toward(from.tablet_contour(mp_expanded));
-            self.slide = self.slide.transition(from, to, current_contour);
+            self.slide = self.slide.transition(from, to, from.tablet_contour());
             if !self.lift.right_hand_stowed() {
                 self.lift = TabletPresentation::raised();
             }
@@ -178,44 +181,92 @@ impl PauseDeck {
             .unwrap_or(PauseSelection::Unmatched)
     }
 
-    pub(super) fn emit_tablet(
+    /// Projects the rigid inner glass bezel onto physical pixel coordinates for pixel-exact GPU scissor clipping.
+    pub(super) fn inner_scissor(&self, posture: &MenuPosture, hosted: bool, frame: DisplayFrame) -> ScissorMask {
+        let contour = MainMenuTablet::contour();
+        let (rx, ry) = contour.measure(|x, y| (x, y));
+        let clip_x = (rx - 0.012).max(0.05);
+        let clip_y = (ry - 0.008).max(0.05);
+        let tablet = PausePanel::new().focused_tablet(posture, self.focused(posture), hosted, self.lift);
+        let lifted = tablet.lifted_frame(frame.dialog_canvas());
+        let vp = PerspectiveLens::human_eye().projection_matrix(frame.aspect());
+        let (mut min_x, mut min_y, mut max_x, mut max_y) = (f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
+        for (lx, ly) in [(-clip_x, -clip_y), (clip_x, -clip_y), (clip_x, clip_y), (-clip_x, clip_y)] {
+            let clip = vp * lifted.point(lx, ly, BUTTON_PLANE_Z).extend(1.0);
+            if clip.w <= 1e-4 {
+                return ScissorMask::Unrestricted;
+            }
+            let (nx, ny) = (clip.x / clip.w, clip.y / clip.w);
+            min_x = min_x.min(nx);
+            min_y = min_y.min(ny);
+            max_x = max_x.max(nx);
+            max_y = max_y.max(ny);
+        }
+        frame.scissor_from_ndc(min_x, min_y, max_x, max_y)
+    }
+
+    pub(super) fn emit_shell(
+        &self,
+        posture: &MenuPosture,
+        hosted: bool,
+        canvas: AspectCanvas,
+        target: &mut dyn MeshTarget,
+    ) {
+        let contour = MainMenuTablet::contour();
+        let tablet = PausePanel::new().focused_tablet(posture, self.focused(posture), hosted, self.lift);
+        let lifted = tablet.lifted_frame(canvas);
+        MainMenuTablet::emit_shell(contour, hosted, &lifted, target);
+    }
+
+    pub(super) fn emit_pages(
         &self,
         phase: ModalPhase,
         posture: &MenuPosture,
-        meta: (bool, bool, bool),
+        brief: &MissionBrief,
+        (hosted, dialing): (bool, bool),
         canvas: AspectCanvas,
         emit_submenu: impl Fn(ModalPhase, &LimbFrame, &mut dyn MeshTarget),
         target: &mut dyn MeshTarget,
     ) {
-        let (hosted, dialing, mp_expanded) = meta;
-        let target_contour = phase.tablet_contour(mp_expanded);
-        let contour = self.slide.contour_toward(target_contour);
+        let contour = phase.tablet_contour();
         let (rx, _) = contour.measure(|x, y| (x, y));
         let clip_x = (rx - 0.012).max(0.05);
-        let span = rx * 2.15;
         let tablet = PausePanel::new().focused_tablet(posture, self.focused(posture), hosted, self.lift);
         let lifted = tablet.lifted_frame(canvas);
-        MainMenuTablet::emit_shell(contour, hosted, &lifted, target);
 
         let local = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
         let accent = if hosted { AMBER } else { COBALT };
         let emit_page = |page: ModalPhase, offset_x: f32, out: &mut dyn MeshTarget| {
             let mut clipped = ClippedTabletTarget::new(out, lifted, (offset_x, clip_x));
             if matches!(page, ModalPhase::EscapePause) {
-                tablet.emit_page_content(&local, &mut clipped);
+                tablet.emit_page_content(brief, &local, &mut clipped);
             } else if page.tablet_hosted() {
-                let page_contour = page.tablet_contour(mp_expanded);
-                SubmenuRibbonSlab::new(page_contour, accent, page.tablet_banner(hosted, dialing))
+                SubmenuRibbonSlab::new(page.tablet_contour(), accent, page.tablet_banner(hosted, dialing))
                     .emit(&local, &mut clipped);
                 emit_submenu(page, &local, &mut clipped);
             }
         };
 
         if self.slide.active() {
-            emit_page(self.slide.previous(), self.slide.outgoing_offset_x(span), target);
-            emit_page(phase, self.slide.incoming_offset_x(span), target);
+            emit_page(self.slide.previous(), self.slide.outgoing_offset_x(contour), target);
+            emit_page(phase, self.slide.incoming_offset_x(contour), target);
         } else {
             emit_page(phase, 0.0, target);
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn emit_tablet(
+        &self,
+        phase: ModalPhase,
+        posture: &MenuPosture,
+        brief: &MissionBrief,
+        flags: (bool, bool),
+        canvas: AspectCanvas,
+        emit_submenu: impl Fn(ModalPhase, &LimbFrame, &mut dyn MeshTarget),
+        target: &mut dyn MeshTarget,
+    ) {
+        self.emit_shell(posture, flags.0, canvas, target);
+        self.emit_pages(phase, posture, brief, flags, canvas, emit_submenu, target);
     }
 }

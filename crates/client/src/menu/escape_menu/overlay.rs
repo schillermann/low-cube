@@ -1,10 +1,14 @@
 use glam::{Mat4, Vec3};
 use engine::{BlendPassMode, FramePass, QuadBatch};
 use world::MeshTarget;
+use crate::attire::LimbFrame;
 use crate::menu::inspection_modal::TabletStage;
+use crate::menu::pause_panel::MenuPosture;
 use crate::menu::portal::{BeaconHud, PunchBeacon};
+use crate::menu::terminal_dossier::MissionBrief;
 use crate::menu::view::{MenuView, VersionedView};
 use crate::surface::DisplayFrame;
+use super::pause_deck::PauseDeck;
 use super::phase::ModalPhase;
 
 /// Null-Object `MenuView` emitting nothing when the foreground 3D glass tablet carries the panel content.
@@ -40,9 +44,13 @@ impl EscapeOverlay {
         pass: &mut dyn FramePass,
         stage_proj: Mat4,
         batches: (&QuadBatch, &QuadBatch, &QuadBatch),
-        emit_tablet: impl FnOnce(&mut dyn MeshTarget),
+        deck: (&PauseDeck, &MenuPosture, (bool, bool)),
+        mission_brief: impl FnOnce() -> MissionBrief,
+        emit_submenu: impl Fn(ModalPhase, &LimbFrame, &mut dyn MeshTarget),
     ) {
         let (stage_batch, ui_batch, chrome_batch) = batches;
+        let (pause_deck, posture, flags) = deck;
+        let canvas = self.frame.dialog_canvas();
         match self.phase {
             ModalPhase::CharacterWardrobe => {
                 let light = Vec3::new(0.35, 0.55, 0.75).normalize();
@@ -52,7 +60,14 @@ impl EscapeOverlay {
                 pass.stream_quads(stage_batch);
             }
             phase if phase.tablet_hosted() => {
-                TabletStage::human_eye(self.frame).render(pass, |split| emit_tablet(split));
+                let brief = mission_brief();
+                let scissor = pause_deck.inner_scissor(posture, flags.0, self.frame);
+                TabletStage::human_eye(self.frame).render_clipped(
+                    pass,
+                    scissor,
+                    |split| pause_deck.emit_shell(posture, flags.0, canvas, split),
+                    |split| pause_deck.emit_pages(phase, posture, &brief, flags, canvas, &emit_submenu, split),
+                );
             }
             _ => {}
         }

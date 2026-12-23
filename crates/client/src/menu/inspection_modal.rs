@@ -1,6 +1,6 @@
 use glam::{Mat4, Vec3};
 use winit::keyboard::KeyCode;
-use engine::{BlendPassMode, FramePass, QuadBatch};
+use engine::{BlendPassMode, FramePass, QuadBatch, ScissorMask};
 use world::{MeshTarget, Quad};
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
@@ -11,6 +11,32 @@ use super::widget::ScreenPoint;
 use super::{ModalDirective, SessionModal};
 
 const TRANSLUCENT_BAND_CEILING: f32 = -7.5;
+
+/// Scoped `FramePass` decorator bracketing streamed batches inside a `ScissorMask` (`2` private fields).
+struct ScissoredPass<'a> {
+    origin: &'a mut dyn FramePass,
+    mask: ScissorMask,
+}
+
+impl<'a> ScissoredPass<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    fn new(origin: &'a mut dyn FramePass, mask: ScissorMask) -> Self {
+        Self { origin, mask }
+    }
+
+    fn stream_batch(&mut self, batch: &QuadBatch) {
+        if batch.vacant() {
+            return;
+        }
+        if self.mask.bounded() {
+            self.origin.restrict_scissor(self.mask);
+        }
+        self.origin.stream_quads(batch);
+        if self.mask.bounded() {
+            self.origin.restrict_scissor(ScissorMask::Unrestricted);
+        }
+    }
+}
 
 /// Unified 3D hand-tablet render stage clearing foreground depth and submitting split opaque + glass passes (`2` fields).
 #[derive(Clone, Copy, Debug)]
@@ -34,21 +60,41 @@ impl TabletStage {
 
     /// Streams depth-tested opaque UI/diodes followed by depth-tested translucent glass and SDF ink.
     pub(crate) fn render(self, pass: &mut dyn FramePass, emit: impl FnOnce(&mut SplitStageTarget<'_>)) {
-        let (mut opaque_batch, mut glass_batch) = (QuadBatch::empty(), QuadBatch::empty());
-        let mut split = SplitStageTarget::new(&mut opaque_batch, &mut glass_batch);
-        emit(&mut split);
-        if opaque_batch.vacant() && glass_batch.vacant() {
+        self.render_clipped(pass, ScissorMask::Unrestricted, emit, |_| {});
+    }
+
+    /// Streams an unclipped 3D glass shell alongside pixel-exact GPU-scissored swiping page content.
+    pub(crate) fn render_clipped(
+        self,
+        pass: &mut dyn FramePass,
+        mask: ScissorMask,
+        emit_shell: impl FnOnce(&mut SplitStageTarget<'_>),
+        emit_pages: impl FnOnce(&mut SplitStageTarget<'_>),
+    ) {
+        let (mut shell_opaque, mut shell_glass) = (QuadBatch::empty(), QuadBatch::empty());
+        let mut shell_split = SplitStageTarget::new(&mut shell_opaque, &mut shell_glass);
+        emit_shell(&mut shell_split);
+
+        let (mut page_opaque, mut page_glass) = (QuadBatch::empty(), QuadBatch::empty());
+        let mut page_split = SplitStageTarget::new(&mut page_opaque, &mut page_glass);
+        emit_pages(&mut page_split);
+
+        if shell_opaque.vacant() && shell_glass.vacant() && page_opaque.vacant() && page_glass.vacant() {
             return;
         }
         pass.clear_depth_layer();
         pass.bind_camera(self.vp, self.light);
-        if !opaque_batch.vacant() {
-            pass.select_blend(BlendPassMode::OpaqueDepth);
-            pass.stream_quads(&opaque_batch);
+        pass.select_blend(BlendPassMode::OpaqueDepth);
+        if !shell_opaque.vacant() {
+            pass.stream_quads(&shell_opaque);
         }
-        if !glass_batch.vacant() {
+        ScissoredPass::new(pass, mask).stream_batch(&page_opaque);
+        if !shell_glass.vacant() || !page_glass.vacant() {
             pass.select_blend(BlendPassMode::TranslucentPlume);
-            pass.stream_quads(&glass_batch);
+            if !shell_glass.vacant() {
+                pass.stream_quads(&shell_glass);
+            }
+            ScissoredPass::new(pass, mask).stream_batch(&page_glass);
             pass.select_blend(BlendPassMode::OpaqueDepth);
         }
     }

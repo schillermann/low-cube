@@ -2,7 +2,7 @@ use glam::{Mat4, Vec3, Vec4};
 use crate::instanced_module::ModuleInstance;
 use crate::packed_quad::{FreeQuad, PackedQuad};
 use crate::upload_ring::BufferSlot;
-use crate::{BlendPassMode, FirmamentUniform};
+use crate::{BlendPassMode, FirmamentUniform, ScissorMask};
 use super::frame_belt::MAX_PATCH_DRAWS;
 use super::storage_arena::WgpuBufferArena;
 use super::uniforms::PatchFrameUniform;
@@ -14,11 +14,54 @@ pub enum RecordedOp {
     SetCamera(Mat4, Vec3),
     DrawSkyLut,
     SelectBlend(BlendPassMode),
+    SetScissor(ScissorMask),
     DrawSlotPacked { slot: BufferSlot, patch_idx: u32 },
     DrawSlotFree { slot: BufferSlot, patch_idx: u32 },
     DrawStreamPacked { start: u32, count: u32, patch_idx: u32 },
     DrawStreamFree { start: u32, count: u32, patch_idx: u32 },
     DrawModules { code_idx: usize, start: u32, count: u32 },
+}
+
+/// Encapsulated render-pass scissor frame intersecting `ScissorMask` against target/viewport bounds (`1` field).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScissorClip {
+    frame: [u32; 4],
+}
+
+impl ScissorClip {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(frame: [u32; 4]) -> Self {
+        Self { frame }
+    }
+
+    pub const fn for_target(viewport_scissor: Option<[u32; 4]>, (w, h): (u32, u32)) -> Self {
+        match viewport_scissor {
+            Some(rect) => Self::new(rect),
+            None => Self::new([0, 0, w, h]),
+        }
+    }
+
+    pub const fn intersected(self, mask: ScissorMask) -> [u32; 4] {
+        let ScissorMask::Bounded([sx, sy, sw, sh]) = mask else {
+            return self.frame;
+        };
+        let bx1 = self.frame[0].saturating_add(self.frame[2]);
+        let by1 = self.frame[1].saturating_add(self.frame[3]);
+        let x0 = if sx > self.frame[0] { sx } else { self.frame[0] };
+        let y0 = if sy > self.frame[1] { sy } else { self.frame[1] };
+        let cx0 = if x0 < bx1 { x0 } else { bx1 };
+        let cy0 = if y0 < by1 { y0 } else { by1 };
+        let sx1 = sx.saturating_add(sw);
+        let sy1 = sy.saturating_add(sh);
+        let x1 = if sx1 < bx1 { sx1 } else { bx1 };
+        let y1 = if sy1 < by1 { sy1 } else { by1 };
+        [cx0, cy0, x1.saturating_sub(cx0), y1.saturating_sub(cy0)]
+    }
+
+    pub fn apply(self, mask: ScissorMask, rp: &mut wgpu::RenderPass<'_>) {
+        let [x, y, w, h] = self.intersected(mask);
+        rp.set_scissor_rect(x, y, w, h);
+    }
 }
 
 /// Streaming payload buffers accumulated during a `FramePass` prior to GPU submission (`4` private fields).
