@@ -5,7 +5,7 @@ use crate::attire::LimbFrame;
 const GLASS_FRONT_Z: f32 = 0.0170;
 const GLASS_BACK_Z: f32 = 0.0205;
 const CLEAR_GLASS_GLOW: f32 = -8.09;
-const SMOKED_CRT_GLOW: f32 = -8.85;
+const FROSTED_GLASS_GLOW: f32 = -8.35;
 const EDGE_WALL_GLOW: f32 = -8.26;
 const EDGE_RIM_GLOW: f32 = -8.22;
 const SMOKY_WELL_GLOW: f32 = -8.52;
@@ -110,9 +110,9 @@ impl CrystalPlate {
         Self::new(contour, Vec3::new(0.46, 0.78, 0.92))
     }
 
-    /// Deep smoked 1979 Nostromo CRT phosphor-black glass housing plate.
+    /// Milky frosted blue-tinted glass housing plate for the Main Menu hand-terminal.
     pub const fn nostromo(contour: SlabContour) -> Self {
-        Self::tinted(contour, Vec3::new(0.016, 0.044, 0.024), SMOKED_CRT_GLOW)
+        Self::tinted(contour, Vec3::new(0.54, 0.68, 0.84), FROSTED_GLASS_GLOW)
     }
 }
 

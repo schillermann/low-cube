@@ -5,7 +5,7 @@ use crate::avatar::AvatarMotor;
 use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::glyph::PixelStamp;
-use crate::menu::nostromo_button::{point_to_tablet, NostromoField, AMBER, PHOSPHOR, PHOSPHOR_MINT};
+use crate::menu::nostromo_button::{point_to_tablet, NostromoField, AMBER, COBALT, ICE_BLUE, MUTED_BLUE};
 use crate::menu::view::MenuView;
 use crate::menu::widget::ScreenBounds;
 use super::invite::PortalNotice;
@@ -106,7 +106,7 @@ impl PunchBeacon {
         let Self::Listening { ref reply_code, remaining } = *self else {
             return;
         };
-        NostromoField::new(code_box, reply_code, true).emit(AMBER, PHOSPHOR_MINT, frame, target);
+        NostromoField::new(code_box, reply_code, true).emit(AMBER, ICE_BLUE, frame, target);
         let live_line = format!(
             "2. SIGNAL OPEN {} {} // WAITING FOR HOST",
             self.pulse_glyph(remaining),
@@ -114,8 +114,8 @@ impl PunchBeacon {
         );
         let (_, y_live) = point_to_tablet(0.0, 0.02);
         let (_, y_sub) = point_to_tablet(0.0, -0.04);
-        DaylightInk::new(SlabInk::meta(PHOSPHOR)).center(&live_line, 0.0, y_live, frame, target);
-        DaylightInk::new(SlabInk::meta(Vec3::new(0.68, 0.90, 0.76)))
+        DaylightInk::new(SlabInk::meta(COBALT)).center(&live_line, 0.0, y_live, frame, target);
+        DaylightInk::new(SlabInk::meta(MUTED_BLUE))
             .center("CLOSING THIS MENU KEEPS YOUR CONNECTION OPEN", 0.0, y_sub, frame, target);
     }
 
@@ -132,7 +132,7 @@ impl PunchBeacon {
         let (_, y_head) = point_to_tablet(0.0, -0.18);
         let (_, y_sub) = point_to_tablet(0.0, -0.29);
         DaylightInk::new(SlabInk::heading(AMBER)).center(&head, 0.0, y_head, frame, target);
-        DaylightInk::new(SlabInk::meta(PHOSPHOR)).center(&sub, 0.0, y_sub, frame, target);
+        DaylightInk::new(SlabInk::meta(COBALT)).center(&sub, 0.0, y_sub, frame, target);
     }
 
     #[cfg(test)]

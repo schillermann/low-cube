@@ -7,12 +7,13 @@ use super::pause_slab::{ChevronCutout, MenuSlabPane};
 use super::widget::ScreenBounds;
 
 pub(crate) const BUTTON_PLANE_Z: f32 = 0.0144;
-pub(crate) const PHOSPHOR: Vec3 = Vec3::new(0.24, 0.98, 0.48);
-pub(crate) const PHOSPHOR_MINT: Vec3 = Vec3::new(0.86, 1.00, 0.90);
+pub(crate) const COBALT: Vec3 = Vec3::new(0.24, 0.84, 1.00);
+pub(crate) const ICE_BLUE: Vec3 = Vec3::new(0.86, 0.97, 1.00);
+pub(crate) const MUTED_BLUE: Vec3 = Vec3::new(0.82, 0.95, 1.00);
 pub(crate) const AMBER: Vec3 = Vec3::new(1.00, 0.68, 0.16);
 pub(crate) const HAZARD_RED: Vec3 = Vec3::new(0.96, 0.28, 0.20);
 
-/// Visual role of an opaque 1979 Nostromo MU-TH-UR command button.
+/// Visual role of an opaque Nostromo command button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum NostromoStyle {
     Hero,
@@ -23,18 +24,18 @@ pub(crate) enum NostromoStyle {
 impl NostromoStyle {
     fn resting_fill(self, active: bool) -> Vec3 {
         match self {
-            Self::Hero => Vec3::new(0.06, 0.26, 0.13),
-            Self::Command if active => Vec3::new(0.22, 0.15, 0.04),
-            Self::Command => Vec3::new(0.04, 0.11, 0.06),
-            Self::Hazard => Vec3::new(0.24, 0.05, 0.04),
+            Self::Hero => Vec3::new(0.048, 0.195, 0.265),
+            Self::Command if active => Vec3::new(0.155, 0.092, 0.018),
+            Self::Command => Vec3::new(0.032, 0.130, 0.180),
+            Self::Hazard => Vec3::new(0.145, 0.028, 0.024),
         }
     }
 
     fn hovered_fill(self, accent: Vec3) -> Vec3 {
         match self {
-            Self::Hero => Vec3::new(0.14, 0.46, 0.23),
-            Self::Command => accent * 0.24 + Vec3::new(0.07, 0.24, 0.12),
-            Self::Hazard => Vec3::new(0.46, 0.10, 0.08),
+            Self::Hero => Vec3::new(0.085, 0.305, 0.405),
+            Self::Command => accent * 0.16 + Vec3::new(0.045, 0.195, 0.260),
+            Self::Hazard => Vec3::new(0.280, 0.052, 0.044),
         }
     }
 
@@ -132,7 +133,7 @@ impl<'a> NostromoButton<'a> {
         let fill = if focused { self.style.hovered_fill(accent) } else { self.style.resting_fill(active) };
         MenuSlabPane::solid(rect, BUTTON_PLANE_Z, fill).emit_solid(frame, target);
 
-        let rail_col = if focused { PHOSPHOR_MINT } else { accent * 0.85 };
+        let rail_col = if focused { ICE_BLUE } else { accent * 0.85 };
         MenuSlabPane::solid((x0, y0, x0 + 0.006, y1), 0.0142, rail_col).emit_solid(frame, target);
 
         let (code, label) = self.caption;
@@ -158,16 +159,16 @@ impl<'a> NostromoButton<'a> {
         let code_col = if matches!(self.style, NostromoStyle::Hazard) {
             if focused { Vec3::new(1.0, 0.74, 0.68) } else { HAZARD_RED }
         } else if focused {
-            PHOSPHOR_MINT
+            ICE_BLUE
         } else {
-            PHOSPHOR
+            COBALT
         };
         let ink_col = match self.style {
             NostromoStyle::Hazard if !focused => Vec3::new(1.0, 0.72, 0.64),
             _ if focused => Vec3::ONE,
             _ if active => AMBER,
-            NostromoStyle::Hero => PHOSPHOR_MINT,
-            _ => Vec3::new(0.68, 0.96, 0.76),
+            NostromoStyle::Hero => ICE_BLUE,
+            _ => Vec3::new(0.72, 0.88, 1.00),
         };
         let show_badge = !badge.is_empty();
         let right_pad = if focused && show_badge {
@@ -214,7 +215,7 @@ impl<'a> NostromoField<'a> {
     pub(crate) fn emit(self, accent: Vec3, ink: Vec3, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let (x0, y0, x1, y1) = bounds_to_tablet_rect(self.bounds);
         let cy = (y0 + y1) * 0.5;
-        let fill = if self.focused { Vec3::new(0.03, 0.14, 0.08) } else { Vec3::new(0.015, 0.055, 0.032) };
+        let fill = if self.focused { Vec3::new(0.030, 0.125, 0.175) } else { Vec3::new(0.016, 0.070, 0.100) };
         MenuSlabPane::solid((x0, y0, x1, y1), BUTTON_PLANE_Z, fill).emit_solid(frame, target);
         let t = if self.focused { 0.0018 } else { 0.0012 };
         let rim = if self.focused { accent } else { accent * 0.55 };

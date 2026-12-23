@@ -3,7 +3,7 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::surface::{DisplayProfile, UiScale};
-use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, PHOSPHOR};
+use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, COBALT};
 #[cfg(test)]
 use super::view::{MenuView, TitledCard};
 use super::widget::{ScreenBounds, ScreenPoint};
@@ -128,18 +128,18 @@ impl SettingsPanel {
         target: &mut dyn MeshTarget,
     ) {
         let scale_active = display.ui_scale() != UiScale::Nominal;
-        let disp_btn = NostromoButton::new("02", display.display_button_label(), self.display_button(), PHOSPHOR, NostromoStyle::Command);
+        let disp_btn = NostromoButton::new("02", display.display_button_label(), self.display_button(), COBALT, NostromoStyle::Command);
         let disp_btn = if display.fullscreen() { disp_btn.with_badge("FULL") } else { disp_btn };
-        let scale_accent = if scale_active { AMBER } else { PHOSPHOR };
-        let log_accent = if log_active { AMBER } else { PHOSPHOR };
+        let scale_accent = if scale_active { AMBER } else { COBALT };
+        let log_accent = if log_active { AMBER } else { COBALT };
         let log_btn = NostromoButton::new("04", "LOG", self.log_button(), log_accent, NostromoStyle::Command);
         let log_btn = if log_active { log_btn.with_badge("REC") } else { log_btn };
         let rows = [
-            (NostromoButton::new("01", "KEYBINDINGS", self.keybindings_button(), PHOSPHOR, NostromoStyle::Command), self.keybindings_button(), false),
+            (NostromoButton::new("01", "KEYBINDINGS", self.keybindings_button(), COBALT, NostromoStyle::Command), self.keybindings_button(), false),
             (disp_btn, self.display_button(), display.fullscreen()),
             (NostromoButton::new("03", display.scale_button_label(), self.ui_scale_button(), scale_accent, NostromoStyle::Command), self.ui_scale_button(), scale_active),
             (log_btn, self.log_button(), log_active),
-            (NostromoButton::new("05", "BACK", self.back_button(), PHOSPHOR, NostromoStyle::Command), self.back_button(), false),
+            (NostromoButton::new("05", "BACK", self.back_button(), COBALT, NostromoStyle::Command), self.back_button(), false),
         ];
         for (button, bounds, active) in rows {
             button.emit(frame, bounds.contains(pointer), active, target);

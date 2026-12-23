@@ -3,11 +3,12 @@ use engine::SDF_GLOW_BASE;
 use world::{MeshTarget, Quad};
 use crate::attire::LimbFrame;
 use crate::holo_slate::{DaylightInk, GlassSlab, SlabContour, SlabInk, TabletInk};
-use crate::menu::nostromo_button::{AMBER, PHOSPHOR};
+use crate::menu::nostromo_button::{AMBER, COBALT, ICE_BLUE};
 
-const RIBBON_WELL_GLOW: f32 = -8.78;
+const RIBBON_WELL_GLOW: f32 = -8.68;
 const RIBBON_LINE_GLOW: f32 = -8.30;
-const SCANLINE_GLOW: f32 = -8.08;
+const FOOTER_PILL_GLOW: f32 = -8.62;
+const SCANLINE_GLOW: f32 = -8.12;
 const HAIRLINE_GLOW: f32 = -8.34;
 
 fn clip_local_x(verts: [Vec3; 4], glow: f32, clip_x: f32) -> Option<[Vec3; 4]> {
@@ -79,15 +80,17 @@ impl GlassSlab for SubmenuRibbonSlab {
         let normal = self.contour.normal_on(frame);
         let (x0, x1) = (-rx + 0.014, rx - 0.014);
         let (y0, y1) = (ry - 0.102, ry - 0.048);
+        let footer_y = -ry + 0.020;
         for (rect, z, color, glow) in [
-            ((x0, y0, x1, y1), 0.0154, Vec3::new(0.012, 0.036, 0.020), RIBBON_WELL_GLOW),
+            ((x0, y0, x1, y1), 0.0154, Vec3::new(0.010, 0.045, 0.068), RIBBON_WELL_GLOW),
             ((x0, y1 - 0.0022, x1, y1), 0.0148, self.accent, RIBBON_LINE_GLOW),
             ((x0, y1 - 0.0052, x1, y1 - 0.0040), 0.0148, self.accent * 0.65, HAIRLINE_GLOW),
             ((x0, y0, x1, y0 + 0.0022), 0.0148, self.accent * 0.85, RIBBON_LINE_GLOW),
-            ((x0, 0.064, x1, 0.067), 0.0150, PHOSPHOR, SCANLINE_GLOW),
-            ((x0, -0.008, x1, -0.005), 0.0150, PHOSPHOR, SCANLINE_GLOW),
-            ((x0, -0.080, x1, -0.077), 0.0150, PHOSPHOR, SCANLINE_GLOW),
-            ((x0, -0.152, x1, -0.149), 0.0150, PHOSPHOR, SCANLINE_GLOW),
+            ((x0, 0.064, x1, 0.067), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            ((x0, -0.008, x1, -0.005), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            ((x0, -0.080, x1, -0.077), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            ((x0, -0.152, x1, -0.149), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            ((x0, footer_y - 0.010, rx - 0.024, footer_y + 0.010), 0.0152, Vec3::new(0.012, 0.052, 0.078), FOOTER_PILL_GLOW),
         ] {
             target.push_quad(Quad::glowing(
                 frame.point(rect.0, rect.1, z),
@@ -101,8 +104,7 @@ impl GlassSlab for SubmenuRibbonSlab {
         }
         let (tag, title) = self.banner;
         DaylightInk::new(SlabInk::meta(AMBER)).center(tag, 0.0, y1 - 0.017, frame, target);
-        DaylightInk::new(SlabInk::dossier(PHOSPHOR)).center(title, 0.0, y0 + 0.016, frame, target);
-        DaylightInk::new(SlabInk::meta(Vec3::new(0.74, 0.94, 0.80)))
-            .center("[ESC] BACK", 0.0, -ry + 0.020, frame, target);
+        DaylightInk::new(SlabInk::dossier(COBALT)).center(title, 0.0, y0 + 0.016, frame, target);
+        DaylightInk::new(SlabInk::meta(ICE_BLUE)).center("[ESC] BACK", 0.0, footer_y, frame, target);
     }
 }

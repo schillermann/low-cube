@@ -3,19 +3,17 @@ use world::{MeshTarget, Quad};
 use crate::attire::LimbFrame;
 use crate::holo_slate::{DaylightInk, GlassSlab, SlabContour, SlabInk, TabletInk};
 use super::glyph::{PixelStamp, TextInk};
+use super::nostromo_button::{AMBER, COBALT, ICE_BLUE};
 
-const RIBBON_WELL_GLOW: f32 = -8.78;
+const RIBBON_WELL_GLOW: f32 = -8.68;
 const RIBBON_LINE_GLOW: f32 = -8.30;
-const PILL_GLOW: f32 = -8.46;
+const PILL_GLOW: f32 = -8.68;
+const FOOTER_PILL_GLOW: f32 = -8.62;
 const ACCENT_PILL_GLOW: f32 = -8.32;
-const SCANLINE_GLOW: f32 = -8.08;
+const SCANLINE_GLOW: f32 = -8.12;
 const HAIRLINE_GLOW: f32 = -8.34;
 const SOLID_UI_GLOW: f32 = -1.0;
 const SOLID_UI_NORMAL: Vec3 = Vec3::new(0.0, 1.0, 1.0);
-
-const PHOSPHOR: Vec3 = Vec3::new(0.24, 0.98, 0.48);
-const PHOSPHOR_MINT: Vec3 = Vec3::new(0.84, 1.00, 0.88);
-const AMBER: Vec3 = Vec3::new(1.00, 0.68, 0.16);
 
 /// Immutable glowing glass rectangle positioned in local tablet coordinates (`4` private fields).
 #[derive(Clone, Copy, Debug)]
@@ -129,14 +127,14 @@ impl<S: GlassSlab> GlassSlab for MainMenuHeaderSlab<S> {
         let normal = self.contour.normal_on(frame);
         let cy = ry - 0.024;
         let pill_col = if self.hosted {
-            Vec3::new(0.28, 0.18, 0.04)
+            Vec3::new(0.095, 0.055, 0.010)
         } else {
-            Vec3::new(0.05, 0.24, 0.11)
+            Vec3::new(0.016, 0.075, 0.110)
         };
         let pill_x0 = -rx + 0.062;
         let pill_x1 = rx - 0.060;
         for pane in [
-            MenuSlabPane::new((-rx + 0.016, cy - 0.005, -rx + 0.025, cy + 0.005), 0.0150, PHOSPHOR_MINT, ACCENT_PILL_GLOW),
+            MenuSlabPane::new((-rx + 0.016, cy - 0.005, -rx + 0.025, cy + 0.005), 0.0150, ICE_BLUE, ACCENT_PILL_GLOW),
             MenuSlabPane::new((-rx + 0.030, cy - 0.005, -rx + 0.039, cy + 0.005), 0.0150, AMBER, ACCENT_PILL_GLOW),
             MenuSlabPane::new((-rx + 0.044, cy - 0.005, -rx + 0.053, cy + 0.005), 0.0150, self.accent, ACCENT_PILL_GLOW),
             MenuSlabPane::new((pill_x0, cy - 0.011, pill_x1, cy + 0.011), 0.0152, pill_col, PILL_GLOW),
@@ -149,11 +147,11 @@ impl<S: GlassSlab> GlassSlab for MainMenuHeaderSlab<S> {
         } else {
             "MU-TH-UR // 2037"
         };
-        DaylightInk::new(SlabInk::meta(PHOSPHOR_MINT)).center(banner, (pill_x0 + pill_x1) * 0.5, cy, frame, target);
+        DaylightInk::new(SlabInk::meta(ICE_BLUE)).center(banner, (pill_x0 + pill_x1) * 0.5, cy, frame, target);
     }
 }
 
-/// Compact `GlassSlab` stage layering the Nostromo CRT phosphor title ribbon (`3` private fields).
+/// Compact `GlassSlab` stage layering the Nostromo CRT title ribbon (`3` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct MainMenuRibbonSlab {
     contour: SlabContour,
@@ -173,7 +171,7 @@ impl GlassSlab for MainMenuRibbonSlab {
         let (rx, _) = self.contour.measure(|x, y| (x, y));
         let normal = self.contour.normal_on(frame);
         let (x0, y0, x1, y1) = (-rx + 0.014, 0.120, rx - 0.014, 0.174);
-        MenuSlabPane::new((x0, y0, x1, y1), 0.0154, Vec3::new(0.012, 0.036, 0.020), RIBBON_WELL_GLOW)
+        MenuSlabPane::new((x0, y0, x1, y1), 0.0154, Vec3::new(0.010, 0.045, 0.068), RIBBON_WELL_GLOW)
             .emit(frame, normal, target);
         MenuSlabPane::new((x0, y1 - 0.0022, x1, y1), 0.0148, self.accent, RIBBON_LINE_GLOW)
             .emit(frame, normal, target);
@@ -186,9 +184,9 @@ impl GlassSlab for MainMenuRibbonSlab {
         } else {
             "SYS.LINK"
         };
-        let tel_col = if self.hosted { PHOSPHOR } else { AMBER };
+        let tel_col = if self.hosted { COBALT } else { AMBER };
         DaylightInk::new(SlabInk::meta(tel_col)).center(telemetry, 0.0, 0.157, frame, target);
-        DaylightInk::new(SlabInk::dossier(PHOSPHOR)).center("LOW CUBE", 0.0, 0.136, frame, target);
+        DaylightInk::new(SlabInk::dossier(COBALT)).center("LOW CUBE", 0.0, 0.136, frame, target);
     }
 }
 
@@ -207,12 +205,12 @@ impl MainMenuDeckSlab {
 
     fn emit_footer(&self, y: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let segments = [
-            ("[W/S] ", PHOSPHOR),
+            ("[W/S] ", COBALT),
             ("NAV // ", Vec3::ONE),
-            ("[ENTER] ", PHOSPHOR),
+            ("[ENTER] ", COBALT),
             ("SELECT", Vec3::ONE),
         ];
-        let ruler = PixelStamp::new(0.00150, 0.00150, PHOSPHOR);
+        let ruler = PixelStamp::new(0.00150, 0.00150, COBALT);
         let total_w: f32 = segments.iter().map(|(text, _)| ruler.width_of(text)).sum();
         let mut cursor_x = -total_w * 0.5;
         for (text, color) in segments {
@@ -224,18 +222,20 @@ impl MainMenuDeckSlab {
 
 impl GlassSlab for MainMenuDeckSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let (_, ry) = self.contour.measure(|x, y| (x, y));
+        let (rx, ry) = self.contour.measure(|x, y| (x, y));
         let normal = self.contour.normal_on(frame);
+        let footer_y = -ry + 0.020;
         for pane in [
-            MenuSlabPane::new((-0.134, 0.080, 0.134, 0.083), 0.0150, PHOSPHOR, SCANLINE_GLOW),
-            MenuSlabPane::new((-0.134, 0.012, 0.134, 0.015), 0.0150, PHOSPHOR, SCANLINE_GLOW),
-            MenuSlabPane::new((-0.134, -0.056, 0.134, -0.053), 0.0150, PHOSPHOR, SCANLINE_GLOW),
-            MenuSlabPane::new((-0.134, -0.148, 0.134, -0.145), 0.0150, PHOSPHOR, SCANLINE_GLOW),
+            MenuSlabPane::new((-0.134, 0.080, 0.134, 0.083), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            MenuSlabPane::new((-0.134, 0.012, 0.134, 0.015), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            MenuSlabPane::new((-0.134, -0.056, 0.134, -0.053), 0.0150, ICE_BLUE, SCANLINE_GLOW),
+            MenuSlabPane::new((-0.134, -0.148, 0.134, -0.145), 0.0150, ICE_BLUE, SCANLINE_GLOW),
             MenuSlabPane::new((-0.124, 0.052, 0.124, 0.0538), 0.0146, self.accent * 0.85, HAIRLINE_GLOW),
             MenuSlabPane::new((-0.124, -0.129, 0.124, -0.1272), 0.0146, AMBER * 0.85, HAIRLINE_GLOW),
+            MenuSlabPane::new((-rx + 0.014, footer_y - 0.010, rx - 0.024, footer_y + 0.010), 0.0152, Vec3::new(0.012, 0.052, 0.078), FOOTER_PILL_GLOW),
         ] {
             pane.emit(frame, normal, target);
         }
-        self.emit_footer(-ry + 0.020, frame, target);
+        self.emit_footer(footer_y, frame, target);
     }
 }

@@ -1,11 +1,10 @@
-use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::LimbFrame;
 use crate::avatar::BlackBoxDeck;
 use crate::black_box::{DiskDossier, FileBlackBox};
 use crate::holo_slate::{DaylightInk, SlabInk, TabletInk};
 use super::clipboard::TextClipboard;
-use super::nostromo_button::{point_to_tablet, NostromoButton, NostromoStyle, AMBER, HAZARD_RED, PHOSPHOR};
+use super::nostromo_button::{point_to_tablet, NostromoButton, NostromoStyle, AMBER, COBALT, HAZARD_RED, MUTED_BLUE};
 use super::widget::{ScreenBounds, ScreenPoint};
 
 /// Directive returned when interacting with the Flight Blackbox diagnostics panel.
@@ -132,34 +131,34 @@ impl BlackBoxPanel {
         } else {
             "MODE: SILENT STANDBY".to_string()
         };
-        let status_col = if anomalies > 0 { HAZARD_RED } else if active { PHOSPHOR } else { Vec3::new(0.62, 0.84, 0.70) };
+        let status_col = if anomalies > 0 { HAZARD_RED } else if active { COBALT } else { MUTED_BLUE };
         let (_, status_y) = point_to_tablet(0.0, 0.24);
         DaylightInk::new(SlabInk::meta(status_col)).center(&status_line, 0.0, status_y, frame, target);
 
         let toggle_bounds = layout.toggle_button();
         let toggle_style = if active { NostromoStyle::Hero } else { NostromoStyle::Command };
         let toggle_label = if active { "LOG: ON" } else { "LOG: OFF" };
-        let toggle_btn = NostromoButton::new("01", toggle_label, toggle_bounds, PHOSPHOR, toggle_style);
+        let toggle_btn = NostromoButton::new("01", toggle_label, toggle_bounds, COBALT, toggle_style);
         let toggle_btn = if active { toggle_btn.with_badge("LIVE") } else { toggle_btn };
         toggle_btn.emit(frame, toggle_bounds.contains(pointer), active, target);
 
         let report_bounds = layout.report_button();
-        let report_accent = if populated { AMBER } else { PHOSPHOR };
+        let report_accent = if populated { AMBER } else { COBALT };
         NostromoButton::new("02", "CREATE LOG REPORT", report_bounds, report_accent, NostromoStyle::Command)
             .emit(frame, report_bounds.contains(pointer), populated, target);
 
         let (note_text, note_col) = match self.notice {
-            BlackBoxNotice::Idle => ("CAPTURES LAST 15S FOR REPLAY REPORTS", Vec3::new(0.58, 0.80, 0.66)),
-            BlackBoxNotice::Activated => ("RECORDING LIVE 120HZ RING BUFFER", PHOSPHOR),
+            BlackBoxNotice::Idle => ("CAPTURES LAST 15S FOR REPLAY REPORTS", MUTED_BLUE),
+            BlackBoxNotice::Activated => ("RECORDING LIVE 120HZ RING BUFFER", COBALT),
             BlackBoxNotice::Silenced => ("RECORDING STOPPED // BUFFER CLEARED", AMBER),
             BlackBoxNotice::EmptyBuffer => ("PLAY A FEW TICKS WITH LOG ON FIRST", HAZARD_RED),
-            BlackBoxNotice::ReportSaved => ("SAVED TO REPORTS/ // PATH COPIED", PHOSPHOR),
+            BlackBoxNotice::ReportSaved => ("SAVED TO REPORTS/ // PATH COPIED", COBALT),
         };
         let (_, note_y) = point_to_tablet(0.0, -0.24);
         DaylightInk::new(SlabInk::meta(note_col)).center(note_text, 0.0, note_y, frame, target);
 
         let back_bounds = layout.back_button();
-        NostromoButton::new("03", "BACK", back_bounds, PHOSPHOR, NostromoStyle::Command)
+        NostromoButton::new("03", "BACK", back_bounds, COBALT, NostromoStyle::Command)
             .emit(frame, back_bounds.contains(pointer), false, target);
     }
 }

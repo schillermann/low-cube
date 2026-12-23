@@ -2,6 +2,7 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::holo_slate::GlassSlab;
+use crate::menu::nostromo_button::{AMBER, COBALT};
 use crate::menu::pause_panel::{PausePanel, PauseSelection};
 use crate::menu::pause_tablet::MainMenuTablet;
 use crate::menu::widget::{AspectCanvas, ScreenPoint};
@@ -10,8 +11,6 @@ use super::tablet_slide::TabletSlide;
 use super::tablet_surface::{ClippedTabletTarget, SubmenuRibbonSlab};
 
 const TABLET_LIFT_ORIGIN: f32 = 0.45;
-const PHOSPHOR: Vec3 = Vec3::new(0.24, 0.98, 0.48);
-const AMBER: Vec3 = Vec3::new(1.00, 0.68, 0.16);
 
 /// Encapsulated Main Menu glass-tablet lift state, W/S keyboard focus, and horizontal page swipe (`3` private fields).
 #[derive(Clone, Copy, Debug)]
@@ -113,7 +112,7 @@ impl PauseDeck {
         MainMenuTablet::emit_shell(contour, hosted, &lifted, target);
 
         let local = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);
-        let accent = if hosted { AMBER } else { PHOSPHOR };
+        let accent = if hosted { AMBER } else { COBALT };
         let emit_page = |page: ModalPhase, offset_x: f32, out: &mut dyn MeshTarget| {
             let mut clipped = ClippedTabletTarget::new(out, lifted, (offset_x, clip_x));
             if matches!(page, ModalPhase::EscapePause) {

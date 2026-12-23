@@ -5,7 +5,7 @@ use world::MeshTarget;
 use crate::attire::LimbFrame;
 #[cfg(test)]
 use crate::menu::glyph::PixelStamp;
-use crate::menu::nostromo_button::{NostromoField, PHOSPHOR, PHOSPHOR_MINT};
+use crate::menu::nostromo_button::{NostromoField, COBALT, ICE_BLUE};
 use crate::menu::widget::ScreenBounds;
 use super::invite::PortalInvite;
 
@@ -135,7 +135,7 @@ impl PortalDraft {
     pub fn emit_nostromo_box(&self, bounds: ScreenBounds, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         if self.blank() {
             NostromoField::new(bounds, "TYPE 12 CHARS OR CLICK PASTE|", true)
-                .emit(PHOSPHOR, Vec3::new(0.46, 0.72, 0.56), frame, target);
+                .emit(COBALT, Vec3::new(0.48, 0.68, 0.86), frame, target);
             return;
         }
         let formatted = self.formatted();
@@ -146,7 +146,7 @@ impl PortalDraft {
         } else {
             format!("{formatted}|")
         };
-        NostromoField::new(bounds, &shown, true).emit(PHOSPHOR, PHOSPHOR_MINT, frame, target);
+        NostromoField::new(bounds, &shown, true).emit(COBALT, ICE_BLUE, frame, target);
     }
 
     #[cfg(test)]

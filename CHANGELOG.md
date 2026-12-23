@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.211.0] - 2026-12-23
+
+### Changed
+- Restyled the Main Menu and all tablet-hosted submenus (`MainMenuTablet`, `NostromoGlassSlab`, `CrystalPlate::nostromo`, `NostromoButton`, `NostromoField`, `MainMenuHeaderSlab`, `MainMenuRibbonSlab`, `MainMenuDeckSlab`, `SubmenuRibbonSlab`, `SettingsPanel`, `BlackBoxPanel`, `PortalNostromo`, `WorldRosterNostromo`, `CreateWorldNostromo`) from phosphor green to a milky frosted blue glass tablet (`FROSTED_GLASS_GLOW = -8.35`, pale frost-blue plate, ice-white glass bevel) paired with bright cyan-slate opaque command buttons (`COBALT`, `ICE_BLUE`, `MUTED_BLUE`), dark cyan header/ribbon/footer glass capsules, and preserved amber/hazard-red semantic accents.
+
+### Fixed
+- Anchored the local save directory ignore rule in `.gitignore` to `/worlds/` so `crates/client/src/menu/worlds/nostromo.rs` is tracked and included in builds.
+
 ## [0.210.0] - 2026-12-22
 
 ### Added

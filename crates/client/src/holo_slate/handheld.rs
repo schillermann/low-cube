@@ -134,7 +134,7 @@ impl GlassSlab for HandheldGlassSlab {
     }
 }
 
-/// Dark smoked 1979 Nostromo CRT glass slab uniting phosphor-black plate, green bevel walls, and diodes (`2` private fields).
+/// Milky frosted glass slab uniting a translucent frost-blue plate, bright ice-glass bevel walls, and diodes (`2` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NostromoGlassSlab {
     contour: SlabContour,
@@ -154,7 +154,7 @@ impl GlassSlab for NostromoGlassSlab {
             BeveledEdgeSlab::new(
                 CrystalPlate::nostromo(self.contour),
                 self.contour,
-                Vec3::new(0.28, 0.84, 0.44),
+                Vec3::new(0.84, 0.94, 1.00),
             ),
             self.contour,
             self.accent,

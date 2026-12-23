@@ -267,7 +267,7 @@ fn test_submenu_swipes_left_on_nostromo_tablet_clipped_inside_bezel_and_morphs_w
 }
 
 #[test]
-fn test_nostromo_button_numbers_are_green_except_hazard_red_button() {
+fn test_nostromo_button_numbers_are_blue_except_hazard_red_button() {
     let mut main_quads = Vec::new();
     struct Sink<'a>(&'a mut Vec<Quad>);
     impl MeshTarget for Sink<'_> {
@@ -292,7 +292,7 @@ fn test_nostromo_button_numbers_are_green_except_hazard_red_button() {
         if cy < -0.130 {
             assert!(col.x > 0.90 && col.y < 0.35, "Red QUIT button code must stay hazard red, got {col:?}");
         } else {
-            assert!(col.y > 0.90 && col.x < 0.35, "Non-red button code at y={cy} must be phosphor green, got {col:?}");
+            assert!(col.z > 0.90 && col.z > col.y && col.x < 0.35, "Non-red button code at y={cy} must be cobalt blue, got {col:?}");
         }
     }
 }
