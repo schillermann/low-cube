@@ -89,8 +89,7 @@ impl ModalPhase {
     /// Target Nostromo tablet contour dimensions fitting the page's controls cleanly inside the glass bezel.
     pub(super) const fn tablet_contour(self, mp_expanded: bool) -> SlabContour {
         match self {
-            Self::EscapePause => SlabContour::vertical_terminal(),
-            Self::SettingsHub => SlabContour::terminal(0.172, 0.222),
+            Self::EscapePause | Self::SettingsHub => SlabContour::vertical_terminal(),
             Self::MultiplayerHub if mp_expanded => SlabContour::terminal(0.224, 0.222),
             Self::MultiplayerHub => SlabContour::terminal(0.172, 0.222),
             Self::FlightBlackBox => SlabContour::terminal(0.205, 0.222),

@@ -1,7 +1,7 @@
 #[cfg(test)]
 use glam::Vec3;
 use world::MeshTarget;
-use crate::attire::LimbFrame;
+use crate::attire::{LimbFrame, ReadingTabletFrame};
 use crate::surface::{DisplayProfile, UiScale};
 use super::nostromo_button::{NostromoButton, NostromoStyle, AMBER, COBALT};
 #[cfg(test)]
@@ -82,24 +82,30 @@ impl SettingsPanel {
         Self
     }
 
+    fn column_row(ny0: f32, ny1: f32) -> ScreenBounds {
+        let (half_w, _) = ReadingTabletFrame::reference_half_extents();
+        let nx = 0.124 / half_w;
+        ScreenBounds::new(-nx, ny0, nx, ny1)
+    }
+
     pub fn keybindings_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.28, 0.14, 0.28, 0.26)
+        Self::column_row(0.14, 0.26)
     }
 
     pub fn display_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.28, -0.02, 0.28, 0.10)
+        Self::column_row(-0.02, 0.10)
     }
 
     pub fn ui_scale_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.28, -0.18, 0.28, -0.06)
+        Self::column_row(-0.18, -0.06)
     }
 
     pub fn log_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.28, -0.34, 0.28, -0.22)
+        Self::column_row(-0.34, -0.22)
     }
 
     pub fn back_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.28, -0.56, 0.28, -0.44)
+        Self::column_row(-0.56, -0.44)
     }
 
     pub fn select(&self, pointer: ScreenPoint) -> SettingsSelection {

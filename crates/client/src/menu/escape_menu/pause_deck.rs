@@ -108,7 +108,7 @@ impl PauseDeck {
         let clip_x = (rx - 0.012).max(0.05);
         let span = rx * 2.15;
         let tablet = PausePanel::new().focused_tablet(self.focus, hosted, self.lift);
-        let lifted = tablet.lifted_frame(canvas, self.slide.yaw_recoil());
+        let lifted = tablet.lifted_frame(canvas);
         MainMenuTablet::emit_shell(contour, hosted, &lifted, target);
 
         let local = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z);

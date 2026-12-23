@@ -1,9 +1,7 @@
-use std::f32::consts::PI;
 use crate::holo_slate::SlabContour;
 use super::phase::ModalPhase;
 
 const SLIDE_RATE: f32 = 4.6;
-const SWIPE_YAW_RAD: f32 = 0.065;
 
 /// Smooth horizontal touchscreen swipe state transitioning pages left/right on the 3D Nostromo tablet (`4` fields).
 #[derive(Clone, Copy, Debug)]
@@ -63,14 +61,6 @@ impl TabletSlide {
     /// Horizontal offset in local tablet meters for the arriving submenu page (`+span -> 0` on left-swipe).
     pub(super) fn incoming_offset_x(self, span: f32) -> f32 {
         -self.direction * span * (1.0 - self.eased())
-    }
-
-    /// Subtle physical 3D wrist recoil yaw during the swipe impulse, settling smoothly back to zero.
-    pub(super) fn yaw_recoil(self) -> f32 {
-        if !self.active() {
-            return 0.0;
-        }
-        self.direction * SWIPE_YAW_RAD * (self.progress.clamp(0.0, 1.0) * PI).sin()
     }
 
     /// Smoothly morphs the physical Nostromo glass tablet silhouette toward `target` during the swipe.

@@ -89,11 +89,11 @@ impl MainMenuTablet {
         MainMenuButtonsSlab::new(self.focus, self.hosted).emit(frame, target);
     }
 
-    /// Builds the lifted physical 3D tablet frame positioned at reading distance for `canvas` with swipe yaw recoil.
-    pub(super) fn lifted_frame(self, canvas: AspectCanvas, yaw_recoil: f32) -> LimbFrame {
+    /// Builds the lifted physical 3D tablet frame positioned at reading distance for `canvas`.
+    pub(super) fn lifted_frame(self, canvas: AspectCanvas) -> LimbFrame {
         let view_frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
         let resting = ReadingTabletFrame::centered_for(view_frame, canvas, BUTTON_PLANE_Z);
-        LiftedTabletFrame::new(resting, self.presentation).frame().yawed(yaw_recoil)
+        LiftedTabletFrame::new(resting, self.presentation).frame()
     }
 
     /// Emits the lifted physical Nostromo MU-TH-UR vertical Main Menu tablet at 720p reference distance.
@@ -106,7 +106,7 @@ impl MainMenuTablet {
     #[cfg(test)]
     pub fn emit_for_canvas(self, canvas: AspectCanvas, target: &mut dyn MeshTarget) {
         let contour = Self::contour();
-        let lifted = self.lifted_frame(canvas, 0.0);
+        let lifted = self.lifted_frame(canvas);
         Self::emit_shell(contour, self.hosted, &lifted, target);
         self.emit_page_content(&lifted, target);
     }

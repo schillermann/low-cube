@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.211.1] - 2026-12-23
+
+### Fixed
+- Removed the 3D wrist yaw recoil (`TabletSlide::yaw_recoil` / `SWIPE_YAW_RAD`) from `MainMenuTablet::lifted_frame` and `PauseDeck::emit_tablet` so opening or leaving menu submenus keeps the physical 3D tablet plane completely stationary while page content swipes inside the bezel.
+- Kept the Settings submenu (`ModalPhase::SettingsHub`) at the exact Main Menu silhouette (`SlabContour::vertical_terminal()`) and aligned `SettingsPanel` button rows to the same `±0.124 m` column width as `PausePanel` so entering Settings no longer resizes the tablet.
+
 ## [0.211.0] - 2026-12-23
 
 ### Changed
