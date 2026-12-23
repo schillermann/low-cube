@@ -1,20 +1,17 @@
 use crate::MeshTarget;
 use super::tablet::{GlowInk, TabletDisplay, TabletSurface};
 
-/// `TabletDisplay` decorator painting the upper-left 2×2 tactical subsystem status bays (`1` field).
-pub(super) struct SubsystemMatrix<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the upper-left 2×2 tactical subsystem status bays (`0` fields).
+pub(super) struct SubsystemMatrix;
 
-impl<D> SubsystemMatrix<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl SubsystemMatrix {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for SubsystemMatrix<D> {
+impl TabletDisplay for SubsystemMatrix {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.frame([0.04, 0.50, 0.46, 0.89], (0.010, 0.0035), GlowInk::cyan(0.86), target);
         let bays = [
             ([0.07, 0.71, 0.23, 0.85], GlowInk::crimson(0.90)),
@@ -28,20 +25,17 @@ impl<D: TabletDisplay> TabletDisplay for SubsystemMatrix<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the upper-right star-sensor plot and target reticle (`1` field).
-pub(super) struct SensorPlot<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the upper-right star-sensor plot and target reticle (`0` fields).
+pub(super) struct SensorPlot;
 
-impl<D> SensorPlot<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl SensorPlot {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for SensorPlot<D> {
+impl TabletDisplay for SensorPlot {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.rect([0.50, 0.50, 0.96, 0.89], 0.003, GlowInk::navy(0.55), target);
         s.frame([0.50, 0.50, 0.96, 0.89], (0.010, 0.004), GlowInk::cyan(0.88), target);
         s.frame([0.69, 0.66, 0.77, 0.74], (0.009, 0.005), GlowInk::ice(0.98), target);
@@ -51,20 +45,17 @@ impl<D: TabletDisplay> TabletDisplay for SensorPlot<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the lower-left horizontal reactor & capacitor bar meters (`1` field).
-pub(super) struct ReactorBars<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the lower-left horizontal reactor & capacitor bar meters (`0` fields).
+pub(super) struct ReactorBars;
 
-impl<D> ReactorBars<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl ReactorBars {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for ReactorBars<D> {
+impl TabletDisplay for ReactorBars {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.frame([0.04, 0.06, 0.52, 0.45], (0.010, 0.0035), GlowInk::blue(0.82), target);
         for (idx, fill) in [(0, 0.44), (1, 0.36), (2, 0.41), (3, 0.28)] {
             let v0 = 0.10 + (idx as f32) * 0.085;
@@ -74,20 +65,17 @@ impl<D: TabletDisplay> TabletDisplay for ReactorBars<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the lower-right hull profile schematic and bus status strip (`1` field).
-pub(super) struct HullBusStrip<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the lower-right hull profile schematic and bus status strip (`0` fields).
+pub(super) struct HullBusStrip;
 
-impl<D> HullBusStrip<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl HullBusStrip {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for HullBusStrip<D> {
+impl TabletDisplay for HullBusStrip {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.frame([0.56, 0.06, 0.96, 0.45], (0.010, 0.0035), GlowInk::cyan(0.84), target);
         s.rect([0.62, 0.28, 0.90, 0.36], 0.0048, GlowInk::blue(0.88), target);
         s.rect([0.84, 0.30, 0.93, 0.34], 0.0052, GlowInk::ice(0.96), target);
@@ -99,22 +87,20 @@ impl<D: TabletDisplay> TabletDisplay for HullBusStrip<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the vertical Dart silhouette and live attitude gimbal (`3` fields).
-pub(super) struct AttitudeGimbal<D> {
-    origin: D,
+/// `TabletDisplay` layer painting the vertical Dart silhouette and live attitude gimbal (`2` fields).
+pub(super) struct AttitudeGimbal {
     motion: (f32, f32),
     guidance: bool,
 }
 
-impl<D> AttitudeGimbal<D> {
-    pub(super) const fn new(origin: D, motion: (f32, f32), guidance: bool) -> Self {
-        Self { origin, motion, guidance }
+impl AttitudeGimbal {
+    pub(super) const fn new(motion: (f32, f32), guidance: bool) -> Self {
+        Self { motion, guidance }
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for AttitudeGimbal<D> {
+impl TabletDisplay for AttitudeGimbal {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         let (thrust, stick) = (self.motion.0.clamp(-1.0, 1.0), self.motion.1.clamp(-1.0, 1.0));
         let accent = GlowInk::drive_accent(thrust, self.guidance);
 
@@ -134,20 +120,17 @@ impl<D: TabletDisplay> TabletDisplay for AttitudeGimbal<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the lower-left tabular thruster readout rows (`1` field).
-pub(super) struct ThrusterTable<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the lower-left tabular thruster readout rows (`0` fields).
+pub(super) struct ThrusterTable;
 
-impl<D> ThrusterTable<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl ThrusterTable {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for ThrusterTable<D> {
+impl TabletDisplay for ThrusterTable {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.frame([0.06, 0.06, 0.56, 0.38], (0.010, 0.0035), GlowInk::cyan(0.84), target);
         for row in 0..4 {
             let v0 = 0.095 + (row as f32) * 0.068;
@@ -158,22 +141,20 @@ impl<D: TabletDisplay> TabletDisplay for ThrusterTable<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the lower-right live Epstein drive burn gauge (`3` fields).
-pub(super) struct DriveBurnGauge<D> {
-    origin: D,
+/// `TabletDisplay` layer painting the lower-right live Epstein drive burn gauge (`2` fields).
+pub(super) struct DriveBurnGauge {
     thrust: f32,
     guidance: bool,
 }
 
-impl<D> DriveBurnGauge<D> {
-    pub(super) const fn new(origin: D, thrust: f32, guidance: bool) -> Self {
-        Self { origin, thrust, guidance }
+impl DriveBurnGauge {
+    pub(super) const fn new(thrust: f32, guidance: bool) -> Self {
+        Self { thrust, guidance }
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for DriveBurnGauge<D> {
+impl TabletDisplay for DriveBurnGauge {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         let burn = self.thrust.clamp(-1.0, 1.0);
         let ink = GlowInk::drive_accent(burn, self.guidance);
         s.frame([0.60, 0.06, 0.94, 0.38], (0.010, 0.0035), GlowInk::cyan(0.84), target);
@@ -183,20 +164,17 @@ impl<D: TabletDisplay> TabletDisplay for DriveBurnGauge<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the starboard left-column Delta-V & RCS bar gauges (`1` field).
-pub(super) struct PropellantBars<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the starboard left-column Delta-V & RCS bar gauges (`0` fields).
+pub(super) struct PropellantBars;
 
-impl<D> PropellantBars<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl PropellantBars {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for PropellantBars<D> {
+impl TabletDisplay for PropellantBars {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.frame([0.04, 0.06, 0.24, 0.89], (0.010, 0.0035), GlowInk::blue(0.84), target);
         s.rect([0.07, 0.10, 0.125, 0.72], 0.0048, GlowInk::cyan(0.92), target);
         s.rect([0.155, 0.10, 0.21, 0.56], 0.0048, GlowInk::blue(0.90), target);
@@ -204,20 +182,17 @@ impl<D: TabletDisplay> TabletDisplay for PropellantBars<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the circular tactical radar graticule and contacts (`1` field).
-pub(super) struct RadarScope<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the circular tactical radar graticule and contacts (`0` fields).
+pub(super) struct RadarScope;
 
-impl<D> RadarScope<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl RadarScope {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for RadarScope<D> {
+impl TabletDisplay for RadarScope {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.rect([0.27, 0.18, 0.80, 0.89], 0.003, GlowInk::navy(0.55), target);
         s.frame([0.27, 0.18, 0.80, 0.89], (0.010, 0.004), GlowInk::cyan(0.88), target);
         s.ring([0.535, 0.535, 0.22, 0.27], (0.013, 0.0045), GlowInk::blue(0.88), target);
@@ -236,20 +211,17 @@ impl<D: TabletDisplay> TabletDisplay for RadarScope<D> {
     }
 }
 
-/// `TabletDisplay` decorator painting the far-right telemetry column and orbital vector bar (`1` field).
-pub(super) struct TelemetryColumn<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the far-right telemetry column and orbital vector bar (`0` fields).
+pub(super) struct TelemetryColumn;
 
-impl<D> TelemetryColumn<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl TelemetryColumn {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for TelemetryColumn<D> {
+impl TabletDisplay for TelemetryColumn {
     fn paint(&self, s: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(s, target);
         s.frame([0.83, 0.06, 0.96, 0.89], (0.010, 0.0035), GlowInk::cyan(0.84), target);
         for i in 0..5 {
             let v0 = 0.12 + (i as f32) * 0.15;

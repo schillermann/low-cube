@@ -17,12 +17,12 @@ const GUNMETAL: Vec3 = Vec3::new(0.18, 0.20, 0.23);
 const STEEL_ROD: Vec3 = Vec3::new(0.62, 0.66, 0.72);
 const MCRN_ORANGE: Vec3 = Vec3::new(0.84, 0.28, 0.11);
 
-/// Polymorphic landing-gear strut geometry contract composed via decorators.
+/// Polymorphic landing-gear strut geometry contract composed via ordered parts.
 pub trait StrutAssembly {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget);
 }
 
-/// Origin `StrutAssembly` emitting the armored MCRN gear fairing pod aligned to `StrutMount` (`1` field).
+/// `StrutAssembly` part emitting the armored MCRN gear fairing pod aligned to `StrutMount` (`1` field).
 pub struct StrutHousing {
     mount: StrutMount,
 }
@@ -45,22 +45,20 @@ impl StrutAssembly for StrutHousing {
     }
 }
 
-/// `StrutAssembly` decorator adding the lower gunmetal clevis yoke clamping the twin truss braces (`2` fields).
-struct ClevisYoke<S> {
-    inner: S,
+/// `StrutAssembly` part adding the lower gunmetal clevis yoke clamping the twin truss braces (`1` field).
+struct ClevisYoke {
     mount: StrutMount,
 }
 
-impl<S: StrutAssembly> ClevisYoke<S> {
+impl ClevisYoke {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(inner: S, mount: StrutMount) -> Self {
-        Self { inner, mount }
+    const fn new(mount: StrutMount) -> Self {
+        Self { mount }
     }
 }
 
-impl<S: StrutAssembly> StrutAssembly for ClevisYoke<S> {
+impl StrutAssembly for ClevisYoke {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_gear(cell, floor_elev, frame, target);
         let (uc, vc) = cell.center();
         let (du, dv) = self.mount.planar_axis();
         let hub = (uc - du * 0.06, vc - dv * 0.06);
@@ -75,21 +73,19 @@ impl<S: StrutAssembly> StrutAssembly for ClevisYoke<S> {
     }
 }
 
-/// `StrutAssembly` decorator emitting the upper hydraulic cylinder and telescoping lower chrome piston (`2` fields).
-struct TelescopicPiston<S> {
-    inner: S,
+/// `StrutAssembly` part emitting the upper hydraulic cylinder and telescoping lower chrome piston (`1` field).
+struct TelescopicPiston {
     kinematics: StrutKinematics,
 }
 
-impl<S: StrutAssembly> TelescopicPiston<S> {
-    const fn new(inner: S, kinematics: StrutKinematics) -> Self {
-        Self { inner, kinematics }
+impl TelescopicPiston {
+    const fn new(kinematics: StrutKinematics) -> Self {
+        Self { kinematics }
     }
 }
 
-impl<S: StrutAssembly> StrutAssembly for TelescopicPiston<S> {
+impl StrutAssembly for TelescopicPiston {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_gear(cell, floor_elev, frame, target);
         let (hub, foot) = self.kinematics.joints(cell, floor_elev);
         let anchor = frame.point_at(hub.0, hub.1, hub.2);
         let tip = frame.point_at(foot.0, foot.1, foot.2 + 0.07);
@@ -103,40 +99,36 @@ impl<S: StrutAssembly> StrutAssembly for TelescopicPiston<S> {
     }
 }
 
-/// `StrutAssembly` decorator emitting twin telescoping hydraulic struts folding flush during ascent (`2` fields).
-struct TrussBraces<S> {
-    inner: S,
+/// `StrutAssembly` part emitting twin telescoping hydraulic struts folding flush during ascent (`1` field).
+struct TrussBraces {
     kinematics: StrutKinematics,
 }
 
-impl<S: StrutAssembly> TrussBraces<S> {
-    const fn new(inner: S, kinematics: StrutKinematics) -> Self {
-        Self { inner, kinematics }
+impl TrussBraces {
+    const fn new(kinematics: StrutKinematics) -> Self {
+        Self { kinematics }
     }
 }
 
-impl<S: StrutAssembly> StrutAssembly for TrussBraces<S> {
+impl StrutAssembly for TrussBraces {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_gear(cell, floor_elev, frame, target);
         self.kinematics.emit_truss_braces(cell, floor_elev, frame, CHARCOAL, STEEL_ROD, target);
     }
 }
 
-/// `StrutAssembly` decorator emitting the articulated MCRN landing footpad aligned to `StrutMount` (`2` fields).
-struct LandingFootpad<S> {
-    inner: S,
+/// `StrutAssembly` part emitting the articulated MCRN landing footpad aligned to `StrutMount` (`1` field).
+struct LandingFootpad {
     kinematics: StrutKinematics,
 }
 
-impl<S: StrutAssembly> LandingFootpad<S> {
-    const fn new(inner: S, kinematics: StrutKinematics) -> Self {
-        Self { inner, kinematics }
+impl LandingFootpad {
+    const fn new(kinematics: StrutKinematics) -> Self {
+        Self { kinematics }
     }
 }
 
-impl<S: StrutAssembly> StrutAssembly for LandingFootpad<S> {
+impl StrutAssembly for LandingFootpad {
     fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_gear(cell, floor_elev, frame, target);
         let (_, foot) = self.kinematics.joints(cell, floor_elev);
         let t = self.kinematics.fold().eased();
         let pad_half = 0.19 * (1.0 - t) + 0.14 * t;
@@ -158,6 +150,25 @@ impl<S: StrutAssembly> StrutAssembly for LandingFootpad<S> {
                 frame,
                 target,
             );
+        }
+    }
+}
+
+/// Composite `StrutAssembly` emitting an ordered slice of landing-gear components (`1` field).
+struct StrutParts<'a> {
+    parts: &'a [&'a dyn StrutAssembly],
+}
+
+impl<'a> StrutParts<'a> {
+    const fn new(parts: &'a [&'a dyn StrutAssembly]) -> Self {
+        Self { parts }
+    }
+}
+
+impl StrutAssembly for StrutParts<'_> {
+    fn emit_gear(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+        for part in self.parts {
+            part.emit_gear(cell, floor_elev, frame, target);
         }
     }
 }
@@ -187,15 +198,12 @@ impl LandingLegMesh {
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let kinematics = StrutKinematics::new(self.mount, self.fold);
-        LandingFootpad::new(
-            TrussBraces::new(
-                TelescopicPiston::new(
-                    ClevisYoke::new(StrutHousing::new(self.mount), self.mount),
-                    kinematics,
-                ),
-                kinematics,
-            ),
-            kinematics,
-        ).emit_gear(cell, floor_elev, frame, target);
+        let housing = StrutHousing::new(self.mount);
+        let yoke = ClevisYoke::new(self.mount);
+        let piston = TelescopicPiston::new(kinematics);
+        let braces = TrussBraces::new(kinematics);
+        let footpad = LandingFootpad::new(kinematics);
+        let parts: [&dyn StrutAssembly; 5] = [&housing, &yoke, &piston, &braces, &footpad];
+        StrutParts::new(&parts).emit_gear(cell, floor_elev, frame, target);
     }
 }

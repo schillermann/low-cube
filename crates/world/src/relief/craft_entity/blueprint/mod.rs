@@ -13,8 +13,7 @@ use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use super::super::craft_cluster::CraftCluster;
 use super::super::vehicle_assembly::{
-    CargoBallast, CockpitAxes, ConsoleGyroStage, FusionTorchStage, HullBallast, ImpulseStage,
-    MainBellStage, PilotOrder, RigidImpulse, ScalableBellStage, VehiclePart, VernierAttitudeStage,
+    CockpitAxes, CraftPropulsion, PilotOrder, RigidImpulse, VehiclePart,
 };
 use super::identity::CraftIdentity;
 use super::pose::CraftPose;
@@ -142,12 +141,7 @@ impl CraftBlueprint {
         let hull = (&self.parts[..], &car_frame);
         let trim = (lift, com);
         let cmd = (*order, axes);
-        let ballast = CargoBallast::new(HullBallast::new(hull.0, hull.1, trim), cargo_mass);
-        let gyro = ConsoleGyroStage::new(ballast, hull.0, cmd);
-        let bell = MainBellStage::new(gyro, hull, trim, cmd);
-        let scaled = ScalableBellStage::new(bell, hull, trim, cmd);
-        let fusion = FusionTorchStage::new(scaled, hull, trim, cmd);
-        VernierAttitudeStage::new(fusion, hull, trim, cmd).resolve()
+        CraftPropulsion::for_hull(hull, trim, cmd, cargo_mass).resolve()
     }
 
     pub fn sample_wireframe(&self, order: &PilotOrder, pose: CraftPose) -> HullWireframe {

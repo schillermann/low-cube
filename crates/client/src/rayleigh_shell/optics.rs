@@ -3,9 +3,35 @@ use super::medium::{
     CubicAirVolume, HorizonHazeMedium, OpticalMedium, SolarFluxMedium, VacuumMedium,
 };
 use super::strata::{
-    BandCurve, BarometricStratum, CobaltShadowArch, CrimsonDusk, PlateauZenith, SmoothBand,
-    TropopauseRim, ZenithField,
+    AirSample, AirStratum, BandCurve, BarometricStratum, CobaltShadowArch, CrimsonDusk,
+    PlateauZenith, SmoothBand, TropopauseRim, ZenithField,
 };
+
+/// Domain envelope concealing the terrestrial cobalt, dusk, and tropopause-rim air stratum (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SkyStratum {
+    origin: TropopauseRim<CrimsonDusk<CobaltShadowArch<BarometricStratum>>>,
+}
+
+impl SkyStratum {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(origin: TropopauseRim<CrimsonDusk<CobaltShadowArch<BarometricStratum>>>) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor assembling the terrestrial scattering stratum for `day_tint` and `low_sun_gate`.
+    pub(super) const fn terrestrial(day_tint: Vec3, low_sun_gate: f32) -> Self {
+        let cobalt = CobaltShadowArch::terrestrial(BarometricStratum::new(day_tint));
+        let dusk = CrimsonDusk::directional(cobalt, low_sun_gate);
+        Self::new(TropopauseRim::cubic_ceiling(dusk))
+    }
+}
+
+impl AirStratum for SkyStratum {
+    fn sample_point(&self, sample: &AirSample) -> (f32, Vec3, f32) {
+        self.origin.sample_point(sample)
+    }
+}
 
 /// Composed 3D cubic Rayleigh atmospheric shell (`[-outer, +outer]^3`, `<= 4` fields) implementing `OpticalMedium`.
 #[derive(Clone, Copy, Debug)]
@@ -35,10 +61,7 @@ impl OpticalMedium for CubicRayleighShell {
         let low_sun = SmoothBand::new(0.42, 0.12).sample(cam_zenith.dot(sun));
         let low_sun_gate = low_sun + (1.0 - low_sun) * space_blend;
 
-        let stratum = TropopauseRim::cubic_ceiling(CrimsonDusk::directional(
-            CobaltShadowArch::terrestrial(BarometricStratum::new(self.day_tint)),
-            low_sun_gate,
-        ));
+        let stratum = SkyStratum::terrestrial(self.day_tint, low_sun_gate);
         let medium = SolarFluxMedium::new(
             HorizonHazeMedium::pale(CubicAirVolume::new(
                 self.body_half,

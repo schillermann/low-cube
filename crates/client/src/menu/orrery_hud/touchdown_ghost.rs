@@ -5,18 +5,17 @@ use crate::drive::{TOUCHDOWN_NODES, TouchdownFootprint, TouchdownTrace};
 use super::overlays::OpticOverlay;
 use super::sight_stage::{BELLY_GUARD_RADIUS, HudSightStage, WorldSight};
 
-/// `OpticOverlay` decorator projecting the 3D ballistic descent trail and terrain touchdown ring (`<= 4` fields).
+/// `OpticOverlay` layer projecting the 3D ballistic descent trail and terrain touchdown ring (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct TouchdownGhostOverlay<O> {
-    origin: O,
+pub struct TouchdownGhostOverlay {
     stage: HudSightStage,
     trace: TouchdownTrace,
 }
 
-impl<O> TouchdownGhostOverlay<O> {
+impl TouchdownGhostOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: O, stage: HudSightStage, trace: TouchdownTrace) -> Self {
-        Self { origin, stage, trace }
+    pub const fn new(stage: HudSightStage, trace: TouchdownTrace) -> Self {
+        Self { stage, trace }
     }
 
     fn emit_ballistic_trail(&self, trail: &[Vec3; TOUCHDOWN_NODES], color: Vec3, target: &mut dyn MeshTarget) {
@@ -76,9 +75,8 @@ impl<O> TouchdownGhostOverlay<O> {
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for TouchdownGhostOverlay<O> {
+impl OpticOverlay for TouchdownGhostOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let pen = self.stage.pen();
         self.trace.visit_predicted(|fp| {
             let tone = fp.classify_tone();

@@ -233,8 +233,8 @@ impl ScenePass for ShadedScenePass {
         self.populate_sight_actors(surface, world, avatar, sight, sight_scale);
         let viewer = avatar.sight_cone_for_mode(sight).observe_from(|eye| eye);
         let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.steady_lights());
-        use crate::rayleigh_shell::{EphemerisSync, SkyProjection, StormDarkenedProjection};
-        StormDarkenedProjection::solar(world.celestial_atlas())
+        use crate::rayleigh_shell::{EphemerisSync, SkyProjection, SolarSkyProjection};
+        SolarSkyProjection::from_atlas(world.celestial_atlas())
             .project_from(viewer)
             .sync_pipeline(self.pipeline.as_ref());
         let composed = CompositeMesh::new(&self.mesh, &self.actors);
@@ -260,8 +260,8 @@ impl ScenePass for ShadedScenePass {
         self.populate_actors(surface, world, avatar, sight_scale);
         let viewer = avatar.sight_cone().observe_from(|eye| eye);
         let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.steady_lights());
-        use crate::rayleigh_shell::{EphemerisSync, SkyProjection, StormDarkenedProjection};
-        StormDarkenedProjection::solar(world.celestial_atlas())
+        use crate::rayleigh_shell::{EphemerisSync, SkyProjection, SolarSkyProjection};
+        SolarSkyProjection::from_atlas(world.celestial_atlas())
             .project_from(viewer)
             .sync_pipeline(self.pipeline.as_ref());
         let composed = CompositeMesh::new(&self.mesh, &self.actors);

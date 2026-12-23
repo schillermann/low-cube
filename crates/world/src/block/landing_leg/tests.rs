@@ -125,12 +125,6 @@ fn mcrn_dart_mounts_four_symmetric_45_deg_diagonal_landing_legs_on_corners() {
     }
 }
 
-struct NullStrut;
-
-impl StrutAssembly for NullStrut {
-    fn emit_gear(&self, _cell: GridCell, _floor_elev: f32, _frame: &SurfaceFrame, _target: &mut dyn MeshTarget) {}
-}
-
 struct HousingBounds {
     min: Vec3,
     max: Vec3,
@@ -195,15 +189,16 @@ fn truss_braces_upper_crown_embeds_inside_clevis_yoke_and_strut_housing() {
         StrutMount::from_mold(MoldArchetype::FullCube, WedgeHeading::East),
     ] {
         let mut housing = HousingBounds::empty();
-        ClevisYoke::new(StrutHousing::new(mount), mount).emit_gear(cell, 0.0, &frame, &mut housing);
+        StrutHousing::new(mount).emit_gear(cell, 0.0, &frame, &mut housing);
+        ClevisYoke::new(mount).emit_gear(cell, 0.0, &frame, &mut housing);
 
         let mut crown = BraceCrown::empty();
         let kinematics = StrutKinematics::new(mount, GearFold::deployed());
-        TrussBraces::new(NullStrut, kinematics).emit_gear(cell, 0.0, &frame, &mut crown);
+        TrussBraces::new(kinematics).emit_gear(cell, 0.0, &frame, &mut crown);
 
         assert!(
             crown.all_enclosed_by(&housing, 0.005),
-            "Every upper TrussBraces vertex must embed inside ClevisYoke(StrutHousing) for {mount:?}"
+            "Every upper TrussBraces vertex must embed inside StrutHousing and ClevisYoke for {mount:?}"
         );
     }
 }

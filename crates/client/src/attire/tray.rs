@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{BlockMold, MeshTarget};
-use crate::holo_slate::{CubeLogoSlab, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour};
+use crate::holo_slate::{CubeLogoSlab, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabLayers};
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
 use super::compartment::{
     CompartmentBackplate, DossierPlaque, ObsidianWellPlaque, ShowcasedCompartment, SlotPlaque,
@@ -179,23 +179,14 @@ impl SatchelTray {
         }
         let contour = SlabContour::handheld();
         let accent = Vec3::new(0.28, 0.88, 1.0);
-        let slab = SatchelManifestSlab::new(
-            InventoryFooterSlab::new(
-                CubeLogoSlab::top_right(
-                    InventoryHeaderSlab::new(
-                        HandheldGlassSlab::expanse(accent),
-                        contour,
-                        accent,
-                    ),
-                    contour,
-                ),
-                contour,
-            ),
-            self,
-            (pose.eye_origin(), accent, mounted),
-            condition_at,
-        );
-        PresentedSlab::new(slab, self.state.satchel_presentation())
+        let glass = HandheldGlassSlab::expanse(accent);
+        let header = InventoryHeaderSlab::new(contour, accent);
+        let logo = CubeLogoSlab::top_right(contour);
+        let footer = InventoryFooterSlab::new(contour);
+        let manifest = SatchelManifestSlab::new(self, (pose.eye_origin(), accent, mounted), condition_at);
+        let layers: [&dyn GlassSlab; 5] = [&glass, &header, &logo, &footer, &manifest];
+        let slab = SlabLayers::new(&layers);
+        PresentedSlab::new(&slab, self.state.satchel_presentation())
             .present_for(&pose.view_frame(), canvas, target);
     }
 
@@ -266,23 +257,21 @@ impl SatchelTray {
     }
 }
 
-/// `GlassSlab` decorator layering the 5×3 satchel slot lattice and obsidian dossier plaque onto the handheld glass slab (`4` private fields).
-struct SatchelManifestSlab<'a, S, F> {
-    origin: S,
+/// `GlassSlab` layer painting the 5×3 satchel slot lattice and obsidian dossier plaque onto the handheld glass slab (`3` private fields).
+struct SatchelManifestSlab<'a, F> {
     tray: &'a SatchelTray,
     context: (Vec3, Vec3, ToolNozzle),
     condition_at: F,
 }
 
-impl<'a, S, F> SatchelManifestSlab<'a, S, F> {
-    const fn new(origin: S, tray: &'a SatchelTray, context: (Vec3, Vec3, ToolNozzle), condition_at: F) -> Self {
-        Self { origin, tray, context, condition_at }
+impl<'a, F> SatchelManifestSlab<'a, F> {
+    const fn new(tray: &'a SatchelTray, context: (Vec3, Vec3, ToolNozzle), condition_at: F) -> Self {
+        Self { tray, context, condition_at }
     }
 }
 
-impl<S: GlassSlab, F: Fn(HeldRelic, usize) -> ToolCondition> GlassSlab for SatchelManifestSlab<'_, S, F> {
+impl<F: Fn(HeldRelic, usize) -> ToolCondition> GlassSlab for SatchelManifestSlab<'_, F> {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         self.tray.emit_manifest(frame, self.context, &self.condition_at, target);
     }
 }

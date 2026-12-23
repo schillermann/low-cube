@@ -52,8 +52,8 @@ pub use audience::{
 pub use aura::{AuraEvents, HostAura, HostIdentity, HostPresence, PeerCrack, SectorCracks};
 pub use bubble_audience::{CosmicBubbleAudience, CosmicCraftSight};
 pub use chat_medium::{
-    AtmosphericVoiceMedium, CabinIntercomMedium, ChatLocus, ChatMedium, HelmetContactMedium,
-    SuitTransceiverMedium, HELMET_TOUCH_METERS, SUIT_RADIO_METERS,
+    AtmosphericVoiceMedium, CabinIntercomMedium, ChatLocus, ChatMedium, CosmosChatMedium,
+    HelmetContactMedium, SuitTransceiverMedium, HELMET_TOUCH_METERS, SUIT_RADIO_METERS,
 };
 pub use chronicle_decorators::{
     CleanHeaderTape, CompactedChronicle, DiskVaultChronicle, FactTape, Lz4VaultTape, VaultJournal,

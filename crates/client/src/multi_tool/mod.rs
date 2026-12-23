@@ -4,6 +4,7 @@ mod build_projection;
 mod coat_action;
 mod deck_hologram;
 mod impulse;
+mod impulse_stack;
 mod marker_mount;
 mod nozzle_notice;
 mod ports;
@@ -30,7 +31,17 @@ mod placard_tests;
 #[cfg(test)]
 mod tests;
 
-pub use self::avatar::MultiToolAvatar;
+use crate::avatar::Avatar;
+use crate::controls::ActionBindings;
+use self::nozzle_notice::ToolDeck;
+
+/// Pure-OOP `Avatar` decorator orchestrating ambidextrous Multi-Tool posture, holo-beam, and particles (`3` fields).
+pub struct MultiToolAvatar {
+    origin: Box<dyn Avatar>,
+    deck: ToolDeck,
+    bindings: ActionBindings,
+}
+
 pub use self::stance::GripManifest;
 #[cfg(test)]
 pub use self::projection::{

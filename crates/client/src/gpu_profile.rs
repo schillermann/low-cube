@@ -110,14 +110,14 @@ impl<C: GpuChoice> GpuChoice for ArgumentGpuChoice<C> {
     }
 }
 
-/// Assembled Optimus GPU selector decorator chain (`CLI -> ENV -> settings.toml -> HighPerformance`, `1` field).
+/// Assembled Optimus GPU choice chain (`CLI -> ENV -> settings.toml -> HighPerformance`, `1` field).
 pub struct ServerGpuChoice {
     chain: ArgumentGpuChoice<EnvironmentGpuChoice<FileGpuChoice<AcPowerChoice>>>,
 }
 
 impl ServerGpuChoice {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(
+    const fn new(
         chain: ArgumentGpuChoice<EnvironmentGpuChoice<FileGpuChoice<AcPowerChoice>>>,
     ) -> Self {
         Self { chain }

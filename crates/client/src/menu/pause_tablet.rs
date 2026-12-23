@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LiftedTabletFrame, LimbFrame, ReadingTabletFrame, TabletFrame, TabletPresentation};
-use crate::holo_slate::{CubeLogoSlab, GlassSlab, NostromoGlassSlab, SlabContour};
+use crate::holo_slate::{CubeLogoSlab, GlassSlab, NostromoGlassSlab, SlabContour, SlabLayers};
 use super::nostromo_button::{
     NostromoButton, NostromoStyle, AMBER, BUTTON_PLANE_Z, COBALT, HAZARD_RED,
 };
@@ -68,16 +68,15 @@ impl MainMenuTablet {
     /// Emits the physical Nostromo CRT glass shell, top header pill, and LOW CUBE emblem onto `frame`.
     pub(super) fn emit_shell(contour: SlabContour, hosted: bool, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let accent = if hosted { AMBER } else { COBALT };
-        let shell = CubeLogoSlab::in_header_band(
-            MainMenuHeaderSlab::new(
-                NostromoGlassSlab::new(contour, accent),
-                contour,
-                accent,
-                hosted,
-            ),
+        let header = MainMenuHeaderSlab::new(
+            NostromoGlassSlab::new(contour, accent),
             contour,
+            accent,
+            hosted,
         );
-        shell.emit(frame, target);
+        let logo = CubeLogoSlab::in_header_band(contour);
+        let layers: [&dyn GlassSlab; 2] = [&header, &logo];
+        SlabLayers::new(&layers).emit(frame, target);
     }
 
     /// Emits only the Main Menu page content (ribbon, scanline deck, 6 command rows, footer) onto `frame`.

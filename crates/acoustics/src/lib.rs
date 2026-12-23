@@ -22,7 +22,8 @@ use std::sync::OnceLock;
 pub use self::attitude_hiss::AttitudeHiss;
 pub use self::deck::HullDriveDemand;
 pub use self::dig_decorators::{
-    BrightenedWave, CadencedWave, CrumbledWave, DigWaveTrace, InflectedWave,
+    BrightenedWave, CadencedWave, CrumbledWave, DigWaveTrace, InflectedWave, PalmBed, SuctionBed,
+    SuctionChute,
 };
 pub use self::fusion_hum::FusionHum;
 pub use self::hull_chorus::{HullChorus, HullWaveTrace, PropulsionCue};

@@ -1,4 +1,5 @@
-use super::{AcousticWave, CadencedWave, PalmScrape};
+use crate::PalmScrape;
+use super::{AcousticWave, CadencedWave};
 
 fn zero_crossings(wave: &dyn AcousticWave) -> usize {
     let rate = wave.sample_rate() as f32;

@@ -1,30 +1,27 @@
 use glam::{Vec2, Vec3};
 use world::{CellRole, HullWireframe, JetTone, MeshTarget, MAX_EXHAUST_JETS};
 use crate::drive::EngineIgnition;
-use super::holo_hull::{BlankShipCanvas, HoloHullLayer, ShipGlyph};
+use super::holo_hull::{HoloHullLayer, ShipGlyph, ShipGlyphLayers};
 use super::hull_detail::HullDetailLayer;
 use super::overlays::OpticOverlay;
 use super::panel_frame::BootFrameOverlay;
 use super::thrust_telemetry::{SpeedReadoutLayer, ThrustTelemetry};
 use super::wire_stage::{FUSION_BELL_HUD, IDLE_POD, MAIN_BELL_HUD, SchematicStage};
 
-/// `ShipGlyph` decorator layering idle and active main bells and RCS pods over the hull (`2` fields).
+/// `ShipGlyph` layer painting idle and active main bells and RCS pods over the hull (`1` field).
 #[derive(Clone, Copy, Debug)]
-struct ThrusterStationsLayer<'a, G> {
-    origin: G,
+struct ThrusterStationsLayer<'a> {
     wireframe: &'a HullWireframe,
 }
 
-impl<'a, G> ThrusterStationsLayer<'a, G> {
-    const fn new(origin: G, wireframe: &'a HullWireframe) -> Self {
-        Self { origin, wireframe }
+impl<'a> ThrusterStationsLayer<'a> {
+    const fn new(wireframe: &'a HullWireframe) -> Self {
+        Self { wireframe }
     }
 }
 
-impl<G: ShipGlyph> ShipGlyph for ThrusterStationsLayer<'_, G> {
-    fn paint(&self, stage: SchematicStage, bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget) {
-        self.origin.paint(stage, bounds, target);
-
+impl ShipGlyph for ThrusterStationsLayer<'_> {
+    fn paint(&self, stage: SchematicStage, _bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget) {
         self.wireframe.visit_cells(|role, pos, half| match role {
             CellRole::MainBell => {
                 stage.emit_bell_nozzle(pos, half, (IDLE_POD, -0.42), target);
@@ -63,23 +60,20 @@ impl<G: ShipGlyph> ShipGlyph for ThrusterStationsLayer<'_, G> {
     }
 }
 
-/// `ShipGlyph` decorator layering depth-sorted exhaust plumes (`2` fields).
+/// `ShipGlyph` layer painting depth-sorted exhaust plumes (`1` field).
 #[derive(Clone, Copy, Debug)]
-struct ExhaustPlumesLayer<'a, G> {
-    origin: G,
+struct ExhaustPlumesLayer<'a> {
     wireframe: &'a HullWireframe,
 }
 
-impl<'a, G> ExhaustPlumesLayer<'a, G> {
-    const fn new(origin: G, wireframe: &'a HullWireframe) -> Self {
-        Self { origin, wireframe }
+impl<'a> ExhaustPlumesLayer<'a> {
+    const fn new(wireframe: &'a HullWireframe) -> Self {
+        Self { wireframe }
     }
 }
 
-impl<G: ShipGlyph> ShipGlyph for ExhaustPlumesLayer<'_, G> {
+impl ShipGlyph for ExhaustPlumesLayer<'_> {
     fn paint(&self, stage: SchematicStage, bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget) {
-        self.origin.paint(stage, bounds, target);
-
         let mut sorted = [(0.0_f32, JetTone::VernierCyan, Vec3::ZERO, Vec3::NEG_Y, 0.0_f32); MAX_EXHAUST_JETS];
         let mut jlen = 0usize;
         self.wireframe.visit_jets(|tone, mouth, dir, thr| {
@@ -118,17 +112,13 @@ impl<'a> ShipSchematicContent<'a> {
 impl OpticOverlay for ShipSchematicContent<'_> {
     fn emit(&self, target: &mut dyn MeshTarget) {
         let wf = self.wireframe;
-        let ship = SpeedReadoutLayer::new(
-            ExhaustPlumesLayer::new(
-                ThrusterStationsLayer::new(
-                    HullDetailLayer::new(HoloHullLayer::new(BlankShipCanvas::new(), wf), wf),
-                    wf,
-                ),
-                wf,
-            ),
-            self.speed_mps,
-        );
-        ship.paint(self.stage, self.bounds, target);
+        let hull = HoloHullLayer::new(wf);
+        let detail = HullDetailLayer::new(wf);
+        let thrusters = ThrusterStationsLayer::new(wf);
+        let plumes = ExhaustPlumesLayer::new(wf);
+        let readout = SpeedReadoutLayer::new(self.speed_mps);
+        let layers: [&dyn ShipGlyph; 5] = [&hull, &detail, &thrusters, &plumes, &readout];
+        ShipGlyphLayers::new(&layers).paint(self.stage, self.bounds, target);
     }
 }
 

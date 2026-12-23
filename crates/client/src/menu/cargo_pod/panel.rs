@@ -5,8 +5,8 @@ use crate::attire::{
     TabletFrame, TabletPresentation,
 };
 use crate::holo_slate::{
-    CubeLogoSlab, DaylightInk, FooterBandSlab, GlassSlab, HandheldGlassSlab, HeaderBandSlab,
-    SlabContour, SlabInk, SmokyWellSlab, TabletInk,
+    BandedGlassSlab, CubeLogoSlab, DaylightInk, GlassSlab, SlabContour, SlabInk, SlabLayers,
+    TabletInk,
 };
 use crate::menu::widget::{AspectCanvas, ScreenPoint};
 use super::transfer::{CargoTransferAction, TabletFocus};
@@ -76,50 +76,45 @@ impl SlabRect {
     }
 }
 
-/// `GlassSlab` decorator stamping the Cargo Pod header title and live tonnage readout (`3` fields).
-struct CargoHeaderSlab<S> {
-    origin: S,
+/// `GlassSlab` layer stamping the Cargo Pod header title and live tonnage readout (`2` fields).
+struct CargoHeaderSlab {
     contour: SlabContour,
     tonnage: (f32, f32),
 }
 
-impl<S> CargoHeaderSlab<S> {
-    const fn new(origin: S, contour: SlabContour, tonnage: (f32, f32)) -> Self {
-        Self { origin, contour, tonnage }
+impl CargoHeaderSlab {
+    const fn new(contour: SlabContour, tonnage: (f32, f32)) -> Self {
+        Self { contour, tonnage }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for CargoHeaderSlab<S> {
+impl GlassSlab for CargoHeaderSlab {
     fn emit(&self, slate: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(slate, target);
         let (_, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let title = format!("CARGO POD  //  SATCHEL {:.1}T   POD {:.1}T", self.tonnage.0, self.tonnage.1);
         DaylightInk::new(SlabInk::heading(ICE)).center(&title, -0.024, ry - 0.022, slate, target);
     }
 }
 
-/// `GlassSlab` decorator painting one inventory column (`EVA SATCHEL` or `CARGO POD`) (`4` fields).
-struct CargoColumnSlab<'a, S> {
-    origin: S,
+/// `GlassSlab` layer painting one inventory column (`EVA SATCHEL` or `CARGO POD`) (`3` fields).
+struct CargoColumnSlab<'a> {
     contour: SlabContour,
     items: &'a [(HeldRelic, u32)],
     meta: (&'static str, bool, TabletFocus, (f32, f32)),
 }
 
-impl<'a, S> CargoColumnSlab<'a, S> {
+impl<'a> CargoColumnSlab<'a> {
     const fn new(
-        origin: S,
         contour: SlabContour,
         items: &'a [(HeldRelic, u32)],
         meta: (&'static str, bool, TabletFocus, (f32, f32)),
     ) -> Self {
-        Self { origin, contour, items, meta }
+        Self { contour, items, meta }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for CargoColumnSlab<'_, S> {
+impl GlassSlab for CargoColumnSlab<'_> {
     fn emit(&self, slate: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(slate, target);
         let (title, pod_col, focus, pt) = self.meta;
         let (rx, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let normal = self.contour.normal_on(slate);
@@ -150,22 +145,20 @@ impl<S: GlassSlab> GlassSlab for CargoColumnSlab<'_, S> {
     }
 }
 
-/// `GlassSlab` decorator painting the 4 bottom quick-transfer pills and keybinding hint (`3` fields).
-struct CargoActionBarSlab<S> {
-    origin: S,
+/// `GlassSlab` layer painting the 4 bottom quick-transfer pills and keybinding hint (`2` fields).
+struct CargoActionBarSlab {
     contour: SlabContour,
     pointer: (f32, f32),
 }
 
-impl<S> CargoActionBarSlab<S> {
-    const fn new(origin: S, contour: SlabContour, pointer: (f32, f32)) -> Self {
-        Self { origin, contour, pointer }
+impl CargoActionBarSlab {
+    const fn new(contour: SlabContour, pointer: (f32, f32)) -> Self {
+        Self { contour, pointer }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for CargoActionBarSlab<S> {
+impl GlassSlab for CargoActionBarSlab {
     fn emit(&self, slate: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(slate, target);
         let (_, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let normal = self.contour.normal_on(slate);
         for (slot, label, col) in [
@@ -277,15 +270,16 @@ impl CargoPodPanel {
         let pt = self.tablet_pointer();
         let sat_items = self.listed_items(false);
         let pod_items = self.listed_items(true);
-        let framed = HeaderBandSlab::new(SmokyWellSlab::new(HandheldGlassSlab::expanse(CYAN), contour, CYAN), contour);
-        let chrome = CargoHeaderSlab::new(FooterBandSlab::new(framed, contour), contour, (self.tonnage(false), self.tonnage(true)));
-        let base = CubeLogoSlab::in_header_band(chrome, contour);
-        let with_left = CargoColumnSlab::new(base, contour, &sat_items, ("EVA SATCHEL", false, self.focus, pt));
-        let with_both = CargoColumnSlab::new(with_left, contour, &pod_items, ("CARGO POD", true, self.focus, pt));
-        let slab = CargoActionBarSlab::new(with_both, contour, pt);
+        let glass = BandedGlassSlab::expanse(CYAN);
+        let logo = CubeLogoSlab::in_header_band(contour);
+        let header = CargoHeaderSlab::new(contour, (self.tonnage(false), self.tonnage(true)));
+        let left = CargoColumnSlab::new(contour, &sat_items, ("EVA SATCHEL", false, self.focus, pt));
+        let right = CargoColumnSlab::new(contour, &pod_items, ("CARGO POD", true, self.focus, pt));
+        let actions = CargoActionBarSlab::new(contour, pt);
+        let layers: [&dyn GlassSlab; 6] = [&glass, &logo, &header, &left, &right, &actions];
         let view_frame = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
         let resting = ReadingTabletFrame::centered_for(view_frame, canvas, ACTION_PLANE_Z);
         let slate = LiftedTabletFrame::new(resting, presentation).frame();
-        slab.emit(&slate, target);
+        SlabLayers::new(&layers).emit(&slate, target);
     }
 }

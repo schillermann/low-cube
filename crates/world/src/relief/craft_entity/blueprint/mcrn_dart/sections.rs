@@ -2,7 +2,7 @@ use crate::block::{BlockMedium, HatchForm, MoldArchetype, SurfaceCoat, WedgeHead
 use super::super::super::super::vehicle_assembly::VehiclePart;
 use super::{HullRing, HullSection};
 
-/// Origin `HullSection` mounting the hull-width Epstein drive bell, 4 diagonal landing legs, belly optic, and ladder (`0` fields).
+/// `HullSection` stage mounting the hull-width Epstein drive bell, 4 diagonal landing legs, belly optic, and ladder (`0` fields).
 pub(super) struct PropulsionSkirt;
 
 impl PropulsionSkirt {
@@ -25,20 +25,17 @@ impl HullSection for PropulsionSkirt {
     }
 }
 
-/// `HullSection` decorator adding the thermal bulkhead, `r = 2` matte-black aft hull, Layer 5 corner RCS, keel, and delta fins (`1` field).
-pub(super) struct DriveStage<S> {
-    origin: S,
-}
+/// `HullSection` stage adding the thermal bulkhead, `r = 2` matte-black aft hull, Layer 5 corner RCS, keel, and delta fins (`0` fields).
+pub(super) struct DriveStage;
 
-impl<S> DriveStage<S> {
-    pub(super) const fn new(origin: S) -> Self {
-        Self { origin }
+impl DriveStage {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<S: HullSection> HullSection for DriveStage<S> {
+impl HullSection for DriveStage {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        self.origin.assemble(parts);
         let (ch, or) = (SurfaceCoat::Charcoal, SurfaceCoat::SafetyOrange);
         for ox in -1..=1 {
             for oy in -1..=1 {
@@ -99,20 +96,17 @@ impl<S: HullSection> HullSection for DriveStage<S> {
     }
 }
 
-/// `HullSection` decorator adding the pinched `r = 1` hourglass waist and flared `3×3` cabin deck (`1` field).
-pub(super) struct PinchedWaist<S> {
-    origin: S,
-}
+/// `HullSection` stage adding the pinched `r = 1` hourglass waist and flared `3×3` cabin deck (`0` fields).
+pub(super) struct PinchedWaist;
 
-impl<S> PinchedWaist<S> {
-    pub(super) const fn new(origin: S) -> Self {
-        Self { origin }
+impl PinchedWaist {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<S: HullSection> HullSection for PinchedWaist<S> {
+impl HullSection for PinchedWaist {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        self.origin.assemble(parts);
         let (ch, sl, or) = (SurfaceCoat::Charcoal, SurfaceCoat::AlloySlate, SurfaceCoat::SafetyOrange);
         HullRing::new(7, 1).push_hollow_r1(parts, or);
         HullRing::new(8, 1).push_hollow_r1(parts, ch);
@@ -127,20 +121,17 @@ impl<S: HullSection> HullSection for PinchedWaist<S> {
     }
 }
 
-/// `HullSection` decorator adding the `3×3` cockpit, sideways CrashCouch, East console wall, Layer 14 RCS, and canards (`1` field).
-pub(super) struct TacticalCockpit<S> {
-    origin: S,
-}
+/// `HullSection` stage adding the `3×3` cockpit, sideways CrashCouch, East console wall, Layer 14 RCS, and canards (`0` fields).
+pub(super) struct TacticalCockpit;
 
-impl<S> TacticalCockpit<S> {
-    pub(super) const fn new(origin: S) -> Self {
-        Self { origin }
+impl TacticalCockpit {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<S: HullSection> HullSection for TacticalCockpit<S> {
+impl HullSection for TacticalCockpit {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        self.origin.assemble(parts);
         let (ch, or) = (SurfaceCoat::Charcoal, SurfaceCoat::SafetyOrange);
         parts.push(HullRing::part(0, 0, 10, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::CrashCouch));
         parts.push(HullRing::part(
@@ -184,20 +175,17 @@ impl<S: HullSection> HullSection for TacticalCockpit<S> {
     }
 }
 
-/// `HullSection` decorator capping the hull with the orange V-chevron shoulder, optical nose camera, and stealth apex (`1` field).
-pub(super) struct StealthNose<S> {
-    origin: S,
-}
+/// `HullSection` stage capping the hull with the orange V-chevron shoulder, optical nose camera, and stealth apex (`0` fields).
+pub(super) struct StealthNose;
 
-impl<S> StealthNose<S> {
-    pub(super) const fn new(origin: S) -> Self {
-        Self { origin }
+impl StealthNose {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<S: HullSection> HullSection for StealthNose<S> {
+impl HullSection for StealthNose {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        self.origin.assemble(parts);
         let (ch, or) = (SurfaceCoat::Charcoal, SurfaceCoat::SafetyOrange);
         for ox in -1..=1 {
             for oy in -1..=1 {

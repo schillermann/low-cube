@@ -50,7 +50,7 @@ impl BodySpan {
     }
 
     pub fn landed_on(world: &dyn world::PlanetaryWorld) -> Self {
-        use super::spawn_locus::{RestoredSurvivor, SpawnLocus as _, SurfaceGrounded};
-        Self::anchored(RestoredSurvivor::new(SurfaceGrounded::sanctuary()).locate(world))
+        use super::spawn_locus::{RestoredSurvivor, SanctuarySpawn, SpawnLocus as _};
+        Self::anchored(RestoredSurvivor::new(SanctuarySpawn::assembled()).locate(world))
     }
 }

@@ -7,7 +7,7 @@ use super::overlays::{
     AttitudeGimbal, DriveBurnGauge, HullBusStrip, PropellantBars, RadarScope, ReactorBars,
     SensorPlot, SubsystemMatrix, TelemetryColumn, ThrusterTable,
 };
-use super::tablet::{HeaderStrip, MountedTablet, ObsidianGlass, TabletDisplay, TabletSurface};
+use super::tablet::{HeaderStrip, MountedTablet, ObsidianGlass, TabletDisplay, TabletLayers, TabletSurface};
 use super::{ArmorBulkhead, BulkheadFixture, BulkheadFrame};
 
 const CHARCOAL: Vec3 = Vec3::new(0.11, 0.12, 0.14);
@@ -30,16 +30,13 @@ impl WallConsoleMesh {
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let wall = BulkheadFrame::mounted(cell, floor_elev, self.heading, frame);
-        let display = DriveBurnGauge::new(
-            ThrusterTable::new(AttitudeGimbal::new(
-                HeaderStrip::new(ObsidianGlass::new()),
-                self.motion,
-                self.guidance,
-            )),
-            self.motion.0,
-            self.guidance,
-        );
-        MountedTablet::new(ArmorBulkhead::new(), display).emit(&wall, target);
+        let glass = ObsidianGlass::new();
+        let header = HeaderStrip::new();
+        let gimbal = AttitudeGimbal::new(self.motion, self.guidance);
+        let thrusters = ThrusterTable::new();
+        let burn = DriveBurnGauge::new(self.motion.0, self.guidance);
+        let layers: [&dyn TabletDisplay; 5] = [&glass, &header, &gimbal, &thrusters, &burn];
+        MountedTablet::new(ArmorBulkhead::new(), TabletLayers::new(&layers)).emit(&wall, target);
     }
 }
 
@@ -96,10 +93,14 @@ impl PortTabletDisplay {
 
 impl TabletDisplay for PortTabletDisplay {
     fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
-        HullBusStrip::new(ReactorBars::new(SensorPlot::new(SubsystemMatrix::new(
-            HeaderStrip::new(ObsidianGlass::new()),
-        ))))
-        .paint(surface, target);
+        let glass = ObsidianGlass::new();
+        let header = HeaderStrip::new();
+        let matrix = SubsystemMatrix::new();
+        let sensor = SensorPlot::new();
+        let reactor = ReactorBars::new();
+        let bus = HullBusStrip::new();
+        let layers: [&dyn TabletDisplay; 6] = [&glass, &header, &matrix, &sensor, &reactor, &bus];
+        TabletLayers::new(&layers).paint(surface, target);
     }
 }
 
@@ -113,10 +114,13 @@ impl StarboardTabletDisplay {
 
 impl TabletDisplay for StarboardTabletDisplay {
     fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
-        TelemetryColumn::new(RadarScope::new(PropellantBars::new(HeaderStrip::new(
-            ObsidianGlass::new(),
-        ))))
-        .paint(surface, target);
+        let glass = ObsidianGlass::new();
+        let header = HeaderStrip::new();
+        let propellant = PropellantBars::new();
+        let radar = RadarScope::new();
+        let telemetry = TelemetryColumn::new();
+        let layers: [&dyn TabletDisplay; 5] = [&glass, &header, &propellant, &radar, &telemetry];
+        TabletLayers::new(&layers).paint(surface, target);
     }
 }
 

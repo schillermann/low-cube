@@ -14,7 +14,8 @@ use super::airlock_panel::JambPanels;
 use super::cell::GridCell;
 use super::wedge::WedgeHeading;
 use self::assembly::{
-    FloorPocketLeaf, FloorPocketSlot, HatchFrame, PlugPocketLeaf, RecessedBay, SealBeacon,
+    FloorPocketLeaf, FloorPocketSlot, HatchFrame, HatchParts, PlugPocketLeaf, RecessedBay,
+    SealBeacon,
 };
 
 pub use self::aperture::HatchAperture;
@@ -59,16 +60,20 @@ impl CockpitHatchMesh {
 
     pub fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let aperture = HatchAperture::around(cell, floor_elev, self.heading);
-        let framed = JambPanels::new(RecessedBay::new(HatchFrame), self.progress);
+        let recess = RecessedBay::new();
+        let jambs = JambPanels::new(self.progress);
+        let beacon = SealBeacon::new(self.progress);
         match self.form {
             HatchForm::FloorPocket => {
-                let slotted = FloorPocketSlot::new(framed);
-                SealBeacon::new(FloorPocketLeaf::new(slotted, self.progress), self.progress)
-                    .emit_hatch(&aperture, frame, target);
+                let slot = FloorPocketSlot::new();
+                let leaf = FloorPocketLeaf::new(self.progress);
+                let parts: [&dyn HatchAssembly; 6] = [&HatchFrame, &recess, &jambs, &slot, &leaf, &beacon];
+                HatchParts::new(&parts).emit_hatch(&aperture, frame, target);
             }
             HatchForm::LateralPocket => {
-                SealBeacon::new(PlugPocketLeaf::new(framed, self.progress), self.progress)
-                    .emit_hatch(&aperture, frame, target);
+                let leaf = PlugPocketLeaf::new(self.progress);
+                let parts: [&dyn HatchAssembly; 5] = [&HatchFrame, &recess, &jambs, &leaf, &beacon];
+                HatchParts::new(&parts).emit_hatch(&aperture, frame, target);
             }
         }
     }

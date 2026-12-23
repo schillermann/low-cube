@@ -16,40 +16,34 @@ impl HatchAssembly for HatchFrame {
     }
 }
 
-/// `HatchAssembly` decorator framing the recessed bulkhead with an Expanse hull-flush outer reveal collar (`1` field).
-pub(super) struct RecessedBay<H> {
-    inner: H,
-}
+/// `HatchAssembly` part framing the recessed bulkhead with an Expanse hull-flush outer reveal collar (`0` fields).
+pub(super) struct RecessedBay;
 
-impl<H: HatchAssembly> RecessedBay<H> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: H) -> Self {
-        Self { inner }
+impl RecessedBay {
+    /// Primary constructor initializing the reveal collar part.
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<H: HatchAssembly> HatchAssembly for RecessedBay<H> {
+impl HatchAssembly for RecessedBay {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_hatch(aperture, frame, target);
         aperture.emit_recess_collar(frame, target);
     }
 }
 
-/// `HatchAssembly` decorator adding the recessed deck threshold slot and vertical guide tracks (`1` field).
-pub(super) struct FloorPocketSlot<H> {
-    inner: H,
-}
+/// `HatchAssembly` part adding the recessed deck threshold slot and vertical guide tracks (`0` fields).
+pub(super) struct FloorPocketSlot;
 
-impl<H: HatchAssembly> FloorPocketSlot<H> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: H) -> Self {
-        Self { inner }
+impl FloorPocketSlot {
+    /// Primary constructor initializing the floor-pocket slot part.
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<H: HatchAssembly> HatchAssembly for FloorPocketSlot<H> {
+impl HatchAssembly for FloorPocketSlot {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_hatch(aperture, frame, target);
         aperture.emit_floor_pocket_slot(frame, target);
     }
 }
@@ -93,68 +87,82 @@ impl PlugPhase {
     }
 }
 
-/// `HatchAssembly` decorator driving 2-phase Expanse lateral plug-pocket door kinematics (`2` fields).
-pub(super) struct PlugPocketLeaf<H> {
-    inner: H,
+/// `HatchAssembly` part driving 2-phase Expanse lateral plug-pocket door kinematics (`1` field).
+pub(super) struct PlugPocketLeaf {
     progress: f32,
 }
 
-impl<H: HatchAssembly> PlugPocketLeaf<H> {
+impl PlugPocketLeaf {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: H, progress: f32) -> Self {
-        Self { inner, progress }
+    pub(super) const fn new(progress: f32) -> Self {
+        Self { progress }
     }
 }
 
-impl<H: HatchAssembly> HatchAssembly for PlugPocketLeaf<H> {
+impl HatchAssembly for PlugPocketLeaf {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_hatch(aperture, frame, target);
         let phase = PlugPhase::new(self.progress);
         let (inward, travel) = phase.retract_and_travel();
         aperture.emit_recessed_panel(inward, travel * LEAF_SLIDE_SPAN, 0.0, phase.stripe_tone(), frame, target);
     }
 }
 
-/// `HatchAssembly` decorator retracting a rigid pressure leaf straight inward and sinking it into the floor (`2` fields).
-pub(super) struct FloorPocketLeaf<H> {
-    inner: H,
+/// `HatchAssembly` part retracting a rigid pressure leaf straight inward and sinking it into the floor (`1` field).
+pub(super) struct FloorPocketLeaf {
     progress: f32,
 }
 
-impl<H: HatchAssembly> FloorPocketLeaf<H> {
+impl FloorPocketLeaf {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: H, progress: f32) -> Self {
-        Self { inner, progress }
+    pub(super) const fn new(progress: f32) -> Self {
+        Self { progress }
     }
 }
 
-impl<H: HatchAssembly> HatchAssembly for FloorPocketLeaf<H> {
+impl HatchAssembly for FloorPocketLeaf {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_hatch(aperture, frame, target);
         let phase = PlugPhase::new(self.progress);
         let (inward, travel) = phase.retract_and_travel();
         aperture.emit_recessed_panel(inward, 0.0, travel * LEAF_DROP_SPAN, phase.stripe_tone(), frame, target);
     }
 }
 
-/// `HatchAssembly` decorator illuminating the emerald pressure-seal beacon when fully seated (`2` fields).
-pub(super) struct SealBeacon<H> {
-    inner: H,
+/// `HatchAssembly` part illuminating the emerald pressure-seal beacon when fully seated (`1` field).
+pub(super) struct SealBeacon {
     progress: f32,
 }
 
-impl<H: HatchAssembly> SealBeacon<H> {
+impl SealBeacon {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: H, progress: f32) -> Self {
-        Self { inner, progress }
+    pub(super) const fn new(progress: f32) -> Self {
+        Self { progress }
     }
 }
 
-impl<H: HatchAssembly> HatchAssembly for SealBeacon<H> {
+impl HatchAssembly for SealBeacon {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_hatch(aperture, frame, target);
         if self.progress <= 0.001 {
             aperture.emit_seal_led(frame, target);
+        }
+    }
+}
+
+/// Composite `HatchAssembly` emitting an ordered slice of hatch parts (`1` field).
+pub(super) struct HatchParts<'a> {
+    parts: &'a [&'a dyn HatchAssembly],
+}
+
+impl<'a> HatchParts<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(parts: &'a [&'a dyn HatchAssembly]) -> Self {
+        Self { parts }
+    }
+}
+
+impl HatchAssembly for HatchParts<'_> {
+    fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+        for part in self.parts {
+            part.emit_hatch(aperture, frame, target);
         }
     }
 }

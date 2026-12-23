@@ -220,21 +220,19 @@ impl JambFixture for JambStatusStrip {
     }
 }
 
-/// `HatchAssembly` decorator mounting dedicated interior & exterior airlock panels on both jamb faces (`2` fields).
-pub(super) struct JambPanels<H> {
-    inner: H,
+/// `HatchAssembly` part mounting dedicated interior & exterior airlock panels on both jamb faces (`1` field).
+pub(super) struct JambPanels {
     progress: f32,
 }
 
-impl<H: HatchAssembly> JambPanels<H> {
-    pub(super) const fn new(inner: H, progress: f32) -> Self {
-        Self { inner, progress }
+impl JambPanels {
+    pub(super) const fn new(progress: f32) -> Self {
+        Self { progress }
     }
 }
 
-impl<H: HatchAssembly> HatchAssembly for JambPanels<H> {
+impl HatchAssembly for JambPanels {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.inner.emit_hatch(aperture, frame, target);
         let state = AirlockState::from_progress(self.progress);
         aperture.mount_jamb_fixtures(
             &ExteriorAirlockPanel::new(state),

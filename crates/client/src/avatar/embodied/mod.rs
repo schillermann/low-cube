@@ -171,7 +171,7 @@ impl AvatarMotor for EmbodiedAvatar {
                     self.bearing.calm();
                     return outcome;
                 }
-                let cabin = super::berth::AimedSeatAllowance::cabin_seats();
+                let cabin = super::berth::CabinSeatAllowance::assembled();
                 if self.body.standing()
                     && !self.gear.folio_open()
                     && self.body.perch_vehicle(eye, dir, &cabin, &mut self.sight_line, world)

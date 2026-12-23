@@ -6,12 +6,12 @@ use super::super::super::vehicle_assembly::VehiclePart;
 use super::CraftBlueprint;
 use self::sections::{DriveStage, PinchedWaist, PropulsionSkirt, StealthNose, TacticalCockpit};
 
-/// Focused 1-method contract for composable spacecraft hull section decorators.
+/// Focused 1-method contract for composable spacecraft hull section stages.
 pub(super) trait HullSection {
     fn assemble(&self, parts: &mut Vec<VehiclePart>);
 }
 
-/// Immutable single-layer octagonal hull ring geometry helper (`2` fields).
+/// Immutable single-layer octagonal hull ring stencil (`2` fields).
 #[derive(Clone, Copy)]
 pub(super) struct HullRing {
     layer: i32,
@@ -104,6 +104,25 @@ impl HullRing {
     }
 }
 
+/// Composite `HullSection` assembling an ordered slice of structural stages (`1` field).
+struct HullStages<'a> {
+    sections: &'a [&'a dyn HullSection],
+}
+
+impl<'a> HullStages<'a> {
+    const fn new(sections: &'a [&'a dyn HullSection]) -> Self {
+        Self { sections }
+    }
+}
+
+impl HullSection for HullStages<'_> {
+    fn assemble(&self, parts: &mut Vec<VehiclePart>) {
+        for section in self.sections {
+            section.assemble(parts);
+        }
+    }
+}
+
 /// Built-in slender 11.6 m (3×3 cockpit, sideways CrashCouch) MCRN Martian Tactical Ascent Dart (Version B) blueprint (`0` fields).
 pub struct McrnDartBlueprint;
 
@@ -115,13 +134,16 @@ impl McrnDartBlueprint {
         Self
     }
 
-    /// Composes the matte-black, 3×3-cockpit 22-layer (`11.63 m` standing) MCRN Dart via stacked `HullSection` decorators.
+    /// Composes the matte-black, 3×3-cockpit 22-layer (`11.63 m` standing) MCRN Dart via ordered `HullSection` stages.
     pub fn craft(&self) -> CraftBlueprint {
         let mut parts = Vec::with_capacity(360);
-        StealthNose::new(TacticalCockpit::new(PinchedWaist::new(DriveStage::new(
-            PropulsionSkirt::new(),
-        ))))
-        .assemble(&mut parts);
+        let skirt = PropulsionSkirt::new();
+        let drive = DriveStage::new();
+        let waist = PinchedWaist::new();
+        let cockpit = TacticalCockpit::new();
+        let nose = StealthNose::new();
+        let stages: [&dyn HullSection; 5] = [&skirt, &drive, &waist, &cockpit, &nose];
+        HullStages::new(&stages).assemble(&mut parts);
         CraftBlueprint::commission(Vec3::ZERO, parts)
     }
 }
@@ -130,15 +152,18 @@ impl McrnDartBlueprint {
 mod tests {
     use crate::block::BlockMedium;
     use super::sections::{DriveStage, PinchedWaist, PropulsionSkirt, StealthNose, TacticalCockpit};
-    use super::{HullSection, McrnDartBlueprint};
+    use super::{HullSection, HullStages, McrnDartBlueprint};
 
     #[test]
     fn mcrn_dart_conceals_four_thermal_fins_inside_drive_belly() {
         let mut parts = Vec::new();
-        StealthNose::new(TacticalCockpit::new(PinchedWaist::new(DriveStage::new(
-            PropulsionSkirt::new(),
-        ))))
-        .assemble(&mut parts);
+        let skirt = PropulsionSkirt::new();
+        let drive = DriveStage::new();
+        let waist = PinchedWaist::new();
+        let cockpit = TacticalCockpit::new();
+        let nose = StealthNose::new();
+        let stages: [&dyn HullSection; 5] = [&skirt, &drive, &waist, &cockpit, &nose];
+        HullStages::new(&stages).assemble(&mut parts);
         let fins: Vec<_> = parts
             .iter()
             .filter(|part| part.block_medium() == BlockMedium::ThermalFin)

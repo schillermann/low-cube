@@ -12,6 +12,28 @@ use super::pose::{
 };
 use super::relic::MartialStyle;
 
+struct FirstPersonCoreArm<'a> {
+    origin: FirstPersonToolArm<'a, RunningEmptyArm<'a, ExternalArm<'a>>>,
+}
+
+impl<'a> FirstPersonCoreArm<'a> {
+    const fn new(origin: FirstPersonToolArm<'a, RunningEmptyArm<'a, ExternalArm<'a>>>) -> Self {
+        Self { origin }
+    }
+
+    const fn for_pose(pose: &'a BodyPose, side: f32, holding: bool, martial: MartialStyle) -> Self {
+        let leaf = ExternalArm::new(pose, side, false, MartialStyle::Unarmed);
+        let running = RunningEmptyArm::new(leaf, pose, side, holding);
+        Self::new(FirstPersonToolArm::new(running, pose, side, martial))
+    }
+}
+
+impl ArmPosture for FirstPersonCoreArm<'_> {
+    fn joints(&self) -> (Vec3, Vec3, LimbFrame, f32) {
+        self.origin.joints()
+    }
+}
+
 /// Polymorphic camera sight mode switching between First-Person and external Front, Angled, and Side views.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SightMode {
@@ -141,10 +163,8 @@ impl SightMode {
     ) -> (Vec3, Vec3, LimbFrame, f32) {
         match self {
             Self::FirstPersonSight => {
-                let leaf = ExternalArm::new(pose, side, false, MartialStyle::Unarmed);
-                let running = RunningEmptyArm::new(leaf, pose, side, holding);
-                let tooled = FirstPersonToolArm::new(running, pose, side, martial);
-                let framed = SatchelFramedArm::new(tooled, pose, side, side < 0.0 && holding && tablet.active());
+                let core = FirstPersonCoreArm::for_pose(pose, side, holding, martial);
+                let framed = SatchelFramedArm::new(core, pose, side, side < 0.0 && holding && tablet.active());
                 let stowed = RightHandStowArm::new(framed, pose, side, tablet);
                 TabletHoldingArm::new(stowed, pose, side, tablet).joints()
             }

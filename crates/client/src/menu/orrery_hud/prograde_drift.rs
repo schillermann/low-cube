@@ -9,18 +9,17 @@ const PROGRADE_CYAN: Vec3 = PhosphorTone::NominalBeam.color();
 const RETRO_AMBER: Vec3 = Vec3::new(1.00, 0.50, 0.16);
 const TETHER_CYAN: Vec3 = PhosphorTone::NearBand.color();
 
-/// `OpticOverlay` decorator projecting the Newtonian `(o)` Prograde / `(x)` Retrograde flight-path vector (`<= 4` fields).
+/// `OpticOverlay` layer projecting the Newtonian `(o)` Prograde / `(x)` Retrograde flight-path vector (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct ProgradeDriftOverlay<O> {
-    origin: O,
+pub struct ProgradeDriftOverlay {
     stage: HudSightStage,
     kinematics: FlightKinematics,
 }
 
-impl<O> ProgradeDriftOverlay<O> {
+impl ProgradeDriftOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: O, stage: HudSightStage, kinematics: FlightKinematics) -> Self {
-        Self { origin, stage, kinematics }
+    pub const fn new(stage: HudSightStage, kinematics: FlightKinematics) -> Self {
+        Self { stage, kinematics }
     }
 
     fn emit_prograde_glyph(&self, center: Vec2, target: &mut dyn MeshTarget) {
@@ -51,9 +50,8 @@ impl<O> ProgradeDriftOverlay<O> {
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for ProgradeDriftOverlay<O> {
+impl OpticOverlay for ProgradeDriftOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let pen = self.stage.pen();
         self.kinematics.transfer(|_, _, velocity| {
             let speed = velocity.length();

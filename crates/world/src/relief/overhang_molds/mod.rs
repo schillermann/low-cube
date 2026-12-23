@@ -243,7 +243,7 @@ impl OverhangMolds {
     ) -> (Option<VehicleAssembly>, bool) {
         if !engage_engine {
             let molds = self.decorated();
-            let base = super::DoorwayGuardedSurfacePerch::over_terrain(strata, shafts, &molds, frame);
+            let base = super::SurfaceTerrainPerch::over_terrain(strata, shafts, &molds, frame);
             let with_optic = BlueprintSite::new(&self.rigs, &self.fleet).with_optic(base, frame, ray);
             let perch = super::FleetInterceptPerch::new(with_optic, &self.fleet, ray);
             return (super::SurfacePerch::resolve(&perch, u, v, layer_elev, frame.decompose(ray.sample_point(0.0))), false);

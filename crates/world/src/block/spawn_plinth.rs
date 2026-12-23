@@ -49,24 +49,24 @@ impl PlinthSculpture for PlinthSlab {
     }
 }
 
-/// Decorator crowning an inner `PlinthSculpture` with an upper architectural collar or luminous inlay (`2` fields).
+/// Composite `PlinthSculpture` emitting an ordered slice of stacked architectural slabs (`1` field).
 #[derive(Clone, Copy, Debug)]
-struct CrownedPlinth<F, C> {
-    foundation: F,
-    crown: C,
+struct PlinthStack<'a> {
+    slabs: &'a [PlinthSlab],
 }
 
-impl<F, C> CrownedPlinth<F, C> {
+impl<'a> PlinthStack<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(foundation: F, crown: C) -> Self {
-        Self { foundation, crown }
+    const fn new(slabs: &'a [PlinthSlab]) -> Self {
+        Self { slabs }
     }
 }
 
-impl<F: PlinthSculpture, C: PlinthSculpture> PlinthSculpture for CrownedPlinth<F, C> {
+impl PlinthSculpture for PlinthStack<'_> {
     fn emit(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        self.foundation.emit(frame, target);
-        self.crown.emit(frame, target);
+        for slab in self.slabs {
+            slab.emit(frame, target);
+        }
     }
 }
 
@@ -110,7 +110,7 @@ impl PlinthSculpture for SpawnPlinthMesh {
             (cyan, cyan),
             0.88,
         );
-        CrownedPlinth::new(CrownedPlinth::new(basalt, collar), beacon).emit(frame, target);
+        PlinthStack::new(&[basalt, collar, beacon]).emit(frame, target);
     }
 }
 
@@ -165,10 +165,6 @@ impl PlinthSculpture for OriginPlinthMesh {
             (emerald, emerald),
             0.92,
         );
-        CrownedPlinth::new(
-            CrownedPlinth::new(CrownedPlinth::new(CrownedPlinth::new(alabaster, collar), east_west), north_south),
-            heart,
-        )
-        .emit(frame, target);
+        PlinthStack::new(&[alabaster, collar, east_west, north_south, heart]).emit(frame, target);
     }
 }

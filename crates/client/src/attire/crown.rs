@@ -8,29 +8,47 @@ use super::palette::{ComplexionSwatch, PigmentSwatch};
 use super::pose::BodyPose;
 use super::visage::BareVisage;
 
-/// Focused 1-method contract for composable crew head, neck-ring, visor, comms, and helmet-lamp decorators.
+/// Focused 1-method contract for composable crew head, neck-ring, visor, comms, and helmet-lamp layers.
 pub trait HeadSculpture {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget);
 }
 
-/// `HeadSculpture` decorator framing the neck with an anodized titanium EVA pressure-disconnect ring (`3` fields).
+/// Composite `HeadSculpture` emitting an ordered slice of crew head and helmet layers (`1` field).
+#[derive(Clone, Copy)]
+struct HeadParts<'a> {
+    parts: &'a [&'a dyn HeadSculpture],
+}
+
+impl<'a> HeadParts<'a> {
+    const fn new(parts: &'a [&'a dyn HeadSculpture]) -> Self {
+        Self { parts }
+    }
+}
+
+impl HeadSculpture for HeadParts<'_> {
+    fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
+        for part in self.parts {
+            part.emit(pose, target);
+        }
+    }
+}
+
+/// `HeadSculpture` layer framing the neck with an anodized titanium EVA pressure-disconnect ring (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct NeckRingHead<S> {
-    origin: S,
+pub struct NeckRingHead {
     ring_alloy: Vec3,
     latch_trim: Vec3,
 }
 
-impl<S> NeckRingHead<S> {
+impl NeckRingHead {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: S, ring_alloy: Vec3, latch_trim: Vec3) -> Self {
-        Self { origin, ring_alloy, latch_trim }
+    pub const fn new(ring_alloy: Vec3, latch_trim: Vec3) -> Self {
+        Self { ring_alloy, latch_trim }
     }
 }
 
-impl<S: HeadSculpture> HeadSculpture for NeckRingHead<S> {
+impl HeadSculpture for NeckRingHead {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.origin.emit(pose, target);
         let torso = pose.torso_frame();
         let collar_y = pose.torso_span(0.72);
         TaperedPrism::new(
@@ -121,7 +139,7 @@ impl HelmStyle {
     }
 }
 
-/// Stack-allocated `HeadSculpture` composing `HelmetLampHead<RadioMastHead<PressureHelmHead<NeckRingHead<...>>>>` (`3` fields).
+/// Composed `HeadSculpture` assembling visage, neck ring, hair, optional beard, pressure helm, mast, and lamp (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct StyledHelm {
     style: HelmStyle,
@@ -154,52 +172,52 @@ impl StyledHelm {
 impl HeadSculpture for StyledHelm {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
         let (complexion, pigment) = self.swatches;
-        let skin = complexion.skin();
-        let shell = pigment.cloth();
-        let trim = pigment.trim();
+        let (skin, shell, trim) = (complexion.skin(), pigment.cloth(), pigment.trim());
         let ring_alloy = Vec3::new(0.58, 0.63, 0.70);
         let espresso = (Vec3::new(0.23, 0.14, 0.09), Vec3::new(0.32, 0.20, 0.12));
         let auburn = (Vec3::new(0.36, 0.19, 0.10), Vec3::new(0.45, 0.25, 0.13));
         let fem = pose.feminine();
-        let neck_sealed = NeckRingHead::new(BareVisage::new(skin, espresso.0, fem), ring_alloy, trim);
-        let visor = self.visor_kind();
-        let mast_accent = Vec3::new(0.86, 0.90, 0.96);
 
-        if fem {
+        let visage = BareVisage::new(skin, espresso.0, fem);
+        let neck = NeckRingHead::new(ring_alloy, trim);
+        let helm = PressureHelmHead::new(self.visor_kind(), (shell, trim));
+        let mast = RadioMastHead::new(Vec3::new(0.86, 0.90, 0.96));
+        let lamp = HelmetLampHead::new(self.lamp);
+
+        let (hair, beard) = if fem {
             let coiffure = if matches!(self.style, HelmStyle::OpticGoggles | HelmStyle::TacticalShell) {
                 HairCoiffure::SilkTopknot
             } else {
                 HairCoiffure::FlowingBraids
             };
-            let hair = if matches!(self.style, HelmStyle::CommandCrest | HelmStyle::SurveyDome) {
+            let tint = if matches!(self.style, HelmStyle::CommandCrest | HelmStyle::SurveyDome) {
                 auburn
             } else {
                 espresso
             };
-            let tressed = TressedHead::new(neck_sealed, coiffure, hair);
-            let helmed = PressureHelmHead::new(tressed, visor, (shell, trim));
-            HelmetLampHead::new(RadioMastHead::new(helmed, mast_accent), self.lamp).emit(pose, target);
-            return;
-        }
+            (TressedHead::new(coiffure, tint), None)
+        } else {
+            match self.style {
+                HelmStyle::ClearBubble | HelmStyle::SolarVisor | HelmStyle::TacticalShell => {
+                    (TressedHead::new(HairCoiffure::CroppedTemples, espresso), None)
+                }
+                HelmStyle::SurveyDome | HelmStyle::CommsCanopy => (
+                    TressedHead::new(HairCoiffure::CroppedTemples, espresso),
+                    Some(BeardedHead::new(BeardCut::CrewStubble, espresso)),
+                ),
+                HelmStyle::OpticGoggles | HelmStyle::ArmoredCowl | HelmStyle::CommandCrest => (
+                    TressedHead::new(HairCoiffure::PartedWave, auburn),
+                    Some(BeardedHead::new(BeardCut::FullJawline, (auburn.0, espresso.0))),
+                ),
+            }
+        };
 
-        match self.style {
-            HelmStyle::ClearBubble | HelmStyle::SolarVisor | HelmStyle::TacticalShell => {
-                let tressed = TressedHead::new(neck_sealed, HairCoiffure::CroppedTemples, espresso);
-                let helmed = PressureHelmHead::new(tressed, visor, (shell, trim));
-                HelmetLampHead::new(RadioMastHead::new(helmed, mast_accent), self.lamp).emit(pose, target);
-            }
-            HelmStyle::SurveyDome | HelmStyle::CommsCanopy => {
-                let bearded = BeardedHead::new(neck_sealed, BeardCut::CrewStubble, espresso);
-                let tressed = TressedHead::new(bearded, HairCoiffure::CroppedTemples, espresso);
-                let helmed = PressureHelmHead::new(tressed, visor, (shell, trim));
-                HelmetLampHead::new(RadioMastHead::new(helmed, mast_accent), self.lamp).emit(pose, target);
-            }
-            HelmStyle::OpticGoggles | HelmStyle::ArmoredCowl | HelmStyle::CommandCrest => {
-                let bearded = BeardedHead::new(neck_sealed, BeardCut::FullJawline, (auburn.0, espresso.0));
-                let tressed = TressedHead::new(bearded, HairCoiffure::PartedWave, auburn);
-                let helmed = PressureHelmHead::new(tressed, visor, (shell, trim));
-                HelmetLampHead::new(RadioMastHead::new(helmed, mast_accent), self.lamp).emit(pose, target);
-            }
+        if let Some(ref facial) = beard {
+            let parts: [&dyn HeadSculpture; 7] = [&visage, &neck, facial, &hair, &helm, &mast, &lamp];
+            HeadParts::new(&parts).emit(pose, target);
+        } else {
+            let parts: [&dyn HeadSculpture; 6] = [&visage, &neck, &hair, &helm, &mast, &lamp];
+            HeadParts::new(&parts).emit(pose, target);
         }
     }
 }

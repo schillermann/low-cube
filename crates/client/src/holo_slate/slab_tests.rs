@@ -7,7 +7,7 @@ use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{ActionBindings, InputTrigger};
 use crate::menu::{HaloInkTarget, MainMenuTablet, PausePanel, PixelStamp, ScreenPoint, SplitStageTarget};
 use super::{
-    BeveledEdgeSlab, CrystalPlate, EdgeDiodeSlab, FooterBandSlab, GlassSlab, HeaderBandSlab,
+    CrystalPlate, FooterBandSlab, GlassSlab, HeaderBandSlab,
     HoloSlateAvatar, SlabContour, SlabInk, SmokyWellSlab,
 };
 
@@ -60,19 +60,9 @@ fn test_expanse_glass_slab_decorator_chain_composes_bevel_diodes_smoky_wells_and
     let accent = Vec3::new(0.28, 0.88, 1.0);
 
     let mut with_bands = BandAudit::empty();
+    let plate = super::HandheldGlassSlab::new(contour, accent);
     FooterBandSlab::new(
-        HeaderBandSlab::new(
-            SmokyWellSlab::new(
-                EdgeDiodeSlab::new(
-                    BeveledEdgeSlab::new(CrystalPlate::expanse(contour), contour, Vec3::new(0.82, 0.95, 1.0)),
-                    contour,
-                    accent,
-                ),
-                contour,
-                accent,
-            ),
-            contour,
-        ),
+        HeaderBandSlab::new(SmokyWellSlab::new(plate, contour, accent), contour),
         contour,
     )
     .emit(&frame, &mut with_bands);

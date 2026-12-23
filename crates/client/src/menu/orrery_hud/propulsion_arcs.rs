@@ -3,7 +3,8 @@ use world::{HullWireframe, JetTone, MeshTarget};
 use crate::drive::{OverdrivePhase, OverdriveReadout};
 use crate::menu::widget::ScreenPoint;
 use super::curved_arc::{
-    ArcCaptions, ArcFrame, ArcLayer, ArcRail, InnerTrackArc, SegmentedArc, ThresholdTickArc,
+    ArcCaptions, ArcFrame, ArcLayer, ArcLayers, ArcRail, InnerTrackArc, SegmentedArc,
+    ThresholdTickArc,
 };
 use super::hud_pen::HudPen;
 use super::overlays::OpticOverlay;
@@ -23,57 +24,46 @@ const SAFE_GREEN: Vec3 = PhosphorTone::NominalBeam.color();
 const WARN_AMBER: Vec3 = Vec3::new(1.00, 0.76, 0.22);
 const DANGER_RED: Vec3 = Vec3::new(1.00, 0.26, 0.20);
 
-/// `ArcLayer` decorator projecting reactor `core_heat` on the inner track only when thermally elevated (`2` fields).
-struct ThermalArcLayer<L> {
-    origin: L,
+/// `ArcLayer` projecting reactor `core_heat` on the inner track only when thermally elevated (`1` field).
+struct ThermalArcLayer {
     thermal: (f32, bool),
 }
 
-impl<L> ThermalArcLayer<L> {
-    const fn new(origin: L, core_heat: f32, scrammed: bool) -> Self {
-        Self { origin, thermal: (core_heat, scrammed) }
+impl ThermalArcLayer {
+    const fn new(core_heat: f32, scrammed: bool) -> Self {
+        Self { thermal: (core_heat, scrammed) }
     }
 }
 
-impl<L: ArcLayer> ArcLayer for ThermalArcLayer<L> {
+impl ArcLayer for ThermalArcLayer {
     fn paint(&self, frame: ArcFrame, target: &mut dyn MeshTarget) {
         let (core_heat, scrammed) = self.thermal;
         if core_heat > 0.02 {
             let col = if scrammed || core_heat >= 0.72 { DANGER_RED } else { WARN_AMBER };
-            InnerTrackArc::new(&self.origin, (0.0, core_heat.clamp(0.0, 1.0)), col, 0.95)
-                .paint(frame, target);
+            InnerTrackArc::new((0.0, core_heat.clamp(0.0, 1.0)), col, 0.95).paint(frame, target);
         } else {
-            InnerTrackArc::new(&self.origin, (0.0, 0.0), WELL_HUD, -0.32).paint(frame, target);
+            InnerTrackArc::new((0.0, 0.0), WELL_HUD, -0.32).paint(frame, target);
         }
     }
 }
 
-/// `ArcLayer` decorator projecting a `100%` nominal safety tick whenever `OverdrivePhase::Overdrive` expands the scale (`2` fields).
-struct NominalTickLayer<L> {
-    origin: L,
+/// `ArcLayer` projecting a `100%` nominal safety tick whenever `OverdrivePhase::Overdrive` expands the scale (`1` field).
+struct NominalTickLayer {
     phase: OverdrivePhase,
 }
 
-impl<L> NominalTickLayer<L> {
-    const fn new(origin: L, phase: OverdrivePhase) -> Self {
-        Self { origin, phase }
+impl NominalTickLayer {
+    const fn new(phase: OverdrivePhase) -> Self {
+        Self { phase }
     }
 }
 
-impl<L: ArcLayer> ArcLayer for NominalTickLayer<L> {
+impl ArcLayer for NominalTickLayer {
     fn paint(&self, frame: ArcFrame, target: &mut dyn MeshTarget) {
         if self.phase == OverdrivePhase::Overdrive {
-            ThresholdTickArc::new(&self.origin, self.phase.ceiling_fraction(1.0), WARN_AMBER, 0.96)
+            ThresholdTickArc::new(self.phase.ceiling_fraction(1.0), WARN_AMBER, 0.96)
                 .paint(frame, target);
-        } else {
-            self.origin.paint(frame, target);
         }
-    }
-}
-
-impl<L: ArcLayer> ArcLayer for &L {
-    fn paint(&self, frame: ArcFrame, target: &mut dyn MeshTarget) {
-        (*self).paint(frame, target);
     }
 }
 
@@ -173,22 +163,21 @@ impl<O> PropulsionArcsOverlay<O> {
             };
             let (rail_col, rail_glow) = if rail_lit { (cap_col, 0.96) } else { (RAIL_HUD, -0.68) };
             let bot_col = if rail_lit { cap_col } else if bar_thr > 0.005 { fill_col } else { LABEL_DIM };
-            let segs = SegmentedArc::new(
-                ArcRail::new(rail_col, rail_glow),
-                (bar_thr, if rail_lit { 0.99 } else { 0.92 }),
-                fill_col,
-                cap_col,
-            );
+            let rail = ArcRail::new(rail_col, rail_glow);
+            let segs = SegmentedArc::new((bar_thr, if rail_lit { 0.99 } else { 0.92 }), fill_col, cap_col);
+            let captions = ArcCaptions::new(top, (bot_text.as_str(), bot_col));
             if brake_demand > 0.01 {
                 let req = phase.ceiling_fraction(brake_demand);
                 let enough = main_thr >= brake_demand - 0.06;
-                let track = InnerTrackArc::new(segs, (0.0, req), if enough { FUSION_HUD } else { DANGER_RED }, 0.94);
-                let ticked = ThresholdTickArc::new(track, req, if enough { SAFE_GREEN } else { DANGER_RED }, 0.99);
-                ArcCaptions::new(ticked, top, (bot_text.as_str(), bot_col)).paint(frame, target);
+                let track = InnerTrackArc::new((0.0, req), if enough { FUSION_HUD } else { DANGER_RED }, 0.94);
+                let tick = ThresholdTickArc::new(req, if enough { SAFE_GREEN } else { DANGER_RED }, 0.99);
+                let layers: [&dyn ArcLayer; 5] = [&rail, &segs, &track, &tick, &captions];
+                ArcLayers::new(&layers).paint(frame, target);
             } else {
-                let thermal = ThermalArcLayer::new(segs, core_heat, phase == OverdrivePhase::Scram);
-                let marked = NominalTickLayer::new(thermal, phase);
-                ArcCaptions::new(marked, top, (bot_text.as_str(), bot_col)).paint(frame, target);
+                let thermal = ThermalArcLayer::new(core_heat, phase == OverdrivePhase::Scram);
+                let tick = NominalTickLayer::new(phase);
+                let layers: [&dyn ArcLayer; 5] = [&rail, &segs, &thermal, &tick, &captions];
+                ArcLayers::new(&layers).paint(frame, target);
             }
         });
     }
@@ -225,27 +214,13 @@ impl<O> PropulsionArcsOverlay<O> {
             ("G-LOAD", LABEL_DIM)
         };
 
-        let gauge = ArcCaptions::new(
-            ThresholdTickArc::new(
-                InnerTrackArc::new(
-                    SegmentedArc::new(
-                        ArcRail::new(rail_col, rail_glow),
-                        (g_frac, if critical { 0.99 } else { 0.94 }),
-                        bar_col,
-                        bar_col,
-                    ),
-                    (g_frac, lim_frac),
-                    SAFE_GREEN,
-                    0.88,
-                ),
-                lim_frac,
-                DANGER_RED,
-                0.96,
-            ),
-            top,
-            (&g_label, if g >= 0.15 { bar_col } else { LABEL_DIM }),
-        );
-        gauge.paint(frame, target);
+        let rail = ArcRail::new(rail_col, rail_glow);
+        let segs = SegmentedArc::new((g_frac, if critical { 0.99 } else { 0.94 }), bar_col, bar_col);
+        let track = InnerTrackArc::new((g_frac, lim_frac), SAFE_GREEN, 0.88);
+        let tick = ThresholdTickArc::new(lim_frac, DANGER_RED, 0.96);
+        let captions = ArcCaptions::new(top, (&g_label, if g >= 0.15 { bar_col } else { LABEL_DIM }));
+        let layers: [&dyn ArcLayer; 5] = [&rail, &segs, &track, &tick, &captions];
+        ArcLayers::new(&layers).paint(frame, target);
     }
 }
 

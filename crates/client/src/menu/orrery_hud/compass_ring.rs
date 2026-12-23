@@ -10,24 +10,22 @@ const TICK_HUD: Vec3 = PhosphorTone::NominalBeam.color();
 const HOME_HUD: Vec3 = PhosphorTone::CautionBeam.color();
 const LUNA_HUD: Vec3 = PhosphorTone::PeakPhosphor.color();
 
-/// `OpticOverlay` decorator projecting the 360-degree *Expanse*-style boresight compass ring and off-axis worlds (`<= 4` fields).
+/// `OpticOverlay` layer projecting the 360-degree *Expanse*-style boresight compass ring and off-axis worlds (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct CompassRingOverlay<O> {
-    origin: O,
+pub struct CompassRingOverlay {
     stage: HudSightStage,
     atlas: CelestialAtlas,
     ship_pos: Vec3,
 }
 
-impl<O> CompassRingOverlay<O> {
+impl CompassRingOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        origin: O,
         stage: HudSightStage,
         atlas: CelestialAtlas,
         ship_pos: Vec3,
     ) -> Self {
-        Self { origin, stage, atlas, ship_pos }
+        Self { stage, atlas, ship_pos }
     }
 
     fn emit_compass_dial(&self, target: &mut dyn MeshTarget) {
@@ -93,9 +91,8 @@ impl<O> CompassRingOverlay<O> {
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for CompassRingOverlay<O> {
+impl OpticOverlay for CompassRingOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         self.emit_compass_dial(target);
         self.atlas.transfer(|home_half, moon_center, moon_half| {
             self.emit_world_bearing(Vec3::ZERO, home_half, "HOME", HOME_HUD, target);

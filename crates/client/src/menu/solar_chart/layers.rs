@@ -46,23 +46,21 @@ impl ChartLayer for ChartFrameLayer {
     }
 }
 
-/// `ChartLayer` decorator projecting a 3D concentric polar reference grid on the ecliptic plane (`2` fields).
+/// `ChartLayer` projecting a 3D concentric polar reference grid on the ecliptic plane (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct EclipticGridLayer<L> {
-    origin: L,
+pub(super) struct EclipticGridLayer {
     ecliptic_y: f64,
 }
 
-impl<L> EclipticGridLayer<L> {
+impl EclipticGridLayer {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: L, ecliptic_y: f64) -> Self {
-        Self { origin, ecliptic_y }
+    pub(super) const fn new(ecliptic_y: f64) -> Self {
+        Self { ecliptic_y }
     }
 }
 
-impl<L: ChartLayer> ChartLayer for EclipticGridLayer<L> {
+impl ChartLayer for EclipticGridLayer {
     fn paint(&self, pen: ChartPen, target: &mut dyn MeshTarget) {
-        self.origin.paint(pen, target);
         pen.transfer_frame(|focus, span| {
             let center = DVec3::new(focus.x, self.ecliptic_y, focus.z);
             let max_span = span.max(16.0);
@@ -88,24 +86,22 @@ impl<L: ChartLayer> ChartLayer for EclipticGridLayer<L> {
     }
 }
 
-/// `ChartLayer` decorator projecting planetary orbits, asteroid belt, and true 3D body cubes (`4` fields).
+/// `ChartLayer` projecting planetary orbits, asteroid belt, and true 3D body cubes (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct CelestialBodiesLayer<L> {
-    origin: L,
+pub(super) struct CelestialBodiesLayer {
     atlas: CelestialAtlas,
     selection: ChartSelection,
     ecliptic_y: f64,
 }
 
-impl<L> CelestialBodiesLayer<L> {
+impl CelestialBodiesLayer {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
-        origin: L,
         atlas: CelestialAtlas,
         selection: ChartSelection,
         ecliptic_y: f64,
     ) -> Self {
-        Self { origin, atlas, selection, ecliptic_y }
+        Self { atlas, selection, ecliptic_y }
     }
 
     fn emit_orbit(&self, pen: ChartPen, orbit: &dyn OrbitalLocus, focus: DVec3, semi_major: f64, col: Vec3, target: &mut dyn MeshTarget) {
@@ -152,9 +148,8 @@ impl<L> CelestialBodiesLayer<L> {
     }
 }
 
-impl<L: ChartLayer> ChartLayer for CelestialBodiesLayer<L> {
+impl ChartLayer for CelestialBodiesLayer {
     fn paint(&self, pen: ChartPen, target: &mut dyn MeshTarget) {
-        self.origin.paint(pen, target);
         let ux = pen.inv_aspect();
         let half_span = pen.transfer_frame(|_, s| s);
         if let Some(eph) = self.atlas.ephemeris() {
@@ -213,30 +208,27 @@ impl<L: ChartLayer> ChartLayer for CelestialBodiesLayer<L> {
     }
 }
 
-/// `ChartLayer` decorator projecting 3D coasting drift, plotted intercept course, stems, and 50% flip marker (`4` fields).
+/// `ChartLayer` projecting 3D coasting drift, plotted intercept course, stems, and 50% flip marker (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct TrajectoriesLayer<L> {
-    origin: L,
+pub(super) struct TrajectoriesLayer {
     atlas: CelestialAtlas,
     ship_vel: (Vec3, Vec3),
     course_y: (NavigationCourse, f64),
 }
 
-impl<L> TrajectoriesLayer<L> {
+impl TrajectoriesLayer {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
-        origin: L,
         atlas: CelestialAtlas,
         ship_vel: (Vec3, Vec3),
         course_y: (NavigationCourse, f64),
     ) -> Self {
-        Self { origin, atlas, ship_vel, course_y }
+        Self { atlas, ship_vel, course_y }
     }
 }
 
-impl<L: ChartLayer> ChartLayer for TrajectoriesLayer<L> {
+impl ChartLayer for TrajectoriesLayer {
     fn paint(&self, pen: ChartPen, target: &mut dyn MeshTarget) {
-        self.origin.paint(pen, target);
         let ux = pen.inv_aspect();
         let (ship_pos, vel) = self.ship_vel;
         let (course, ecliptic_y) = self.course_y;

@@ -181,7 +181,7 @@ pub(super) struct HoloSatchelConfirm<C> {
 
 impl<C: SatchelConfirmation> HoloSatchelConfirm<C> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(
+    const fn new(
         pipeline: ConstructStanceConfirm<RightToolDraw<OffhandDefenseConfirm<C>>>,
     ) -> Self {
         Self { pipeline }

@@ -4,24 +4,22 @@ use crate::drive::{FlightKinematics, TransferArc};
 use super::overlays::OpticOverlay;
 use super::sight_stage::{COMPASS_RADIUS, DirectionSight, HudSightStage};
 
-/// `OpticOverlay` decorator projecting the single intuitive steering target, rim angle arrow, and green lock (`4` fields).
+/// `OpticOverlay` layer projecting the single intuitive steering target, rim angle arrow, and green lock (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct BurnMagnetOverlay<O> {
-    origin: O,
+pub struct BurnMagnetOverlay {
     stage: HudSightStage,
     kinematics: FlightKinematics,
     arc: TransferArc,
 }
 
-impl<O> BurnMagnetOverlay<O> {
+impl BurnMagnetOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        origin: O,
         stage: HudSightStage,
         kinematics: FlightKinematics,
         arc: TransferArc,
     ) -> Self {
-        Self { origin, stage, kinematics, arc }
+        Self { stage, kinematics, arc }
     }
 
     fn emit_diamond_magnet(&self, center: Vec2, color: Vec3, locked: bool, target: &mut dyn MeshTarget) {
@@ -41,9 +39,8 @@ impl<O> BurnMagnetOverlay<O> {
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for BurnMagnetOverlay<O> {
+impl OpticOverlay for BurnMagnetOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let pen = self.stage.pen();
         let vector = self.kinematics.burn_guidance(&self.arc);
         self.kinematics.transfer(|_, nose_axis, _| {

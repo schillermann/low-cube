@@ -23,6 +23,27 @@ pub(in crate::avatar) enum DeckStep {
     Planetary,
 }
 
+struct InertialBootDeck<'a> {
+    origin: MagBootDeck<InertialDeck<'a, BallisticFloat>>,
+}
+
+impl<'a> InertialBootDeck<'a> {
+    const fn new(origin: MagBootDeck<InertialDeck<'a, BallisticFloat>>) -> Self {
+        Self { origin }
+    }
+
+    fn propelled(force_field: &'a dyn world::InertialForce, grip: MagBootGrip, order: DeckOrder) -> Self {
+        let inertial = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), force_field, order);
+        Self::new(MagBootDeck::new(inertial, grip, order))
+    }
+}
+
+impl DeckMotion for InertialBootDeck<'_> {
+    fn advance(&self, state: CabinState, dt: f32) -> CabinState {
+        self.origin.advance(state, dt)
+    }
+}
+
 /// Active ship-local reference frame advancing an unseated astronaut through the `DeckMotion` decorator chain (`4` fields).
 struct ShipDeckFrame {
     craft: CraftIdentity,
@@ -71,17 +92,9 @@ impl ShipDeckFrame {
 
         let world_stride = order.surface_stride(hull_up_world, pace * dt);
         let deck_order = DeckOrder::new(inv_rot * world_stride, order.vertical_thrust(), on_hull_deck);
+        let deck_motion = InertialBootDeck::propelled(&force_field, grip, deck_order);
         let motion = HullDeckFloor::new(
-            HullCabinWalls::new(
-                MagBootDeck::new(
-                    InertialDeck::new(BallisticFloat::new(deck_order, Vec3::Y), &force_field, deck_order),
-                    grip,
-                    deck_order,
-                ),
-                self.craft,
-                player_height,
-                world,
-            ),
+            HullCabinWalls::new(deck_motion, self.craft, player_height, world),
             self.craft,
             (self.pose, player_height, grip.latched()),
             world,

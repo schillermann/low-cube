@@ -39,24 +39,22 @@ impl SlabPane {
     }
 }
 
-/// `GlassSlab` decorator layering top-left geometric status badges and the translucent blue header pill (`3` private fields).
+/// `GlassSlab` layer painting top-left geometric status badges and the translucent blue header pill (`2` private fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct StatusHeaderSlab<S> {
-    origin: S,
+pub(super) struct StatusHeaderSlab {
     contour: SlabContour,
     accent: Vec3,
 }
 
-impl<S> StatusHeaderSlab<S> {
+impl StatusHeaderSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: S, contour: SlabContour, accent: Vec3) -> Self {
-        Self { origin, contour, accent }
+    pub(super) const fn new(contour: SlabContour, accent: Vec3) -> Self {
+        Self { contour, accent }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for StatusHeaderSlab<S> {
+impl GlassSlab for StatusHeaderSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         let normal = self.contour.normal_on(frame);
         let blue_pill = Vec3::new(0.14, 0.46, 0.80);
         for pane in [
@@ -70,25 +68,23 @@ impl<S: GlassSlab> GlassSlab for StatusHeaderSlab<S> {
     }
 }
 
-/// `GlassSlab` decorator layering the dark obsidian smoky console viewport, glowing cyan border, and hairlines (`4` private fields).
+/// `GlassSlab` layer painting the dark obsidian smoky console viewport, glowing cyan border, and hairlines (`3` private fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ConsoleViewportSlab<S> {
-    origin: S,
+pub(super) struct ConsoleViewportSlab {
     contour: SlabContour,
     accent: Vec3,
     split_columns: bool,
 }
 
-impl<S> ConsoleViewportSlab<S> {
+impl ConsoleViewportSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: S, contour: SlabContour, accent: Vec3, split_columns: bool) -> Self {
-        Self { origin, contour, accent, split_columns }
+    pub(super) const fn new(contour: SlabContour, accent: Vec3, split_columns: bool) -> Self {
+        Self { contour, accent, split_columns }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for ConsoleViewportSlab<S> {
+impl GlassSlab for ConsoleViewportSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         let normal = self.contour.normal_on(frame);
         let (vx0, vy0, vx1, vy1, t) = (-0.290, -0.092, 0.228, 0.140, 0.0020);
         SlabPane::new((vx0, vy0, vx1, vy1), 0.0155, Vec3::new(0.014, 0.022, 0.036), VIEWPORT_WELL_GLOW)
@@ -110,24 +106,22 @@ impl<S: GlassSlab> GlassSlab for ConsoleViewportSlab<S> {
     }
 }
 
-/// `GlassSlab` decorator adding the lower quick-access bar, stow footer capsule, and right telemetry card (`3` private fields).
+/// `GlassSlab` layer adding the lower quick-access bar, stow footer capsule, and right telemetry card (`2` private fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct DeckConsoleSlab<S> {
-    origin: S,
+pub(super) struct DeckConsoleSlab {
     contour: SlabContour,
     accent: Vec3,
 }
 
-impl<S> DeckConsoleSlab<S> {
+impl DeckConsoleSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: S, contour: SlabContour, accent: Vec3) -> Self {
-        Self { origin, contour, accent }
+    pub(super) const fn new(contour: SlabContour, accent: Vec3) -> Self {
+        Self { contour, accent }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for DeckConsoleSlab<S> {
+impl GlassSlab for DeckConsoleSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         let normal = self.contour.normal_on(frame);
         let blue_pill = Vec3::new(0.14, 0.46, 0.80);
         for pane in [

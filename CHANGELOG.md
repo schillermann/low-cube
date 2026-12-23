@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.212.1] - 2026-12-23
+
+### Changed
+- Flattened sequential draw-layer and assembly generic decorator towers into zero-nesting Pure-OOP Composites (`TabletLayers`, `StrutParts`, `PlinthStack`, `HullStages`, `HatchParts`, `SlabLayers`, `ShipGlyphLayers`, `ChartLayers`, `ArcLayers`, `HeadParts`, `OverlayLayers`) across `crates/world` (`cockpit_bulkhead`, `landing_leg`, `spawn_plinth`, `mcrn_dart`, `boarding_parts`) and `crates/client` (`holo_slate`, `cargo_pod`, `controls_tablet`, `attire/tray`, `attire/crown`, `orrery_hud`, `solar_chart`, `avatar/helm_optics`), removing dummy origin shells (`BlankShipCanvas`, `BlankChartLayer`, `NullStrut`, `CrownedPlinth`).
+- Replaced the 7-layer spacecraft propulsion decorator tower in `crates/world/src/relief/vehicle_assembly/impulse/` with 7 explicit non-generic `ImpulsePass` objects (`HullBallastPass`, `CargoBallastPass`, `ConsoleGyroPass`, `MainBellPass`, `ScalableBellPass`, `FusionTorchPass`, `VernierAttitudePass`) driven sequentially by `CraftPropulsion` over a single shared `HullDriveContext`.
+- Concealed remaining cohesive multi-layer stacks behind named 1-field Domain Envelopes (`PalmBed`, `SuctionBed`, `SuctionChute` in `crates/acoustics`; `ScenePhotometry` in `crates/engine`; `SanctuarySoil`, `SurfaceTerrainPerch` in `crates/world`; `CosmosChatMedium` in `crates/sanctuary`; `SanctuarySpawn`, `SolarSkyProjection`, `CabinSeatAllowance`, `SkyStratum`, `InertialBootDeck`, `StratumBeam`, `FirstPersonCoreArm`, `NozzleTriggers`, `ToolActionImpulse`, `FreeHandGuards`, `BandedGlassSlab` in `crates/client`), privatized nested-generic primary constructors (`ServerGpuChoice`, `ServerDisplay`, `HoloSatchelConfirm`), and flattened `SessionLaunch` modal wiring onto `Box<dyn SessionModal>`.
+- Tightened Pure-OOP encapsulation in `MultiToolAvatar` (strictly private `origin` field), deduplicated `ActionBindings` across `ToolTrigger`, and separated `LaunchCosmos::new` + `SessionLaunch::with_cosmos` as clean primary constructors.
+
 ## [0.212.0] - 2026-12-23
 
 ### Added

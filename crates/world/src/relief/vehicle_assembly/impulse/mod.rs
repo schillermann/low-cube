@@ -1,3 +1,4 @@
+mod envelope;
 mod order;
 mod scalable;
 mod stages;
@@ -5,11 +6,12 @@ mod stages;
 use glam::{Quat, Vec3};
 use crate::frame::SurfaceFrame;
 use super::super::craft_entity::CraftPose;
+pub use self::envelope::CraftPropulsion;
 pub use self::order::PilotOrder;
-pub use self::scalable::ScalableBellStage;
+pub use self::scalable::ScalableBellPass;
 pub use self::stages::{
-    CargoBallast, ConsoleGyroStage, FusionTorchStage, HullBallast, ImpulseStage, MainBellStage,
-    VernierAttitudeStage,
+    CargoBallastPass, ConsoleGyroPass, FusionTorchPass, HullBallastPass, HullDriveContext,
+    ImpulsePass, MainBellPass, VernierAttitudePass,
 };
 
 pub(super) const NOZZLE_THRUST: f32 = 72.0;

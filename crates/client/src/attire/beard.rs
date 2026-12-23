@@ -57,24 +57,22 @@ impl BeardCut {
     }
 }
 
-/// `HeadSculpture` decorator adding sculpted anatomical facial hair to an inner head sculpture.
+/// `HeadSculpture` layer adding sculpted anatomical facial hair (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct BeardedHead<S> {
-    origin: S,
+pub struct BeardedHead {
     cut: BeardCut,
     tints: (Vec3, Vec3),
 }
 
-impl<S> BeardedHead<S> {
+impl BeardedHead {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: S, cut: BeardCut, tints: (Vec3, Vec3)) -> Self {
-        Self { origin, cut, tints }
+    pub const fn new(cut: BeardCut, tints: (Vec3, Vec3)) -> Self {
+        Self { cut, tints }
     }
 }
 
-impl<S: HeadSculpture> HeadSculpture for BeardedHead<S> {
+impl HeadSculpture for BeardedHead {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.origin.emit(pose, target);
         let frame = pose.crown_frame();
         self.cut.emit(pose, &frame, self.tints, target);
     }

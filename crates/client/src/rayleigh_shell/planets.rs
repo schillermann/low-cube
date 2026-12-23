@@ -159,10 +159,29 @@ impl<P> StormDarkenedProjection<P> {
     }
 }
 
-impl StormDarkenedProjection<AtlasSkyProjection<TroposphereEnvelope<SolarAirCatalog>>> {
-    /// Secondary constructor decorating `AtlasSkyProjection::solar(atlas)` with live `TroposphereDeck` overcast.
-    pub const fn solar(atlas: CelestialAtlas) -> Self {
-        Self::new(AtlasSkyProjection::solar(atlas), atlas)
+/// Domain envelope concealing the solar catalog, troposphere, atlas, and storm-darkened sky projection (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub struct SolarSkyProjection {
+    origin: StormDarkenedProjection<AtlasSkyProjection<TroposphereEnvelope<SolarAirCatalog>>>,
+}
+
+impl SolarSkyProjection {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(
+        origin: StormDarkenedProjection<AtlasSkyProjection<TroposphereEnvelope<SolarAirCatalog>>>,
+    ) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor assembling live storm-darkened solar projection for `atlas`.
+    pub const fn from_atlas(atlas: CelestialAtlas) -> Self {
+        Self::new(StormDarkenedProjection::new(AtlasSkyProjection::solar(atlas), atlas))
+    }
+}
+
+impl SkyProjection for SolarSkyProjection {
+    fn project_from(&self, viewer: Vec3) -> FirmamentPlanets {
+        self.origin.project_from(viewer)
     }
 }
 

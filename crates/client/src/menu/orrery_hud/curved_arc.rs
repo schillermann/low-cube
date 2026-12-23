@@ -8,9 +8,30 @@ const ARC_OUTER: f32 = 0.542;
 const SEGMENTS: usize = 14;
 const WELL_HUD: Vec3 = PhosphorTone::GlassTint.color();
 
-/// Focused 1-method contract for composable curved HUD arc decorators.
+/// Focused 1-method contract for composable curved HUD arc layers.
 pub(super) trait ArcLayer {
     fn paint(&self, arc: ArcFrame, target: &mut dyn MeshTarget);
+}
+
+/// Composite `ArcLayer` painting an ordered slice of curved gauge layers (`1` field).
+#[derive(Clone, Copy)]
+pub(super) struct ArcLayers<'a> {
+    layers: &'a [&'a dyn ArcLayer],
+}
+
+impl<'a> ArcLayers<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(layers: &'a [&'a dyn ArcLayer]) -> Self {
+        Self { layers }
+    }
+}
+
+impl ArcLayer for ArcLayers<'_> {
+    fn paint(&self, arc: ArcFrame, target: &mut dyn MeshTarget) {
+        for layer in self.layers {
+            layer.paint(arc, target);
+        }
+    }
 }
 
 /// Immutable polar coordinate frame for curved HUD gauges concentric with the compass ring (`3` fields).
@@ -87,24 +108,22 @@ impl ArcLayer for ArcRail {
     }
 }
 
-/// `ArcLayer` decorator painting the 14 outer segmented phosphor cells without `Option` (`4` fields).
+/// `ArcLayer` painting the 14 outer segmented phosphor cells without `Option` (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct SegmentedArc<A> {
-    origin: A,
+pub(super) struct SegmentedArc {
     fill_glow: (f32, f32),
     fill_col: Vec3,
     cap_col: Vec3,
 }
 
-impl<A> SegmentedArc<A> {
-    pub(super) const fn new(origin: A, fill_glow: (f32, f32), fill_col: Vec3, cap_col: Vec3) -> Self {
-        Self { origin, fill_glow, fill_col, cap_col }
+impl SegmentedArc {
+    pub(super) const fn new(fill_glow: (f32, f32), fill_col: Vec3, cap_col: Vec3) -> Self {
+        Self { fill_glow, fill_col, cap_col }
     }
 }
 
-impl<A: ArcLayer> ArcLayer for SegmentedArc<A> {
+impl ArcLayer for SegmentedArc {
     fn paint(&self, arc: ArcFrame, target: &mut dyn MeshTarget) {
-        self.origin.paint(arc, target);
         let (fill_frac, fill_glow) = self.fill_glow;
         let clamped = fill_frac.clamp(0.0, 1.0);
         let step = 1.0 / (SEGMENTS as f32);
@@ -123,24 +142,22 @@ impl<A: ArcLayer> ArcLayer for SegmentedArc<A> {
     }
 }
 
-/// `ArcLayer` decorator painting the concentric inner dual-track counter-arc (`4` fields).
+/// `ArcLayer` painting the concentric inner dual-track counter-arc (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct InnerTrackArc<A> {
-    origin: A,
+pub(super) struct InnerTrackArc {
     span: (f32, f32),
     col: Vec3,
     glow: f32,
 }
 
-impl<A> InnerTrackArc<A> {
-    pub(super) const fn new(origin: A, span: (f32, f32), col: Vec3, glow: f32) -> Self {
-        Self { origin, span, col, glow }
+impl InnerTrackArc {
+    pub(super) const fn new(span: (f32, f32), col: Vec3, glow: f32) -> Self {
+        Self { span, col, glow }
     }
 }
 
-impl<A: ArcLayer> ArcLayer for InnerTrackArc<A> {
+impl ArcLayer for InnerTrackArc {
     fn paint(&self, arc: ArcFrame, target: &mut dyn MeshTarget) {
-        self.origin.paint(arc, target);
         let (lo, hi) = (self.span.0.clamp(0.0, 1.0), self.span.1.clamp(0.0, 1.0));
         let steps = 16usize;
         let r = ARC_INNER - 0.014;
@@ -154,46 +171,42 @@ impl<A: ArcLayer> ArcLayer for InnerTrackArc<A> {
     }
 }
 
-/// `ArcLayer` decorator painting a radial threshold tick across the arc (`4` fields).
+/// `ArcLayer` painting a radial threshold tick across the arc (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ThresholdTickArc<A> {
-    origin: A,
+pub(super) struct ThresholdTickArc {
     frac: f32,
     col: Vec3,
     glow: f32,
 }
 
-impl<A> ThresholdTickArc<A> {
-    pub(super) const fn new(origin: A, frac: f32, col: Vec3, glow: f32) -> Self {
-        Self { origin, frac, col, glow }
+impl ThresholdTickArc {
+    pub(super) const fn new(frac: f32, col: Vec3, glow: f32) -> Self {
+        Self { frac, col, glow }
     }
 }
 
-impl<A: ArcLayer> ArcLayer for ThresholdTickArc<A> {
+impl ArcLayer for ThresholdTickArc {
     fn paint(&self, arc: ArcFrame, target: &mut dyn MeshTarget) {
-        self.origin.paint(arc, target);
         let a = arc.angle_at(self.frac);
         arc.emit_beam(arc.point(a, ARC_INNER - 0.014), arc.point(a, ARC_OUTER + 0.016), 0.0024, self.col, self.glow, target);
     }
 }
 
-/// `ArcLayer` decorator painting the top and bottom callout captions flanking an arc (`3` fields).
+/// `ArcLayer` painting the top and bottom callout captions flanking an arc (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ArcCaptions<'a, A> {
-    origin: A,
+pub(super) struct ArcCaptions<'a> {
     top: (&'a str, Vec3),
     bot: (&'a str, Vec3),
 }
 
-impl<'a, A> ArcCaptions<'a, A> {
-    pub(super) const fn new(origin: A, top: (&'a str, Vec3), bot: (&'a str, Vec3)) -> Self {
-        Self { origin, top, bot }
+impl<'a> ArcCaptions<'a> {
+    pub(super) const fn new(top: (&'a str, Vec3), bot: (&'a str, Vec3)) -> Self {
+        Self { top, bot }
     }
 }
 
-impl<A: ArcLayer> ArcLayer for ArcCaptions<'_, A> {
+impl ArcLayer for ArcCaptions<'_> {
     fn paint(&self, arc: ArcFrame, target: &mut dyn MeshTarget) {
-        self.origin.paint(arc, target);
         let delta = arc.angles.1 - arc.angles.0;
         let top_ang = arc.angles.1 + delta.signum() * 0.085;
         let bot_ang = arc.angles.0 - delta.signum() * 0.085;

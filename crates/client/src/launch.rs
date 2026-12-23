@@ -37,6 +37,18 @@ struct LaunchCosmos {
     aurora: Box<dyn AuroraCadence>,
 }
 
+impl LaunchCosmos {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    fn new(
+        proportions: SolarProportions,
+        physics: Box<dyn PlanetaryPhysics>,
+        celestial: Box<dyn CelestialCadence>,
+        aurora: Box<dyn AuroraCadence>,
+    ) -> Self {
+        Self { proportions, physics, celestial, aurora }
+    }
+}
+
 /// Environment assembly mechanism for constructing `GameSession` (`2` private fields).
 pub struct SessionLaunch {
     host_env: Box<dyn HostEnvironment>,
@@ -45,6 +57,11 @@ pub struct SessionLaunch {
 
 impl SessionLaunch {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    fn with_cosmos(host_env: Box<dyn HostEnvironment>, cosmos: LaunchCosmos) -> Self {
+        Self { host_env, cosmos }
+    }
+
+    /// Secondary constructor assembling `LaunchCosmos` from host environment and planetary cadences.
     pub fn new(
         host_env: Box<dyn HostEnvironment>,
         proportions: SolarProportions,
@@ -52,10 +69,7 @@ impl SessionLaunch {
         celestial: Box<dyn CelestialCadence>,
         aurora: Box<dyn AuroraCadence>,
     ) -> Self {
-        Self {
-            host_env,
-            cosmos: LaunchCosmos { proportions, physics, celestial, aurora },
-        }
+        Self::with_cosmos(host_env, LaunchCosmos::new(proportions, physics, celestial, aurora))
     }
 
     /// Secondary constructor initializing with `wgpu` window dimensions and scalable solar proportions.
@@ -170,44 +184,27 @@ impl SessionAssembly for SessionLaunch {
 
         let controls = Box::new(SprintControls::with_bindings(bindings));
         let cargo_path = std::path::PathBuf::from("worlds/cargo.toml");
-        let modal: Box<dyn SessionModal> = if title_launch {
+        let mut modal: Box<dyn SessionModal> = if title_launch {
             let escape_menu = EscapeMenu::startup_worlds(
                 vault.clone(),
                 initial_invite.clone(),
                 surface.attach_clipboard(),
                 surface.attach_clipboard(),
             );
-            let guarded = LobbyGateModal::guarding(escape_menu);
-            Box::new(CargoPodModal::at_path(
-                ProximityChatModal::wrapping(SolarChartModal::with_bindings(
-                    AutoPunchModal::wrapping(
-                        InspectionModal::new(guarded),
-                        initial_invite,
-                        surface.attach_clipboard(),
-                    ),
-                    bindings,
-                )),
-                cargo_path,
-            ))
+            Box::new(LobbyGateModal::guarding(escape_menu))
         } else {
-            let escape_menu = EscapeMenu::with_vault_and_clipboards(
+            Box::new(EscapeMenu::with_vault_and_clipboards(
                 vault.clone(),
                 initial_invite.clone(),
                 surface.attach_clipboard(),
                 surface.attach_clipboard(),
-            );
-            Box::new(CargoPodModal::at_path(
-                ProximityChatModal::wrapping(SolarChartModal::with_bindings(
-                    AutoPunchModal::wrapping(
-                        InspectionModal::new(escape_menu),
-                        initial_invite,
-                        surface.attach_clipboard(),
-                    ),
-                    bindings,
-                )),
-                cargo_path,
             ))
         };
+        modal = Box::new(InspectionModal::new(modal));
+        modal = Box::new(AutoPunchModal::wrapping(modal, initial_invite, surface.attach_clipboard()));
+        modal = Box::new(SolarChartModal::with_bindings(modal, bindings));
+        modal = Box::new(ProximityChatModal::wrapping(modal));
+        let modal: Box<dyn SessionModal> = Box::new(CargoPodModal::at_path(modal, cargo_path));
         let shaded_pass = PolaroidScenePass::new(ShadedScenePass::new(
             primary_pipeline,
             primary_mesh,

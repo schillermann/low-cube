@@ -10,9 +10,7 @@ use super::craft_entity::{
 };
 pub use self::axes::VehicleAxes;
 pub(in crate::relief) use self::impulse::{
-    CargoBallast, ConsoleGyroStage, FusionTorchStage, HullBallast, ImpulseStage, MainBellStage,
-    ScalableBellStage, VernierAttitudeStage, MAX_FUSION_ACCEL, MAX_KEEL_FUSION_ACCEL,
-    MAX_THRUST_ACCEL, MIN_CRAFT_MASS,
+    CraftPropulsion, MAX_FUSION_ACCEL, MAX_KEEL_FUSION_ACCEL, MAX_THRUST_ACCEL, MIN_CRAFT_MASS,
 };
 pub use self::impulse::{AttitudeGuidance, CockpitAxes, PilotOrder, RigidImpulse};
 pub use self::part::VehiclePart;

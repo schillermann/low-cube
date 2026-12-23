@@ -10,7 +10,7 @@ use crate::audience::{
 };
 use crate::aura::{HostAura, HostPresence};
 use crate::bubble_audience::{CosmicBubbleAudience, CosmicCraftSight};
-use crate::chat_medium::{ChatLocus, ChatMedium, SuitTransceiverMedium};
+use crate::chat_medium::{ChatLocus, ChatMedium, CosmosChatMedium};
 use crate::chronicle_log::ChronicleStore;
 use crate::envelope::SanctuaryEnvelope;
 use crate::seal_batch::{OutboundFrame, ParallelSeals, PulseDelivery, SequentialDelivery};
@@ -175,7 +175,7 @@ impl CohortPulse {
             wards.get(&speaker).map_or(VesselBerth::planetary(), |(w, _)| w.effective_berth())
         };
         let speaker_locus = ChatLocus::new(speaker_frame, speaker_berth, origin, !utterance.radio_silent());
-        let medium = SuitTransceiverMedium::cosmos();
+        let medium = CosmosChatMedium::assembled();
         if speaker != 1 {
             aura.receive_utterance(speaker_locus, utterance.clone(), &medium);
         }

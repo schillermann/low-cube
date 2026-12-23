@@ -34,7 +34,8 @@ pub use self::camera_relative::{CameraAnchor, CameraRelativePass};
 pub use self::composite_mesh::{CoarseMesh, CompositeMesh, PlanetaryMesh};
 pub use self::exposure::{
     AdaptedVisor, BeamPhotometry, CavityPhotometry, ExposureAperture, GlowPhotometry,
-    InstantAperture, OpticPhotometry, ReliefGlarePhotometry, SolarPhotometry, VisorExposure,
+    InstantAperture, OpticPhotometry, ReliefGlarePhotometry, ScenePhotometry, SolarPhotometry,
+    VisorExposure,
 };
 pub use self::glyph_atlas::{
     GlyphAtlas, KerningAtlas, TrueTypeSdfAtlas, ATLAS_BYTES, SDF_BOX_EM_SPAN, SDF_GLOW_BASE,

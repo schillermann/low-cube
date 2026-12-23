@@ -115,46 +115,42 @@ impl HelmVisor {
     }
 }
 
-/// `HeadSculpture` decorator wrapping an inner head with anEVA pressure-helmet shell and visor (`3` fields).
+/// `HeadSculpture` layer mounting an EVA pressure-helmet shell and visor (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct PressureHelmHead<S> {
-    origin: S,
+pub struct PressureHelmHead {
     visor: HelmVisor,
     palette: (Vec3, Vec3),
 }
 
-impl<S> PressureHelmHead<S> {
+impl PressureHelmHead {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: S, visor: HelmVisor, palette: (Vec3, Vec3)) -> Self {
-        Self { origin, visor, palette }
+    pub const fn new(visor: HelmVisor, palette: (Vec3, Vec3)) -> Self {
+        Self { visor, palette }
     }
 }
 
-impl<S: HeadSculpture> HeadSculpture for PressureHelmHead<S> {
+impl HeadSculpture for PressureHelmHead {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.origin.emit(pose, target);
         let frame = pose.crown_frame();
         self.visor.emit(pose, &frame, self.palette, target);
     }
 }
 
-/// `HeadSculpture` decorator mounting a UHF suit transceiver pod and whip antenna (`2` fields).
+/// `HeadSculpture` layer mounting a UHF suit transceiver pod and whip antenna (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub struct RadioMastHead<S> {
-    origin: S,
+pub struct RadioMastHead {
     accent: Vec3,
 }
 
-impl<S> RadioMastHead<S> {
+impl RadioMastHead {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: S, accent: Vec3) -> Self {
-        Self { origin, accent }
+    pub const fn new(accent: Vec3) -> Self {
+        Self { accent }
     }
 }
 
-impl<S: HeadSculpture> HeadSculpture for RadioMastHead<S> {
+impl HeadSculpture for RadioMastHead {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.origin.emit(pose, target);
         let frame = pose.crown_frame();
         let hs = |y: f32| pose.crown_size(y);
         let hw = |r: f32| pose.crown_span(r);
@@ -178,23 +174,21 @@ impl<S: HeadSculpture> HeadSculpture for RadioMastHead<S> {
     }
 }
 
-/// `HeadSculpture` decorator mounting the integrated forehead LED floodlight module (`2` fields).
+/// `HeadSculpture` layer mounting the integrated forehead LED floodlight module (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub struct HelmetLampHead<S> {
-    origin: S,
+pub struct HelmetLampHead {
     beam: LampBeam,
 }
 
-impl<S> HelmetLampHead<S> {
+impl HelmetLampHead {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: S, beam: LampBeam) -> Self {
-        Self { origin, beam }
+    pub const fn new(beam: LampBeam) -> Self {
+        Self { beam }
     }
 }
 
-impl<S: HeadSculpture> HeadSculpture for HelmetLampHead<S> {
+impl HeadSculpture for HelmetLampHead {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.origin.emit(pose, target);
         let frame = pose.crown_frame();
         let hs = |y: f32| pose.crown_size(y);
         let hw = |r: f32| pose.crown_span(r);

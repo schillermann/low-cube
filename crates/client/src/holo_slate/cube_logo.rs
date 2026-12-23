@@ -43,37 +43,35 @@ impl LogoBeam {
     }
 }
 
-/// Pure-OOP `GlassSlab` decorator stamping the 120°-symmetric isometric LOW CUBE logo top-right (`4` private fields).
+/// Pure-OOP `GlassSlab` layer stamping the 120°-symmetric isometric LOW CUBE logo top-right (`3` private fields).
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct CubeLogoSlab<S> {
-    origin: S,
+pub(crate) struct CubeLogoSlab {
     contour: SlabContour,
     center: (f32, f32),
     radius: f32,
 }
 
-impl<S> CubeLogoSlab<S> {
+impl CubeLogoSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(crate) const fn new(origin: S, contour: SlabContour, center: (f32, f32), radius: f32) -> Self {
-        Self { origin, contour, center, radius }
+    pub(crate) const fn new(contour: SlabContour, center: (f32, f32), radius: f32) -> Self {
+        Self { contour, center, radius }
     }
 
-    /// Standard top-right Expanse badge placement for open-header tablets (Main Menu, Inventory, Controls).
-    pub(crate) fn top_right(origin: S, contour: SlabContour) -> Self {
+    /// Top-right Expanse badge placement for open-header tablets (Main Menu, Inventory, Controls).
+    pub(crate) fn top_right(contour: SlabContour) -> Self {
         let (rx, ry) = contour.measure(|x, y| (x, y));
-        Self::new(origin, contour, (rx - 0.044, ry - 0.027), 0.016)
+        Self::new(contour, (rx - 0.044, ry - 0.027), 0.016)
     }
 
     /// Compact top-right placement nested cleanly inside `HeaderBandSlab` (Crafting, Cargo Pod).
-    pub(crate) fn in_header_band(origin: S, contour: SlabContour) -> Self {
+    pub(crate) fn in_header_band(contour: SlabContour) -> Self {
         let (rx, ry) = contour.measure(|x, y| (x, y));
-        Self::new(origin, contour, (rx - 0.036, ry - 0.024), 0.014)
+        Self::new(contour, (rx - 0.036, ry - 0.024), 0.014)
     }
 }
 
-impl<S: GlassSlab> GlassSlab for CubeLogoSlab<S> {
+impl GlassSlab for CubeLogoSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         let normal = self.contour.normal_on(frame);
         let center = Vec2::new(self.center.0, self.center.1);
         let r = self.radius;

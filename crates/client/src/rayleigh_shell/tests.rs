@@ -106,7 +106,11 @@ fn test_vacuum_and_stratum_decorators_compose_cobalt_dusk_rim_and_flux() {
     let ceiling_pt = AirSample::new(Vec3::Y * 80.0, 0.88, Vec3::Y, Vec3::Y);
     let rimmed = TropopauseRim::cubic_ceiling(dusk);
     assert!(rimmed.sample_point(&ceiling_pt).0 > dusk.sample_point(&ceiling_pt).0 + 0.15);
-    let vol = CubicAirVolume::new(64.0, 19.2, rimmed);
+    let vol = CubicAirVolume::new(
+        64.0,
+        19.2,
+        super::optics::SkyStratum::terrestrial(Vec3::new(0.18, 0.56, 1.00), 1.0),
+    );
     let boosted = SolarFluxMedium::new(HorizonHazeMedium::pale(vol), 1.2);
     assert!(boosted.scatter_along(Vec3::new(0.0, 65.5, 0.0), Vec3::Y, Vec3::Y).0.z > vol.scatter_along(Vec3::new(0.0, 65.5, 0.0), Vec3::Y, Vec3::Y).0.z);
 }

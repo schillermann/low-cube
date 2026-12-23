@@ -1,8 +1,5 @@
 use glam::{Mat4, Vec3};
-use crate::exposure::{
-    BeamPhotometry, CavityPhotometry, ExposureAperture, GlowPhotometry, InstantAperture,
-    ReliefGlarePhotometry, SolarPhotometry, VisorExposure,
-};
+use crate::exposure::{ExposureAperture, InstantAperture, ScenePhotometry, VisorExposure};
 use crate::lighting::{PointLightCluster, SpotlightBeam};
 use crate::radiance_volume::RadianceAnchor;
 use crate::shadow_cast::{NocturnalLampCast, ShadowCast, SunShadowCast};
@@ -52,17 +49,9 @@ impl<'a> StageDispatch<'a> {
         let dispatch = NocturnalLampCast::new(SunShadowCast::near_field(), beam)
             .resolve(viewer_up_haze.0, sun_dir, viewer_up_haze.1);
         let (light_vp, shadow_mode) = dispatch.uniform_pair();
-        let photometry = BeamPhotometry::new(
-            GlowPhotometry::new(
-                CavityPhotometry::new(
-                    ReliefGlarePhotometry::new(
-                        SolarPhotometry::new(sun_dir, viewer_up_haze.1),
-                        sun_dir,
-                    ),
-                    radiance.viewer_sky(),
-                ),
-                radiance.viewer_glow(),
-            ),
+        let photometry = ScenePhotometry::from_frame(
+            (sun_dir, viewer_up_haze.1),
+            (radiance.viewer_sky(), radiance.viewer_glow()),
             beam,
         );
         let exposure = aperture.expose(&photometry);

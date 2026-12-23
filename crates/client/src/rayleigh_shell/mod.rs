@@ -20,7 +20,7 @@ pub use optics::CubicRayleighShell;
 pub use optics::{CubicSolarBody, SolarDisc};
 #[cfg(test)]
 pub use planets::AtlasSkyProjection;
-pub use planets::{EphemerisSync, SkyProjection, StormDarkenedProjection};
+pub use planets::{EphemerisSync, SkyProjection, SolarSkyProjection};
 pub use strata::{BandCurve, PlateauZenith, SmoothBand, ZenithField};
 #[cfg(test)]
 pub use strata::{

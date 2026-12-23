@@ -53,7 +53,7 @@ impl GlowInk {
     }
 }
 
-/// Focused 1-method contract for composable MCRN tablet glass display decorators.
+/// Focused 1-method contract for composable MCRN tablet glass display layers.
 pub(super) trait TabletDisplay {
     fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget);
 }
@@ -171,24 +171,41 @@ impl TabletDisplay for ObsidianGlass {
     }
 }
 
-/// `TabletDisplay` decorator adding the glowing MCRN top status header bar (`1` field).
-pub(super) struct HeaderStrip<D> {
-    origin: D,
-}
+/// `TabletDisplay` layer painting the glowing MCRN top status header bar (`0` fields).
+pub(super) struct HeaderStrip;
 
-impl<D> HeaderStrip<D> {
-    pub(super) const fn new(origin: D) -> Self {
-        Self { origin }
+impl HeaderStrip {
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<D: TabletDisplay> TabletDisplay for HeaderStrip<D> {
+impl TabletDisplay for HeaderStrip {
     fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
-        self.origin.paint(surface, target);
         surface.rect([0.02, 0.925, 0.98, 0.965], 0.003, GlowInk::navy(0.65), target);
         surface.rect([0.035, 0.938, 0.28, 0.954], 0.0045, GlowInk::cyan(0.96), target);
         surface.rect([0.82, 0.938, 0.87, 0.954], 0.0045, GlowInk::ice(0.98), target);
         surface.rect([0.89, 0.938, 0.96, 0.954], 0.0045, GlowInk::cyan(0.95), target);
+    }
+}
+
+/// Composite `TabletDisplay` painting an ordered slice of display layers onto one glass plane (`1` field).
+pub(super) struct TabletLayers<'a> {
+    layers: &'a [&'a dyn TabletDisplay],
+}
+
+impl<'a> TabletLayers<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(layers: &'a [&'a dyn TabletDisplay]) -> Self {
+        Self { layers }
+    }
+}
+
+impl TabletDisplay for TabletLayers<'_> {
+    fn paint(&self, surface: &TabletSurface, target: &mut dyn MeshTarget) {
+        for layer in self.layers {
+            layer.paint(surface, target);
+        }
     }
 }
 

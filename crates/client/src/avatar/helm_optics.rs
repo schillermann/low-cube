@@ -226,14 +226,19 @@ impl HelmOptics {
             MouseStick::centered()
         };
         let stick_hud = MouseStickOverlay::new(ship_hud, active_stick, aspect);
-        let bannered = FlipBurnOverlay::new(stick_hud, pilot.flip_burn_readout(), aspect);
+        FlipBurnOverlay::new(stick_hud, pilot.flip_burn_readout(), aspect).emit(target);
         let caution = pilot.launch_caution();
         if let Some(active) = self.active_channel(views) {
             let strip = pilot.optic_strip(views.len().min(u8::MAX as usize) as u8);
             let hud = ViewfinderHud::new(strip, active, aspect);
-            MasterCautionOverlay::new(ChannelStripOverlay::new(bannered, hud), caution, aspect).emit(target);
+            MasterCautionOverlay::new(
+                ChannelStripOverlay::new(crate::menu::SilentOverlay, hud),
+                caution,
+                aspect,
+            )
+            .emit(target);
         } else {
-            MasterCautionOverlay::new(bannered, caution, aspect).emit(target);
+            MasterCautionOverlay::new(crate::menu::SilentOverlay, caution, aspect).emit(target);
         }
     }
 

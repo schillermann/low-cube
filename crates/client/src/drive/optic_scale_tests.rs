@@ -153,14 +153,8 @@ fn test_diegetic_target_tag_and_lock_compose_monochromatic_hud_green_without_ver
     let vp = Mat4::perspective_rh_gl(1.1, 16.0 / 9.0, 0.1, 500.0)
         * Mat4::look_to_rh(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y);
     let tgt = Vec3::new(0.0, 0.0, -40.0);
-    let locked = TargetLockOverlay::new(SilentOverlay, tgt, vp, 0.5625);
-    let tagged = TargetRangeTagOverlay::new(
-        locked,
-        tgt,
-        vp,
-        ClosureKinematics::new(384.0, -24.0),
-        0.5625,
-    );
+    let locked = TargetLockOverlay::new(tgt, vp, 0.5625);
+    let tagged = TargetRangeTagOverlay::new(tgt, vp, ClosureKinematics::new(384.0, -24.0), 0.5625);
 
     struct TagCount {
         total: usize,
@@ -181,10 +175,12 @@ fn test_diegetic_target_tag_and_lock_compose_monochromatic_hud_green_without_ver
         }
     }
     let mut probe = TagCount { total: 0, below_lock: 0 };
+    locked.emit(&mut probe);
     tagged.emit(&mut probe);
     assert!(probe.total >= 20 && probe.below_lock >= 12);
 
     let mut bar_probe = ScaleBandProbe::empty();
+    locked.emit(&mut bar_probe);
     tagged.emit(&mut bar_probe);
     assert_eq!(bar_probe.spine_quads, 0, "Old vertical side-bar spine must no longer be emitted");
 }

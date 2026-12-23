@@ -1,3 +1,4 @@
+mod envelopes;
 mod stereo;
 mod trace;
 #[cfg(test)]
@@ -5,11 +6,12 @@ mod tests;
 
 use std::f32::consts::PI;
 use std::sync::{Mutex, OnceLock};
+pub use self::envelopes::{PalmBed, SuctionBed, SuctionChute};
 use self::stereo::StereoDigBake;
 pub use self::trace::DigWaveTrace;
 use super::tape::TapeSample;
-use super::vacuum_suction::{AirflowVortex, IntakeClunk, StratumGrain, StratumTimbre, VacuumTurbine};
-use super::{AcousticWave, PalmScrape, SoundStage};
+use super::vacuum_suction::StratumTimbre;
+use super::{AcousticWave, SoundStage};
 
 const DIG_VARIATIONS: usize = 8;
 
@@ -193,7 +195,7 @@ impl<W: AcousticWave + Copy> CadencedWave<W> {
     }
 }
 
-impl CadencedWave<BrightenedWave<InflectedWave<PalmScrape>>> {
+impl CadencedWave<PalmBed> {
     /// Secondary constructor cycling 4 real bare-hand soil recordings across 8 clean, bright contours without synthetic noise.
     pub const fn palm(cadence: u32) -> Self {
         const PALM_SLOTS: [&str; DIG_VARIATIONS] = [
@@ -206,18 +208,14 @@ impl CadencedWave<BrightenedWave<InflectedWave<PalmScrape>>> {
             "low_cube_palm_dig_v8_6.wav",
             "low_cube_palm_dig_v8_7.wav",
         ];
-        let raised = InflectedWave::new(PalmScrape::stroke(cadence as usize), 1.58, 1.0);
-        let crisp = BrightenedWave::new(raised, 0.86, 2.85);
-        Self::new(crisp, cadence, &PALM_SLOTS, 1.0)
+        Self::new(PalmBed::stroke(cadence as usize), cadence, &PALM_SLOTS, 1.0)
     }
 }
 
-impl CadencedWave<StratumGrain<AirflowVortex<VacuumTurbine>>> {
+impl CadencedWave<SuctionBed> {
     /// Secondary constructor layering material-focused excavation grain atop a subtle EVA vacuum airflow undertone.
     pub const fn suction_beam_for(timbre: StratumTimbre, cadence: u32) -> Self {
-        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 7.5, 0.24, timbre.noise_seed());
-        let grain = StratumGrain::new(vortex, timbre, 0.62, cadence);
-        Self::new(grain, cadence, timbre.beam_slots(), 0.0)
+        Self::new(SuctionBed::beam(timbre, cadence), cadence, timbre.beam_slots(), 0.0)
     }
 
     /// Secondary constructor targeting loam/soil material excavation atop the EVA vacuum undertone.
@@ -226,13 +224,10 @@ impl CadencedWave<StratumGrain<AirflowVortex<VacuumTurbine>>> {
     }
 }
 
-impl CadencedWave<IntakeClunk<StratumGrain<AirflowVortex<VacuumTurbine>>>> {
+impl CadencedWave<SuctionChute> {
     /// Secondary constructor adding a muted downward pneumatic chute clunk atop material grain when a block cleaves.
     pub const fn suction_gulp_for(timbre: StratumTimbre, cadence: u32) -> Self {
-        let vortex = AirflowVortex::new(VacuumTurbine::eva_impeller(), 8.0, 0.26, timbre.noise_seed() + 97);
-        let grain = StratumGrain::new(vortex, timbre, 0.66, cadence);
-        let clunk = IntakeClunk::new(grain, 0.03, timbre.clunk_hz(), timbre.clunk_gain());
-        Self::new(clunk, cadence, timbre.cleave_slots(), 0.0)
+        Self::new(SuctionChute::gulp(timbre, cadence), cadence, timbre.cleave_slots(), 0.0)
     }
 
     /// Secondary constructor targeting loam/soil cleave intake atop the EVA vacuum undertone.

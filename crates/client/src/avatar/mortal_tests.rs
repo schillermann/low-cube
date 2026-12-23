@@ -34,7 +34,7 @@ impl SpawnLocus for FixedLocus {
 #[test]
 fn sanctuary_spawn_decorator_chain_prefers_spawn_stone_over_origin_stone() {
     let mut world = BiomedCubeWorld::barren_beveled(16, 1.0);
-    let chain = SurfaceGrounded::sanctuary();
+    let chain = super::spawn_locus::SanctuarySpawn::assembled();
     let origin = chain.locate(&world);
     assert!(
         (origin - Vec3::new(-0.25, 9.0, -0.25)).length() < 1e-3,

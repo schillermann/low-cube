@@ -119,23 +119,29 @@ fn test_nose_flight_director_decorators_compose_compass_prograde_magnet_and_cour
     let vel = Vec3::new(12.0, -4.0, -36.0);
     let kinematics = FlightKinematics::new(ship_pos, Vec3::NEG_Z, vel);
 
-    let compass = CompassRingOverlay::new(SilentOverlay, stage, atlas, ship_pos);
+    let compass = CompassRingOverlay::new(stage, atlas, ship_pos);
     let mut compass_probe = ColorProbe::empty();
     compass.emit(&mut compass_probe);
     assert!(compass_probe.total >= 72);
 
-    let prograde = ProgradeDriftOverlay::new(compass, stage, kinematics);
+    let prograde = ProgradeDriftOverlay::new(stage, kinematics);
     let mut prograde_probe = ColorProbe::empty();
+    compass.emit(&mut prograde_probe);
     prograde.emit(&mut prograde_probe);
     assert!(prograde_probe.total > compass_probe.total + 20);
 
-    let magnet = BurnMagnetOverlay::new(prograde, stage, kinematics, arc);
+    let magnet = BurnMagnetOverlay::new(stage, kinematics, arc);
     let mut magnet_probe = ColorProbe::empty();
+    compass.emit(&mut magnet_probe);
+    prograde.emit(&mut magnet_probe);
     magnet.emit(&mut magnet_probe);
     assert!(magnet_probe.total > prograde_probe.total + 18);
 
-    let aligned = CourseAlignmentOverlay::new(magnet, stage, kinematics, arc);
+    let aligned = CourseAlignmentOverlay::new(stage, kinematics, arc);
     let mut aligned_probe = ColorProbe::empty();
+    compass.emit(&mut aligned_probe);
+    prograde.emit(&mut aligned_probe);
+    magnet.emit(&mut aligned_probe);
     aligned.emit(&mut aligned_probe);
     assert!(aligned_probe.total > magnet_probe.total + 7);
 
@@ -182,17 +188,17 @@ fn test_belly_touchdown_ghost_and_lateral_slip_classify_safe_caution_and_crash_d
     ));
 
     let mut safe_probe = ColorProbe::empty();
-    LateralSlipOverlay::new(TouchdownGhostOverlay::new(SilentOverlay, stage, safe_trace), stage, safe_trace)
-        .emit(&mut safe_probe);
+    TouchdownGhostOverlay::new(stage, safe_trace).emit(&mut safe_probe);
+    LateralSlipOverlay::new(stage, safe_trace).emit(&mut safe_probe);
     assert!(safe_probe.emerald >= 28 && safe_probe.coral == 0, "Gentle vertical sink must glow SafeEmerald");
 
     let mut caution_probe = ColorProbe::empty();
-    TouchdownGhostOverlay::new(SilentOverlay, stage, caution_trace).emit(&mut caution_probe);
+    TouchdownGhostOverlay::new(stage, caution_trace).emit(&mut caution_probe);
     assert!(caution_probe.amber >= 28, "Medium sink must glow CautionAmber");
 
     let mut crash_probe = ColorProbe::empty();
-    LateralSlipOverlay::new(TouchdownGhostOverlay::new(SilentOverlay, stage, crash_trace), stage, crash_trace)
-        .emit(&mut crash_probe);
+    TouchdownGhostOverlay::new(stage, crash_trace).emit(&mut crash_probe);
+    LateralSlipOverlay::new(stage, crash_trace).emit(&mut crash_probe);
     assert!(
         crash_probe.coral >= 28 && crash_probe.total > safe_probe.total + 20,
         "High sink + horizontal slip must glow CrashCoral and add SLIP reticle"
@@ -241,12 +247,12 @@ fn test_brake_cue_overlay_and_dual_track_arc_emit_braking_markers() {
     let stage = HudSightStage::new(vp, ScreenPoint::center(), 9.0 / 16.0);
 
     let mut silent_probe = ColorProbe::empty();
-    BrakeCueOverlay::new(SilentOverlay, stage, BrakePhase::Silent, 0.0).emit(&mut silent_probe);
+    BrakeCueOverlay::new(stage, BrakePhase::Silent, 0.0).emit(&mut silent_probe);
     assert_eq!(silent_probe.total, 0);
 
     let flip = BrakePhase::assess(450.0, 40.0, 10.0, -1.0);
     let mut flip_probe = ColorProbe::empty();
-    BrakeCueOverlay::new(SilentOverlay, stage, flip, 0.0).emit(&mut flip_probe);
+    BrakeCueOverlay::new(stage, flip, 0.0).emit(&mut flip_probe);
     assert!(flip_probe.total >= 10);
 
     let mut idle_arc = ColorProbe::empty();

@@ -15,7 +15,7 @@ use super::deck::{DeckFooting, DeckStep};
 use super::sight::AvatarSight;
 use super::span::BodySpan;
 use self::console::CockpitConsole;
-pub use self::seat_allowance::{AimedSeatAllowance, AnySurfaceSeat, SeatAllowance};
+pub use self::seat_allowance::{AnySurfaceSeat, CabinSeatAllowance, SeatAllowance};
 use self::seating::CockpitSeating;
 
 /// Polymorphic cockpit interaction transition (`Mounted`, `Perched`, or `ReleasedToDeck` in flight).

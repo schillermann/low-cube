@@ -5,8 +5,8 @@ use world::{
     WorldEarthworks,
 };
 use crate::{
-    ChatLocus, ChatMedium, HostedPlanet, JoinTarget, RemotePlanet, SanctuaryHost,
-    SuitTransceiverMedium, HELMET_TOUCH_METERS, SUIT_RADIO_METERS,
+    ChatLocus, ChatMedium, CosmosChatMedium, HostedPlanet, JoinTarget, RemotePlanet, SanctuaryHost,
+    HELMET_TOUCH_METERS, SUIT_RADIO_METERS,
 };
 
 fn astronaut_at(pos: Vec3) -> CompanionPresence {
@@ -20,7 +20,7 @@ fn astronaut_at(pos: Vec3) -> CompanionPresence {
 
 #[test]
 fn test_chat_medium_enforces_vacuum_silence_eva_radio_cabin_intercom_and_helmet_touch() {
-    let medium = SuitTransceiverMedium::cosmos();
+    let medium = CosmosChatMedium::assembled();
     let ship_a = CraftIdentity::new(0xA11C_E001);
     let ship_b = CraftIdentity::new(0xB0B0_0002);
 

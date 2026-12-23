@@ -2,7 +2,10 @@ use glam::Vec3;
 use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, ControlAction};
-use crate::holo_slate::{CubeLogoSlab, DaylightInk, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabInk, TabletInk};
+use crate::holo_slate::{
+    CubeLogoSlab, DaylightInk, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabInk,
+    SlabLayers, TabletInk,
+};
 use super::controls_slab::{
     ConsoleViewportSlab, DeckConsoleSlab, SlabPane, StatusHeaderSlab,
 };
@@ -42,28 +45,16 @@ impl<'a> ControlsTablet<'a> {
         let accent = Vec3::new(0.28, 0.88, 1.0);
         let rows = self.context.shortcut_rows(self.bindings);
         let split_columns = rows.len() > 5;
-        let slab = HudLegendSlab::new(
-            ControlsChromeSlab::new(
-                DeckConsoleSlab::new(
-                    ConsoleViewportSlab::new(
-                        CubeLogoSlab::top_right(
-                            StatusHeaderSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
-                            contour,
-                        ),
-                        contour,
-                        accent,
-                        split_columns,
-                    ),
-                    contour,
-                    accent,
-                ),
-                self,
-                contour,
-                rows,
-            ),
-            self.context,
-        );
-        PresentedSlab::new(slab, self.presentation).present_for(view_frame, canvas, target);
+        let glass = HandheldGlassSlab::expanse(accent);
+        let header = StatusHeaderSlab::new(contour, accent);
+        let logo = CubeLogoSlab::top_right(contour);
+        let viewport = ConsoleViewportSlab::new(contour, accent, split_columns);
+        let deck = DeckConsoleSlab::new(contour, accent);
+        let chrome = ControlsChromeSlab::new(self, contour, rows);
+        let legend = HudLegendSlab::new(self.context);
+        let layers: [&dyn GlassSlab; 7] = [&glass, &header, &logo, &viewport, &deck, &chrome, &legend];
+        let slab = SlabLayers::new(&layers);
+        PresentedSlab::new(&slab, self.presentation).present_for(view_frame, canvas, target);
     }
 
     fn emit_rows(
@@ -115,47 +106,42 @@ impl<'a> ControlsTablet<'a> {
     }
 }
 
-/// `GlassSlab` decorator painting the context-specific lower viewport legend or title band (`2` private fields).
-struct HudLegendSlab<S> {
-    origin: S,
+/// `GlassSlab` layer painting the context-specific lower viewport legend or title band (`1` private field).
+struct HudLegendSlab {
     context: SlateContext,
 }
 
-impl<S> HudLegendSlab<S> {
-    const fn new(origin: S, context: SlateContext) -> Self {
-        Self { origin, context }
+impl HudLegendSlab {
+    const fn new(context: SlateContext) -> Self {
+        Self { context }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for HudLegendSlab<S> {
+impl GlassSlab for HudLegendSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         self.context.emit_viewport_footer(frame, target);
     }
 }
 
-/// `GlassSlab` decorator layering live keybinding rows and chrome typography onto the Controls glass slab (`4` private fields).
-struct ControlsChromeSlab<'a, S> {
-    origin: S,
+/// `GlassSlab` layer painting live keybinding rows and chrome typography onto the Controls glass slab (`3` private fields).
+struct ControlsChromeSlab<'a> {
     tablet: ControlsTablet<'a>,
     contour: SlabContour,
     rows: Vec<(&'static str, String)>,
 }
 
-impl<'a, S> ControlsChromeSlab<'a, S> {
+impl<'a> ControlsChromeSlab<'a> {
     const fn new(
-        origin: S,
         tablet: ControlsTablet<'a>,
         contour: SlabContour,
         rows: Vec<(&'static str, String)>,
     ) -> Self {
-        Self { origin, tablet, contour, rows }
+        Self { tablet, contour, rows }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for ControlsChromeSlab<'_, S> {
+impl GlassSlab for ControlsChromeSlab<'_> {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         let normal = self.contour.normal_on(frame);
         self.tablet.emit_rows(frame, normal, &self.rows, self.rows.len() > 5, target);
         self.tablet.emit_chrome_ink(frame, self.rows.len(), target);

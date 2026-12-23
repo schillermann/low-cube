@@ -78,13 +78,33 @@ impl<M> AimedSeatAllowance<M> {
     }
 }
 
-impl AimedSeatAllowance<DedicatedMediumSeat<DedicatedMediumSeat<NoMediumSeat>>> {
-    /// Secondary constructor composing click-admissible cabin seats (`CrashCouch` and `CrewBerth`).
-    pub const fn cabin_seats() -> Self {
-        Self::new(DedicatedMediumSeat::new(
+/// Domain envelope concealing click-admissible cabin seats (`CrashCouch` and `CrewBerth`, `1` field).
+#[derive(Clone, Copy, Debug)]
+pub struct CabinSeatAllowance {
+    origin: AimedSeatAllowance<DedicatedMediumSeat<DedicatedMediumSeat<NoMediumSeat>>>,
+}
+
+impl CabinSeatAllowance {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(
+        origin: AimedSeatAllowance<DedicatedMediumSeat<DedicatedMediumSeat<NoMediumSeat>>>,
+    ) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor assembling click-admissible cabin seats (`CrashCouch` and `CrewBerth`).
+    pub const fn assembled() -> Self {
+        let seats = DedicatedMediumSeat::new(
             DedicatedMediumSeat::new(NoMediumSeat::new(), BlockMedium::CrewBerth),
             BlockMedium::CrashCouch,
-        ))
+        );
+        Self::new(AimedSeatAllowance::new(seats))
+    }
+}
+
+impl SeatAllowance for CabinSeatAllowance {
+    fn admits(&self, eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) -> bool {
+        self.origin.admits(eye, view_dir, world)
     }
 }
 
@@ -118,9 +138,9 @@ mod tests {
         let spot = world.constrain_to_surface(Vec3::new(1.25, 10.0, 1.25), 1.0);
         let eye = spot + Vec3::Y * 1.62;
         assert!(AnySurfaceSeat::new().admits(eye, Vec3::NEG_Y, &world));
-        assert!(!AimedSeatAllowance::cabin_seats().admits(eye, Vec3::NEG_Y, &world));
+        assert!(!CabinSeatAllowance::assembled().admits(eye, Vec3::NEG_Y, &world));
         let couch = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CrashCouch);
         assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot + Vec3::X * 2.0, couch));
-        assert!(AimedSeatAllowance::cabin_seats().admits(eye, Vec3::NEG_Y, &world));
+        assert!(CabinSeatAllowance::assembled().admits(eye, Vec3::NEG_Y, &world));
     }
 }

@@ -108,7 +108,7 @@ pub struct ServerDisplay {
 
 impl ServerDisplay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(chain: ArgumentDisplay<FileDisplay<WindowedChoice>>) -> Self {
+    const fn new(chain: ArgumentDisplay<FileDisplay<WindowedChoice>>) -> Self {
         Self { chain }
     }
 

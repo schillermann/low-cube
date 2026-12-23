@@ -1,5 +1,8 @@
+mod scene;
 #[cfg(test)]
 mod tests;
+
+pub use self::scene::ScenePhotometry;
 
 use std::time::Instant;
 use glam::Vec3;

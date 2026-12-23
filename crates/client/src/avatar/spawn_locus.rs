@@ -87,12 +87,29 @@ impl<L> SurfaceGrounded<L> {
     }
 }
 
-pub(super) type SanctuarySpawn = SurfaceGrounded<AssignedSpawn<SanctuaryPlinth<SurfaceCrown>>>;
+/// Domain envelope concealing the sanctuary spawn resolution chain (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SanctuarySpawn {
+    origin: SurfaceGrounded<AssignedSpawn<SanctuaryPlinth<SurfaceCrown>>>,
+}
 
-impl SurfaceGrounded<AssignedSpawn<SanctuaryPlinth<SurfaceCrown>>> {
-    /// Composed sanctuary spawn chain grounding assigned beacons, sanctuary plinths, and crown fallback.
-    pub(super) const fn sanctuary() -> Self {
-        Self::new(AssignedSpawn::new(SanctuaryPlinth::new(SurfaceCrown::new())))
+impl SanctuarySpawn {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(origin: SurfaceGrounded<AssignedSpawn<SanctuaryPlinth<SurfaceCrown>>>) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor grounding assigned beacons, sanctuary plinths, and crown fallback.
+    pub(super) const fn assembled() -> Self {
+        Self::new(SurfaceGrounded::new(AssignedSpawn::new(SanctuaryPlinth::new(
+            SurfaceCrown::new(),
+        ))))
+    }
+}
+
+impl SpawnLocus for SanctuarySpawn {
+    fn locate(&self, world: &dyn PlanetaryWorld) -> Vec3 {
+        self.origin.locate(world)
     }
 }
 

@@ -123,15 +123,34 @@ impl<M: ChatMedium> ChatMedium for SuitTransceiverMedium<M> {
     }
 }
 
-impl SuitTransceiverMedium<AtmosphericVoiceMedium<CabinIntercomMedium<HelmetContactMedium>>> {
-    /// Assembles the full Hard-Sci-Fi acoustic/radio medium chain (`SuitTransceiver -> AtmosphericVoice -> CabinIntercom -> HelmetContact`).
-    pub const fn cosmos() -> Self {
-        Self::new(
-            AtmosphericVoiceMedium::new(
-                CabinIntercomMedium::new(HelmetContactMedium::visor_touch()),
-                CHAT_EARSHOT_METERS,
-            ),
-            SUIT_RADIO_METERS,
-        )
+/// Domain envelope concealing the Hard-Sci-Fi acoustic/radio chat propagation chain (`1` field).
+#[derive(Clone, Copy, Debug)]
+pub struct CosmosChatMedium {
+    origin: SuitTransceiverMedium<AtmosphericVoiceMedium<CabinIntercomMedium<HelmetContactMedium>>>,
+}
+
+impl CosmosChatMedium {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(
+        origin: SuitTransceiverMedium<
+            AtmosphericVoiceMedium<CabinIntercomMedium<HelmetContactMedium>>,
+        >,
+    ) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor assembling the full acoustic, cabin intercom, helmet-touch, and EVA radio stack.
+    pub const fn assembled() -> Self {
+        let atmospheric = AtmosphericVoiceMedium::new(
+            CabinIntercomMedium::new(HelmetContactMedium::visor_touch()),
+            CHAT_EARSHOT_METERS,
+        );
+        Self::new(SuitTransceiverMedium::new(atmospheric, SUIT_RADIO_METERS))
+    }
+}
+
+impl ChatMedium for CosmosChatMedium {
+    fn carries(&self, speaker: ChatLocus, listener: ChatLocus) -> bool {
+        self.origin.carries(speaker, listener)
     }
 }

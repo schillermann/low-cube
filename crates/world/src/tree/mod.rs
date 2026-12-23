@@ -14,6 +14,7 @@ mod meridian_ground;
 mod planting_ground;
 mod polyhedral_crown;
 mod prism_trunk;
+mod sanctuary_soil;
 mod sector_forest;
 mod sector_grove;
 mod seeded_ground;

@@ -111,22 +111,6 @@ impl<'a, P> MoldedPerch<'a, P> {
     }
 }
 
-impl<'a> MoldedPerch<'a, ClearancePerch<'a, TerrainPerch<'a>>> {
-    /// Secondary constructor composing the `MoldedPerch(ClearancePerch(TerrainPerch))` decorator chain.
-    pub(crate) const fn over_terrain(
-        strata: &'a NaturalStrata,
-        shafts: &'a ShaftExcavation,
-        molds: &'a dyn MoldedStructure,
-        frame: &'a SurfaceFrame,
-    ) -> Self {
-        Self::new(
-            ClearancePerch::new(TerrainPerch::new(strata, shafts, frame), molds, frame),
-            molds,
-            frame,
-        )
-    }
-}
-
 impl<P: SurfacePerch> SurfacePerch for MoldedPerch<'_, P> {
     fn resolve(&self, u: i32, v: i32, layer_elev: f32, eye_uv: (f32, f32)) -> Option<VehicleAssembly> {
         if self.molds.layer_occupied_at(u, v, layer_elev) {
@@ -179,15 +163,58 @@ impl<'a, P> DoorwayGuardedSurfacePerch<'a, P> {
     }
 }
 
-impl<'a> DoorwayGuardedSurfacePerch<'a, MoldedPerch<'a, ClearancePerch<'a, TerrainPerch<'a>>>> {
-    /// Secondary constructor composing `DoorwayGuardedSurfacePerch(MoldedPerch(ClearancePerch(TerrainPerch)))`.
+struct GroundedPerch<'a> {
+    origin: MoldedPerch<'a, ClearancePerch<'a, TerrainPerch<'a>>>,
+}
+
+impl<'a> GroundedPerch<'a> {
+    const fn new(origin: MoldedPerch<'a, ClearancePerch<'a, TerrainPerch<'a>>>) -> Self {
+        Self { origin }
+    }
+
+    const fn over_terrain(
+        strata: &'a NaturalStrata,
+        shafts: &'a ShaftExcavation,
+        molds: &'a dyn MoldedStructure,
+        frame: &'a SurfaceFrame,
+    ) -> Self {
+        let clearance = ClearancePerch::new(TerrainPerch::new(strata, shafts, frame), molds, frame);
+        Self::new(MoldedPerch::new(clearance, molds, frame))
+    }
+}
+
+impl SurfacePerch for GroundedPerch<'_> {
+    fn resolve(&self, u: i32, v: i32, layer_elev: f32, eye_uv: (f32, f32)) -> Option<VehicleAssembly> {
+        self.origin.resolve(u, v, layer_elev, eye_uv)
+    }
+}
+
+/// Domain envelope concealing the doorway-guarded molded terrain perch chain (`1` field).
+pub(crate) struct SurfaceTerrainPerch<'a> {
+    origin: DoorwayGuardedSurfacePerch<'a, GroundedPerch<'a>>,
+}
+
+impl<'a> SurfaceTerrainPerch<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(origin: DoorwayGuardedSurfacePerch<'a, GroundedPerch<'a>>) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor assembling the doorway-guarded surface terrain perch.
     pub(crate) const fn over_terrain(
         strata: &'a NaturalStrata,
         shafts: &'a ShaftExcavation,
         molds: &'a dyn MoldedStructure,
         frame: &'a SurfaceFrame,
     ) -> Self {
-        Self::new(MoldedPerch::over_terrain(strata, shafts, molds, frame), molds)
+        let grounded = GroundedPerch::over_terrain(strata, shafts, molds, frame);
+        Self::new(DoorwayGuardedSurfacePerch::new(grounded, molds))
+    }
+}
+
+impl SurfacePerch for SurfaceTerrainPerch<'_> {
+    fn resolve(&self, u: i32, v: i32, layer_elev: f32, eye_uv: (f32, f32)) -> Option<VehicleAssembly> {
+        self.origin.resolve(u, v, layer_elev, eye_uv)
     }
 }
 

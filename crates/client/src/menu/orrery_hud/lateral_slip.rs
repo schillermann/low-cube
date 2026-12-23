@@ -7,18 +7,17 @@ use super::sight_stage::{BELLY_GUARD_RADIUS, DirectionSight, HudSightStage};
 const SLIP_CYAN: Vec3 = Vec3::new(0.34, 0.94, 1.00);
 const SLIP_WARN: Vec3 = Vec3::new(1.00, 0.68, 0.24);
 
-/// `OpticOverlay` decorator projecting horizontal retrograde/slip guidance in Belly-Camera (`<= 4` fields).
+/// `OpticOverlay` layer projecting horizontal retrograde/slip guidance in Belly-Camera (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct LateralSlipOverlay<O> {
-    origin: O,
+pub struct LateralSlipOverlay {
     stage: HudSightStage,
     trace: TouchdownTrace,
 }
 
-impl<O> LateralSlipOverlay<O> {
+impl LateralSlipOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: O, stage: HudSightStage, trace: TouchdownTrace) -> Self {
-        Self { origin, stage, trace }
+    pub const fn new(stage: HudSightStage, trace: TouchdownTrace) -> Self {
+        Self { stage, trace }
     }
 
     fn emit_slip_reticle(&self, center: Vec2, color: Vec3, target: &mut dyn MeshTarget) {
@@ -35,9 +34,8 @@ impl<O> LateralSlipOverlay<O> {
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for LateralSlipOverlay<O> {
+impl OpticOverlay for LateralSlipOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let pen = self.stage.pen();
         self.trace.visit_predicted(|fp| {
             fp.visit_slip(0.35, |slip_dir, slip_speed| {

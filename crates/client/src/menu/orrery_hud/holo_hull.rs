@@ -12,32 +12,37 @@ pub(super) trait ShipGlyph {
     fn paint(&self, stage: SchematicStage, bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget);
 }
 
-/// Null-Object `ShipGlyph` serving as a clean origin without decorative rings or crossbars (`0` fields).
-#[derive(Clone, Copy, Debug)]
-pub(super) struct BlankShipCanvas;
+/// Composite `ShipGlyph` painting an ordered slice of schematic layers (`1` field).
+#[derive(Clone, Copy)]
+pub(super) struct ShipGlyphLayers<'a> {
+    layers: &'a [&'a dyn ShipGlyph],
+}
 
-impl BlankShipCanvas {
-    /// Primary constructor doing nothing except returning the origin value.
-    pub(super) const fn new() -> Self {
-        Self
+impl<'a> ShipGlyphLayers<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(layers: &'a [&'a dyn ShipGlyph]) -> Self {
+        Self { layers }
     }
 }
 
-impl ShipGlyph for BlankShipCanvas {
-    fn paint(&self, _stage: SchematicStage, _bounds: (f32, f32, f32, f32), _target: &mut dyn MeshTarget) {}
+impl ShipGlyph for ShipGlyphLayers<'_> {
+    fn paint(&self, stage: SchematicStage, bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget) {
+        for layer in self.layers {
+            layer.paint(stage, bounds, target);
+        }
+    }
 }
 
-/// `ShipGlyph` decorator layering the HUD-green translucent 2D hull silhouette, core highlight, and contour (`2` fields).
+/// `ShipGlyph` layer painting the HUD-green translucent 2D hull silhouette, core highlight, and contour (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct HoloHullLayer<'a, G> {
-    origin: G,
+pub(super) struct HoloHullLayer<'a> {
     wireframe: &'a HullWireframe,
 }
 
-impl<'a, G> HoloHullLayer<'a, G> {
+impl<'a> HoloHullLayer<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: G, wireframe: &'a HullWireframe) -> Self {
-        Self { origin, wireframe }
+    pub(super) const fn new(wireframe: &'a HullWireframe) -> Self {
+        Self { wireframe }
     }
 
     fn emit_trapezoid(
@@ -65,10 +70,8 @@ impl<'a, G> HoloHullLayer<'a, G> {
     }
 }
 
-impl<G: ShipGlyph> ShipGlyph for HoloHullLayer<'_, G> {
+impl ShipGlyph for HoloHullLayer<'_> {
     fn paint(&self, stage: SchematicStage, bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget) {
-        self.origin.paint(stage, bounds, target);
-
         let mut edges = [(Vec3::ZERO, Vec3::ZERO); MAX_WIRE_EDGES];
         let mut elen = 0usize;
         self.wireframe.visit_edges(|a, b| {

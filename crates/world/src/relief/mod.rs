@@ -52,6 +52,7 @@ pub(crate) use craft_entity::PosedHull;
 pub(crate) use molded_structure::{MoldedStructure, SanctuaryPlinth, SectorCanvas, SectorVault};
 pub(crate) use perch::{
     DoorwayGuardedSurfacePerch, FleetInterceptPerch, HelmOrientedPerch, PerchSite, SurfacePerch,
+    SurfaceTerrainPerch,
 };
 pub(crate) use natural_strata::NaturalStrata;
 pub(crate) use shaft_excavation::ShaftExcavation;

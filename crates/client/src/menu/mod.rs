@@ -163,3 +163,66 @@ pub trait SessionModal {
     fn emit_studio(&self, target: &mut dyn MeshTarget);
     fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame);
 }
+
+impl SessionModal for Box<dyn SessionModal> {
+    fn open(&self) -> bool { (**self).open() }
+    #[cfg(test)]
+    fn dialing_active(&self) -> bool { (**self).dialing_active() }
+    fn toggle_gameplay_trigger(
+        &mut self,
+        trigger: InputTrigger,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn world::PlanetaryWorld,
+    ) -> bool {
+        (**self).toggle_gameplay_trigger(trigger, surface, avatar, world)
+    }
+    fn interact_hand(
+        &mut self,
+        side: f32,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn world::PlanetaryWorld,
+    ) -> bool {
+        (**self).interact_hand(side, surface, avatar, world)
+    }
+    fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn world::PlanetaryWorld) {
+        (**self).sync_world_chart(avatar, world);
+    }
+    fn sync_portal_chat(&mut self, world: &mut dyn world::PlanetaryWorld) {
+        (**self).sync_portal_chat(world);
+    }
+    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
+        (**self).toggle_escape(surface)
+    }
+    fn reopen_pause(&mut self) { (**self).reopen_pause(); }
+    fn focus_regained(&mut self) -> ModalDirective { (**self).focus_regained() }
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        (**self).sync_viewport(frame, fullscreen, ui_scale);
+    }
+    fn move_cursor(&mut self, point: ScreenPoint) { (**self).move_cursor(point); }
+    fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
+        (**self).press_mouse(surface, avatar)
+    }
+    fn release_mouse(&mut self) { (**self).release_mouse(); }
+    fn handle_key(&mut self, code: KeyCode, ctrl_held: bool, avatar: &mut dyn Avatar) -> ModalDirective {
+        (**self).handle_key(code, ctrl_held, avatar)
+    }
+    fn handle_text(&mut self, text: &str) { (**self).handle_text(text); }
+    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
+        (**self).handle_trigger(trigger, avatar)
+    }
+    fn sync_controls(&self, controls: &mut dyn KeyboardControls) { (**self).sync_controls(controls); }
+    fn announce_portal(&mut self, invite: PortalInvite) { (**self).announce_portal(invite); }
+    fn announce_auto_punch(&mut self) { (**self).announce_auto_punch(); }
+    fn announce_punch_code(&mut self, punch_code: String) { (**self).announce_punch_code(punch_code); }
+    fn complete_join(&mut self, surface: &dyn PlatformSurface) { (**self).complete_join(surface); }
+    fn report_join_failure(&mut self) { (**self).report_join_failure(); }
+    fn step(&mut self, dt: f32) { (**self).step(dt); }
+    #[cfg(test)]
+    fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) { (**self).emit_ui(avatar, target); }
+    fn emit_studio(&self, target: &mut dyn MeshTarget) { (**self).emit_studio(target); }
+    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
+        (**self).draw_layer(pass, avatar, frame);
+    }
+}

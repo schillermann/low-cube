@@ -8,18 +8,17 @@ const HOLO_BODY: Vec3 = PhosphorTone::FarBand.color();
 const RIB_HUD: Vec3 = PhosphorTone::SpineRule.color();
 const DETAIL_HUD: Vec3 = PhosphorTone::StationLabel.color();
 
-/// `ShipGlyph` decorator layering internal stringers, interstage truss bracing, swept tail fins,
-/// and a pointed nosecone fairing with pitot mast and cockpit viewports onto a hull (`2` fields).
+/// `ShipGlyph` layer painting internal stringers, interstage truss bracing, swept tail fins,
+/// and a pointed nosecone fairing with pitot mast and cockpit viewports onto a hull (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct HullDetailLayer<'a, G> {
-    origin: G,
+pub(super) struct HullDetailLayer<'a> {
     wireframe: &'a HullWireframe,
 }
 
-impl<'a, G> HullDetailLayer<'a, G> {
+impl<'a> HullDetailLayer<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: G, wireframe: &'a HullWireframe) -> Self {
-        Self { origin, wireframe }
+    pub(super) const fn new(wireframe: &'a HullWireframe) -> Self {
+        Self { wireframe }
     }
 
     fn emit_nosecone(
@@ -150,10 +149,8 @@ impl<'a, G> HullDetailLayer<'a, G> {
     }
 }
 
-impl<G: ShipGlyph> ShipGlyph for HullDetailLayer<'_, G> {
+impl ShipGlyph for HullDetailLayer<'_> {
     fn paint(&self, stage: SchematicStage, bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget) {
-        self.origin.paint(stage, bounds, target);
-
         let mut edges = [(Vec3::ZERO, Vec3::ZERO); MAX_WIRE_EDGES];
         let mut elen = 0usize;
         self.wireframe.visit_edges(|a, b| {

@@ -49,24 +49,21 @@ impl ThrustTelemetry {
     }
 }
 
-/// `ShipGlyph` decorator rendering the calm, stationary `SPEED` readout at the rocket frame base (`2` fields).
+/// `ShipGlyph` layer rendering the calm, stationary `SPEED` readout at the rocket frame foot (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct SpeedReadoutLayer<G> {
-    origin: G,
+pub(super) struct SpeedReadoutLayer {
     speed_mps: f32,
 }
 
-impl<G> SpeedReadoutLayer<G> {
+impl SpeedReadoutLayer {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: G, speed_mps: f32) -> Self {
-        Self { origin, speed_mps }
+    pub(super) const fn new(speed_mps: f32) -> Self {
+        Self { speed_mps }
     }
 }
 
-impl<G: ShipGlyph> ShipGlyph for SpeedReadoutLayer<G> {
+impl ShipGlyph for SpeedReadoutLayer {
     fn paint(&self, stage: SchematicStage, bounds: (f32, f32, f32, f32), target: &mut dyn MeshTarget) {
-        self.origin.paint(stage, bounds, target);
-
         let s = self.speed_mps.max(0.0);
         let label = if s >= 1_000.0 {
             format!("SPEED {:.1} KM/S", s * 0.001)

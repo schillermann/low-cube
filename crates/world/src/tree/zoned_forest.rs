@@ -3,20 +3,15 @@ use crate::{ClimateZone, Face, SurfaceFrame, WorldSeed};
 use super::arboreal::Arboreal;
 use super::arctic_pine::ArcticPine;
 use super::desert_succulent::DesertSucculent;
-use super::full_cube_ground::FullCubeGround;
 use super::jungle_emergent::JungleEmergent;
-use super::meridian_ground::MeridianGround;
 use super::planting_ground::PlantingGround;
-use super::seeded_ground::SeededGround;
+use super::sanctuary_soil::SanctuarySoil;
 use super::solid_arboreal::SolidArboreal;
-use super::spawn_ground::SpawnSanctuaryGround;
 use super::species::TreeSpecies;
 use super::standing::StandingTree;
 use super::steppe_acacia::SteppeAcacia;
-use super::surface_ground::SurfaceGround;
 use super::temperate_oak::TemperateOak;
 use super::volcanic_spire::VolcanicSpire;
-use super::woodland_ground::WoodlandGround;
 
 /// Biome-adapted forest canopy tailored to a specific climate zone.
 pub struct ZonedForest {
@@ -80,12 +75,7 @@ impl ZonedForest {
         let Some((start_u, end_u, start_v, end_v, step)) = Self::sector_bounds(half_size, key) else {
             return pos;
         };
-        let surface_ground = SurfaceGround::new(origin, frame, half_size);
-        let full_cube_ground = FullCubeGround::new(surface_ground, origin, frame, half_size);
-        let woodland_ground = WoodlandGround::in_zone(full_cube_ground, self.zone);
-        let seeded_ground = SeededGround::new(woodland_ground, self.seed);
-        let meridian_ground = MeridianGround::new(seeded_ground, 1.2);
-        let ground = SpawnSanctuaryGround::new(meridian_ground, self.zone, 4.5);
+        let ground = SanctuarySoil::for_zone(origin, frame, half_size, (self.zone, self.seed));
 
         let mut cell_u = start_u;
         while cell_u <= end_u {
@@ -126,12 +116,7 @@ impl ZonedForest {
         let Some((start_u, end_u, start_v, end_v, step)) = Self::sector_bounds(half_size, key) else {
             return peak;
         };
-        let surface_ground = SurfaceGround::new(origin, frame, half_size);
-        let full_cube_ground = FullCubeGround::new(surface_ground, origin, frame, half_size);
-        let woodland_ground = WoodlandGround::in_zone(full_cube_ground, self.zone);
-        let seeded_ground = SeededGround::new(woodland_ground, self.seed);
-        let meridian_ground = MeridianGround::new(seeded_ground, 1.2);
-        let ground = SpawnSanctuaryGround::new(meridian_ground, self.zone, 4.5);
+        let ground = SanctuarySoil::for_zone(origin, frame, half_size, (self.zone, self.seed));
 
         let mut cell_u = start_u;
         while cell_u <= end_u {
@@ -168,12 +153,7 @@ impl ZonedForest {
             return Vec::new();
         };
         let mut trees = Vec::new();
-        let surface_ground = SurfaceGround::new(origin, &frame, half_size);
-        let full_cube_ground = FullCubeGround::new(surface_ground, origin, &frame, half_size);
-        let woodland_ground = WoodlandGround::in_zone(full_cube_ground, self.zone);
-        let seeded_ground = SeededGround::new(woodland_ground, self.seed);
-        let meridian_ground = MeridianGround::new(seeded_ground, 1.2);
-        let ground = SpawnSanctuaryGround::new(meridian_ground, self.zone, 4.5);
+        let ground = SanctuarySoil::for_zone(origin, &frame, half_size, (self.zone, self.seed));
 
         let mut cell_u = start_u;
         while cell_u <= end_u {

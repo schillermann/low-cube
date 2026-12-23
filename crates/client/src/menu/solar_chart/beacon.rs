@@ -12,7 +12,7 @@ const CUBE_EDGES: [(usize, usize); 12] = [
     (0, 4), (1, 5), (2, 6), (3, 7),
 ];
 
-/// Focused 1-method contract for composable 3D Solar Chart hologram decorators.
+/// Focused 1-method contract for composable 3D Solar Chart hologram layers.
 pub(super) trait ChartLayer {
     fn paint(&self, pen: ChartPen, target: &mut dyn MeshTarget);
 }
@@ -196,25 +196,23 @@ impl ChartPen {
     }
 }
 
-/// `ChartLayer` decorator emitting the blinking 3D rocket chevron, pulsing sonar ring, and altitude stem (`4` fields).
+/// `ChartLayer` emitting the blinking 3D rocket chevron, pulsing sonar ring, and altitude stem (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct RocketBeaconLayer<L> {
-    origin: L,
+pub(super) struct RocketBeaconLayer {
     ship_pos: Vec3,
     motion: (Vec3, Vec3),
     ecliptic_y: f64,
 }
 
-impl<L> RocketBeaconLayer<L> {
+impl RocketBeaconLayer {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: L, ship_pos: Vec3, motion: (Vec3, Vec3), ecliptic_y: f64) -> Self {
-        Self { origin, ship_pos, motion, ecliptic_y }
+    pub(super) const fn new(ship_pos: Vec3, motion: (Vec3, Vec3), ecliptic_y: f64) -> Self {
+        Self { ship_pos, motion, ecliptic_y }
     }
 }
 
-impl<L: ChartLayer> ChartLayer for RocketBeaconLayer<L> {
+impl ChartLayer for RocketBeaconLayer {
     fn paint(&self, pen: ChartPen, target: &mut dyn MeshTarget) {
-        self.origin.paint(pen, target);
         let ship_3d = self.ship_pos.as_dvec3();
         let (nose_axis, velocity) = self.motion;
         pen.present_pulse(|col, blink, sonar_r, sonar_fade| {
@@ -252,22 +250,19 @@ impl<L: ChartLayer> ChartLayer for RocketBeaconLayer<L> {
     }
 }
 
-/// `ChartLayer` decorator stamping the color-coded 3D map legend in the bottom-left canvas corner (`1` field).
+/// `ChartLayer` stamping the color-coded 3D map legend in the bottom-left canvas corner (`0` fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ChartLegendLayer<L> {
-    origin: L,
-}
+pub(super) struct ChartLegendLayer;
 
-impl<L> ChartLegendLayer<L> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: L) -> Self {
-        Self { origin }
+impl ChartLegendLayer {
+    /// Primary constructor initializing the chart legend layer.
+    pub(super) const fn new() -> Self {
+        Self
     }
 }
 
-impl<L: ChartLayer> ChartLayer for ChartLegendLayer<L> {
+impl ChartLayer for ChartLegendLayer {
     fn paint(&self, pen: ChartPen, target: &mut dyn MeshTarget) {
-        self.origin.paint(pen, target);
         let ux = pen.inv_aspect();
         pen.present_pulse(|ship_col, _, _, _| {
             let items = [

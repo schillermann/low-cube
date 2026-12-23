@@ -6,32 +6,29 @@ use super::overlays::OpticOverlay;
 use super::phosphor::{ClosureKinematics, PhosphorTone};
 use super::sight_stage::{BELLY_GUARD_RADIUS, HudSightStage, WorldSight};
 
-/// `OpticOverlay` decorator projecting diegetic target distance and closing rate (`CLS`) directly
-/// beneath the 3D target-lock brackets in space (`4` fields).
+/// `OpticOverlay` layer projecting diegetic target distance and closing rate (`CLS`) directly
+/// beneath the 3D target-lock brackets in space (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct TargetRangeTagOverlay<O> {
-    origin: O,
+pub struct TargetRangeTagOverlay {
     target_world: Vec3,
     view_proj: Mat4,
     kinematics_ux: (ClosureKinematics, f32),
 }
 
-impl<O> TargetRangeTagOverlay<O> {
+impl TargetRangeTagOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        origin: O,
         target_world: Vec3,
         view_proj: Mat4,
         kinematics: ClosureKinematics,
         inv_aspect: f32,
     ) -> Self {
-        Self { origin, target_world, view_proj, kinematics_ux: (kinematics, inv_aspect) }
+        Self { target_world, view_proj, kinematics_ux: (kinematics, inv_aspect) }
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for TargetRangeTagOverlay<O> {
+impl OpticOverlay for TargetRangeTagOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let clip = self.view_proj * self.target_world.extend(1.0);
         if clip.w <= 0.15 {
             return;
@@ -52,25 +49,23 @@ impl<O: OpticOverlay> OpticOverlay for TargetRangeTagOverlay<O> {
     }
 }
 
-/// `OpticOverlay` decorator projecting diegetic lunar/planetary pad altitude (`ALT`) and sink rate
-/// directly beneath the Belly-Camera touchdown marker (`4` fields).
+/// `OpticOverlay` layer projecting diegetic lunar/planetary pad altitude (`ALT`) and sink rate
+/// directly beneath the Belly-Camera touchdown marker (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct BellyAltitudeTagOverlay<O> {
-    origin: O,
+pub struct BellyAltitudeTagOverlay {
     stage: HudSightStage,
     trace: TouchdownTrace,
     kinematics: ClosureKinematics,
 }
 
-impl<O> BellyAltitudeTagOverlay<O> {
+impl BellyAltitudeTagOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        origin: O,
         stage: HudSightStage,
         trace: TouchdownTrace,
         kinematics: ClosureKinematics,
     ) -> Self {
-        Self { origin, stage, trace, kinematics }
+        Self { stage, trace, kinematics }
     }
 
     fn emit_at(&self, anchor: Vec2, target: &mut dyn MeshTarget) {
@@ -85,9 +80,8 @@ impl<O> BellyAltitudeTagOverlay<O> {
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for BellyAltitudeTagOverlay<O> {
+impl OpticOverlay for BellyAltitudeTagOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let mut anchored = false;
         self.trace.visit_predicted(|fp| {
             fp.transfer(|trail, _, _, _| {
@@ -115,7 +109,7 @@ impl<O: OpticOverlay> OpticOverlay for BellyAltitudeTagOverlay<O> {
 mod tests {
     use glam::{Mat4, Vec3};
     use world::{MeshTarget, Quad};
-    use super::super::overlays::{OpticOverlay, SilentOverlay, TargetLockOverlay};
+    use super::super::overlays::{OpticOverlay, OverlayLayers, TargetLockOverlay};
     use super::super::phosphor::ClosureKinematics;
     use super::TargetRangeTagOverlay;
 
@@ -137,16 +131,11 @@ mod tests {
         let vp = Mat4::perspective_rh_gl(1.1, 16.0 / 9.0, 0.1, 500.0)
             * Mat4::look_to_rh(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y);
         let tgt = Vec3::new(0.0, 0.0, -40.0);
-        let locked = TargetLockOverlay::new(SilentOverlay, tgt, vp, 0.5625);
-        let tagged = TargetRangeTagOverlay::new(
-            locked,
-            tgt,
-            vp,
-            ClosureKinematics::new(315.0, -18.4),
-            0.5625,
-        );
+        let locked = TargetLockOverlay::new(tgt, vp, 0.5625);
+        let tagged = TargetRangeTagOverlay::new(tgt, vp, ClosureKinematics::new(315.0, -18.4), 0.5625);
         let mut probe = TagProbe { below_lock: 0 };
-        tagged.emit(&mut probe);
+        let layers: [&dyn OpticOverlay; 2] = [&locked, &tagged];
+        OverlayLayers::new(&layers).emit(&mut probe);
         assert!(probe.below_lock >= 12, "Diegetic tag must render distance and CLS rate beneath lock");
     }
 }

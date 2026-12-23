@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::{MeshTarget, PlanetaryWorld};
 use crate::controls::{InputTrigger, KeyboardControls};
 use super::condition::{AvatarCondition, BlackoutStep};
-use super::spawn_locus::{SanctuarySpawn, SpawnLocus, SurfaceGrounded};
+use super::spawn_locus::{SanctuarySpawn, SpawnLocus};
 use super::AvatarMotor;
 
 /// Polymorphic post-blackout revival frame state avoiding boolean flags or nullable `Option` fields.
@@ -61,7 +61,7 @@ impl<M, S> MortalMotor<M, S> {
 
 impl<M> MortalMotor<M, SanctuarySpawn> {
     pub(super) const fn new(origin: M) -> Self {
-        Self::with_spawn(origin, SurfaceGrounded::sanctuary())
+        Self::with_spawn(origin, SanctuarySpawn::assembled())
     }
 }
 

@@ -7,7 +7,7 @@ use super::burn_magnet::BurnMagnetOverlay;
 use super::compass_ring::CompassRingOverlay;
 use super::course_alignment::CourseAlignmentOverlay;
 use super::lateral_slip::LateralSlipOverlay;
-use super::overlays::{OpticOverlay, SilentOverlay, TargetLockOverlay};
+use super::overlays::{OpticOverlay, OverlayLayers, SilentOverlay, TargetLockOverlay};
 use super::phosphor::ClosureKinematics;
 use super::prograde_drift::ProgradeDriftOverlay;
 use super::propulsion_arcs::PropulsionArcsOverlay;
@@ -56,20 +56,32 @@ impl OpticOverlay for NoseFlightHud {
         let stage = HudSightStage::with_gain(self.view_proj, self.reticle, ux, text_gain);
         self.snapshot.transfer_flight(|atlas, kinematics, course| {
             kinematics.transfer(|ship_pos, _, velocity| {
-                let compass = CompassRingOverlay::new(SilentOverlay, stage, atlas, ship_pos);
-                let drift = ProgradeDriftOverlay::new(compass, stage, kinematics);
+                let compass = CompassRingOverlay::new(stage, atlas, ship_pos);
+                let drift = ProgradeDriftOverlay::new(stage, kinematics);
                 match course {
-                    NavigationCourse::Uncharted => drift.emit(target),
+                    NavigationCourse::Uncharted => {
+                        let layers: [&dyn OpticOverlay; 2] = [&compass, &drift];
+                        OverlayLayers::new(&layers).emit(target);
+                    }
                     NavigationCourse::Charted(arc) => {
                         let phase = kinematics.brake_phase(&arc);
-                        let magnet = BurnMagnetOverlay::new(drift, stage, kinematics, arc);
-                        let aligned = CourseAlignmentOverlay::new(magnet, stage, kinematics, arc);
-                        let braked = BrakeCueOverlay::new(aligned, stage, phase, main_throttle);
+                        let magnet = BurnMagnetOverlay::new(stage, kinematics, arc);
+                        let aligned = CourseAlignmentOverlay::new(stage, kinematics, arc);
+                        let braked = BrakeCueOverlay::new(stage, phase, main_throttle);
                         arc.sample_range(ship_pos, velocity, |tgt_world, dist_m, rate_mps| {
-                            let locked = TargetLockOverlay::new(braked, tgt_world, self.view_proj, ux);
+                            let locked = TargetLockOverlay::new(tgt_world, self.view_proj, ux);
                             let kin = ClosureKinematics::new(dist_m, rate_mps);
-                            TargetRangeTagOverlay::new(locked, tgt_world, self.view_proj, kin, ux)
-                                .emit(target);
+                            let range_tag = TargetRangeTagOverlay::new(tgt_world, self.view_proj, kin, ux);
+                            let layers: [&dyn OpticOverlay; 7] = [
+                                &compass,
+                                &drift,
+                                &magnet,
+                                &aligned,
+                                &braked,
+                                &locked,
+                                &range_tag,
+                            ];
+                            OverlayLayers::new(&layers).emit(target);
                         });
                     }
                 }
@@ -116,22 +128,30 @@ impl OpticOverlay for BellyFlightHud {
         let vp = self.view_proj;
         let stage = HudSightStage::with_gain(vp, self.reticle, ux, text_gain);
         self.snapshot.transfer(|clearance, trace, course, ship_pos| {
-            let ghost = TouchdownGhostOverlay::new(SilentOverlay, stage, trace);
-            let slip = LateralSlipOverlay::new(ghost, stage, trace);
+            let ghost = TouchdownGhostOverlay::new(stage, trace);
+            let slip = LateralSlipOverlay::new(stage, trace);
             clearance.transfer(|in_well, altitude, range_rate| {
                 let kin = ClosureKinematics::new(altitude, range_rate);
                 match course {
                     NavigationCourse::Uncharted if in_well => {
-                        BellyAltitudeTagOverlay::new(slip, stage, trace, kin).emit(target);
+                        let tagged = BellyAltitudeTagOverlay::new(stage, trace, kin);
+                        let layers: [&dyn OpticOverlay; 3] = [&ghost, &slip, &tagged];
+                        OverlayLayers::new(&layers).emit(target);
                     }
-                    NavigationCourse::Uncharted => slip.emit(target),
+                    NavigationCourse::Uncharted => {
+                        let layers: [&dyn OpticOverlay; 2] = [&ghost, &slip];
+                        OverlayLayers::new(&layers).emit(target);
+                    }
                     NavigationCourse::Charted(ref arc) => {
                         arc.sample_range(ship_pos, Vec3::ZERO, |tgt_world, _, _| {
-                            let locked = TargetLockOverlay::new(slip, tgt_world, vp, ux);
+                            let locked = TargetLockOverlay::new(tgt_world, vp, ux);
                             if in_well {
-                                BellyAltitudeTagOverlay::new(locked, stage, trace, kin).emit(target);
+                                let tagged = BellyAltitudeTagOverlay::new(stage, trace, kin);
+                                let layers: [&dyn OpticOverlay; 4] = [&ghost, &slip, &locked, &tagged];
+                                OverlayLayers::new(&layers).emit(target);
                             } else {
-                                locked.emit(target);
+                                let layers: [&dyn OpticOverlay; 3] = [&ghost, &slip, &locked];
+                                OverlayLayers::new(&layers).emit(target);
                             }
                         });
                     }
@@ -141,7 +161,7 @@ impl OpticOverlay for BellyFlightHud {
     }
 }
 
-/// Polymorphic spacecraft hull-optic HUD dispatching Nose and Belly decorator chains without `Option`.
+/// Polymorphic spacecraft hull-optic HUD dispatching Nose and Belly overlay layers without `Option`.
 #[derive(Clone, Copy, Debug)]
 pub struct ShipOpticHud {
     telemetry: OpticTelemetry,

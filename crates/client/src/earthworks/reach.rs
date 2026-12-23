@@ -8,6 +8,30 @@ use super::beam::{
 };
 use super::debris::DigOperation;
 
+struct StratumBeam {
+    origin: ToolGatedBeam<StratumHardnessBeam<MultiToolBeam>>,
+}
+
+impl StratumBeam {
+    const fn new(origin: ToolGatedBeam<StratumHardnessBeam<MultiToolBeam>>) -> Self {
+        Self { origin }
+    }
+
+    const fn eva() -> Self {
+        Self::new(ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter())))
+    }
+}
+
+impl ExcavationBeam for StratumBeam {
+    fn required_ticks(&self, medium: world::BlockMedium) -> u32 {
+        self.origin.required_ticks(medium)
+    }
+
+    fn advance_tick(&self, active: HeldRelic, medium: world::BlockMedium, elapsed_ticks: u32) -> BeamAdvance {
+        self.origin.advance_tick(active, medium, elapsed_ticks)
+    }
+}
+
 /// Encapsulated 3D eye-to-surface sightline for EVA hand contact operations (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct SurfaceReach {
@@ -65,13 +89,7 @@ impl SurfaceReach {
             let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
             return (satchel, attire, dig.with_grip(next_grip), rhythm, cleared);
         }
-        let beam = ResonantBeam::new(
-            NozzleGatedBeam::new(
-                ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter())),
-                nozzle,
-            ),
-            dig.cadence(),
-        );
+        let beam = ResonantBeam::new(NozzleGatedBeam::new(StratumBeam::eva(), nozzle), dig.cadence());
         let site = dig.resolve_site(self.eye, self.view_dir, world);
         match beam.advance_tick(active, medium, dig.elapsed_ticks()) {
             BeamAdvance::Blocked => {

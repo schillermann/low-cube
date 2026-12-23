@@ -73,24 +73,22 @@ impl HairCoiffure {
     }
 }
 
-/// `HeadSculpture` decorator layering sculpted hair locks, curtain bangs, or parted waves onto an inner head.
+/// `HeadSculpture` layer sculpting hair locks, curtain bangs, or parted waves (`2` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct TressedHead<S> {
-    origin: S,
+pub struct TressedHead {
     coiffure: HairCoiffure,
     tints: (Vec3, Vec3),
 }
 
-impl<S> TressedHead<S> {
+impl TressedHead {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: S, coiffure: HairCoiffure, tints: (Vec3, Vec3)) -> Self {
-        Self { origin, coiffure, tints }
+    pub const fn new(coiffure: HairCoiffure, tints: (Vec3, Vec3)) -> Self {
+        Self { coiffure, tints }
     }
 }
 
-impl<S: HeadSculpture> HeadSculpture for TressedHead<S> {
+impl HeadSculpture for TressedHead {
     fn emit(&self, pose: &BodyPose, target: &mut dyn MeshTarget) {
-        self.origin.emit(pose, target);
         let frame = pose.crown_frame();
         self.coiffure.emit(pose, &frame, self.tints, target);
     }

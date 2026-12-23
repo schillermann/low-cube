@@ -6,7 +6,7 @@ use crate::menu::viewfinder::{StripDeck, ViewfinderHud};
 use crate::menu::widget::ScreenBounds;
 use super::phosphor::PhosphorTone;
 
-/// Focused spacecraft hull-camera HUD layer contract supporting decorator composition.
+/// Focused spacecraft hull-camera HUD layer contract supporting composite and decorator assembly.
 pub trait OpticOverlay {
     fn emit(&self, target: &mut dyn MeshTarget);
 }
@@ -19,25 +19,44 @@ impl OpticOverlay for SilentOverlay {
     fn emit(&self, _target: &mut dyn MeshTarget) {}
 }
 
-/// `OpticOverlay` decorator projecting `[ + ]` surface target-lock brackets onto the active hull camera.
+/// Composite `OpticOverlay` emitting an ordered slice of HUD overlay layers (`1` field).
+#[derive(Clone, Copy)]
+pub(super) struct OverlayLayers<'a> {
+    layers: &'a [&'a dyn OpticOverlay],
+}
+
+impl<'a> OverlayLayers<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(layers: &'a [&'a dyn OpticOverlay]) -> Self {
+        Self { layers }
+    }
+}
+
+impl OpticOverlay for OverlayLayers<'_> {
+    fn emit(&self, target: &mut dyn MeshTarget) {
+        for layer in self.layers {
+            layer.emit(target);
+        }
+    }
+}
+
+/// `OpticOverlay` layer projecting `[ + ]` surface target-lock brackets onto the active hull camera (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct TargetLockOverlay<T> {
-    origin: T,
+pub struct TargetLockOverlay {
     target_world: Vec3,
     view_proj: Mat4,
     inv_aspect: f32,
 }
 
-impl<T> TargetLockOverlay<T> {
+impl TargetLockOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: T, target_world: Vec3, view_proj: Mat4, inv_aspect: f32) -> Self {
-        Self { origin, target_world, view_proj, inv_aspect }
+    pub const fn new(target_world: Vec3, view_proj: Mat4, inv_aspect: f32) -> Self {
+        Self { target_world, view_proj, inv_aspect }
     }
 }
 
-impl<T: OpticOverlay> OpticOverlay for TargetLockOverlay<T> {
+impl OpticOverlay for TargetLockOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let clip = self.view_proj * self.target_world.extend(1.0);
         if clip.w <= 0.15 {
             return;

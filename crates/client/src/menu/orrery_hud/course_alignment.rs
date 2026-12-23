@@ -4,30 +4,27 @@ use crate::drive::{FlightKinematics, TransferArc};
 use super::overlays::OpticOverlay;
 use super::sight_stage::{COMPASS_RADIUS, HudSightStage};
 
-/// `OpticOverlay` decorator stamping traffic-light `ON TARGET` / `STEER TO AIM` / `FLIP TO BRAKE` guidance below the compass ring (`4` fields).
+/// `OpticOverlay` layer stamping traffic-light `ON TARGET` / `STEER TO AIM` / `FLIP TO BRAKE` guidance below the compass ring (`3` fields).
 #[derive(Clone, Copy, Debug)]
-pub struct CourseAlignmentOverlay<O> {
-    origin: O,
+pub struct CourseAlignmentOverlay {
     stage: HudSightStage,
     kinematics: FlightKinematics,
     arc: TransferArc,
 }
 
-impl<O> CourseAlignmentOverlay<O> {
+impl CourseAlignmentOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
-        origin: O,
         stage: HudSightStage,
         kinematics: FlightKinematics,
         arc: TransferArc,
     ) -> Self {
-        Self { origin, stage, kinematics, arc }
+        Self { stage, kinematics, arc }
     }
 }
 
-impl<O: OpticOverlay> OpticOverlay for CourseAlignmentOverlay<O> {
+impl OpticOverlay for CourseAlignmentOverlay {
     fn emit(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit(target);
         let pen = self.stage.pen();
         let guidance = self.kinematics.burn_guidance(&self.arc);
         self.kinematics.transfer(|ship_pos, nose_axis, velocity| {

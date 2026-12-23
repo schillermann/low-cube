@@ -5,10 +5,8 @@ use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardContr
 use crate::holo_slate::SightCapture;
 use super::build_projection::{BuildBlockProjection, RisingBuildProjection, TintedProjection};
 use super::deck_hologram::StanceDeckStage;
-use super::impulse::{
-    CoatNozzleImpulse, EmptyHandGuardImpulse, FreeHandInteractImpulse, HandImpulse, ModalGuardImpulse,
-    OreWarningImpulse, OriginImpulse, ToolHandImpulse,
-};
+use super::impulse::{HandImpulse, ModalGuardImpulse};
+use super::impulse_stack::{FreeHandGuards, ToolActionImpulse};
 use super::marker_mount::{
     BlueprintFirstMount, MarkerMount, PlannedBlockMount, PlannedSeed, SatchelDeductedMount,
     SilentSeed, TripodSyncedMount,
@@ -20,17 +18,8 @@ use super::projection::{
 };
 use super::satchel_confirm::SatchelConfirmImpulse;
 use super::stance::{SatchelBlockChoice, ToolStance};
-use super::trigger::{
-    CoatWheelTrigger, ModalBypassTrigger, NozzleCycleTrigger, OriginTrigger, SatchelHoloTrigger,
-    ToolStanceTrigger, ToolTrigger,
-};
-
-/// Pure-OOP `Avatar` decorator orchestrating ambidextrous Multi-Tool posture, holo-beam, and particles (`3` fields).
-pub struct MultiToolAvatar {
-    pub(super) origin: Box<dyn Avatar>,
-    deck: ToolDeck,
-    bindings: ActionBindings,
-}
+use super::trigger::{ModalBypassTrigger, NozzleTriggers, SatchelHoloTrigger, ToolTrigger};
+use super::MultiToolAvatar;
 
 impl MultiToolAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
@@ -141,14 +130,8 @@ impl MultiToolAvatar {
     }
 
     pub(super) fn dispatch_tool_trigger(&mut self, trigger: InputTrigger) -> bool {
-        ModalBypassTrigger::new(SatchelHoloTrigger::new(
-            NozzleCycleTrigger::new(
-                CoatWheelTrigger::new(ToolStanceTrigger::new(OriginTrigger::new(), self.bindings), self.bindings),
-                self.bindings,
-            ),
-            self.bindings,
-        ))
-        .dispatch(trigger, self.origin.as_mut(), &mut self.deck)
+        ModalBypassTrigger::new(SatchelHoloTrigger::new(NozzleTriggers::assembled()))
+            .dispatch(trigger, self.bindings, self.origin.as_mut(), &mut self.deck)
     }
 
     pub(super) fn project_construct(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
@@ -184,13 +167,10 @@ impl MultiToolAvatar {
         seed: S,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        ModalGuardImpulse::new(SatchelConfirmImpulse::new(FreeHandInteractImpulse::new(
-            EmptyHandGuardImpulse::new(CoatNozzleImpulse::new(OreWarningImpulse::new(
-                ToolHandImpulse::new(OriginImpulse::new(), stance, seed),
-                stance,
-            ))),
-        )))
-        .act(side, self.origin.as_mut(), &mut self.deck, world)
+        let action = ToolActionImpulse::armed(stance, seed);
+        let guarded = FreeHandGuards::around(&action);
+        ModalGuardImpulse::new(SatchelConfirmImpulse::new(guarded))
+            .act(side, self.origin.as_mut(), &mut self.deck, world)
     }
 }
 

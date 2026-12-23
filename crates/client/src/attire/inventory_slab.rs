@@ -36,24 +36,22 @@ impl GlassTile {
     }
 }
 
-/// `GlassSlab` decorator layering top-left status pips and the translucent blue Expanse header pill (`3` private fields).
+/// `GlassSlab` layer painting top-left status pips and the translucent blue Expanse header pill (`2` private fields).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct InventoryHeaderSlab<S> {
-    origin: S,
+pub(super) struct InventoryHeaderSlab {
     contour: SlabContour,
     accent: Vec3,
 }
 
-impl<S> InventoryHeaderSlab<S> {
+impl InventoryHeaderSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: S, contour: SlabContour, accent: Vec3) -> Self {
-        Self { origin, contour, accent }
+    pub(super) const fn new(contour: SlabContour, accent: Vec3) -> Self {
+        Self { contour, accent }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for InventoryHeaderSlab<S> {
+impl GlassSlab for InventoryHeaderSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         let (rx, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let normal = self.contour.normal_on(frame);
         let top_mid = ry - 0.027;
@@ -75,23 +73,21 @@ impl<S: GlassSlab> GlassSlab for InventoryHeaderSlab<S> {
     }
 }
 
-/// `GlassSlab` decorator adding the bottom Expanse control strip and quick-tag pill (`2` private fields).
+/// `GlassSlab` layer painting the bottom Expanse control strip and quick-tag pill (`1` private field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct InventoryFooterSlab<S> {
-    origin: S,
+pub(super) struct InventoryFooterSlab {
     contour: SlabContour,
 }
 
-impl<S> InventoryFooterSlab<S> {
+impl InventoryFooterSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: S, contour: SlabContour) -> Self {
-        Self { origin, contour }
+    pub(super) const fn new(contour: SlabContour) -> Self {
+        Self { contour }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for InventoryFooterSlab<S> {
+impl GlassSlab for InventoryFooterSlab {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         let (rx, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let normal = self.contour.normal_on(frame);
         let (foot_y0, foot_y1) = (-ry + 0.010, -ry + 0.034);

@@ -3,9 +3,8 @@ use world::{BlockMold, MeshTarget, Quad, SatchelManifest};
 use crate::attire::{LimbFrame, TabletPresentation};
 use super::catalog::{BlueprintEntry, SlateCategory};
 use super::cube_logo::CubeLogoSlab;
-use super::handheld::{DaylightInk, HandheldGlassSlab, PresentedSlab, SlabInk, TabletInk};
-use super::slab::{GlassSlab, SlabContour, SmokyWellSlab};
-use super::slab_bands::{FooterBandSlab, HeaderBandSlab};
+use super::handheld::{BandedGlassSlab, DaylightInk, PresentedSlab, SlabInk, SlabLayers, TabletInk};
+use super::slab::{GlassSlab, SlabContour};
 
 const FOCUS_PILL_GLOW: f32 = -8.38;
 
@@ -38,22 +37,12 @@ impl<'a> SlateProjection<'a> {
     ) {
         let contour = SlabContour::handheld();
         let accent = self.category.accent_tint();
-        let slab = SlateContentSlab::new(
-            CubeLogoSlab::in_header_band(
-                FooterBandSlab::new(
-                    HeaderBandSlab::new(
-                        SmokyWellSlab::new(HandheldGlassSlab::expanse(accent), contour, accent),
-                        contour,
-                    ),
-                    contour,
-                ),
-                contour,
-            ),
-            self,
-            contour,
-            armed_mold,
-        );
-        PresentedSlab::new(slab, presentation).present_for(view_frame, canvas, target);
+        let glass = BandedGlassSlab::expanse(accent);
+        let logo = CubeLogoSlab::in_header_band(contour);
+        let content = SlateContentSlab::new(self, contour, armed_mold);
+        let layers: [&dyn GlassSlab; 3] = [&glass, &logo, &content];
+        let slab = SlabLayers::new(&layers);
+        PresentedSlab::new(&slab, presentation).present_for(view_frame, canvas, target);
     }
 
     fn emit_content(
@@ -169,28 +158,25 @@ impl<'a> SlateProjection<'a> {
     }
 }
 
-/// `GlassSlab` decorator layering category tabs, recipe rows, and rotating 3D preview onto the Crafting glass slab (`4` private fields).
-struct SlateContentSlab<'a, S> {
-    origin: S,
+/// `GlassSlab` layer emitting category tabs, recipe rows, and rotating 3D preview onto the Crafting tablet (`3` private fields).
+struct SlateContentSlab<'a> {
     projection: &'a SlateProjection<'a>,
     contour: SlabContour,
     armed_mold: BlockMold,
 }
 
-impl<'a, S> SlateContentSlab<'a, S> {
+impl<'a> SlateContentSlab<'a> {
     const fn new(
-        origin: S,
         projection: &'a SlateProjection<'a>,
         contour: SlabContour,
         armed_mold: BlockMold,
     ) -> Self {
-        Self { origin, projection, contour, armed_mold }
+        Self { projection, contour, armed_mold }
     }
 }
 
-impl<S: GlassSlab> GlassSlab for SlateContentSlab<'_, S> {
+impl GlassSlab for SlateContentSlab<'_> {
     fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.origin.emit(frame, target);
         self.projection.emit_content(frame, &self.contour, self.armed_mold, target);
     }
 }
