@@ -39,10 +39,10 @@ fn test_deck_dynamics_without_thrust_or_spin_is_weightless() {
 #[test]
 fn test_mag_boots_latch_in_zero_g_and_release_on_kick() {
     let up = Vec3::Y;
-    assert!(MagBootGrip::evaluate(true, up, false, 0.0).latched());
-    assert!(!MagBootGrip::evaluate(true, up, true, 0.0).latched());
-    assert!(!MagBootGrip::evaluate(true, up, false, 96.0).latched());
-    assert!(!MagBootGrip::evaluate(false, up, false, 0.0).latched());
+    assert!(MagBootGrip::evaluate_with_clearance(Some(0.0), up, false, 0.0, 0.0).latched());
+    assert!(!MagBootGrip::evaluate_with_clearance(Some(0.0), up, true, 0.0, 0.0).latched());
+    assert!(!MagBootGrip::evaluate_with_clearance(Some(0.0), up, false, 96.0, 0.0).latched());
+    assert!(!MagBootGrip::evaluate_with_clearance(None, up, false, 0.0, 0.0).latched());
 }
 
 fn free_body_from_grid(grid: BrickStructure) -> GridBody {

@@ -49,6 +49,7 @@ pub(crate) use cantilever_rig::{BlueprintHoist, RigArm};
 pub(crate) use corner::NaturalCrown;
 pub(crate) use craft_cluster::CraftCluster;
 pub(crate) use craft_entity::PosedHull;
+pub(crate) use vehicle_assembly::PartFootprint;
 pub(crate) use molded_structure::{MoldedStructure, SanctuaryPlinth, SectorCanvas, SectorVault};
 pub(crate) use perch::{
     DoorwayGuardedSurfacePerch, FleetInterceptPerch, HelmOrientedPerch, PerchSite, SurfacePerch,

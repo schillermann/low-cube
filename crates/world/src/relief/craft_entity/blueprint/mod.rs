@@ -154,6 +154,9 @@ impl CraftBlueprint {
 
     pub fn parts(&self) -> &[VehiclePart] { &self.parts }
     pub fn into_parts(self) -> Vec<VehiclePart> { self.parts }
+    pub(in crate::relief) fn visit_sole_parts(&self, visitor: impl FnMut(&VehiclePart)) {
+        self.digest.visit_soles(&self.parts, visitor);
+    }
 
     pub const fn wheel_ground_lift(&self) -> f32 {
         self.digest.wheel_lift()

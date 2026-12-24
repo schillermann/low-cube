@@ -65,12 +65,6 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
             .or_else(|| self.inner().sample_deck_frame(position, player_height))
     }
 
-    fn resolve_deck_pose(&self, id: CraftIdentity) -> Option<(CraftPose, f32)> {
-        self.fleet()
-            .resolve_deck_pose(id)
-            .or_else(|| self.inner().resolve_deck_pose(id))
-    }
-
     fn resolve_deck_dynamics(&self, id: CraftIdentity) -> Option<(CraftPose, DeckDynamics, Vec3)> {
         if let Some(body) = self.fleet().find(id) {
             return Some((body.pose(), body.deck_dynamics(), body.motion().linear_vel()));
@@ -100,10 +94,6 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
         self.fleet()
             .constrain_craft_by_id(id, position, player_height)
             .or_else(|| self.inner().constrain_on_craft(id, position, player_height))
-    }
-
-    fn craft_local_solid(&self, id: CraftIdentity, local_point: Vec3) -> bool {
-        self.fleet().craft_local_solid(id, local_point) || self.inner().craft_local_solid(id, local_point)
     }
 
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {

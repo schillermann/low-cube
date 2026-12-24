@@ -143,8 +143,8 @@ impl FleetLedger {
         self.catalog.sample_deck_at(crafts, position, player_height)
     }
 
-    pub fn resolve_deck_pose(&self, crafts: &[DrivenCraft], id: CraftIdentity) -> Option<(CraftPose, f32)> {
-        self.catalog.resolve_deck_pose(crafts, id)
+    pub fn resolve_deck_dynamics(&self, crafts: &[DrivenCraft], id: CraftIdentity) -> Option<(CraftPose, world::DeckDynamics, Vec3)> {
+        self.catalog.resolve_deck_dynamics(crafts, id)
     }
 
     pub fn constrain_craft_by_id(

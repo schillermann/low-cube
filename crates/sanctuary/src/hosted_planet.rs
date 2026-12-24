@@ -58,11 +58,8 @@ impl VesselDeck for HostedPlanet {
     fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> { self.host.board_passenger_seat(eye, direction) }
     fn passenger_seat_frame(&self, craft: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> { self.host.passenger_seat_frame(craft, local_seat) }
     fn sample_deck_frame(&self, position: Vec3, player_height: f32) -> Option<DeckFrame> { self.host.sample_deck_frame(position, player_height) }
-    fn resolve_deck_pose(&self, craft: CraftIdentity) -> Option<(CraftPose, f32)> { self.host.resolve_deck_pose(craft) }
     fn resolve_deck_dynamics(&self, craft: CraftIdentity) -> Option<(CraftPose, world::DeckDynamics, Vec3)> {
-        self.host.world().resolve_deck_dynamics(craft).or_else(|| {
-            self.host.resolve_deck_pose(craft).map(|(p, g)| (p, world::DeckDynamics::thrust_only(g), Vec3::ZERO))
-        })
+        self.host.resolve_deck_dynamics(craft)
     }
     fn resolve_nested_berth(&self, berth: world::VesselBerth) -> world::VesselBerth {
         self.host.world().resolve_nested_berth(berth)
@@ -70,9 +67,6 @@ impl VesselDeck for HostedPlanet {
     fn couple_docking_rings(&mut self) -> bool { self.host.world_mut().couple_docking_rings() }
     fn undock_craft(&mut self, craft: CraftIdentity) -> bool { self.host.world_mut().undock_craft(craft) }
     fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> { self.host.constrain_on_craft(craft, position, player_height) }
-    fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
-        self.host.world().craft_local_solid(craft, local_point)
-    }
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
         self.host.world().hull_velocity_at(world_point)
     }

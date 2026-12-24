@@ -206,7 +206,7 @@ impl GridBody {
         let seat = self.blueprint.clamped_seat(raw_seat, basis, half_cells);
         let mut craft = CraftCluster::untouched();
         for part in self.blueprint.into_parts() {
-            part.park_into(seat, basis, lift, &mut craft, strata, shafts);
+            crate::relief::PartFootprint::new(&part).park_into(seat, basis, lift, &mut craft, strata, shafts);
         }
         craft
     }

@@ -152,7 +152,7 @@ impl HullCapsule {
             let mut deepest = Vec3::ZERO;
             let mut deepest_sq = 0.0_f32;
             for part in blueprint.parts() {
-                part.visit_solid_boxes(lift, &mut |min, max| {
+                super::super::PartFootprint::new(part).visit_solid_boxes(lift, &mut |min, max| {
                     if let Some(push) = SolidBox::new(min, max).push_out_capsule(a, b, self.radius) {
                         let sq = push.length_squared();
                         if sq > deepest_sq {

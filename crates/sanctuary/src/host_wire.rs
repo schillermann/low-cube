@@ -89,10 +89,10 @@ impl HostWire {
         crafts.into_iter().find(|c| c.identity() == craft).map(|c| c.pose().world_seat_at(local_seat))
     }
 
-    pub fn resolve_deck_pose(&self, craft: CraftIdentity) -> Option<(CraftPose, f32)> {
+    pub fn resolve_deck_dynamics(&self, craft: CraftIdentity) -> Option<(CraftPose, world::DeckDynamics, Vec3)> {
         let mut crafts = Vec::new();
         self.guest_crafts(&mut crafts);
-        self.state.fleet().resolve_deck_pose(&crafts, craft)
+        self.state.fleet().resolve_deck_dynamics(&crafts, craft)
     }
 
     pub fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {

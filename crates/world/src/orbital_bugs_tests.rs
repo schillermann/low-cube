@@ -31,7 +31,6 @@ fn deep_space_dart_world() -> (OrbitalFleetWorld<HeliosphereWorld>, CraftPose, f
 #[test]
 fn test_orbital_fleet_aimed_face_coat_hologram_and_hatch_signal_work_in_deep_space() {
     let (mut world, pose, lift) = deep_space_dart_world();
-    let ship_id = world.fleet().bodies()[0].identity();
     // Aim straight at the sealed CockpitHatch jamb panel at cell (1, -2, layer 10 => x=0.5, y=5.0+lift, z=-1.0).
     let hatch_local = Vec3::new(0.0, 5.25 + lift, -1.0);
     let panel_local = Vec3::new(0.5, 5.25 + lift, -1.0);
@@ -44,14 +43,15 @@ fn test_orbital_fleet_aimed_face_coat_hologram_and_hatch_signal_work_in_deep_spa
         .expect("OrbitalFleetWorld must resolve aimed_surface_face on orbital ships in DeepSpace");
     assert_eq!(face.medium(), BlockMedium::CockpitHatch);
     assert_eq!(world.aimed_surface_medium(eye, dir), Some(BlockMedium::CockpitHatch));
-    assert!(world.craft_local_solid(ship_id, hatch_local), "Sealed hatch must be solid before toggling");
+    let hatch_world = pose.world_point_at(hatch_local);
+    assert!(world.opaque_at(hatch_world), "Sealed hatch must be solid before toggling");
 
     // Actuate hatch open via apply_signal_at on the jamb panel (Bug #1).
     let target = face.transfer(|c, n, _, _| c - n * crate::AimedFace::HALF_SPAN);
     assert_eq!(world.apply_signal_at(target, SignalCommand::Toggle), Some(true));
     assert_eq!(world.apply_signal_at(target, SignalCommand::HatchStage(8)), Some(true));
     assert!(
-        !world.craft_local_solid(ship_id, hatch_local),
+        !world.opaque_at(hatch_world),
         "Opened orbital hatch must become passable immediately"
     );
 
@@ -157,4 +157,25 @@ fn test_vehicle_axes_repeated_rotations_stay_orthonormal() {
     assert!((n.length() - 1.0).abs() < 1e-4, "normal unit length drifted: {}", n.length());
     assert!((b.length() - 1.0).abs() < 1e-4, "bitangent unit length drifted: {}", b.length());
     assert!(t.dot(n).abs() < 1e-4 && t.dot(b).abs() < 1e-4 && n.dot(b).abs() < 1e-4, "axes sheared");
+}
+
+#[test]
+fn test_decoded_skewed_craft_pose_orthonormalizes_world_local_round_trip() {
+    // Reproduces legacy world_2 save axes with ~5e-5 non-orthogonality
+    let skewed = VehicleAxes::new(
+        Vec3::new(0.4511291, -0.8255815, -0.33896565),
+        Vec3::new(0.8683937, 0.49369314, -0.046470203),
+        Vec3::new(-0.20573434, 0.27342403, -0.9396343),
+    );
+    let raw = CraftPose::parked(Vec3::new(-1942.75, 2141.55, -543.82), skewed, Vec3::X);
+    let mut bytes = Vec::new();
+    raw.inscribe(&mut bytes);
+    let (decoded, _) = CraftPose::decode(&bytes).expect("decode pose");
+    let local = Vec3::new(0.55, 7.68, -0.02);
+    let round_trip = decoded.local_point_of(decoded.world_point_at(local));
+    assert!(
+        (round_trip - local).length() < 1e-5,
+        "Decoded CraftPose must round-trip local<->world with zero sideways drift, got err={:?}",
+        round_trip - local
+    );
 }

@@ -4,6 +4,8 @@ mod confinement_tests;
 mod g_load;
 mod kinematics;
 #[cfg(test)]
+mod mag_boot_tests;
+#[cfg(test)]
 mod tests;
 
 use glam::Vec3;
@@ -120,14 +122,17 @@ impl ShipDeckFrame {
         let world_up = (hull_rot * local_up).normalize_or_zero();
 
         if let Some(next_frame) = world.sample_deck_frame(final_world, player_height) {
-            let handoff_vel = if next_frame.craft() != self.craft {
-                next_frame.pose().hull_rotation().inverse() * (hull_rot * next_vel)
+            let (next_pos, handoff_vel) = if next_frame.craft() != self.craft {
+                (
+                    next_frame.local_pos(),
+                    next_frame.pose().hull_rotation().inverse() * (hull_rot * next_vel),
+                )
             } else {
-                next_vel
+                (next_local, next_vel)
             };
             let footing = DeckFooting::Aboard {
                 craft: next_frame.craft(),
-                local_pos: next_frame.local_pos(),
+                local_pos: next_pos,
                 local_vel: handoff_vel,
                 mag_latched: grip.latched(),
             };
@@ -182,7 +187,7 @@ impl DeckFooting {
     pub(in crate::avatar) fn active_hull(&self, world: &dyn PlanetaryWorld) -> Option<(CraftIdentity, CraftPose)> {
         match *self {
             Self::Aboard { craft, .. } if craft.assigned() => {
-                world.resolve_deck_pose(craft).map(|(pose, _)| (craft, pose))
+                world.resolve_deck_dynamics(craft).map(|(pose, _, _)| (craft, pose))
             }
             _ => None,
         }
@@ -263,7 +268,11 @@ impl DeckFooting {
         let Some(frame) = self.resolve_deck(pos, player_height, world) else {
             return DeckStep::Planetary;
         };
+        let was_latched = self.mag_latched();
         let (next_footing, outcome) = frame.advance(order, pace, player_height, suit_flags, dt, world);
+        if !was_latched && next_footing.mag_latched() {
+            acoustics::AcousticWave::thump(&acoustics::MagBootClack::engage());
+        }
         *self = next_footing;
         outcome
     }

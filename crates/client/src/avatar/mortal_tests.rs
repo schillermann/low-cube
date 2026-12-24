@@ -253,7 +253,8 @@ fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
     }
     assert!(collapsed && !motor.perished(), "Sustained 16.5 G overdrive must kill and then revive pilot");
     assert!((motor.ear_locus() - spawn).length() < 1e-3, "Pilot must revive at spawn locus");
-    let (_, thrust_g) = world.resolve_deck_pose(craft_id).expect("Abandoned rocket must remain parked in world");
+    let (_, dyn_after, _) = world.resolve_deck_dynamics(craft_id).expect("Abandoned rocket must remain parked in world");
+    let thrust_g = dyn_after.local_proper_accel().y.max(0.0);
     assert!(
         thrust_g < 0.05,
         "Dead-man switch must cut rocket thrust to 0 G before parking, got {thrust_g:.2} m/s^2"

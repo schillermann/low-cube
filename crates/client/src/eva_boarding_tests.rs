@@ -106,7 +106,7 @@ fn eva_jetpack_boards_tilted_deep_space_mcrn_dart_without_wall_clipping() {
             pose.local_point_of(eye)
         );
     }
-    let live_pose = world.resolve_deck_pose(ship_id).expect("dart live").0;
+    let live_pose = world.resolve_deck_dynamics(ship_id).expect("dart live").0;
     let final_eye = live_pose.local_point_of(eva.sight_cone().gaze(|e, _| e));
     assert!(
         final_eye.z > -0.65 && final_eye.x.abs() < 0.72,
@@ -241,7 +241,7 @@ fn cabin_walls_120hz_escapes_embedded_bulkhead_overlap_without_tunneling() {
         let _ = world.step_surface(1.0 / 120.0);
         crew.step_motion(1.0 / 120.0, &walk_in, &world);
     }
-    let live_pose = world.resolve_deck_pose(ship_id).expect("dart live").0;
+    let live_pose = world.resolve_deck_dynamics(ship_id).expect("dart live").0;
     let local_eye = live_pose.local_point_of(crew.sight_cone().gaze(|e, _| e));
     assert!(
         local_eye.x > -0.60 && local_eye.x < 0.70,

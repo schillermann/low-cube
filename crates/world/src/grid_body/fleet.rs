@@ -3,7 +3,7 @@ use crate::MeshTarget;
 use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
 use crate::relief::{
-    CraftBlueprint, CraftCluster, CraftIdentity, CraftPose, DeckFrame, NaturalStrata,
+    CraftBlueprint, CraftCluster, CraftIdentity, DeckFrame, NaturalStrata,
     ShaftExcavation, SurfaceSightRay, VehicleAssembly, VesselSink,
 };
 use super::fleet_docking::{FleetDockyard, FleetPassengerQuery};
@@ -205,11 +205,6 @@ impl GridFleet {
         None
     }
 
-    pub fn resolve_deck_pose(&self, id: CraftIdentity) -> Option<(CraftPose, f32)> {
-        let body = self.find(id)?;
-        Some((body.pose(), body.deck_dynamics().local_proper_accel().y.max(0.0)))
-    }
-
     pub fn sample_body_deck(&self, id: CraftIdentity, world_pos: Vec3) -> Option<DeckFrame> {
         let body = self.find(id)?;
         let local = body.pose().local_point_of(world_pos);
@@ -219,10 +214,6 @@ impl GridFleet {
     pub fn constrain_craft_by_id(&self, id: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
         let body = self.find(id)?;
         body.blueprint().constrain_at(body.pose(), position, player_height)
-    }
-
-    pub fn craft_local_solid(&self, id: CraftIdentity, local_point: Vec3) -> bool {
-        self.find(id).is_some_and(|body| crate::relief::HullVolume::new(body.blueprint()).local_solid(local_point))
     }
 
     pub fn apply_frame_shift(&mut self, pos_shift: Vec3, vel_shift: Vec3) {

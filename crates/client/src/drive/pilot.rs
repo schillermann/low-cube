@@ -111,7 +111,7 @@ impl VehiclePilot {
                 Some((craft.identity(), craft.visual_pose()))
             }
             Self::Passenger(berth) if berth.craft_id().assigned() => {
-                world.resolve_deck_pose(berth.craft_id()).map(|(pose, _)| (berth.craft_id(), pose))
+                world.resolve_deck_dynamics(berth.craft_id()).map(|(pose, _, _)| (berth.craft_id(), pose))
             }
             _ => None,
         }

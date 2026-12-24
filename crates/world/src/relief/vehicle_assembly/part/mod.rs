@@ -1,4 +1,4 @@
-mod dock;
+pub(super) mod dock;
 mod propulsion;
 mod wire;
 

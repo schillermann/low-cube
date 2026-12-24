@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.4] - 2026-12-24
+
+### Added
+- Added `SIMPLIFICATION_CLEANUP_PLAN.md` laying out a 5-phase KISS + Pure OOP cleanup roadmap without legacy compatibility shims.
+- Added regression tests for skewed `CraftPose` decoding orthonormalization (`test_decoded_skewed_craft_pose_orthonormalizes_world_local_round_trip`) and zero-drift `1 g` mag-boot capture on tilted moving ships (`crates/client/src/avatar/deck/mag_boot_tests.rs`).
+
+### Changed
+- Removed redundant `VesselDeck::craft_local_solid`, `VesselDeck::resolve_deck_pose`, and `MagBootGrip::evaluate` shims across `world`, `sanctuary`, and `client` so all callers use `resolve_deck_dynamics` and `MagBootGrip::evaluate_with_clearance`.
+- Eliminated split inherent `impl` blocks in `crates/world/src/relief/craft_entity/blueprint/digest.rs` and `crates/world/src/relief/vehicle_assembly/part/dock.rs` (`PartFootprint`).
+- Strengthened `MagBootGrip::Capturing` (`1.45 m` reach, `<= 1.2 m/s` upward drift tolerance, `9.81 m/s²` pull with tangential damping in `MagBootDeck`) and added deck touchdown `MagBootClack::engage()` feedback.
+
+### Fixed
+- Fixed continuous sideways sliding on tilted spacecraft floors while `BOOTS LOCKED` by orthonormalizing `VehicleAxes` on decode (`VehicleAxes::orthonormalized`), restricting `HullDeckFloor` to vertical `y` adjustment, and preserving `next_local` without redundant `world <-> local` round-trips in `ShipDeckFrame::advance`.
+
 ## [0.220.3] - 2026-12-24
 
 ### Added

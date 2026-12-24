@@ -230,7 +230,7 @@ fn exterior_mag_boots_match_moving_ship_velocity() {
         eva.step_motion(0.02, &IdleKeys, &world);
     }
     eva.blend_subtick(1.0);
-    let mid_pose = world.resolve_deck_pose(ship_id).expect("dart live").0;
+    let mid_pose = world.resolve_deck_dynamics(ship_id).expect("dart live").0;
     let settled_local = mid_pose.local_point_of(eye_of(&eva));
 
     for _ in 0..25 {
@@ -238,7 +238,7 @@ fn exterior_mag_boots_match_moving_ship_velocity() {
         eva.step_motion(0.02, &IdleKeys, &world);
     }
     eva.blend_subtick(1.0);
-    let end_pose = world.resolve_deck_pose(ship_id).expect("dart live").0;
+    let end_pose = world.resolve_deck_dynamics(ship_id).expect("dart live").0;
     let after_local = end_pose.local_point_of(eye_of(&eva));
     let tangential_slip = (after_local.y - settled_local.y).hypot(after_local.z - settled_local.z);
     let normal_settle = (after_local.x - settled_local.x).abs();

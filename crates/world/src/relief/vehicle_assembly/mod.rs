@@ -13,6 +13,7 @@ pub(in crate::relief) use self::impulse::{
     CraftPropulsion, MAX_FUSION_ACCEL, MAX_KEEL_FUSION_ACCEL, MAX_THRUST_ACCEL, MIN_CRAFT_MASS,
 };
 pub use self::impulse::{AttitudeGuidance, CockpitAxes, PilotOrder, RigidImpulse};
+pub(crate) use self::part::dock::PartFootprint;
 pub use self::part::VehiclePart;
 
 /// Polymorphic mounted cockpit flatscreen feed preserved when perched on a stationary docked seat (`0` Option fields).

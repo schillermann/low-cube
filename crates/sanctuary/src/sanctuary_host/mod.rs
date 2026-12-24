@@ -206,8 +206,10 @@ impl SanctuaryHost {
         self.world.sample_deck_frame(position, player_height)
     }
 
-    pub fn resolve_deck_pose(&self, craft: CraftIdentity) -> Option<(CraftPose, f32)> {
-        self.read_wire(|w| w.resolve_deck_pose(craft)).or_else(|| self.world.resolve_deck_pose(craft))
+    pub fn resolve_deck_dynamics(&self, craft: CraftIdentity) -> Option<(CraftPose, world::DeckDynamics, Vec3)> {
+        self.world
+            .resolve_deck_dynamics(craft)
+            .or_else(|| self.read_wire(|w| w.resolve_deck_dynamics(craft)))
     }
 
     pub fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {

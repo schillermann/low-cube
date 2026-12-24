@@ -186,7 +186,7 @@ mod tests {
         assert!(pilot.gear_stowed());
 
         assert!(pilot.release_wheel(&mut world).is_some());
-        let parked_pose = world.resolve_deck_pose(craft_id).expect("Orbital craft remains in fleet").0;
+        let parked_pose = world.resolve_deck_dynamics(craft_id).expect("Orbital craft remains in fleet").0;
         assert!(
             GearFold::from_steer_channel(parked_pose.steer_turn()).stowed_flush(),
             "Parked orbital craft must keep landing gear stowed after helm release"

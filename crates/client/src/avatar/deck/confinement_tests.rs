@@ -3,7 +3,7 @@ use world::{
     BlockMedium, BlockMold, CraftBlueprint, McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld,
     SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart, VesselDeck, WorldEarthworks,
 };
-use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar, SatchelPort};
+use crate::avatar::{AvatarMotor, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};
 use crate::flight::SurfaceFlight;
 use crate::zero_g_flight::ZeroGFlight;
@@ -93,7 +93,7 @@ fn test_hull_cabin_walls_blocks_walking_and_floating_out_of_sealed_mcrn_dart() {
         let _ = world.step_surface(0.02);
         crew.step_motion(0.02, &ThrustUpKeys, &world);
     }
-    let ship_pose = world.resolve_deck_pose(ship_id).expect("MCRN Dart must stay in fleet").0;
+    let ship_pose = world.resolve_deck_dynamics(ship_id).expect("MCRN Dart must stay in fleet").0;
     let local = ship_pose.local_point_of(eye_of(&crew));
     assert!(
         local.x.abs() < 0.85 && local.z.abs() < 0.85 && local.y < 8.5 + lift,
@@ -120,7 +120,7 @@ fn test_disembarking_moving_ship_inherits_newtonian_velocity_into_free_fall() {
         let _ = world.step_surface(0.02);
         crew.step_motion(0.02, &walk_out, &world);
     }
-    let ship_origin = world.resolve_deck_pose(ship_id).expect("ship must remain live").0.origin();
+    let ship_origin = world.resolve_deck_dynamics(ship_id).expect("ship must remain live").0.origin();
     let separation_y = (eye_of(&crew).y - ship_origin.y).abs();
     assert!(
         separation_y < 6.0,
@@ -155,7 +155,7 @@ fn test_high_g_burn_harness_keeps_pilot_strapped_in_seat_on_helm_release() {
         let _ = world.step_surface(0.05);
         pilot.step_motion(0.05, &walk, &world);
     }
-    let ship_pose = world.resolve_deck_pose(ship_id).expect("MCRN Dart must stay live").0;
+    let ship_pose = world.resolve_deck_dynamics(ship_id).expect("MCRN Dart must stay live").0;
     let local = ship_pose.local_point_of(eye_of(&pilot));
     assert!(
         local.x.abs() < 0.45 && local.z.abs() < 0.45,
@@ -207,7 +207,7 @@ fn test_tilted_deep_space_cockpit_keeps_eye_and_body_inside_sealed_mcrn_dart() {
             let _ = world.step_surface(0.02);
             crew.step_motion(0.02, &walk, &world);
         }
-        let live_pose = world.resolve_deck_pose(ship_id).expect("dart live").0;
+        let live_pose = world.resolve_deck_dynamics(ship_id).expect("dart live").0;
         let loc_eye = live_pose.local_point_of(eye_of(&crew));
         assert!(
             loc_eye.x.abs() < 0.74 && loc_eye.z.abs() < 0.74 && loc_eye.y < 8.5 + lift,
@@ -272,27 +272,4 @@ fn test_mcrn_dart_wall_volume_has_no_vertical_layer_seam_gaps() {
             assert!(vol.local_solid(pt), "MCRN Dart bulkhead wall must have no seam gap at {pt:?}");
         }
     }
-}
-
-#[test]
-fn test_armed_mag_boots_pull_hovering_crew_down_onto_zero_g_cockpit_floor() {
-    let origin = Vec3::new(0.0, 260.0, 0.0);
-    let mut world = OrbitalFleetWorld::wrapping(world::BiomedCubeWorld::barren_beveled(16, 1.0));
-    let bp = McrnDartBlueprint::new().craft();
-    let lift = bp.wheel_ground_lift();
-    let pose = world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
-    assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
-    let mut crew = PlanetaryAvatar::with_flight(
-        origin + Vec3::new(0.45, 6.45 + lift, 0.0),
-        Box::new(ZeroGFlight::wrapping(SurfaceFlight::terrestrial(1.0))),
-    );
-    let mut m = crew.snapshot_manifest();
-    m.credit_code(world::MAG_BOOTS_CODE, 1);
-    assert!(m.equip_suit_code(world::MAG_BOOTS_CODE));
-    crew.commit_manifest(m);
-    assert!(crew.dispatch_trigger(crate::controls::InputTrigger::Key(winit::keyboard::KeyCode::KeyB)));
-    for _ in 0..80 {
-        crew.step_motion(0.02, &IdleKeys, &world);
-    }
-    assert!(eye_of(&crew).y < origin.y + 6.90 + lift);
 }

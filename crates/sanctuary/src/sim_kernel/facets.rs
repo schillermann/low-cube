@@ -56,9 +56,6 @@ impl VesselDeck for LoopbackPlanet {
     fn sample_deck_frame(&self, position: Vec3, player_height: f32) -> Option<DeckFrame> {
         self.kernel().world().sample_deck_frame(position, player_height)
     }
-    fn resolve_deck_pose(&self, craft: CraftIdentity) -> Option<(CraftPose, f32)> {
-        self.kernel().world().resolve_deck_pose(craft)
-    }
     fn resolve_deck_dynamics(&self, craft: CraftIdentity) -> Option<(CraftPose, DeckDynamics, Vec3)> {
         self.kernel().world().resolve_deck_dynamics(craft)
     }
@@ -69,9 +66,6 @@ impl VesselDeck for LoopbackPlanet {
     fn undock_craft(&mut self, craft: CraftIdentity) -> bool { self.kernel_mut().world_mut().undock_craft(craft) }
     fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
         self.kernel().world().constrain_on_craft(craft, position, player_height)
-    }
-    fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
-        self.kernel().world().craft_local_solid(craft, local_point)
     }
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
         self.kernel().world().hull_velocity_at(world_point)

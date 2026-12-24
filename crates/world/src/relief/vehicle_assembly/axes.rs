@@ -24,16 +24,29 @@ impl VehicleAxes {
         SurfaceFrame::new(self.tangent, self.bitangent, self.normal, 0.0)
     }
 
+    fn orthonormalized(raw_t: Vec3, raw_b: Vec3, raw_n: Vec3) -> Self {
+        let n = raw_n.normalize_or_zero();
+        let t_ortho = raw_t - n * raw_t.dot(n);
+        let t = if t_ortho.length_squared() > 1e-6 {
+            t_ortho.normalize()
+        } else {
+            raw_t.normalize_or_zero()
+        };
+        let b_ortho = raw_b - n * raw_b.dot(n) - t * raw_b.dot(t);
+        let b = if b_ortho.length_squared() > 1e-6 {
+            b_ortho.normalize()
+        } else {
+            raw_b.normalize_or_zero()
+        };
+        Self::new(t, b, n)
+    }
+
     pub(in crate::relief) fn interpolated(self, target: Self, alpha: f32) -> Self {
         let raw_n = self.normal.lerp(target.normal, alpha);
-        let n = if raw_n.length_squared() > 1e-6 { raw_n.normalize() } else { target.normal };
+        let n = if raw_n.length_squared() > 1e-6 { raw_n } else { target.normal };
         let raw_t = self.tangent.lerp(target.tangent, alpha);
-        let t_ortho = raw_t - n * raw_t.dot(n);
-        let t = if t_ortho.length_squared() > 1e-6 { t_ortho.normalize() } else { target.tangent };
         let raw_b = self.bitangent.lerp(target.bitangent, alpha);
-        let b_ortho = raw_b - n * raw_b.dot(n) - t * raw_b.dot(t);
-        let b = if b_ortho.length_squared() > 1e-6 { b_ortho.normalize() } else { target.bitangent };
-        Self::new(t, b, n)
+        Self::orthonormalized(raw_t, raw_b, n)
     }
 
     pub(in crate::relief) fn inscribe(self, out: &mut Vec<u8>) {
@@ -52,7 +65,7 @@ impl VehicleAxes {
         if t.length_squared() < 0.25 || b.length_squared() < 0.25 || n.length_squared() < 0.25 {
             return None;
         }
-        Some((Self::new(t.normalize(), b.normalize(), n.normalize()), 36))
+        Some((Self::orthonormalized(t, b, n), 36))
     }
 
     pub(crate) fn grid_basis(self, frame: &SurfaceFrame) -> (i32, i32, i32, i32) {
@@ -74,21 +87,6 @@ impl VehicleAxes {
     }
 
     pub(in crate::relief) fn rotated(self, rot: Quat) -> Self {
-        let n = (rot * self.normal).normalize_or_zero();
-        let raw_t = rot * self.tangent;
-        let t_ortho = raw_t - n * raw_t.dot(n);
-        let t = if t_ortho.length_squared() > 1e-6 {
-            t_ortho.normalize()
-        } else {
-            raw_t.normalize_or_zero()
-        };
-        let raw_b = rot * self.bitangent;
-        let b_ortho = raw_b - n * raw_b.dot(n) - t * raw_b.dot(t);
-        let b = if b_ortho.length_squared() > 1e-6 {
-            b_ortho.normalize()
-        } else {
-            raw_b.normalize_or_zero()
-        };
-        Self::new(t, b, n)
+        Self::orthonormalized(rot * self.tangent, rot * self.bitangent, rot * self.normal)
     }
 }

@@ -175,7 +175,7 @@ impl<'a> HullVolume<'a> {
         self.blueprint
             .parts()
             .iter()
-            .any(|part| part.open_hatch_approach((u, v), local_point.y, lift))
+            .any(|part| super::super::PartFootprint::new(part).open_hatch_approach((u, v), local_point.y, lift))
     }
 
     /// Resolves ship-local capsule `(a, b, radius)` against all solid blocks and hatch frames, returning push-out vector.

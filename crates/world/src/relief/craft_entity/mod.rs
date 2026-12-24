@@ -111,9 +111,14 @@ impl BlueprintCatalog {
         None
     }
 
-    pub fn resolve_deck_pose(&self, crafts: &[DrivenCraft], id: CraftIdentity) -> Option<(CraftPose, f32)> {
+    pub fn resolve_deck_dynamics(
+        &self,
+        crafts: &[DrivenCraft],
+        id: CraftIdentity,
+    ) -> Option<(CraftPose, crate::DeckDynamics, Vec3)> {
         let craft = crafts.iter().find(|c| c.identity() == id)?;
-        Some((craft.pose(), DeckFrame::thrust_from_pose(craft.pose())))
+        let g = DeckFrame::thrust_from_pose(craft.pose());
+        Some((craft.pose(), crate::DeckDynamics::thrust_only(g), Vec3::ZERO))
     }
 
     pub fn constrain_craft_by_id(

@@ -104,16 +104,11 @@ pub trait VesselDeck {
     fn board_passenger_seat(&self, _eye: Vec3, _direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> { None }
     fn passenger_seat_frame(&self, _craft: CraftIdentity, _local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> { None }
     fn sample_deck_frame(&self, _position: Vec3, _player_height: f32) -> Option<DeckFrame> { None }
-    fn resolve_deck_pose(&self, _craft: CraftIdentity) -> Option<(CraftPose, f32)> { None }
-    fn resolve_deck_dynamics(&self, craft: CraftIdentity) -> Option<(CraftPose, crate::DeckDynamics, Vec3)> {
-        self.resolve_deck_pose(craft)
-            .map(|(pose, g)| (pose, crate::DeckDynamics::thrust_only(g), Vec3::ZERO))
-    }
+    fn resolve_deck_dynamics(&self, _craft: CraftIdentity) -> Option<(CraftPose, crate::DeckDynamics, Vec3)> { None }
     fn resolve_nested_berth(&self, berth: crate::VesselBerth) -> crate::VesselBerth { berth }
     fn couple_docking_rings(&mut self) -> bool { false }
     fn undock_craft(&mut self, _craft: CraftIdentity) -> bool { false }
     fn constrain_on_craft(&self, _craft: CraftIdentity, _position: Vec3, _player_height: f32) -> Option<Vec3> { None }
-    fn craft_local_solid(&self, _craft: CraftIdentity, _local_point: Vec3) -> bool { false }
     fn hull_velocity_at(&self, _world_point: Vec3) -> Option<Vec3> { None }
     fn open_hatch_up_near(&self, _world_point: Vec3) -> Option<Vec3> { None }
     fn resolve_hull_capsule(&self, _a: Vec3, _b: Vec3, _radius: f32) -> Vec3 { Vec3::ZERO }

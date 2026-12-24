@@ -95,20 +95,7 @@ pub enum MagBootGrip {
 }
 
 impl MagBootGrip {
-    pub const fn evaluate(
-        on_hull_deck: bool,
-        hull_up: Vec3,
-        jump_kick: bool,
-        fictitious_accel_sq: f32,
-    ) -> Self {
-        if on_hull_deck && !jump_kick && fictitious_accel_sq < 0.09 {
-            Self::Latched { hull_up }
-        } else {
-            Self::Disengaged
-        }
-    }
-
-    /// Evaluates full `0 g` magnetic boot state including short-range deck capture (`0.09 < h <= 0.85 m`).
+    /// Evaluates full `0 g` magnetic boot state including short-range deck capture (`0.09 < h <= 1.45 m`).
     pub fn evaluate_with_clearance(
         clearance: Option<f32>,
         hull_up: Vec3,
@@ -124,7 +111,7 @@ impl MagBootGrip {
         };
         if (-0.45..=0.09).contains(&h) {
             Self::Latched { hull_up }
-        } else if h > 0.09 && h <= 0.85 && fictitious_accel_sq < 0.04 && normal_vel <= 0.45 {
+        } else if h > 0.09 && h <= 1.45 && fictitious_accel_sq < 0.04 && normal_vel <= 1.2 {
             Self::Capturing { hull_up }
         } else {
             Self::Disengaged

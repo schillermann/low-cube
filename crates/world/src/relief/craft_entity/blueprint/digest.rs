@@ -63,13 +63,6 @@ impl HullDigest {
     }
 }
 
-impl super::CraftBlueprint {
-    /// Visits only the lowest ground-contact sole part in each `(ox, oy)` column of the hull.
-    pub(in crate::relief) fn visit_sole_parts(&self, visitor: impl FnMut(&VehiclePart)) {
-        self.digest.visit_soles(&self.parts, visitor);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::McrnDartBlueprint;

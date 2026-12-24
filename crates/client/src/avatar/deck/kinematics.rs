@@ -177,8 +177,9 @@ impl<M> MagBootDeck<M> {
     }
 }
 
-const MAG_CAPTURE_ACCEL: f32 = 4.8;
-const MAG_CAPTURE_MAX_SPEED: f32 = 2.2;
+const MAG_CAPTURE_ACCEL: f32 = 9.81;
+const MAG_CAPTURE_MAX_SPEED: f32 = 3.0;
+const MAG_CAPTURE_TANGENT_DRAG: f32 = 4.0;
 
 impl<M: DeckMotion> DeckMotion for MagBootDeck<M> {
     fn advance(&self, state: CabinState, dt: f32) -> CabinState {
@@ -187,13 +188,10 @@ impl<M: DeckMotion> DeckMotion for MagBootDeck<M> {
             MagBootGrip::Capturing { hull_up } => {
                 let (pos, vel, up) = self.inner.advance(state, dt).transfer(|p, v, u| (p, v, u));
                 let normal_v = vel.dot(hull_up);
-                let pull = if normal_v > -MAG_CAPTURE_MAX_SPEED {
-                    (MAG_CAPTURE_ACCEL * dt).min(normal_v + MAG_CAPTURE_MAX_SPEED)
-                } else {
-                    0.0
-                };
-                let next_vel = vel - hull_up * pull;
-                CabinState::new(pos - hull_up * (pull * dt), next_vel, up)
+                let tangent_v = (vel - hull_up * normal_v) * (1.0 - (MAG_CAPTURE_TANGENT_DRAG * dt).clamp(0.0, 1.0));
+                let next_normal_v = (normal_v - MAG_CAPTURE_ACCEL * dt).max(-MAG_CAPTURE_MAX_SPEED);
+                let next_vel = tangent_v + hull_up * next_normal_v;
+                CabinState::new(pos + (next_vel - vel) * dt, next_vel, up)
             }
             MagBootGrip::Latched { hull_up } => {
                 let (local_pos, _, _) = state.transfer(|p, v, u| (p, v, u));
@@ -243,7 +241,7 @@ impl<M: DeckMotion> DeckMotion for HullDeckFloor<'_, M> {
             let tangential = cand_vel - hull_up * normal_v;
             let damped = tangential * (1.0 - (12.0 * dt).clamp(0.0, 1.0));
             let settled = if damped.length_squared() < 1e-4 { Vec3::ZERO } else { damped };
-            CabinState::new(local_sup, settled, cand_up)
+            CabinState::new(Vec3::new(cand_pos.x, local_sup.y, cand_pos.z), settled, cand_up)
         } else {
             cand
         }

@@ -89,7 +89,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     let stride = Vec3::new(0.25, 0.0, 0.0);
 
     let latched_order = DeckOrder::new(stride, 0.0, true, false);
-    let latched_grip = MagBootGrip::evaluate(true, Vec3::Y, false, 0.0);
+    let latched_grip = MagBootGrip::evaluate_with_clearance(Some(0.0), Vec3::Y, false, 0.0, 0.0);
     let latched_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(latched_order, Vec3::Y), &field, latched_order),
         latched_grip,
@@ -101,7 +101,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     assert!((pos.x - 0.25).abs() < 1e-4 && vel.length() < 1e-5, "Latched mag-boots must walk without floating");
 
     let kick_order = DeckOrder::new(Vec3::ZERO, 1.0, true, false);
-    let kick_grip = MagBootGrip::evaluate(true, Vec3::Y, true, 0.0);
+    let kick_grip = MagBootGrip::evaluate_with_clearance(Some(0.0), Vec3::Y, true, 0.0, 0.0);
     let kick_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(kick_order, Vec3::Y), &field, kick_order),
         kick_grip,
@@ -131,12 +131,12 @@ fn test_releasing_helm_in_flight_lifts_seat_lock_and_keeps_ship_moving() {
         pilot.step_motion(0.05, &ThrustUpKeys, &world);
     }
     assert!(pilot.act_hand(1.0, &mut world), "Clicking helm in flight must release pilot onto free deck");
-    let before = world.resolve_deck_pose(ship_id).expect("ship must remain live in orbital fleet").0.origin();
+    let before = world.resolve_deck_dynamics(ship_id).expect("ship must remain live in orbital fleet").0.origin();
     for _ in 0..10 {
         let _ = world.step_surface(0.05);
         pilot.step_motion(0.05, &IdleKeys, &world);
     }
-    let after = world.resolve_deck_pose(ship_id).expect("ship must still exist in orbital fleet").0.origin();
+    let after = world.resolve_deck_dynamics(ship_id).expect("ship must still exist in orbital fleet").0.origin();
     assert!(
         (after - before).length() > 1.0,
         "Ship must keep flying after pilot releases helm in flight (before={before:?}, after={after:?})"
@@ -207,7 +207,7 @@ fn test_zero_g_cockpit_floats_weightlessly_when_engine_is_off() {
     }
     let mut probe = crate::black_box::PresenceProbe::at_origin();
     crew.report_presence(&mut probe);
-    let live = world.resolve_deck_pose(ship_id).expect("dart live").0;
+    let live = world.resolve_deck_dynamics(ship_id).expect("dart live").0;
     let local = live.local_point_of(probe.position());
     assert!(
         local.y > 6.3 + lift,

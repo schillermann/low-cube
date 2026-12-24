@@ -45,17 +45,11 @@ impl VesselDeck for RemotePlanet {
             .sample_deck_at(position, player_height)
             .or_else(|| self.world.sample_deck_frame(position, player_height))
     }
-    fn resolve_deck_pose(&self, craft: CraftIdentity) -> Option<(CraftPose, f32)> {
-        let mut crafts = Vec::new();
-        self.journal.crafts(&mut crafts);
-        self.journal
-            .fleet()
-            .resolve_deck_pose(&crafts, craft)
-            .or_else(|| self.world.resolve_deck_pose(craft))
-    }
     fn resolve_deck_dynamics(&self, craft: CraftIdentity) -> Option<(CraftPose, world::DeckDynamics, Vec3)> {
         self.world.resolve_deck_dynamics(craft).or_else(|| {
-            self.resolve_deck_pose(craft).map(|(p, g)| (p, world::DeckDynamics::thrust_only(g), Vec3::ZERO))
+            let mut crafts = Vec::new();
+            self.journal.crafts(&mut crafts);
+            self.journal.fleet().resolve_deck_dynamics(&crafts, craft)
         })
     }
     fn resolve_nested_berth(&self, berth: world::VesselBerth) -> world::VesselBerth {
@@ -73,9 +67,6 @@ impl VesselDeck for RemotePlanet {
             .fleet()
             .constrain_craft_by_id(&crafts, craft, position, player_height)
             .or_else(|| self.world.constrain_on_craft(craft, position, player_height))
-    }
-    fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
-        self.world.craft_local_solid(craft, local_point)
     }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {
         self.world.emit_active_crafts(target);
