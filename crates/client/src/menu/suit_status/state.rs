@@ -10,12 +10,21 @@ const SOFT_COBALT: Vec3 = Vec3::new(0.24, 0.78, 0.92);
 /// Polymorphic zero-G magnetic-boot engagement state (`0` `Option` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SuitBootsState {
+    Unequipped,
     Off,
     Armed,
     Locked,
 }
 
 impl SuitBootsState {
+    pub const fn from_rig(equipped: bool, armed: bool, latched: bool) -> Self {
+        if !equipped {
+            Self::Unequipped
+        } else {
+            Self::from_flags(armed, latched)
+        }
+    }
+
     pub const fn from_flags(armed: bool, latched: bool) -> Self {
         if !armed {
             Self::Off
@@ -28,6 +37,7 @@ impl SuitBootsState {
 
     pub(super) const fn readout(self) -> (&'static str, Vec3) {
         match self {
+            Self::Unequipped => ("NONE", DIM_BLUE),
             Self::Off => ("OFF", DIM_BLUE),
             Self::Armed => ("ARMED", SOFT_AMBER),
             Self::Locked => ("LOCKED", SOFT_COBALT),
@@ -81,18 +91,28 @@ impl VisorBoot {
     }
 }
 
-/// Immutable EVA suit toggle snapshot rendered in the bottom-right status panel (`3` private fields).
+/// Immutable EVA suit toggle snapshot rendered in the bottom-right status panel (`4` private fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SuitTelemetry {
     boots: SuitBootsState,
     lamp_lit: bool,
     nozzle: ToolNozzle,
+    jetpack: bool,
 }
 
 impl SuitTelemetry {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_jetpack(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle, jetpack: bool) -> Self {
+        Self { boots, lamp_lit, nozzle, jetpack }
+    }
+
+    #[cfg(test)]
     pub const fn new(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle) -> Self {
-        Self { boots, lamp_lit, nozzle }
+        Self::with_jetpack(boots, lamp_lit, nozzle, false)
+    }
+
+    pub const fn jetpack_equipped(self) -> bool {
+        self.jetpack
     }
 
     /// Transfers encapsulated toggle states to a consumer without exposing raw getters.

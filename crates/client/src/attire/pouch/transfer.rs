@@ -54,7 +54,11 @@ impl<O> SelectedRelicSelection<O> {
 impl<O: SatchelSelection> SatchelSelection for SelectedRelicSelection<O> {
     fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
         let (chosen, _) = self.tray.selected_slot();
-        if chosen.gripped() && ToolNozzle::from_attachment(chosen).is_none() && chosen.pigment_coat().is_none() {
+        if chosen.gripped()
+            && ToolNozzle::from_attachment(chosen).is_none()
+            && chosen.pigment_coat().is_none()
+            && chosen.suit_slot().is_none()
+        {
             let mold = if chosen.construct_block() {
                 self.palms.mold_on(1.0).in_medium(chosen.block_medium())
             } else {
@@ -128,8 +132,18 @@ impl SatchelTransfer {
         (self.palms, tripod)
     }
 
-    pub(super) fn confirm_open(self) -> (PalmStack, SatchelTray, SatchelTemper, bool) {
+    pub(super) fn confirm_open(self, attire: EvaAttire) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire, bool) {
+        if self.tray.eva_suit_tab() {
+            let (next_tray, _) = self.tray.toggle_selected_suit_slot();
+            return (self.palms, next_tray, self.temper, attire.with_suit_rig(next_tray.suit_rig()), true);
+        }
         let (chosen, _) = self.tray.selected_slot();
+        if chosen.suit_slot().is_some() {
+            let (next_tray, equipped) = self.tray.equip_suit_relic(chosen);
+            if equipped {
+                return (self.palms, next_tray, self.temper, attire.with_suit_rig(next_tray.suit_rig()), true);
+            }
+        }
         let next_temper = match ToolNozzle::from_attachment(chosen) {
             Some(nozzle) if self.temper.mounted_nozzle() == nozzle => {
                 self.temper.with_nozzle(ToolNozzle::RegolithNozzle)
@@ -137,7 +151,7 @@ impl SatchelTransfer {
             Some(nozzle) => self.temper.with_nozzle(nozzle),
             None => self.temper,
         };
-        (self.palms, self.tray.closed(), next_temper, true)
+        (self.palms, self.tray.closed(), next_temper, attire, true)
     }
 
     #[allow(clippy::too_many_arguments)]

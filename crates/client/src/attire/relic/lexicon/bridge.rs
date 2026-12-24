@@ -55,6 +55,7 @@ impl RelicWorldBridge {
             HeldRelic::CabinPanel => BlockMedium::CabinPanel,
             HeldRelic::CargoPod => BlockMedium::CargoPod,
             HeldRelic::CabinCabinet => BlockMedium::CabinCabinet,
+            HeldRelic::SuitFoundry => BlockMedium::SuitFoundry,
             _ => BlockMedium::TurfEarth,
         }
     }
@@ -105,6 +106,7 @@ impl RelicWorldBridge {
             BlockMedium::CabinPanel => HeldRelic::CabinPanel,
             BlockMedium::CargoPod => HeldRelic::CargoPod,
             BlockMedium::CabinCabinet => HeldRelic::CabinCabinet,
+            BlockMedium::SuitFoundry => HeldRelic::SuitFoundry,
             BlockMedium::OriginStone => HeldRelic::EmptyPalm,
         }
     }
@@ -118,6 +120,8 @@ impl RelicWorldBridge {
             HeldRelic::CarbideBore => SurfaceFind::CarbideBore,
             HeldRelic::PlasmaCutter => SurfaceFind::PlasmaCutter,
             HeldRelic::PigmentNozzle => SurfaceFind::PigmentNozzle,
+            HeldRelic::MagBoots => SurfaceFind::MagBoots,
+            HeldRelic::EvaJetpack => SurfaceFind::EvaJetpack,
             relic if relic.pigment_coat().is_some() => match relic.pigment_coat() {
                 Some(coat) => SurfaceFind::PigmentCanister(coat),
                 None => SurfaceFind::EmptyHanded,
@@ -135,6 +139,8 @@ impl RelicWorldBridge {
             SurfaceFind::CarbideBore => HeldRelic::CarbideBore,
             SurfaceFind::PlasmaCutter => HeldRelic::PlasmaCutter,
             SurfaceFind::PigmentNozzle => HeldRelic::PigmentNozzle,
+            SurfaceFind::MagBoots => HeldRelic::MagBoots,
+            SurfaceFind::EvaJetpack => HeldRelic::EvaJetpack,
             SurfaceFind::PigmentCanister(coat) => match HeldRelic::from_pigment_coat(coat) {
                 Some(relic) => relic,
                 None => HeldRelic::EmptyPalm,

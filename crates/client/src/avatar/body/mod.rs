@@ -102,6 +102,12 @@ impl AvatarBody {
         self.berth.emit_controls_tablet(view_frame, canvas, bindings, target);
     }
     pub fn toggle_mag_boots(&mut self) -> bool { self.flight.toggle_mag_boots() }
+    pub fn sync_suit_rig(&mut self, rig: world::SuitRig) {
+        self.flight.sync_jetpack(rig.jetpack_equipped());
+        if !rig.mag_boots_equipped() {
+            self.flight.disarm_mag_boots();
+        }
+    }
     pub fn mag_boots_latched(&self) -> bool {
         self.flight.mag_boots_armed() && (self.flight.mag_boots_latched() || self.berth.deck_mag_latched())
     }
@@ -109,17 +115,15 @@ impl AvatarBody {
     pub fn emit_hud(
         &self,
         sight: &AvatarSight,
-        suit_gear: (bool, crate::attire::ToolNozzle),
+        suit_gear: (bool, crate::attire::ToolNozzle, world::SuitRig),
         bindings: &ActionBindings,
         vp: Mat4,
         frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
-        let boots = crate::menu::SuitBootsState::from_flags(
-            self.flight.mag_boots_armed(),
-            self.mag_boots_latched(),
-        );
-        let suit = crate::menu::SuitTelemetry::new(boots, suit_gear.0, suit_gear.1);
+        let (lamp, nozzle, rig) = suit_gear;
+        let boots = crate::menu::SuitBootsState::from_rig(rig.mag_boots_equipped(), self.flight.mag_boots_armed(), self.mag_boots_latched());
+        let suit = crate::menu::SuitTelemetry::with_jetpack(boots, lamp, nozzle, rig.jetpack_equipped());
         self.berth.emit_hud(self.posture, suit, sight, bindings, vp, frame, target);
     }
     pub fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
@@ -248,13 +252,8 @@ impl AvatarBody {
         sight_line.reorient_cockpit(if up.length_squared() > 0.25 { up } else { Vec3::Y }, 32.0);
     }
 
-    pub fn cutoff_engine(&mut self) {
-        self.berth.cutoff_engine();
-    }
-
-    pub fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) {
-        self.berth.park_helmed_craft(world);
-    }
+    pub fn cutoff_engine(&mut self) { self.berth.cutoff_engine(); }
+    pub fn park_helmed_craft(&mut self, world: &mut dyn PlanetaryWorld) { self.berth.park_helmed_craft(world); }
 
     pub fn step_ship_deck(
         &mut self,

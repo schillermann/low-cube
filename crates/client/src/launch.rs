@@ -12,7 +12,7 @@ use crate::controls::{BindingProfile, FileBindings, SprintControls};
 use crate::host_env::{HostEnvironment, WgpuHostEnvironment};
 use crate::menu::{
     AutoPunchModal, CargoPodModal, EscapeMenu, InspectionModal, LobbyGateModal, PortalInvite,
-    ProximityChatModal, SessionModal, SolarChartModal,
+    ProximityChatModal, SessionModal, SolarChartModal, SuitFoundryModal,
 };
 use crate::physics::PlanetaryPhysics;
 use crate::portal_config::PortalConfig;
@@ -256,7 +256,9 @@ impl SessionAssembly for SessionLaunch {
         modal = Box::new(AutoPunchModal::wrapping(modal, initial_invite, surface.attach_clipboard()));
         modal = Box::new(SolarChartModal::with_bindings(modal, bindings));
         modal = Box::new(ProximityChatModal::wrapping(modal));
-        let modal: Box<dyn SessionModal> = Box::new(CargoPodModal::at_path(modal, cargo_path));
+        let modal: Box<dyn SessionModal> = Box::new(SuitFoundryModal::wrapping(
+            CargoPodModal::at_path(modal, cargo_path),
+        ));
         let shaded_pass = PolaroidScenePass::new(ShadedScenePass::new(
             primary_pipeline,
             primary_mesh,

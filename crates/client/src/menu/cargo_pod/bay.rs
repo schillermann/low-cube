@@ -13,11 +13,13 @@ pub enum CargoAnchor {
 
 impl CargoAnchor {
     /// Secondary constructor anchoring a container at quantized `0.5 m` world-space coordinates.
+    #[cfg(test)]
     pub const fn new(coords: (i32, i32, i32)) -> Self {
         Self::World(coords)
     }
 
     /// Secondary constructor anchoring a container inside a commissioned vessel's local grid.
+    #[cfg(test)]
     pub const fn on_vessel(craft: CraftIdentity, local: (i32, i32, i32)) -> Self {
         Self::Vessel(craft, local)
     }

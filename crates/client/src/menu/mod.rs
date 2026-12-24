@@ -33,6 +33,7 @@ mod settings_panel;
 mod solar_chart;
 mod stage;
 mod studio;
+mod suit_foundry;
 mod suit_status;
 mod terminal_dossier;
 #[cfg(test)]
@@ -88,6 +89,7 @@ pub use settings_panel::SettingsPanel;
 #[cfg(test)]
 pub use solar_chart::{ChartSelection, ChartViewport};
 pub use cargo_pod::CargoPodModal;
+pub use suit_foundry::SuitFoundryModal;
 pub use solar_chart::SolarChartModal;
 #[cfg(test)]
 pub use stage::{StudioAnimation, TurntableStage};

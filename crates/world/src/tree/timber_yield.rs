@@ -28,6 +28,8 @@ pub enum SurfaceFind {
     PlasmaCutter,
     PigmentNozzle,
     PigmentCanister(SurfaceCoat),
+    MagBoots,
+    EvaJetpack,
     LooseBlock(BlockMedium),
 }
 
@@ -50,6 +52,8 @@ impl SurfaceFind {
             Self::PigmentCanister(coat) if coat.painted() => 6 + coat.code(),
             Self::PigmentCanister(_) => 0,
             Self::LooseBlock(medium) => 16 + medium.code(),
+            Self::MagBoots => 64,
+            Self::EvaJetpack => 65,
         }
     }
 
@@ -63,7 +67,9 @@ impl SurfaceFind {
             5 => Self::PlasmaCutter,
             6 => Self::PigmentNozzle,
             7..=14 => Self::PigmentCanister(SurfaceCoat::from_code(code - 6)),
-            16..=43 => Self::LooseBlock(BlockMedium::from_code(code - 16)),
+            16..=63 => Self::LooseBlock(BlockMedium::from_code(code - 16)),
+            64 => Self::MagBoots,
+            65 => Self::EvaJetpack,
             _ => Self::EmptyHanded,
         }
     }

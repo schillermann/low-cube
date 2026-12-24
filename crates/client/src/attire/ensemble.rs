@@ -31,6 +31,22 @@ impl SuitEnsemble {
     pub(super) fn next_gauntlet(mut self) -> Self { self.gauntlet = self.gauntlet.next(); self }
     pub(super) fn next_harness(mut self) -> Self { self.harness = self.harness.next(); self }
     pub(super) fn next_boots(mut self) -> Self { self.boots = self.boots.next(); self }
+    pub(super) const fn with_harness(mut self, harness: PlssHarness) -> Self { self.harness = harness; self }
+    pub(super) const fn with_boots(mut self, boots: MagBootStyle) -> Self { self.boots = boots; self }
+
+    pub(super) const fn with_suit_rig(self, rig: world::SuitRig) -> Self {
+        let harness = if rig.jetpack_equipped() {
+            PlssHarness::JetpackHarness
+        } else {
+            PlssHarness::PlssBackpack
+        };
+        let boots = if rig.mag_boots_equipped() {
+            MagBootStyle::MagLockBoots
+        } else {
+            MagBootStyle::DeckSlipons
+        };
+        self.with_harness(harness).with_boots(boots)
+    }
 }
 
 /// Encapsulated EVA helmet style, suit pigment, skin complexion, and crew physique (`4` fields).

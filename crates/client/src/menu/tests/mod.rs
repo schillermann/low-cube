@@ -86,7 +86,7 @@ fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
     let (mut crosshair_ui, mut satchel_ui) = (QuadCapture::empty(), QuadCapture::empty());
     menu.emit_ui(&avatar, &mut crosshair_ui);
     assert!(crosshair_ui.count() >= 14, "Gameplay HUD must render crosshair and HELP shortcut");
-    assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab) && { menu.emit_ui(&avatar, &mut satchel_ui); satchel_ui.count() == 0 } && avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab));
+    assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab) && { menu.emit_ui(&avatar, &mut satchel_ui); satchel_ui.count() == 0 } && avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Escape));
     menu.toggle_escape(&surface);
     assert!(menu.open() && !surface.cursor_captured());
 

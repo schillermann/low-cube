@@ -42,7 +42,7 @@ fn test_single_tap_stows_while_double_tap_casts_to_ground_and_retrieves() {
     avatar.emit_appearance(&mut empty_hands);
     assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
     avatar.emit_inspection(&mut empty_satchel);
-    assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
+    assert!(avatar.dispatch_wardrobe_key(KeyCode::Escape));
 
     let mut base_flora = QuadTally::empty();
     world.emit_face(6, &mut base_flora);
@@ -67,7 +67,7 @@ fn test_single_tap_stows_while_double_tap_casts_to_ground_and_retrieves() {
     let mut after_slow_e = QuadTally::empty();
     world.emit_face(6, &mut after_slow_e);
     assert_eq!(after_slow_e.quad_count(), base_flora.quad_count(), "Expired second tap must open satchel, not drop");
-    assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
+    assert!(avatar.dispatch_wardrobe_key(KeyCode::Escape));
 
     let mut toss_avatar = PlanetaryAvatar::at(spawn);
     toss_avatar.rotate_degrees(0.0, 54.0);
@@ -93,7 +93,7 @@ fn test_single_tap_stows_while_double_tap_casts_to_ground_and_retrieves() {
     let mut check_satchel = QuadTally::empty();
     toss_avatar.emit_inspection(&mut check_satchel);
     assert_eq!(check_satchel.quad_count(), empty_satchel.quad_count(), "Dropped items must leave satchel empty");
-    assert!(toss_avatar.dispatch_wardrobe_key(KeyCode::Tab));
+    assert!(toss_avatar.dispatch_wardrobe_key(KeyCode::Escape));
 
     assert!(toss_avatar.use_left_hand(&mut world) && toss_avatar.use_right_hand(&mut world));
     let mut cleared_flora = QuadTally::empty();

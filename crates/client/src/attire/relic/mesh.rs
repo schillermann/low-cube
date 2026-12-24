@@ -102,11 +102,49 @@ impl RelicFigure {
         }
     }
 
+    fn emit_mag_boots(cradle: &LimbFrame, target: &mut dyn MeshTarget) {
+        let (charcoal, titanium, orange, emerald) = (
+            Vec3::new(0.14, 0.16, 0.20),
+            Vec3::new(0.66, 0.72, 0.80),
+            Vec3::new(0.92, 0.36, 0.12),
+            Vec3::new(0.24, 0.96, 0.60),
+        );
+        for side in [-1.0_f32, 1.0] {
+            let x = side * 0.028;
+            SquarePlinth::new((Vec3::new(x - 0.017, 0.000, -0.022), Vec3::new(x + 0.017, 0.010, 0.028)), (emerald, charcoal)).emit(cradle, true, target);
+            SquarePlinth::new((Vec3::new(x - 0.016, 0.010, -0.018), Vec3::new(x + 0.016, 0.032, 0.025)), (charcoal, titanium)).emit(cradle, true, target);
+            TaperedPrism::new(6, Vec3::new(x, 0.030, -0.004), Vec3::new(x, 0.072, -0.004), 0.015, 0.015, 0.017, 0.017, titanium).emit(cradle, true, target);
+            TaperedPrism::new(6, Vec3::new(x, 0.044, -0.004), Vec3::new(x, 0.058, -0.004), 0.018, 0.018, 0.018, 0.018, orange).emit(cradle, true, target);
+        }
+    }
+
+    fn emit_eva_jetpack(cradle: &LimbFrame, target: &mut dyn MeshTarget) {
+        let (white, charcoal, titanium, orange, cyan) = (
+            Vec3::new(0.88, 0.91, 0.95),
+            Vec3::new(0.14, 0.16, 0.20),
+            Vec3::new(0.62, 0.68, 0.76),
+            Vec3::new(0.92, 0.36, 0.12),
+            Vec3::new(0.24, 0.90, 1.00),
+        );
+        SquarePlinth::new((Vec3::new(-0.024, 0.016, -0.018), Vec3::new(0.024, 0.080, 0.018)), (white, titanium)).emit(cradle, true, target);
+        SquarePlinth::new((Vec3::new(-0.014, 0.044, 0.017), Vec3::new(0.014, 0.064, 0.023)), (cyan, cyan)).emit(cradle, true, target);
+        for side in [-1.0_f32, 1.0] {
+            let x = side * 0.033;
+            TaperedPrism::new(6, Vec3::new(x, 0.018, 0.0), Vec3::new(x, 0.078, 0.0), 0.014, 0.014, 0.013, 0.013, white).emit(cradle, true, target);
+            TaperedPrism::new(6, Vec3::new(x, 0.046, 0.0), Vec3::new(x, 0.058, 0.0), 0.0155, 0.0155, 0.0155, 0.0155, orange).emit(cradle, true, target);
+            TaperedPrism::new(6, Vec3::new(x, 0.000, 0.0), Vec3::new(x, 0.018, 0.0), 0.013, 0.013, 0.008, 0.008, charcoal).emit(cradle, true, target);
+        }
+    }
+
     fn emit_miniature(self, showcase: &LimbFrame, tool_base: &LimbFrame, target: &mut dyn MeshTarget) {
         if self.relic == HeldRelic::CantileverCrane {
             Self::emit_cantilever(&showcase.shifted(0.0, -0.032, 0.0).scaled(0.44), target);
         } else if self.relic == HeldRelic::FieldCamera {
             Self::emit_camera(&showcase.shifted(0.0, -0.022, 0.0).scaled(0.58), target);
+        } else if self.relic == HeldRelic::MagBoots {
+            Self::emit_mag_boots(&showcase.shifted(0.0, -0.026, 0.0).scaled(0.82), target);
+        } else if self.relic == HeldRelic::EvaJetpack {
+            Self::emit_eva_jetpack(&showcase.shifted(0.0, -0.028, 0.0).scaled(0.82), target);
         } else if self.relic.placeable_block() {
             showcase.emit_upright_block(
                 Vec3::new(0.0, -0.025, 0.0),

@@ -1,17 +1,21 @@
 mod catalog;
+mod codec;
 mod record;
+mod rig;
 mod stance;
 
 use crate::{BlockMedium, CompanionPresence, CraftBlueprint, SurfaceFind};
 pub use self::catalog::{RelicCatalog, RELIC_SLOT_COUNT};
 pub use self::record::{SurvivorRecord, SurvivorWelcome};
+pub use self::rig::{SuitRig, SuitSlot, EVA_JETPACK_CODE, MAG_BOOTS_CODE};
 pub use self::stance::{StancePort, SurvivorLocus, SurvivorStance};
 
-/// Authoritative per-survivor Space-Age inventory totals (`0..=29`) and equipped `(right, left)` palm codes (`<= 4` fields).
+/// Authoritative per-survivor Space-Age inventory totals, equipped `(right, left)` palms, and worn `SuitRig` (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SatchelManifest {
     totals: [u32; RELIC_SLOT_COUNT],
     hands: (u8, u8),
+    rig: SuitRig,
 }
 
 impl SatchelManifest {
@@ -23,8 +27,13 @@ impl SatchelManifest {
     const ROCKET_PARTS: [(u8, u32); 6] = [(34, 1), (35, 1), (36, 2), (38, 1), (39, 2), (40, 4)];
 
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_rig(totals: [u32; RELIC_SLOT_COUNT], hands: (u8, u8), rig: SuitRig) -> Self {
+        Self { totals, hands, rig }
+    }
+
+    /// Secondary constructor initializing a baseline un-upgraded `SuitRig::empty()`.
     pub const fn new(totals: [u32; RELIC_SLOT_COUNT], hands: (u8, u8)) -> Self {
-        Self { totals, hands }
+        Self::with_rig(totals, hands, SuitRig::empty())
     }
 
     pub const fn empty() -> Self {
@@ -93,9 +102,19 @@ impl SatchelManifest {
         self.hands
     }
 
+    pub const fn suit_rig(&self) -> SuitRig {
+        self.rig
+    }
+
+    pub const fn with_suit_rig(mut self, rig: SuitRig) -> Self {
+        self.rig = rig.sanitized();
+        self
+    }
+
     pub fn sanitized(mut self) -> Self {
         self.totals[0] = 0;
         self.totals[23] = 0;
+        self.rig = self.rig.sanitized();
         let r = if RelicCatalog::new(self.hands.0).guest_permitted() && self.totals[self.hands.0 as usize] >= 1 {
             self.hands.0
         } else {
@@ -225,45 +244,5 @@ impl SatchelManifest {
     pub fn reconcile_from_presence(&mut self, presence: CompanionPresence) {
         let (r, l) = presence.transfer(|_, _, _, attire| attire.held_codes());
         self.reconcile_hands(r, l);
-    }
-
-    pub fn inscribe_sparse(&self, out: &mut Vec<u8>) {
-        out.push(self.hands.0);
-        out.push(self.hands.1);
-        let non_zero = (1..RELIC_SLOT_COUNT)
-            .filter(|&i| RelicCatalog::new(i as u8).guest_permitted() && self.totals[i] > 0)
-            .count() as u8;
-        out.push(non_zero);
-        for code in 1..RELIC_SLOT_COUNT {
-            if !RelicCatalog::new(code as u8).guest_permitted() {
-                continue;
-            }
-            let qty = self.totals[code];
-            if qty > 0 {
-                out.push(code as u8);
-                out.extend_from_slice(&qty.to_le_bytes());
-            }
-        }
-    }
-
-    pub fn decode_sparse(bytes: &[u8]) -> Option<(Self, usize)> {
-        if bytes.len() < 3 {
-            return None;
-        }
-        let (r, l, count) = (bytes[0], bytes[1], bytes[2] as usize);
-        if count >= RELIC_SLOT_COUNT || bytes.len() < 3 + count * 5 {
-            return None;
-        }
-        let mut totals = [0u32; RELIC_SLOT_COUNT];
-        let mut cursor = 3;
-        for _ in 0..count {
-            let code = bytes[cursor];
-            let qty = u32::from_le_bytes(bytes[cursor + 1..cursor + 5].try_into().ok()?);
-            if RelicCatalog::new(code).guest_permitted() {
-                totals[code as usize] = totals[code as usize].saturating_add(qty);
-            }
-            cursor += 5;
-        }
-        Some((Self::new(totals, (r, l)).sanitized(), cursor))
     }
 }

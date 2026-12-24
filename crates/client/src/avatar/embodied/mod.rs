@@ -229,6 +229,7 @@ impl AvatarMotor for EmbodiedAvatar {
     }
 
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
+        self.body.sync_suit_rig(self.gear.suit_rig());
         self.tick_ambient(dt);
         let pos = self.body.position();
         let prev_posture = self.body.posture();
@@ -288,7 +289,7 @@ impl AvatarMotor for EmbodiedAvatar {
     fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
         let aspect = frame.aspect();
         let vp = self.project_at_sight(aspect, self.bearing.sight(), self.body.hull_camera_lens());
-        let suit_gear = (self.gear.lamp_illuminated(), self.gear.mounted_nozzle());
+        let suit_gear = (self.gear.lamp_illuminated(), self.gear.mounted_nozzle(), self.gear.suit_rig());
         self.body.emit_hud(&self.sight_line, suit_gear, self.gear.bindings(), vp, frame, target);
         self.bearing.emit_polaroid(aspect, target);
     }

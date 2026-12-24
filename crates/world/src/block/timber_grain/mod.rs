@@ -60,6 +60,7 @@ pub enum BlockMedium {
     CabinPanel,
     CargoPod,
     CabinCabinet,
+    SuitFoundry,
 }
 
 impl BlockMedium {
@@ -128,6 +129,7 @@ impl BlockMedium {
                     | Self::CabinPanel
                     | Self::CargoPod
                     | Self::CabinCabinet
+                    | Self::SuitFoundry
             )
     }
 

@@ -52,6 +52,21 @@ impl CabinDossierCatalog {
                 "Recessed 2.0m MCRN bulkhead cabinet (4-slot bay).",
                 "Compact shipboard locker; holds half a Cargo Pod.",
             )),
+            HeldRelic::SuitFoundry => Some(RelicDossier::new(
+                "EVA FOUNDRY",
+                "Dedicated EVA suit equipment fabrication bench.",
+                "Interact empty-handed to craft Mag-Boots & Jetpack.",
+            )),
+            HeldRelic::MagBoots => Some(RelicDossier::new(
+                "EVA GEAR",
+                "Electromagnetic zero-G hull clamping boots.",
+                "Equip in Inventory [EVA SUIT] to unlock [B] lock.",
+            )),
+            HeldRelic::EvaJetpack => Some(RelicDossier::new(
+                "EVA GEAR",
+                "Twin-nozzle cold-gas EVA thruster backpack (MMU).",
+                "Equip in Inventory [EVA SUIT] for 0g flight boost.",
+            )),
             HeldRelic::BlackPigment
             | HeldRelic::WhitePigment
             | HeldRelic::RedPigment

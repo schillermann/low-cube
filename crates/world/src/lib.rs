@@ -120,8 +120,8 @@ pub use seed::WorldSeed;
 pub use sight_cone::SightCone;
 pub use surface_contact::SurfaceContact;
 pub use survivor::{
-    RelicCatalog, SatchelManifest, StancePort, SurvivorLocus, SurvivorRecord, SurvivorStance,
-    SurvivorWelcome, RELIC_SLOT_COUNT,
+    RelicCatalog, SatchelManifest, StancePort, SuitRig, SuitSlot, SurvivorLocus, SurvivorRecord,
+    SurvivorStance, SurvivorWelcome, EVA_JETPACK_CODE, MAG_BOOTS_CODE, RELIC_SLOT_COUNT,
 };
 pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,

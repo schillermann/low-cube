@@ -177,8 +177,9 @@ const HULL_ENTRIES: [BlueprintEntry; 5] = [
     BlueprintEntry::new(1, HeldRelic::CantileverCrane, 1, [(HeldRelic::PlankBlock, 2), (HeldRelic::QuarriedStone, 1)]),
 ];
 
-const MACHINE_ENTRIES: [BlueprintEntry; 7] = [
+const MACHINE_ENTRIES: [BlueprintEntry; 8] = [
     BlueprintEntry::new(45, HeldRelic::CargoPod, 1, [(HeldRelic::ExcavatedEarth, 4), (HeldRelic::EmptyPalm, 0)]),
+    BlueprintEntry::new(47, HeldRelic::SuitFoundry, 1, [(HeldRelic::TitaniumHull, 2), (HeldRelic::CopperOre, 2)]),
     BlueprintEntry::new(19, HeldRelic::ArcFurnace, 1, [(HeldRelic::IronOre, 3), (HeldRelic::CopperOre, 2)]),
     BlueprintEntry::new(20, HeldRelic::AssemblyBench, 1, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)]),
     BlueprintEntry::new(21, HeldRelic::ElectrolysisPlant, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::CopperOre, 2)]),

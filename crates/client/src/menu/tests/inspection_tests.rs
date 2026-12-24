@@ -56,7 +56,7 @@ fn test_inspection_modal_isolates_satchel_from_close_rocket_blocks() {
     modal.toggle_escape(&surface);
 
     // Closing satchel restores the baseline gameplay HUD cleanly
-    assert!(avatar.dispatch_wardrobe_key(KeyCode::Tab));
+    assert!(avatar.dispatch_wardrobe_key(KeyCode::Escape));
     let mut closed_ui = QuadCapture::empty();
     modal.emit_ui(&avatar, &mut closed_ui);
     assert_eq!(closed_ui.count(), crosshair_only.count());

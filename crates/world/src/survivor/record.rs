@@ -106,6 +106,9 @@ impl SurvivorRecord {
             pos.z,
             self.manifest.inventory_summary(),
         ));
+        if self.manifest.suit_rig().any_equipped() {
+            out.push_str(&format!("rig = \"{}\"\n", self.manifest.suit_rig().roster_summary()));
+        }
         self.locus.stance().inscribe_roster_line(out);
     }
 

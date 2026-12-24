@@ -35,6 +35,7 @@ mod spawn_plinth;
 mod stair;
 mod stair_corner;
 mod steep_wedge;
+mod suit_foundry;
 mod timber_grain;
 mod valley;
 mod vehicle_parts;

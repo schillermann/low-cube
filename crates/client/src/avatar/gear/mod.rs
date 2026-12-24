@@ -100,11 +100,14 @@ impl AvatarGear {
 
     pub fn apply_attire(&mut self, attire: EvaAttire) {
         let (r, l) = self.attire.held_pair();
+        let rig = self.earthworks.suit_rig();
         let merged = if !attire.armed() && self.attire.armed() { attire.with_relics(r, l) } else { attire };
-        (self.attire, self.earthworks) = (merged, self.earthworks.transition_attire(self.attire, merged));
+        let synced = merged.with_suit_rig(rig);
+        (self.attire, self.earthworks) = (synced, self.earthworks.transition_attire(self.attire, synced));
     }
 
     pub const fn lamp_illuminated(&self) -> bool { self.attire.lamp_illuminated() }
+    pub const fn suit_rig(&self) -> world::SuitRig { self.earthworks.suit_rig() }
 
     pub fn apply_bindings(&mut self, bindings: ActionBindings) { self.bindings = bindings; }
     pub fn provision_satchel(&mut self, provider: &dyn StartingSatchel) {

@@ -199,7 +199,7 @@ fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
     let bindings = ActionBindings::seeded();
     let satchel = bindings.trigger_for(crate::controls::ControlAction::Satchel);
     assert!(pilot.dispatch_trigger(satchel) && pilot.satchel_open(), "Satchel must open in cockpit view");
-    assert!(pilot.dispatch_trigger(satchel) && !pilot.satchel_open());
+    assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(winit::keyboard::KeyCode::Escape)) && !pilot.satchel_open());
     assert!(pilot.dispatch_trigger(bindings.trigger_for(crate::controls::ControlAction::MoldRight)));
     assert!(!pilot.dispatch_trigger(satchel) && !pilot.satchel_open(), "Satchel must stay blocked while connected to rocket camera");
 }

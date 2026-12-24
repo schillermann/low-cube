@@ -40,7 +40,8 @@ impl SatchelIntake {
         } else {
             HeldRelic::EmptyPalm
         };
-        let next_attire = attire.with_relics(right, left);
+        let next_attire = attire.with_suit_rig(clean.suit_rig()).with_relics(right, left);
+        self.tray = self.tray.with_suit_rig(clean.suit_rig());
         for code in 1..(HeldRelic::COUNT as u8) {
             let held = u32::from(right.code() == code) + u32::from(left.code() == code);
             let stowed = clean.count_of(code).saturating_sub(held);
@@ -92,7 +93,7 @@ impl SatchelIntake {
             };
             totals[code as usize] = right_qty + left_qty + self.tray.count(relic);
         }
-        world::SatchelManifest::new(totals, (r.code(), l.code())).sanitized()
+        world::SatchelManifest::with_rig(totals, (r.code(), l.code()), self.tray.suit_rig()).sanitized()
     }
 
     pub(super) fn excavated_block(

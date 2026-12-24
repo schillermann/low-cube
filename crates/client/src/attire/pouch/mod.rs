@@ -55,27 +55,26 @@ impl BeltSatchel {
         (Self::new(p, t, self.tripod, tm), next_attire)
     }
 
-    pub const fn mounted_nozzle(&self) -> ToolNozzle {
-        self.temper.mounted_nozzle()
-    }
-
+    pub const fn mounted_nozzle(&self) -> ToolNozzle { self.temper.mounted_nozzle() }
     pub const fn with_nozzle(self, nozzle: ToolNozzle) -> Self {
         Self::new(self.palms, self.tray, self.tripod, self.temper.with_nozzle(nozzle))
     }
-
-    pub const fn nozzle_spin(&self) -> f32 {
-        self.temper.nozzle_spin()
-    }
-
+    pub const fn nozzle_spin(&self) -> f32 { self.temper.nozzle_spin() }
     pub const fn with_nozzle_spin(self, spin: f32) -> Self {
         Self::new(self.palms, self.tray, self.tripod, self.temper.with_nozzle_spin(spin))
     }
-
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {
         SatchelIntake::new(self.palms, self.tray, self.temper).to_manifest(attire)
     }
 
     pub const fn open(&self) -> bool { self.tray.open() }
+    pub const fn suit_rig(&self) -> world::SuitRig { self.tray.suit_rig() }
+    pub const fn handle_tab_key(self, code: winit::keyboard::KeyCode) -> Option<Self> {
+        match self.tray.with_tab_key(code) {
+            Some(next) => Some(Self::new(self.palms, next, self.tripod, self.temper)),
+            None => None,
+        }
+    }
     pub const fn tablet_visible(&self) -> bool { self.tray.tablet_visible() }
     pub const fn arm_presentation(&self) -> TabletPresentation { self.tray.arm_presentation() }
     pub fn step_tablet(self, dt: f32) -> Self { Self::new(self.palms, self.tray.step_tablet(dt), self.tripod, self.temper) }
@@ -197,15 +196,15 @@ impl BeltSatchel {
         self.reconcile_attire(next)
     }
 
-    pub fn toggle_or_confirm(self, confirm: bool) -> (Self, bool) {
+    pub fn toggle_or_confirm(self, confirm: bool, attire: EvaAttire) -> (Self, EvaAttire, bool) {
         if confirm && self.tray.open() {
-            let (p, t, tm, ok) = SatchelTransfer::new(self.palms, self.tray, self.temper).confirm_open();
-            return (Self::new(p, t, self.tripod, tm), ok);
+            let (p, t, tm, na, ok) = SatchelTransfer::new(self.palms, self.tray, self.temper).confirm_open(attire);
+            return (Self::new(p, t, self.tripod, tm), na, ok);
         }
-        (Self::new(self.palms, self.tray.toggled_open(), self.tripod, self.temper), true)
+        (Self::new(self.palms, self.tray.toggled_open(), self.tripod, self.temper), attire, true)
     }
 
-    pub const fn navigate(self, dx: i32, dy: i32) -> (Self, bool) {
+    pub fn navigate(self, dx: i32, dy: i32) -> (Self, bool) {
         let (next_tray, ok) = self.tray.navigated(dx, dy);
         (Self::new(self.palms, next_tray, self.tripod, self.temper), ok)
     }
@@ -287,6 +286,7 @@ impl BeltSatchel {
         let (scaled, temper) = (attire.scaled_pose(pose), self.temper);
         self.tray.emit_with_burden(
             &scaled,
+            attire,
             canvas,
             temper.mounted_nozzle(),
             |item, rank| temper.stowed_condition(item, rank),

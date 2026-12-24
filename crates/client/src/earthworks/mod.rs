@@ -58,6 +58,7 @@ impl PalmEarthworks {
         Self::with_dig(BeltSatchel::empty(), DigOperation::idle())
     }
     pub const fn satchel_open(&self) -> bool { self.satchel.open() }
+    pub const fn suit_rig(&self) -> world::SuitRig { self.satchel.suit_rig() }
     pub const fn tablet_visible(&self) -> bool { self.satchel.tablet_visible() }
     pub const fn arm_presentation(&self) -> TabletPresentation { self.satchel.arm_presentation() }
     pub fn with_external_tablet(self, tablet: TabletPresentation) -> Self { self.with_satchel(self.satchel.with_external_tablet(tablet)) }
@@ -128,14 +129,19 @@ impl PalmEarthworks {
             }
             return (self.mold_prev_form(attire), attire, true);
         }
+        if let (true, InputTrigger::Key(code)) = (self.satchel.open(), trigger) {
+            if let Some(next) = self.satchel.handle_tab_key(code) {
+                return (self.with_satchel(next), attire, true);
+            }
+        }
         let confirm_satchel = self.satchel.open()
             && matches!(trigger, InputTrigger::Key(winit::keyboard::KeyCode::Enter | winit::keyboard::KeyCode::NumpadEnter));
         if confirm_satchel
             || bindings.matches(ControlAction::Satchel, trigger)
             || (self.satchel.open() && trigger == InputTrigger::Key(winit::keyboard::KeyCode::Escape))
         {
-            let (next_satchel, ok) = self.satchel.reconcile_attire(attire).toggle_or_confirm(confirm_satchel);
-            return (Self::with_dig(next_satchel, self.dig.with_grip(DigGrip::idle())), attire, ok);
+            let (next_satchel, next_attire, ok) = self.satchel.reconcile_attire(attire).toggle_or_confirm(confirm_satchel, attire);
+            return (Self::with_dig(next_satchel, self.dig.with_grip(DigGrip::idle())), next_attire, ok);
         }
         if bindings.matches(ControlAction::MultiTool, trigger) || bindings.matches(ControlAction::ToolMode, trigger) {
             let side = if bindings.matches(ControlAction::MultiTool, trigger) { 1.0 } else { -1.0 };

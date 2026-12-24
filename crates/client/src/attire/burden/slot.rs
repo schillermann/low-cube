@@ -95,7 +95,9 @@ impl SlotBurden {
             | HeldRelic::CabinLight
             | HeldRelic::CabinPanel
             | HeldRelic::CargoPod
-            | HeldRelic::CabinCabinet => WeightGrade::Moderate,
+            | HeldRelic::CabinCabinet
+            | HeldRelic::MagBoots
+            | HeldRelic::EvaJetpack => WeightGrade::Moderate,
             HeldRelic::QuarriedStone
             | HeldRelic::VitrifiedBasalt
             | HeldRelic::CarWheel
@@ -118,7 +120,8 @@ impl SlotBurden {
             | HeldRelic::AirlockChamber
             | HeldRelic::CrewBerth
             | HeldRelic::PropulsionBell
-            | HeldRelic::PropellantTank => WeightGrade::Heavy,
+            | HeldRelic::PropellantTank
+            | HeldRelic::SuitFoundry => WeightGrade::Heavy,
         }
     }
 

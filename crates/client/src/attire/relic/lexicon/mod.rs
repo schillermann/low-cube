@@ -14,6 +14,8 @@ pub struct RelicLexicon {
 
 impl RelicLexicon {
     pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 2] = [
+        HeldRelic::MagBoots,
+        HeldRelic::EvaJetpack,
         HeldRelic::RigWrench,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
@@ -59,6 +61,7 @@ impl RelicLexicon {
         HeldRelic::CabinPanel,
         HeldRelic::CargoPod,
         HeldRelic::CabinCabinet,
+        HeldRelic::SuitFoundry,
         HeldRelic::LaserBeacon,
         HeldRelic::BlackBoxPod,
         HeldRelic::AircraftEngine,
@@ -97,6 +100,8 @@ impl RelicLexicon {
                 | HeldRelic::GreyPigment
                 | HeldRelic::SuitRadio
                 | HeldRelic::TitaniumBillet
+                | HeldRelic::MagBoots
+                | HeldRelic::EvaJetpack
         )
     }
 
@@ -112,6 +117,8 @@ impl RelicLexicon {
                 | HeldRelic::FieldCamera
                 | HeldRelic::VehicleBlueprint
                 | HeldRelic::CantileverCrane
+                | HeldRelic::MagBoots
+                | HeldRelic::EvaJetpack
         )
     }
 
@@ -176,6 +183,9 @@ impl RelicLexicon {
             HeldRelic::CabinPanel => "CABIN PANEL",
             HeldRelic::CargoPod => "CARGO POD",
             HeldRelic::CabinCabinet => "CABIN CABINET",
+            HeldRelic::SuitFoundry => "SUIT FOUNDRY",
+            HeldRelic::MagBoots => "MAG-LOCK BOOTS",
+            HeldRelic::EvaJetpack => "COLD-GAS JETPACK",
         }
     }
 

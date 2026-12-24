@@ -1,3 +1,4 @@
+mod codes;
 mod lexicon;
 mod mesh;
 mod nozzle;
@@ -80,10 +81,13 @@ pub enum HeldRelic {
     CabinPanel,
     CargoPod,
     CabinCabinet,
+    SuitFoundry,
+    MagBoots,
+    EvaJetpack,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 60;
+    pub const COUNT: usize = 63;
     pub const TRAY_ORDER: [Self; Self::COUNT - 2] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -91,133 +95,8 @@ impl HeldRelic {
         Self::from_code((self.code() + 1) % (Self::COUNT as u8))
     }
 
-    pub const fn from_code(code: u8) -> Self {
-        match code % (Self::COUNT as u8) {
-            0 => Self::EmptyPalm,
-            1 => Self::QuarriedStone,
-            2 => Self::RigWrench,
-            3 => Self::SuitRadio,
-            4 => Self::ExcavatedEarth,
-            5 => Self::TimberBlock,
-            6 => Self::PlankBlock,
-            7 => Self::CrustBlock,
-            8 => Self::CantileverCrane,
-            9 => Self::SteeringWheel,
-            10 => Self::AircraftEngine,
-            11 => Self::FlightConsole,
-            12 => Self::CrashCouch,
-            13 => Self::CarWheel,
-            14 => Self::FieldCamera,
-            15 => Self::PedalCluster,
-            16 => Self::CopperOre,
-            17 => Self::IronOre,
-            18 => Self::GoldOre,
-            19 => Self::RocketNozzle,
-            20 => Self::RocketCamera,
-            21 => Self::VehicleBlueprint,
-            22 => Self::FusionTorch,
-            23 => Self::SpawnStone,
-            24 => Self::TitaniumHull,
-            25 => Self::CarbonSilicate,
-            26 => Self::VitrifiedBasalt,
-            27 => Self::BlackBoxPod,
-            28 => Self::LaserBeacon,
-            29 => Self::TitaniumBillet,
-            30 => Self::ArcFurnace,
-            31 => Self::AssemblyBench,
-            32 => Self::ElectrolysisPlant,
-            33 => Self::AirlockChamber,
-            35 => Self::PhosphorConsole,
-            36 => Self::DockingRing,
-            37 => Self::CrewBerth,
-            38 => Self::PropulsionBell,
-            39 => Self::PropellantTank,
-            40 => Self::ThermalFin,
-            41 => Self::CarbideBore,
-            42 => Self::PlasmaCutter,
-            43 => Self::PigmentNozzle,
-            44 => Self::ArmoredViewport,
-            45 => Self::LandingLeg,
-            46 => Self::CockpitHatch,
-            47 => Self::BoardingLadder,
-            48 => Self::BlackPigment,
-            49 => Self::WhitePigment,
-            50 => Self::RedPigment,
-            51 => Self::OrangePigment,
-            52 => Self::YellowPigment,
-            53 => Self::BluePigment,
-            54 => Self::GreenPigment,
-            55 => Self::GreyPigment,
-            56 => Self::CabinLight,
-            57 => Self::CabinPanel,
-            58 => Self::CargoPod,
-            59 => Self::CabinCabinet,
-            _ => Self::EmptyPalm,
-        }
-    }
-
-    pub const fn code(self) -> u8 {
-        match self {
-            Self::EmptyPalm => 0,
-            Self::QuarriedStone => 1,
-            Self::RigWrench => 2,
-            Self::SuitRadio => 3,
-            Self::ExcavatedEarth => 4,
-            Self::TimberBlock => 5,
-            Self::PlankBlock => 6,
-            Self::CrustBlock => 7,
-            Self::CantileverCrane => 8,
-            Self::SteeringWheel => 9,
-            Self::AircraftEngine => 10,
-            Self::FlightConsole => 11,
-            Self::CrashCouch => 12,
-            Self::CarWheel => 13,
-            Self::FieldCamera => 14,
-            Self::PedalCluster => 15,
-            Self::CopperOre => 16,
-            Self::IronOre => 17,
-            Self::GoldOre => 18,
-            Self::RocketNozzle => 19,
-            Self::RocketCamera => 20,
-            Self::VehicleBlueprint => 21,
-            Self::FusionTorch => 22,
-            Self::SpawnStone => 23,
-            Self::TitaniumHull => 24,
-            Self::CarbonSilicate => 25,
-            Self::VitrifiedBasalt => 26,
-            Self::BlackBoxPod => 27,
-            Self::LaserBeacon => 28,
-            Self::TitaniumBillet => 29,
-            Self::ArcFurnace => 30,
-            Self::AssemblyBench => 31,
-            Self::ElectrolysisPlant => 32,
-            Self::AirlockChamber => 33,
-            Self::PhosphorConsole => 35,
-            Self::DockingRing => 36,
-            Self::CrewBerth => 37,
-            Self::PropulsionBell => 38,
-            Self::PropellantTank => 39,
-            Self::ThermalFin => 40,
-            Self::CarbideBore => 41,
-            Self::PlasmaCutter => 42,
-            Self::PigmentNozzle => 43,
-            Self::ArmoredViewport => 44,
-            Self::LandingLeg => 45,
-            Self::CockpitHatch => 46,
-            Self::BoardingLadder => 47,
-            Self::BlackPigment => 48,
-            Self::WhitePigment => 49,
-            Self::RedPigment => 50,
-            Self::OrangePigment => 51,
-            Self::YellowPigment => 52,
-            Self::BluePigment => 53,
-            Self::GreenPigment => 54,
-            Self::GreyPigment => 55,
-            Self::CabinLight => 56,
-            Self::CabinPanel => 57,
-            Self::CargoPod => 58,
-            Self::CabinCabinet => 59,
-        }
+    pub const fn suit_slot(self) -> Option<world::SuitSlot> {
+        world::SuitSlot::for_relic_code(self.code())
     }
 
     pub const fn pigment_coat(self) -> Option<SurfaceCoat> {

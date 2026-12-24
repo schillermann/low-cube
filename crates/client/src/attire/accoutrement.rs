@@ -168,10 +168,47 @@ impl<S: TorsoSculpture> TorsoSculpture for PlssPackTorso<S> {
                     .emit(&frame, true, target);
             }
             PlssHarness::JetpackHarness => {
+                let orange = Vec3::new(0.92, 0.34, 0.12);
+                let nozzle_dark = Vec3::new(0.14, 0.16, 0.20);
+                // Central cold-gas manifold and glowing cyan status strip
+                TaperedPrism::new(
+                    4,
+                    Vec3::new(0.0, waist_y + 0.08, -0.236),
+                    Vec3::new(0.0, chest_y + 0.04, -0.236),
+                    pose.scale(0.085),
+                    0.028,
+                    pose.scale(0.085),
+                    0.028,
+                    cyan,
+                )
+                .emit(&frame, true, target);
                 for side in [-1.0f32, 1.0f32] {
-                    let tx = side * pose.scale(0.156);
-                    TaperedPrism::hexagonal(Vec3::new(tx, waist_y + 0.02, -0.196), Vec3::new(tx, chest_y + 0.08, -0.196), 0.032, 0.026, titanium)
-                        .emit(&frame, true, target);
+                    let tx = side * pose.scale(0.168);
+                    // Twin cold-gas propellant cylinders with safety-orange stripes and lower thruster bells
+                    TaperedPrism::hexagonal(
+                        Vec3::new(tx, waist_y + 0.02, -0.206),
+                        Vec3::new(tx, chest_y + 0.13, -0.206),
+                        0.048,
+                        0.044,
+                        plss_white,
+                    )
+                    .emit(&frame, true, target);
+                    TaperedPrism::hexagonal(
+                        Vec3::new(tx, waist_y + 0.16, -0.206),
+                        Vec3::new(tx, waist_y + 0.23, -0.206),
+                        0.052,
+                        0.052,
+                        orange,
+                    )
+                    .emit(&frame, true, target);
+                    TaperedPrism::hexagonal(
+                        Vec3::new(tx, waist_y - 0.06, -0.206),
+                        Vec3::new(tx, waist_y + 0.02, -0.206),
+                        0.042,
+                        0.024,
+                        nozzle_dark,
+                    )
+                    .emit(&frame, true, target);
                 }
             }
             PlssHarness::ToolRigBelt => {

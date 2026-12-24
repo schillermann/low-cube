@@ -15,6 +15,8 @@ pub trait GravitationalFlight: Send + Sync {
     fn inherit_velocity(&mut self, _velocity: Vec3) {}
     fn apply_envelope(&mut self, _envelope: BodyEnvelope) {}
     fn toggle_mag_boots(&mut self) -> bool { false }
+    fn disarm_mag_boots(&mut self) {}
+    fn sync_jetpack(&mut self, _equipped: bool) {}
     fn mag_boots_armed(&self) -> bool { false }
     fn mag_boots_latched(&self) -> bool { false }
     fn latched_hull_up(&self) -> Option<Vec3> { None }
@@ -41,6 +43,7 @@ struct FlightAerodynamics {
     gravity: AsymmetricGravity,
     canopy: CanopyBraking,
     envelope: BodyEnvelope,
+    jetpack: (bool, bool),
 }
 
 struct SlopeKinematics {
@@ -81,6 +84,7 @@ impl SurfaceFlight {
                 gravity,
                 canopy,
                 envelope,
+                jetpack: (false, true),
             },
             slope: SlopeKinematics {
                 surfing,
@@ -144,6 +148,11 @@ impl GravitationalFlight for SurfaceFlight {
     fn ground(&mut self) {
         self.state.phase = FlightPhase::Grounded(GroundedFlight::human());
         self.state.jump_queued = false;
+        self.aero.jetpack.1 = true;
+    }
+
+    fn sync_jetpack(&mut self, equipped: bool) {
+        self.aero.jetpack.0 = equipped;
     }
 
     fn apply_envelope(&mut self, envelope: BodyEnvelope) {
@@ -161,9 +170,20 @@ impl GravitationalFlight for SurfaceFlight {
     ) -> Vec3 {
         let crust = self.aero.envelope.crust(world);
         let in_shaft = crust.in_deep_shaft(position, surface_up, self.state.eye_height);
+        if matches!(self.state.phase, FlightPhase::Grounded(_)) {
+            self.aero.jetpack.1 = true;
+        }
         if std::mem::take(&mut self.state.jump_queued) {
             let leap_speed = gait.pace_leap(self.state.jump_strength);
-            if in_shaft {
+            if matches!(self.state.phase, FlightPhase::Airborne(_)) {
+                if self.aero.jetpack.0 && self.aero.jetpack.1 {
+                    self.aero.jetpack.1 = false;
+                    self.state.phase = FlightPhase::Airborne(AirborneFlight::new(
+                        leap_speed * 1.18,
+                        StepThreshold::human_stride(),
+                    ));
+                }
+            } else if in_shaft {
                 self.state.phase = FlightPhase::Airborne(AirborneFlight::new(
                     leap_speed,
                     StepThreshold::human_stride(),

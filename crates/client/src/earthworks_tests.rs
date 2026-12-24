@@ -146,7 +146,7 @@ fn test_satchel_stows_and_retrieves_blocks_and_tools_invisibly_when_closed() {
     avatar.emit_appearance(&mut open_world_mesh);
     assert_eq!(open_world_mesh.count(), empty_hands_mesh.count(), "Open satchel must not emit 3D world quads that clip into blocks");
     avatar.emit_inspection(&mut empty_satchel_mesh);
-    assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Tab));
+    assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::Escape));
 
     avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
     assert!(avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyQ) && avatar.dispatch_wardrobe_key(winit::keyboard::KeyCode::KeyE));

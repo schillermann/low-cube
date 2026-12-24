@@ -3,8 +3,8 @@ mod recipes;
 use crate::{BlockMedium, SurfaceFind};
 use self::recipes::RecipeLedger;
 
-/// Total number of Space-Age held/stowed item codes (`0..=59`, fitting inside the 6-bit `0..=63` palm wire span).
-pub const RELIC_SLOT_COUNT: usize = 60;
+/// Total number of Space-Age held/stowed item codes (`0..=62`, fitting inside the 6-bit `0..=63` palm wire span).
+pub const RELIC_SLOT_COUNT: usize = 63;
 
 /// Domain catalog mapping `BlockMedium`, `SurfaceFind`, config tokens, and Space-Age fabrication recipes to item codes (`<= 4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,6 +92,9 @@ impl RelicCatalog {
             57 => "cabin_panel",
             58 => "cargo_pod",
             59 => "cabin_cabinet",
+            60 => "suit_foundry",
+            61 => "mag_boots",
+            62 => "eva_jetpack",
             _ => "empty",
         }
     }
@@ -142,6 +145,7 @@ impl RelicCatalog {
             BlockMedium::CabinPanel => 57,
             BlockMedium::CargoPod => 58,
             BlockMedium::CabinCabinet => 59,
+            BlockMedium::SuitFoundry => 60,
             BlockMedium::OriginStone => 0,
         }
     }
@@ -159,6 +163,8 @@ impl RelicCatalog {
                 Some(code) => code,
                 None => 0,
             },
+            SurfaceFind::MagBoots => 61,
+            SurfaceFind::EvaJetpack => 62,
             SurfaceFind::LooseBlock(m) => Self::from_medium(m),
         }
     }

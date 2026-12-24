@@ -97,7 +97,7 @@ fn test_inventory_slab_decorator_chain_composes_header_emblem_and_footer() {
     let footer = InventoryFooterSlab::new(contour);
     let layers: [&dyn GlassSlab; 4] = [&plate, &header, &logo, &footer];
     SlabLayers::new(&layers).emit(&frame, &mut audit);
-    assert_eq!(audit.translucent_panes, 25, "4 plate + 4 header + 15 cube logo + 2 footer = 25 panes");
+    assert_eq!(audit.translucent_panes, 26, "4 plate + 5 header (3 pips + 2 tabs) + 15 cube logo + 2 footer = 26 panes");
     assert!(audit.sdf_glyphs >= 60, "Header + footer decorators must emit SDF chrome labels");
 }
 

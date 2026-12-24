@@ -73,7 +73,8 @@ impl MediumPalette {
             | BlockMedium::CabinLight
             | BlockMedium::CabinPanel
             | BlockMedium::CargoPod
-            | BlockMedium::CabinCabinet => {
+            | BlockMedium::CabinCabinet
+            | BlockMedium::SuitFoundry => {
                 (Vec3::new(0.95, 0.56, 0.18), Vec3::new(0.14, 0.16, 0.19))
             }
         }

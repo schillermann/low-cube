@@ -166,6 +166,14 @@ fn exterior_handhold_crawls_along_hull_and_space_pushes_off_into_free_drift() {
     );
 }
 
+fn equip_mag_boots(avatar: &mut PlanetaryAvatar) {
+    use crate::avatar::SatchelPort;
+    let mut m = avatar.snapshot_manifest();
+    m.credit_code(world::MAG_BOOTS_CODE, 1);
+    assert!(m.equip_suit_code(world::MAG_BOOTS_CODE));
+    avatar.commit_manifest(m);
+}
+
 #[test]
 fn mag_boots_on_key_b_latch_to_zero_g_deck_and_release_on_space() {
     let (world, _, pose, lift) = deep_space_dart(Vec3::ZERO);
@@ -175,8 +183,13 @@ fn mag_boots_on_key_b_latch_to_zero_g_deck_and_release_on_space() {
         Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
     );
     assert!(
+        !crew.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)),
+        "KeyB must remain locked until Mag-Boots are equipped"
+    );
+    equip_mag_boots(&mut crew);
+    assert!(
         crew.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)),
-        "Pressing KeyB must toggle Mag-Boots armed"
+        "Pressing KeyB with equipped Mag-Boots must toggle Mag-Boots armed"
     );
     crew.step_motion(0.02, &IdleKeys, &world);
     let latched_y = eye_of(&crew).y;
@@ -210,6 +223,7 @@ fn exterior_mag_boots_match_moving_ship_velocity() {
         beside_hull,
         Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
     );
+    equip_mag_boots(&mut eva);
     assert!(eva.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)));
     for _ in 0..15 {
         let _ = world.step_surface(0.02);
@@ -258,6 +272,7 @@ fn mag_boots_status_updates_in_bottom_right_suit_panel() {
         open_space,
         Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
     );
+    equip_mag_boots(&mut eva);
     eva.step_motion(0.02, &IdleKeys, &world);
     let mut off_hud = SuitHudProbe { quads: 0, amber_glyphs: 0 };
     eva.emit_reticle_for_frame(crate::surface::DisplayFrame::hd(), &mut off_hud);

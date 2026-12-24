@@ -235,7 +235,10 @@ impl Avatar for EmbodiedAvatar {
                     && !self.body.controls_tablet_open()
                     && self.gear.bindings().matches(ControlAction::MagBoots, trigger)
                 {
-                    return self.body.toggle_mag_boots();
+                    if self.gear.suit_rig().mag_boots_equipped() {
+                        return self.body.toggle_mag_boots();
+                    }
+                    return false;
                 }
                 if self.body.hull_camera_lens().is_some()
                     && self.gear.bindings().matches(ControlAction::Satchel, trigger)

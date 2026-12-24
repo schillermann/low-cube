@@ -1,16 +1,14 @@
 use glam::Vec3;
-use world::{BlockMold, MeshTarget};
+use world::MeshTarget;
 use crate::holo_slate::{CubeLogoSlab, GlassSlab, HandheldGlassSlab, PresentedSlab, SlabContour, SlabLayers};
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
-use super::compartment::{
-    CompartmentBackplate, DossierPlaque, ObsidianWellPlaque, ShowcasedCompartment, SlotPlaque,
-    TalliedCompartment, TelemetryPlaque, WeightedCompartment,
-};
 use super::inventory_slab::{InventoryFooterSlab, InventoryHeaderSlab};
-use super::limb::LimbFrame;
 use super::pose::{BodyPose, TabletPresentation};
 use super::relic::{HeldRelic, ToolCondition, ToolNozzle};
+use super::suit_rig_slab::{SuitRigOps, SuitRigSlab};
 use super::tray_lattice::TrayLattice;
+use super::tray_manifest::SatchelManifestSlab;
+use super::EvaAttire;
 pub use super::tray_state::TrayState;
 
 const TRAY_SLOTS: usize = TrayLattice::landscape().capacity();
@@ -32,6 +30,40 @@ impl SatchelTray {
 
     pub const fn open(&self) -> bool {
         self.state.open()
+    }
+
+    pub const fn suit_rig(&self) -> world::SuitRig {
+        self.state.rig_view().rig()
+    }
+
+    pub const fn eva_suit_tab(&self) -> bool {
+        self.state.rig_view().tab().eva_suit()
+    }
+
+    pub const fn with_suit_rig(self, rig: world::SuitRig) -> Self {
+        let next = self.state.with_rig_view(self.state.rig_view().with_rig(rig));
+        Self::new(self.stowed, self.active_side, self.cursor, next)
+    }
+
+    pub const fn with_tab_key(self, code: winit::keyboard::KeyCode) -> Option<Self> {
+        use winit::keyboard::KeyCode;
+        let next_view = match code {
+            KeyCode::Tab => self.state.rig_view().toggled_tab(),
+            KeyCode::Digit1 | KeyCode::Numpad1 => self.state.rig_view().with_tab(super::tray_state::InventoryTab::Cargo),
+            KeyCode::Digit2 | KeyCode::Numpad2 => self.state.rig_view().with_tab(super::tray_state::InventoryTab::EvaSuit),
+            _ => return None,
+        };
+        Some(Self::new(self.stowed, self.active_side, self.cursor, self.state.with_rig_view(next_view)))
+    }
+
+    pub fn equip_suit_relic(self, relic: HeldRelic) -> (Self, bool) {
+        let (stowed, view, ok) = SuitRigOps::equip_relic(self.stowed, self.state.rig_view(), relic);
+        (Self::new(stowed, self.active_side, self.cursor, self.state.with_rig_view(view)), ok)
+    }
+
+    pub fn toggle_selected_suit_slot(self) -> (Self, bool) {
+        let (stowed, view, ok) = SuitRigOps::toggle_selected_slot(self.stowed, self.state.rig_view());
+        (Self::new(stowed, self.active_side, self.cursor, self.state.with_rig_view(view)), ok)
     }
 
     pub const fn tablet_visible(&self) -> bool {
@@ -109,7 +141,11 @@ impl SatchelTray {
         HeldRelic::TRAY_ORDER.iter().any(|&relic| relic.stowed_block() && self.count(relic) > 0)
     }
 
-    fn packed_slots(&self) -> ([HeldRelic; TRAY_SLOTS], usize) {
+    pub(super) const fn clamped_cursor(&self) -> usize {
+        if self.cursor < TRAY_SLOTS { self.cursor } else { TRAY_SLOTS - 1 }
+    }
+
+    pub(super) fn packed_slots(&self) -> ([HeldRelic; TRAY_SLOTS], usize) {
         let (mut slots, mut len) = ([HeldRelic::EmptyPalm; TRAY_SLOTS], 0usize);
         for relic in HeldRelic::TRAY_ORDER {
             let qty = self.count(relic);
@@ -158,9 +194,19 @@ impl SatchelTray {
         Self::new(self.stowed, self.active_side, next_cursor, self.state.with_open(true))
     }
 
-    pub const fn navigated(self, dx: i32, dy: i32) -> (Self, bool) {
+    pub fn navigated(self, dx: i32, dy: i32) -> (Self, bool) {
         if !self.open() {
             return (self, false);
+        }
+        if self.eva_suit_tab() {
+            let mut view = self.state.rig_view();
+            if dy != 0 {
+                view = view.stepped_slot(dy);
+            }
+            if dx != 0 {
+                view = view.turned_avatar(dx);
+            }
+            return (Self::new(self.stowed, self.active_side, self.cursor, self.state.with_rig_view(view)), true);
         }
         let next_cursor = TrayLattice::landscape().stepped(self.cursor, dx, dy);
         (Self::new(self.stowed, self.active_side, next_cursor, self.state), true)
@@ -169,6 +215,7 @@ impl SatchelTray {
     pub fn emit_with_burden(
         &self,
         pose: &BodyPose,
+        attire: EvaAttire,
         canvas: crate::menu::AspectCanvas,
         mounted: ToolNozzle,
         condition_at: impl Fn(HeldRelic, usize) -> ToolCondition,
@@ -179,100 +226,26 @@ impl SatchelTray {
         }
         let contour = SlabContour::handheld();
         let accent = Vec3::new(0.28, 0.88, 1.0);
+        let view = self.state.rig_view();
+        let tab = view.tab();
         let glass = HandheldGlassSlab::expanse(accent);
-        let header = InventoryHeaderSlab::new(contour, accent);
+        let header = InventoryHeaderSlab::with_tab(contour, accent, tab);
         let logo = CubeLogoSlab::top_right(contour);
-        let footer = InventoryFooterSlab::new(contour);
-        let manifest = SatchelManifestSlab::new(self, (pose.eye_origin(), accent, mounted), condition_at);
-        let layers: [&dyn GlassSlab; 5] = [&glass, &header, &logo, &footer, &manifest];
-        let slab = SlabLayers::new(&layers);
-        PresentedSlab::new(&slab, self.state.satchel_presentation())
-            .present_for(&pose.view_frame(), canvas, target);
-    }
-
-    fn emit_manifest(
-        &self,
-        tablet: &LimbFrame,
-        context: (Vec3, Vec3, ToolNozzle),
-        condition_at: &impl Fn(HeldRelic, usize) -> ToolCondition,
-        target: &mut dyn MeshTarget,
-    ) {
-        let (eye, accent, mounted) = context;
-        let ((slots, _), mold, sel) = (
-            self.packed_slots(),
-            BlockMold::cube(),
-            self.cursor.min(TRAY_SLOTS - 1),
-        );
-        let lattice = TrayLattice::landscape();
-        for (i, &item) in slots.iter().enumerate() {
-            let selected = i == sel;
-            let sz = if selected { -0.015 } else { 0.0 };
-            let mounted_slot = ToolNozzle::from_attachment(item) == Some(mounted);
-            let rim_col = if selected {
-                Vec3::new(0.95, 0.78, 0.24)
-            } else if mounted_slot {
-                Vec3::new(0.28, 0.96, 0.72)
-            } else if item.gripped() {
-                Vec3::new(0.42, 0.27, 0.16)
-            } else {
-                Vec3::new(0.28, 0.22, 0.17)
-            };
-            let rank = slots[..i].iter().filter(|&&r| r == item).count();
-            let cond = condition_at(item, rank);
-            let qty = if item.gripped() {
-                if item.stackable_in_tray() { self.count(item) } else { 1 }
-            } else {
-                0
-            };
-            let compartment = TalliedCompartment::new(
-                ShowcasedCompartment::new(
-                    WeightedCompartment::new(
-                        CompartmentBackplate::new(selected, item.gripped(), rim_col),
-                        SlotBurden::new(item, qty),
-                    ),
-                    item.worn_figure(mold, cond),
-                ),
-                eye,
-                rim_col,
-                qty,
-            );
-            compartment.emit_slot(&lattice.slot_on(tablet, i, sz), target);
-        }
-        let chosen = slots[sel];
-        let chosen_rank = slots[..sel].iter().filter(|&&r| r == chosen).count();
-        let chosen_qty = if chosen.gripped() {
-            if chosen.stackable_in_tray() { self.count(chosen) } else { 1 }
+        let footer = InventoryFooterSlab::with_tab(contour, tab);
+        if tab.eva_suit() {
+            let stowed_gear = (self.count(HeldRelic::MagBoots), self.count(HeldRelic::EvaJetpack));
+            let rig_slab = SuitRigSlab::new(contour, attire, view, stowed_gear);
+            let layers: [&dyn GlassSlab; 5] = [&glass, &header, &logo, &footer, &rig_slab];
+            let slab = SlabLayers::new(&layers);
+            PresentedSlab::new(&slab, self.state.satchel_presentation())
+                .present_for(&pose.view_frame(), canvas, target);
         } else {
-            0
-        };
-        DossierPlaque::new(
-            TelemetryPlaque::new(
-                ObsidianWellPlaque::new(accent),
-                SlotBurden::new(chosen, chosen_qty),
-                condition_at(chosen, chosen_rank),
-            ),
-            chosen.dossier(),
-        )
-        .emit_slot(&tablet.shifted(0.0, -0.105, 0.0), target);
-    }
-}
-
-/// `GlassSlab` layer painting the 5×3 satchel slot lattice and obsidian dossier plaque onto the handheld glass slab (`3` private fields).
-struct SatchelManifestSlab<'a, F> {
-    tray: &'a SatchelTray,
-    context: (Vec3, Vec3, ToolNozzle),
-    condition_at: F,
-}
-
-impl<'a, F> SatchelManifestSlab<'a, F> {
-    const fn new(tray: &'a SatchelTray, context: (Vec3, Vec3, ToolNozzle), condition_at: F) -> Self {
-        Self { tray, context, condition_at }
-    }
-}
-
-impl<F: Fn(HeldRelic, usize) -> ToolCondition> GlassSlab for SatchelManifestSlab<'_, F> {
-    fn emit(&self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        self.tray.emit_manifest(frame, self.context, &self.condition_at, target);
+            let manifest = SatchelManifestSlab::new(self, (pose.eye_origin(), accent, mounted), condition_at);
+            let layers: [&dyn GlassSlab; 5] = [&glass, &header, &logo, &footer, &manifest];
+            let slab = SlabLayers::new(&layers);
+            PresentedSlab::new(&slab, self.state.satchel_presentation())
+                .present_for(&pose.view_frame(), canvas, target);
+        }
     }
 }
 

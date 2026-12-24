@@ -133,8 +133,9 @@ impl<'a> SuitStatusPanel<'a> {
             let head_fade = ((fade - 0.14) / 0.35).clamp(0.0, 1.0);
             FittedInk::new(PixelStamp::metric(head_h, ux, tag_col * head_fade), avail * 0.52)
                 .emit_left("SYS.STATUS", bounds.0 + pad, head_y, target);
+            let suit_tag = if self.telemetry.jetpack_equipped() { "EVA // JET" } else { "EVA SUIT" };
             FittedInk::new(PixelStamp::metric(head_h, ux, title_col * head_fade), avail * 0.44)
-                .emit_right("EVA SUIT", bounds.2 - pad, head_y, target);
+                .emit_right(suit_tag, bounds.2 - pad, head_y, target);
         }
 
         self.telemetry.transfer(|boots, lamp_lit, nozzle| {

@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.219.0] - 2026-12-24
+
+### Added
+- Added persistent EVA suit equipment (`SuitSlot`, `SuitRig`) in `crates/world/src/survivor/rig.rs` and `crates/world/src/survivor/codec.rs` with backwards-compatible sparse binary encoding (`0x80` rig bit) and human-readable `rig = "..."` roster persistence in `SurvivorRecord`.
+- Added the craftable `SuitFoundry` fabricator (`BlockMedium::SuitFoundry` = `47`, `HeldRelic::SuitFoundry` = `60`, Holo-Slate recipe `47`, `SuitFoundryMesh` in `crates/world/src/block/suit_foundry.rs`) and its Expanse glass modal (`SuitFoundryModal`, `FoundryRecipe`, `SuitFoundryPanel` in `crates/client/src/menu/suit_foundry/`) to craft `MagBoots` (`code = 61`, recipe `48`) and `EvaJetpack` (`code = 62`, recipe `49`) directly into the player's inventory.
+- Added the two-tab Inventory Tablet (`CARGO MANIFEST` | `EVA SUIT`, toggled via `Tab` inside the open inventory and closed via `Esc`) featuring `SuitRigSlab`, `TabletAvatarTarget`, and `SuitRigOps` (`crates/client/src/attire/suit_rig_slab.rs`) with a live rotatable 3D avatar preview showing equipped gear in real time.
+- Added sculpted 3D `MagLockBoots` (`crates/client/src/attire/footwear.rs`) and `JetpackHarness` (`crates/client/src/attire/accoutrement.rs`) geometry rendered on both the inventory preview avatar and the live 3D character.
+- Added atomic unit and end-to-end tests covering `SuitFoundryMesh`, sparse `SuitRig` codec round-trips, `SuitFoundry` crafting into inventory, `Tab` tab switching (`KeyR` disabled), 3D avatar gear geometry, `KeyB` Mag-Boots gating, and `0 g` Cold-Gas Jetpack propulsion (`crates/client/src/menu/suit_foundry/tests.rs`).
+
+### Changed
+- Gated `KeyB` magnetic boot arming on equipped `MagBoots` (`crates/client/src/avatar/embodied/optics.rs`, `crates/client/src/avatar/body/mod.rs`) and gated `0 g` thruster flight (`crates/client/src/zero_g_flight.rs`) and mid-air surface jump boost (`crates/client/src/flight.rs`) on equipped `EvaJetpack`, with live visor badges in `SuitStatusPanel` (`crates/client/src/menu/suit_status/`).
+- Updated open-inventory keyboard navigation so `Tab` toggles between `CARGO MANIFEST` and `EVA SUIT` while `Esc` closes the inventory tablet cleanly, and added `SurfaceFind::MagBoots` / `SurfaceFind::EvaJetpack` wire codes in `crates/world/src/tree/timber_yield.rs`.
+- Extracted `HeldRelic` code tables into `crates/client/src/attire/relic/codes.rs` and `SatchelManifestSlab` into `crates/client/src/attire/tray_manifest.rs` to stay within the 300-line file budget.
+
 ## [0.218.0] - 2026-12-24
 
 ### Added

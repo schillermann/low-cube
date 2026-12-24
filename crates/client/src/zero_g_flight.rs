@@ -8,6 +8,9 @@ use crate::gait::LocomotionGait;
 const EVA_PUSH_OFF_SPEED: f32 = 2.6;
 const PUSH_OFF_CLEAR_SPEED: f32 = 0.45;
 const HANDHOLD_GRIP_GAIN: f32 = 10.0;
+const JETPACK_ACCEL: f32 = 6.5;
+const JETPACK_ASCEND_BURST: f32 = 2.4;
+const JETPACK_MAX_SPEED: f32 = 8.5;
 
 /// Polymorphic EVA velocity regime (`Inertial` local `0 g` drift vs. `FreeFall` inherited ship velocity).
 #[derive(Clone, Copy, Debug)]
@@ -81,21 +84,22 @@ impl MagBootLatch {
     }
 }
 
-/// Queued push-off impulse and 3D gaze direction for hand-over-hand EVA hull climbing (`2` fields).
+/// Queued push-off impulse, 3D gaze direction, and worn jetpack availability (`3` fields).
 #[derive(Clone, Copy, Debug)]
 struct EvaPilotCue {
     ascend_queued: bool,
     gaze: Vec3,
+    jetpack_equipped: bool,
 }
 
 impl EvaPilotCue {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(ascend_queued: bool, gaze: Vec3) -> Self {
-        Self { ascend_queued, gaze }
+    const fn new(ascend_queued: bool, gaze: Vec3, jetpack_equipped: bool) -> Self {
+        Self { ascend_queued, gaze, jetpack_equipped }
     }
 
     const fn calm() -> Self {
-        Self::new(false, Vec3::NEG_Z)
+        Self::new(false, Vec3::NEG_Z, false)
     }
 
     fn take_kick(&mut self) -> bool {
@@ -183,7 +187,19 @@ impl<F> ZeroGFlight<F> {
             }
             EvaContact::FreeDrift => {
                 self.boots = self.boots.released_to_armed();
-                let next_v = velocity + g_dv;
+                let mut jet_dv = Vec3::ZERO;
+                if self.cue.jetpack_equipped {
+                    if stride.length_squared() > 1e-6 {
+                        jet_dv += stride.normalize() * (JETPACK_ACCEL * dt);
+                    }
+                    if up_kick {
+                        jet_dv += active_up * JETPACK_ASCEND_BURST;
+                    }
+                }
+                let mut next_v = velocity + g_dv + jet_dv;
+                if self.cue.jetpack_equipped && jet_dv.length_squared() > 0.0 && next_v.length() > JETPACK_MAX_SPEED {
+                    next_v = next_v.normalize() * JETPACK_MAX_SPEED;
+                }
                 let delta = (velocity + next_v) * (0.5 * dt);
                 EvaHullGuard::new(active_up, world).step_clear(position, delta, next_v)
             }
@@ -217,6 +233,15 @@ impl<F: GravitationalFlight> GravitationalFlight for ZeroGFlight<F> {
     fn toggle_mag_boots(&mut self) -> bool {
         self.boots = self.boots.toggled();
         true
+    }
+
+    fn disarm_mag_boots(&mut self) {
+        self.boots = MagBootLatch::Disengaged;
+    }
+
+    fn sync_jetpack(&mut self, equipped: bool) {
+        self.cue.jetpack_equipped = equipped;
+        self.origin.sync_jetpack(equipped);
     }
 
     fn mag_boots_armed(&self) -> bool {

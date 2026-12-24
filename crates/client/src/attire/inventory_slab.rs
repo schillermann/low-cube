@@ -2,9 +2,11 @@ use glam::Vec3;
 use world::{MeshTarget, Quad};
 use crate::holo_slate::{DaylightInk, GlassSlab, SlabContour, SlabInk, TabletInk};
 use super::limb::LimbFrame;
+use super::tray_state::InventoryTab;
 
 const PILL_GLOW: f32 = -8.38;
 const ACCENT_PILL_GLOW: f32 = -8.30;
+const MUTED_PILL_GLOW: f32 = -8.48;
 const FOOTER_WELL_GLOW: f32 = -8.52;
 
 /// Immutable glowing glass rectangle positioned in local tablet coordinates (`4` private fields).
@@ -36,17 +38,23 @@ impl GlassTile {
     }
 }
 
-/// `GlassSlab` layer painting top-left status pips and the translucent blue Expanse header pill (`2` private fields).
+/// `GlassSlab` layer painting top-left status pips and the dual `CARGO | EVA SUIT` header tabs (`3` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct InventoryHeaderSlab {
     contour: SlabContour,
     accent: Vec3,
+    tab: InventoryTab,
 }
 
 impl InventoryHeaderSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn with_tab(contour: SlabContour, accent: Vec3, tab: InventoryTab) -> Self {
+        Self { contour, accent, tab }
+    }
+
+    #[cfg(test)]
     pub(super) const fn new(contour: SlabContour, accent: Vec3) -> Self {
-        Self { contour, accent }
+        Self::with_tab(contour, accent, InventoryTab::Cargo)
     }
 }
 
@@ -59,30 +67,45 @@ impl GlassSlab for InventoryHeaderSlab {
             GlassTile::new((-rx + 0.018, top_mid - 0.007, -rx + 0.032, top_mid + 0.007), 0.0152, Vec3::new(0.76, 0.90, 1.0), ACCENT_PILL_GLOW),
             GlassTile::new((-rx + 0.038, top_mid - 0.007, -rx + 0.052, top_mid + 0.007), 0.0152, Vec3::new(1.0, 0.62, 0.20), ACCENT_PILL_GLOW),
             GlassTile::new((-rx + 0.058, top_mid - 0.007, -rx + 0.072, top_mid + 0.007), 0.0152, self.accent, ACCENT_PILL_GLOW),
-            GlassTile::new((-rx + 0.084, top_mid - 0.013, rx - 0.076, top_mid + 0.013), 0.0152, Vec3::new(0.14, 0.46, 0.80), PILL_GLOW),
         ] {
             tile.emit(frame, normal, target);
         }
-        DaylightInk::new(SlabInk::heading(Vec3::new(0.92, 0.98, 1.0))).center(
-            "INVENTORY // CARGO MANIFEST",
-            0.004,
-            top_mid,
-            frame,
-            target,
-        );
+        let (left_x0, left_x1) = (-rx + 0.084, -0.006);
+        let (right_x0, right_x1) = (0.006, rx - 0.076);
+        let cargo_on = !self.tab.eva_suit();
+        let (c_bg, c_glow, c_ink) = if cargo_on {
+            (Vec3::new(0.14, 0.46, 0.80), PILL_GLOW, Vec3::new(0.95, 0.99, 1.0))
+        } else {
+            (Vec3::new(0.05, 0.14, 0.24), MUTED_PILL_GLOW, Vec3::new(0.54, 0.76, 0.90))
+        };
+        let (s_bg, s_glow, s_ink) = if !cargo_on {
+            (Vec3::new(0.14, 0.50, 0.76), PILL_GLOW, Vec3::new(0.95, 0.99, 1.0))
+        } else {
+            (Vec3::new(0.05, 0.14, 0.24), MUTED_PILL_GLOW, Vec3::new(0.54, 0.76, 0.90))
+        };
+        GlassTile::new((left_x0, top_mid - 0.013, left_x1, top_mid + 0.013), 0.0152, c_bg, c_glow).emit(frame, normal, target);
+        GlassTile::new((right_x0, top_mid - 0.013, right_x1, top_mid + 0.013), 0.0152, s_bg, s_glow).emit(frame, normal, target);
+        DaylightInk::new(SlabInk::heading(c_ink)).center("CARGO MANIFEST", (left_x0 + left_x1) * 0.5, top_mid, frame, target);
+        DaylightInk::new(SlabInk::heading(s_ink)).center("EVA SUIT", (right_x0 + right_x1) * 0.5, top_mid, frame, target);
     }
 }
 
-/// `GlassSlab` layer painting the bottom Expanse control strip and quick-tag pill (`1` private field).
+/// `GlassSlab` layer painting the bottom Expanse control strip and quick-tag pill (`2` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct InventoryFooterSlab {
     contour: SlabContour,
+    tab: InventoryTab,
 }
 
 impl InventoryFooterSlab {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn with_tab(contour: SlabContour, tab: InventoryTab) -> Self {
+        Self { contour, tab }
+    }
+
+    #[cfg(test)]
     pub(super) const fn new(contour: SlabContour) -> Self {
-        Self { contour }
+        Self::with_tab(contour, InventoryTab::Cargo)
     }
 }
 
@@ -96,13 +119,12 @@ impl GlassSlab for InventoryFooterSlab {
         GlassTile::new((-rx + 0.024, foot_y0, -rx + 0.080, foot_y1), 0.0151, Vec3::new(0.20, 0.64, 0.96), ACCENT_PILL_GLOW)
             .emit(frame, normal, target);
         let foot_mid = (foot_y0 + foot_y1) * 0.5;
-        DaylightInk::new(SlabInk::meta(Vec3::new(0.95, 0.99, 1.0))).center("CTRL", -rx + 0.052, foot_mid, frame, target);
-        DaylightInk::new(SlabInk::body(Vec3::new(0.56, 0.92, 1.0))).left(
-            "WASD: SELECT   ENTER: EQUIP / HOLOGRAM   ESC: CLOSE",
-            -rx + 0.090,
-            foot_mid,
-            frame,
-            target,
-        );
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.95, 0.99, 1.0))).center("TAB", -rx + 0.052, foot_mid, frame, target);
+        let hint = if self.tab.eva_suit() {
+            "W/S: SLOT   A/D: TURN   ENTER: EQUIP   TAB: CARGO   ESC: CLOSE"
+        } else {
+            "WASD: SELECT   ENTER: EQUIP   TAB: EVA SUIT   ESC: CLOSE"
+        };
+        DaylightInk::new(SlabInk::body(Vec3::new(0.56, 0.92, 1.0))).left(hint, -rx + 0.090, foot_mid, frame, target);
     }
 }

@@ -52,10 +52,10 @@ impl PalmContact {
     ) -> (PalmEarthworks, EvaAttire, StrideRhythm, bool) {
         let ew = self.state;
         if ew.satchel.open() {
-            let (next_satchel, _) = ew.satchel.reconcile_attire(attire).toggle_or_confirm(true);
+            let (next_satchel, next_attire, _) = ew.satchel.reconcile_attire(attire).toggle_or_confirm(true, attire);
             return (
                 PalmEarthworks::with_dig(next_satchel, ew.dig.with_grip(DigGrip::idle())),
-                attire,
+                next_attire,
                 rhythm,
                 false,
             );

@@ -23,8 +23,10 @@ mod proportion;
 mod relic;
 mod rhythm;
 mod sight;
+mod suit_rig_slab;
 mod tray;
 mod tray_lattice;
+mod tray_manifest;
 #[cfg(test)]
 mod tray_lattice_tests;
 mod tray_state;
@@ -81,14 +83,14 @@ impl EvaAttire {
         Self::with_lamp(suit, identity, hands, LampBeam::Illuminated)
     }
 
-    /// Pressurized EVA suit with integrated helmet floodlight active from second 1.
+    /// Pressurized EVA suit with integrated helmet floodlight active from second 1 (baseline slip-on boots & PLSS).
     pub const fn astronaut() -> Self {
         Self::with_lamp(
             SuitEnsemble::new(
                 SuitShell::FlightSuit,
                 SuitGauntlet::TactileGloves,
                 PlssHarness::PlssBackpack,
-                MagBootStyle::MagLockBoots,
+                MagBootStyle::DeckSlipons,
             ),
             CrewIdentity::new(
                 HelmStyle::ClearBubble,
@@ -99,6 +101,11 @@ impl EvaAttire {
             HeldHands::empty(),
             LampBeam::Illuminated,
         )
+    }
+
+    /// Returns a copy of this attire visually reflecting worn EVA equipment (`SuitRig`).
+    pub const fn with_suit_rig(self, rig: world::SuitRig) -> Self {
+        Self::with_lamp(self.suit.with_suit_rig(rig), self.identity, self.hands, self.lamp)
     }
 
     /// Full EVA mission kit from second 1: pressure suit + illuminated helmet lamp + right-hand `RigWrench`.

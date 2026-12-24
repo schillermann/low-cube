@@ -95,8 +95,14 @@ impl MagBootStyle {
 
             match self {
                 Self::MagLockBoots => {
-                    let cuff_bottom = knee_pt.lerp(ankle_pt, 0.50);
-                    AxialLimb::new(cuff_bottom, calf_belly, pose.leg_girth(0.078), pose.leg_girth(0.086), amber)
+                    let cuff_bottom = knee_pt.lerp(ankle_pt, 0.44);
+                    let orange = Vec3::new(0.92, 0.34, 0.12);
+                    let mag_led = Vec3::new(0.24, 0.96, 0.62);
+                    AxialLimb::new(cuff_bottom, calf_belly, pose.leg_girth(0.088), pose.leg_girth(0.094), orange)
+                        .emit(&frame, true, target);
+                    let sole_heel = ankle_pt + Vec3::new(0.0, -0.044, -0.036);
+                    let sole_toe = toe_pt + Vec3::new(0.0, -0.024, 0.016);
+                    AxialLimb::new(sole_heel, sole_toe, pose.leg_girth(0.082), pose.leg_girth(0.068), mag_led)
                         .emit(&frame, true, target);
                 }
                 Self::TreadedGaiters | Self::ClampBoots => {
