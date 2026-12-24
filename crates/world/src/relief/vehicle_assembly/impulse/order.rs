@@ -127,6 +127,13 @@ impl PilotOrder {
                 Vec3::ZERO,
                 guidance,
             )
+        } else if turn <= -3.5 {
+            Self::from_channels(
+                Vec3::new(0.0, spin.clamp(-1.0, 1.6), 0.0),
+                Vec3::ZERO,
+                Vec3::ZERO,
+                AttitudeGuidance::Manual,
+            )
         } else {
             Self::from_channels(
                 Vec3::new(0.0, spin.clamp(-1.0, 1.6), turn.clamp(-1.0, 1.0) * 0.90),

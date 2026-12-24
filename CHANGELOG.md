@@ -8,6 +8,21 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.217.0] - 2026-12-24
+
+### Added
+- Added persistent bottom-right `SuitStatusPanel`, `SuitTelemetry`, `SuitBootsState`, and `VisorBoot` in `crates/client/src/menu/suit_status/` styled in the quiet frosted blue-cyan tablet palette, listing all live EVA toggles (`MAG BOOTS`, `HELM LAMP`, `NOZZLE`) with dynamic key badges and a nose-cam-style expanding corner-bracket startup animation triggered on world entry, respawn, and helm release.
+- Added rebindable `ControlAction::EnginePower` (`engine_power`, seeded to `KeyX`) and compact `ActionBindings::badge_for` tokens (`MMB` / `MWU` / `MWD`) across `crates/client/src/controls/bindings.rs`, `ControlStudio`, `CockpitConsole::handle_trigger`, `EngineBootOverlay`, and `AvionicsShortcuts`.
+- Added dynamic key badges (`[T] FLIGHT COMP`, `[X] ENGINE`, `[G] GEAR`, `[MMB] OPTIC`) beside every row of `AvionicsPanelOverlay` and added `LANDING GEAR` plus dynamic `ENGINE ON/OFF` to `SlateContext::Spacecraft` on `ControlsTablet`.
+- Added atomic unit tests covering parked `GearFold` channel round-tripping (`crates/world/src/block/landing_leg/tests.rs`), orbital landing-gear persistence across helm release and re-boarding (`crates/client/src/drive/rocket/ignition.rs`), `EnginePower` / `LandingGear` rebinding (`crates/client/src/avatar/berth/console_tests.rs`), and `SuitStatusPanel` startup sweep and live toggle states (`crates/client/src/menu/suit_status/mod.rs`).
+
+### Changed
+- Replaced the ad-hoc bottom-center Mag-Boots visor text in `CockpitConsole::emit_hud` with the unified bottom-right `SuitStatusPanel` anchored above `[H]elp`, and split `HelmOptics` (`crates/client/src/avatar/helm_optics/`) and `GearFold` (`crates/world/src/block/landing_leg/fold.rs`) into cohesive submodules.
+- Updated `ControlsTablet::emit_rows` in `crates/client/src/menu/controls_tablet.rs` to compute dynamic 2-column row counts (`rows.len().div_ceil(2).max(5)`) so 11–12 shortcut rows fit without column overlap.
+
+### Fixed
+- Fixed stowed spacecraft landing gear unexpectedly redeploying when standing up from the pilot seat in space, saving/reloading a world, or re-boarding an orbital craft by encoding parked `GearFold` into negative `CraftPose::steer_turn` (`GearFold::parked_steer_channel`), preserving it through `HelmedCraft::release_wheel`, `OrbitalFleetWorld::park_vehicle`, and `CraftPose::interpolated` without activating RCS jets (`PilotOrder::from_pose_motion`) or falsely sealing open `CockpitHatch` doors, and restoring `GearHydraulic` in `RocketDrive::boarded_with_momentum`.
+
 ## [0.216.0] - 2026-12-24
 
 ### Added

@@ -1,72 +1,18 @@
+mod boresight;
+
 use glam::{Mat4, Vec3};
 use world::{HullOptic, MeshTarget};
-use crate::controls::MouseStick;
+use crate::controls::{ActionBindings, ControlAction, MouseStick};
 use crate::drive::{EngineIgnition, OpticTelemetry, VehiclePilot};
 use crate::menu::{
-    ActiveChannel, AvionicsPanelOverlay, AvionicsStatus, BoresightReticleOverlay,
-    ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay, HullSchematicHud,
-    MasterCautionOverlay, MouseStickOverlay, OpticOverlay, ScreenPoint, ShipOpticHud, StripDeck,
-    VectorTraceTarget, ViewfinderHud,
+    ActiveChannel, AvionicsPanelOverlay, AvionicsShortcuts, AvionicsStatus,
+    BoresightReticleOverlay, ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay,
+    HullSchematicHud, MasterCautionOverlay, MouseStickOverlay, OpticOverlay, ScreenPoint,
+    ShipOpticHud, StripDeck, VectorTraceTarget, ViewfinderHud,
 };
 use crate::posture::AvatarPosture;
 use super::sight::AvatarSight;
-
-/// Polymorphic optical telescope magnification stages for spacecraft hull cameras (`1×`, `6×`, `24×`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum OpticZoom {
-    Wide,
-    Medium,
-    Telephoto,
-}
-
-impl OpticZoom {
-    pub(super) const fn cycled(self) -> Self {
-        match self {
-            Self::Wide => Self::Medium,
-            Self::Medium => Self::Telephoto,
-            Self::Telephoto => Self::Wide,
-        }
-    }
-
-    pub(super) const fn factor(self) -> f32 {
-        match self {
-            Self::Wide => 1.0,
-            Self::Medium => 6.0,
-            Self::Telephoto => 24.0,
-        }
-    }
-}
-
-/// Immutable 3D gimbaled camera lens and fixed physical hull boresight target.
-#[derive(Clone, Copy, Debug)]
-pub(super) struct HullBoresight {
-    eye: Vec3,
-    aimed_fwd: Vec3,
-    aimed_up: Vec3,
-    aim_world: Vec3,
-}
-
-impl HullBoresight {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(eye: Vec3, aimed_fwd: Vec3, aimed_up: Vec3, aim_world: Vec3) -> Self {
-        Self { eye, aimed_fwd, aimed_up, aim_world }
-    }
-
-    pub(super) fn lens_with_zoom(self, zoom: OpticZoom) -> (Vec3, Vec3, Vec3, f32) {
-        (self.eye, self.aimed_fwd, self.aimed_up, zoom.factor())
-    }
-
-    pub(super) fn sight_rays(self) -> ((Vec3, Vec3), (Vec3, Vec3)) {
-        ((self.eye, (self.aim_world - self.eye).normalize_or_zero()), (self.eye, self.aimed_fwd))
-    }
-
-    pub(super) fn reticle_point(self, sight: &AvatarSight, aspect: f32, zoom: OpticZoom) -> ScreenPoint {
-        let ndc = sight
-            .project_zoomed_lens(aspect, self.lens_with_zoom(zoom))
-            .project_point3(self.aim_world);
-        ScreenPoint::new(ndc.x.clamp(-0.96, 0.96), ndc.y.clamp(-0.96, 0.96))
-    }
-}
+use self::boresight::{HullBoresight, OpticZoom};
 
 /// Encapsulated cockpit camera channel, optical zoom, and boresight-locked virtual mouse-stick (`3` fields).
 pub(super) struct HelmOptics {
@@ -242,10 +188,23 @@ impl HelmOptics {
         }
     }
 
-    fn emit_boot_panels(&self, pilot: &VehiclePilot, views: &[HullOptic], frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
+    fn emit_boot_panels(
+        &self,
+        pilot: &VehiclePilot,
+        views: &[HullOptic],
+        bindings: &ActionBindings,
+        frame: crate::surface::DisplayFrame,
+        target: &mut dyn MeshTarget,
+    ) {
         let ignition = pilot.engine_ignition();
         HullSchematicHud::new(self.optic_telemetry(views, pilot), ignition, frame.aspect()).emit(target);
-        let status = AvionicsStatus::new(pilot.guidance_readout(), ignition, pilot.gear_stowed(), self.zoom.factor());
+        let shortcuts = AvionicsShortcuts::from_bindings(bindings);
+        let status = AvionicsStatus::with_shortcuts(
+            pilot.guidance_readout(),
+            ignition,
+            (pilot.gear_stowed(), self.zoom.factor()),
+            shortcuts,
+        );
         AvionicsPanelOverlay::for_frame(crate::menu::SilentOverlay, status, frame).emit(target);
     }
 
@@ -254,6 +213,7 @@ impl HelmOptics {
         pilot: &VehiclePilot,
         posture: AvatarPosture,
         sight: &AvatarSight,
+        bindings: &ActionBindings,
         vp: Mat4,
         frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
@@ -264,22 +224,25 @@ impl HelmOptics {
             return;
         }
         let ignition = pilot.engine_ignition();
+        let ignite_key = bindings.badge_for(ControlAction::EnginePower);
         match ignition {
             EngineIgnition::Offline => {
-                EngineBootOverlay::new(crate::menu::SilentOverlay, ignition, aspect).emit(target);
+                EngineBootOverlay::with_key(crate::menu::SilentOverlay, ignition, ignite_key, aspect)
+                    .emit(target);
             }
             EngineIgnition::Booting(_) => {
                 let views = pilot.collected_views();
                 let mut trace = VectorTraceTarget::new(ignition.progress());
                 self.emit_flight_layers(pilot, &views, posture, sight, vp, frame, &mut trace);
                 trace.flush(target);
-                self.emit_boot_panels(pilot, &views, frame, target);
-                EngineBootOverlay::new(crate::menu::SilentOverlay, ignition, aspect).emit(target);
+                self.emit_boot_panels(pilot, &views, bindings, frame, target);
+                EngineBootOverlay::with_key(crate::menu::SilentOverlay, ignition, ignite_key, aspect)
+                    .emit(target);
             }
             EngineIgnition::Online => {
                 let views = pilot.collected_views();
                 self.emit_flight_layers(pilot, &views, posture, sight, vp, frame, target);
-                self.emit_boot_panels(pilot, &views, frame, target);
+                self.emit_boot_panels(pilot, &views, bindings, frame, target);
             }
         }
     }

@@ -7,35 +7,42 @@ use crate::controls::{
 };
 use crate::drive::VehiclePilot;
 use crate::menu::{
-    ControlsSlate, ControlsTablet, GuidanceReadout, HaloInkTarget, IntercomPortrait, PixelStamp,
-    ShortcutDockHud, SlateContext,
+    ControlsSlate, ControlsTablet, GuidanceReadout, HaloInkTarget, IntercomPortrait,
+    ShortcutDockHud, SlateContext, SuitStatusPanel, SuitTelemetry, VisorBoot,
 };
 use crate::posture::AvatarPosture;
 use super::super::helm_optics::HelmOptics;
 use super::super::sight::AvatarSight;
 
-/// Encapsulated cockpit optics channels and toggleable handheld controls glass tablet (`2` private fields).
+/// Encapsulated cockpit optics channels, handheld controls glass tablet, and EVA visor boot animation (`3` private fields).
 pub(super) struct CockpitConsole {
     optics: HelmOptics,
     slate: ControlsSlate,
+    visor_boot: VisorBoot,
 }
 
 impl CockpitConsole {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(optics: HelmOptics, slate: ControlsSlate) -> Self {
-        Self { optics, slate }
+    pub(super) const fn new(optics: HelmOptics, slate: ControlsSlate, visor_boot: VisorBoot) -> Self {
+        Self { optics, slate, visor_boot }
     }
 
     pub(super) fn cockpit() -> Self {
-        Self::new(HelmOptics::cockpit(), ControlsSlate::stowed())
+        Self::new(HelmOptics::cockpit(), ControlsSlate::stowed(), VisorBoot::online())
     }
 
     pub(super) fn reset(&mut self) {
         self.optics.reset();
+        self.visor_boot = VisorBoot::booting();
+    }
+
+    pub(super) fn trigger_visor_boot(&mut self) {
+        self.visor_boot = VisorBoot::booting();
     }
 
     pub(super) fn step(&mut self, dt: f32) {
         self.slate = self.slate.step(dt);
+        self.visor_boot = self.visor_boot.advanced(dt);
     }
 
     pub(super) fn close_slate(&mut self) {
@@ -167,7 +174,7 @@ impl CockpitConsole {
         &self,
         pilot: &VehiclePilot,
         posture: AvatarPosture,
-        mag_boots: (bool, bool),
+        suit: SuitTelemetry,
         sight: &AvatarSight,
         bindings: &ActionBindings,
         vp: Mat4,
@@ -177,21 +184,10 @@ impl CockpitConsole {
         let aspect = frame.aspect();
         {
             let mut halo = HaloInkTarget::hud(target);
-            self.optics.emit_hud(pilot, posture, sight, vp, frame, &mut halo);
-        }
-        if !pilot.driving() && mag_boots.0 {
-            let key = bindings.label_for(ControlAction::MagBoots);
-            let label = if mag_boots.1 {
-                format!("[{key}] MAG BOOTS: LOCKED")
-            } else {
-                format!("[{key}] MAG BOOTS: ARMED")
-            };
-            let ink = if mag_boots.1 { Vec3::new(0.32, 0.96, 1.0) } else { Vec3::new(1.0, 0.72, 0.24) };
-            let (sx, sy) = frame.dialog_canvas().scale();
-            PixelStamp::caption(Vec3::new(0.05, 0.07, 0.11))
-                .scaled(sx, sy)
-                .emit_centered(&label, 0.003 * sx, -0.945 - 0.006 * sy, target);
-            PixelStamp::caption(ink).scaled(sx, sy).emit_centered(&label, 0.0, -0.945, target);
+            self.optics.emit_hud(pilot, posture, sight, bindings, vp, frame, &mut halo);
+            if !pilot.driving() && !posture.perished() {
+                SuitStatusPanel::new(suit, bindings, frame, self.visor_boot).emit(&mut halo);
+            }
         }
         ShortcutDockHud::new(bindings).emit_for_frame(frame, target);
         posture.emit_vital_overlay_for_aspect(aspect, target);
@@ -242,7 +238,7 @@ impl CockpitConsole {
         if bindings.matches(ControlAction::DriveOverdrive, trigger) {
             return pilot.toggle_overdrive();
         }
-        if trigger == InputTrigger::Key(KeyCode::KeyX) {
+        if bindings.matches(ControlAction::EnginePower, trigger) {
             let toggled = pilot.toggle_engine();
             if toggled && !pilot.engine_ignition().live() {
                 self.optics.center_stick();

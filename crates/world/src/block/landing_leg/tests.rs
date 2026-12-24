@@ -245,3 +245,18 @@ fn hydraulic_struts_keep_lower_steel_piston_unpainted_and_retract_into_upper_bar
         .emit(cell, 0.0, &frame, &mut CoatedMeshTarget::new(&mut stowed, SurfaceCoat::SignalRed));
     assert_eq!(stowed.bare_steel, 0, "Stowed gear must retract all lower steel pistons inside upper barrels");
 }
+
+#[test]
+fn parked_gear_channel_round_trips_without_activating_rcs_or_sealing_hatches() {
+    assert_eq!(GearFold::deployed().parked_steer_channel(), 0.0);
+    for step in 0..=GearFold::STEPS {
+        let fold = GearFold::new((step as f32) / (GearFold::STEPS as f32));
+        let parked = fold.parked_steer_channel();
+        assert!(parked < 3.5, "Parked gear steer channel must stay below in-flight hatch-seal threshold");
+        let restored = GearFold::from_steer_channel(parked);
+        assert!((restored.eased() - fold.eased()).abs() < 1e-5);
+        let order = PilotOrder::from_pose_motion(0.0, parked);
+        assert!(!order.active_burn(), "Parked gear channel must produce zero RCS thrust demand");
+    }
+    assert!(GearFold::from_steer_channel(GearFold::stowed().parked_steer_channel()).stowed_flush());
+}

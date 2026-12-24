@@ -30,28 +30,40 @@ const BOOT_LOG_LINES: [&str; 14] = [
 ];
 
 /// `OpticOverlay` decorator projecting a frameless standby prompt, rattling center OS boot log,
-/// and the vector Low Cube logo upon POST completion (`3` fields).
+/// and the vector Low Cube logo upon POST completion (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct EngineBootOverlay<O> {
     origin: O,
     ignition: EngineIgnition,
     inv_aspect: f32,
+    ignite_key: &'static str,
 }
 
 impl<O> EngineBootOverlay<O> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn from_parts(origin: O, ignition: EngineIgnition, inv_aspect: f32) -> Self {
-        Self { origin, ignition, inv_aspect }
+    pub const fn from_parts(
+        origin: O,
+        ignition: EngineIgnition,
+        inv_aspect: f32,
+        ignite_key: &'static str,
+    ) -> Self {
+        Self { origin, ignition, inv_aspect, ignite_key }
     }
 
+    pub fn with_key(origin: O, ignition: EngineIgnition, ignite_key: &'static str, aspect: f32) -> Self {
+        Self::from_parts(origin, ignition, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5), ignite_key)
+    }
+
+    #[cfg(test)]
     pub fn new(origin: O, ignition: EngineIgnition, aspect: f32) -> Self {
-        Self::from_parts(origin, ignition, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5))
+        Self::with_key(origin, ignition, "X", aspect)
     }
 
     fn emit_standby(&self, target: &mut dyn MeshTarget) {
         let ux = self.inv_aspect;
+        let prompt = format!("ENGINE OFFLINE // [{}] IGNITE", self.ignite_key);
         PixelStamp::metric(0.0074, ux, TEXT_STANDBY)
-            .emit_centered("ENGINE OFFLINE // [X] IGNITE", 0.0, -0.78, target);
+            .emit_centered(&prompt, 0.0, -0.78, target);
     }
 
     fn emit_os_boot_scroll(&self, progress: f32, target: &mut dyn MeshTarget) {

@@ -40,12 +40,90 @@ fn rocket_hud_emits_high_g_tunnel_vision_and_perish_blackout_above_all_hud_layer
     for _ in 0..40 {
         strained = strained.sustain_high_g(16.5, 13.5, 0.05);
     }
+    let suit = crate::menu::SuitTelemetry::new(
+        crate::menu::SuitBootsState::Off,
+        true,
+        crate::attire::ToolNozzle::RegolithNozzle,
+    );
     let mut high_g_probe = LayerProbe { trailing_vignette: 0 };
-    console.emit_hud(&pilot, strained, (false, false), &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut high_g_probe);
+    console.emit_hud(&pilot, strained, suit, &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut high_g_probe);
     assert!(high_g_probe.trailing_vignette >= 224, "High-G tunnel vision must render above all rocket HUD layers");
 
     let (perished, _) = AvatarPosture::crouching().perish().advance_perish(1.2);
     let mut perish_probe = LayerProbe { trailing_vignette: 0 };
-    console.emit_hud(&pilot, perished, (false, false), &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut perish_probe);
+    console.emit_hud(&pilot, perished, suit, &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut perish_probe);
     assert!(perish_probe.trailing_vignette >= 320, "Cardiac blackout must render above all rocket HUD layers");
+}
+
+#[test]
+fn rebinding_engine_and_gear_updates_cockpit_triggers_avionics_badges_and_tablet() {
+    use winit::keyboard::KeyCode;
+    use crate::controls::{BindingProfile, ControlAction, FileBindings, InputTrigger};
+    use crate::drive::EngineIgnition;
+    use crate::menu::{AvionicsShortcuts, SlateContext};
+
+    let custom = ActionBindings::seeded()
+        .with_key_binding(ControlAction::EnginePower, KeyCode::KeyZ)
+        .with_key_binding(ControlAction::LandingGear, KeyCode::KeyK);
+
+    let world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let pose = CraftPose::parked(Vec3::new(0.0, 20.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let assembly = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
+    let mut pilot = VehiclePilot::Pedestrian;
+    pilot.mount_with_momentum(assembly, Vec3::ZERO, Vec3::ZERO, &world);
+    let mut console = CockpitConsole::cockpit();
+
+    assert_eq!(pilot.engine_ignition(), EngineIgnition::Offline);
+    assert!(!console.handle_trigger(&mut pilot, InputTrigger::Key(KeyCode::KeyX), &custom));
+    assert_eq!(pilot.engine_ignition(), EngineIgnition::Offline);
+    assert!(console.handle_trigger(&mut pilot, InputTrigger::Key(KeyCode::KeyZ), &custom));
+    assert!(matches!(pilot.engine_ignition(), EngineIgnition::Booting(_)));
+    assert!(console.handle_trigger(&mut pilot, InputTrigger::Key(KeyCode::KeyK), &custom));
+
+    let badges = AvionicsShortcuts::from_bindings(&custom).transfer(|fc, eng, gear, optic| (fc, eng, gear, optic));
+    assert_eq!(badges, ("T", "Z", "K", "MMB"));
+
+    let rows = SlateContext::Spacecraft.shortcut_rows(&custom);
+    assert!(rows.iter().any(|(l, k)| *l == "ENGINE ON/OFF" && k == "Z"));
+    assert!(rows.iter().any(|(l, k)| *l == "LANDING GEAR" && k == "K"));
+
+    let path = std::env::temp_dir().join("test_rebind_engine_power.toml");
+    let _ = std::fs::remove_file(&path);
+    let profile = FileBindings::new(path.to_string_lossy().to_string());
+    profile.save(&custom);
+    let loaded = profile.load_or_seeded();
+    assert_eq!(loaded.trigger_for(ControlAction::EnginePower), InputTrigger::Key(KeyCode::KeyZ));
+    assert_eq!(loaded.trigger_for(ControlAction::LandingGear), InputTrigger::Key(KeyCode::KeyK));
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn entering_world_triggers_visor_status_panel_boot_animation() {
+    use crate::avatar::{Avatar as _, AvatarMotor as _, PlanetaryAvatar};
+    use crate::controls::KeyMotion;
+
+    struct CountTarget(usize);
+    impl MeshTarget for CountTarget {
+        fn push_quad(&mut self, _: Quad) { self.0 += 1; }
+    }
+
+    let mut world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 12.0, 0.0));
+    avatar.land_on_world(&mut world);
+
+    let mut early = CountTarget(0);
+    avatar.emit_reticle_for_frame(DisplayFrame::hd(), &mut early);
+
+    let idle = KeyMotion::idle();
+    for _ in 0..90 {
+        avatar.step_motion(1.0 / 60.0, &idle, &world);
+    }
+    let mut settled = CountTarget(0);
+    avatar.emit_reticle_for_frame(DisplayFrame::hd(), &mut settled);
+    assert!(
+        settled.0 > early.0 + 40,
+        "Landing in a world must animate EVA status panel from corner brackets ({}) into settled readout ({})",
+        early.0,
+        settled.0
+    );
 }

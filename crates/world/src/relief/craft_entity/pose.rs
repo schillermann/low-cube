@@ -129,7 +129,7 @@ impl CraftPose {
         } else {
             target.wheel_motion.0
         };
-        let steer = if target.wheel_motion.1 >= 3.5 || self.wheel_motion.1 >= 3.5 {
+        let steer = if target.wheel_motion.1.abs() >= 3.5 || self.wheel_motion.1.abs() >= 3.5 {
             target.wheel_motion.1
         } else {
             self.wheel_motion.1 + (target.wheel_motion.1 - self.wheel_motion.1) * t

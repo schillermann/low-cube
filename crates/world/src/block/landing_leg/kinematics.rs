@@ -5,6 +5,7 @@ use crate::{MeshTarget, Quad};
 use super::super::cell::GridCell;
 use super::super::mold::MoldArchetype;
 use super::super::wedge::WedgeHeading;
+use super::fold::GearFold;
 
 /// Downward ground clearance of a deployed MCRN telescopic hydraulic landing strut in meters.
 pub const LANDING_LEG_DROP: f32 = 0.88;
@@ -75,55 +76,6 @@ impl StrutMount {
         target.push_quad(Quad::new(b[3], b[0], t[0], t[3], -out_n, wall_col));
         target.push_quad(Quad::new(b[2], b[3], t[3], t[2], lat_n, wall_col));
         target.push_quad(Quad::new(b[0], b[1], t[1], t[0], -lat_n, wall_col));
-    }
-}
-
-/// Immutable hydraulic landing-gear retraction progress `[0.0 = deployed .. 1.0 = stowed]` (`1` field).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GearFold {
-    progress: f32,
-}
-
-impl GearFold {
-    /// Quantized hydraulic positions encoded bit-exactly into `CraftPose::steer_turn` bits `21..=23`.
-    pub const STEPS: u32 = 6;
-
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(progress: f32) -> Self {
-        Self { progress }
-    }
-
-    pub const fn deployed() -> Self {
-        Self::new(0.0)
-    }
-
-    pub const fn stowed() -> Self {
-        Self::new(1.0)
-    }
-
-    /// Decodes smooth hydraulic fold progress from the spacecraft `steer_turn` motion channel.
-    pub fn from_steer_channel(steer_angle: f32) -> Self {
-        if steer_angle < 3.5 {
-            return Self::deployed();
-        }
-        let step = ((((steer_angle - 4.0).round().max(0.0) as u32) >> 21) & 0x7).min(Self::STEPS);
-        Self::new((step as f32) / (Self::STEPS as f32))
-    }
-
-    /// Quantizes hydraulic progress to `0..=6` so `4.0 + (packed as f32)` stays strictly below `2^24`.
-    pub fn pack_step(self) -> u32 {
-        ((self.progress.clamp(0.0, 1.0) * (Self::STEPS as f32)).round() as u32).min(Self::STEPS)
-    }
-
-    /// Smoothstep-eased articulation factor in `[0.0..=1.0]`.
-    pub fn eased(self) -> f32 {
-        let t = self.progress.clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    }
-
-    /// Returns true once the landing strut has reached its fully stowed flight position.
-    pub fn stowed_flush(self) -> bool {
-        self.progress >= 0.99
     }
 }
 

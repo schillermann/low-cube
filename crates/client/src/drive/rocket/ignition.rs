@@ -158,4 +158,42 @@ mod tests {
         drive.advance(&mut ship, 0.90, &idle, world.as_ref());
         assert_eq!(GearFold::from_steer_channel(drive.motion_channels().1).eased(), 0.0);
     }
+
+    #[test]
+    fn stowed_landing_gear_persists_across_orbital_helm_release_and_reboarding() {
+        use world::{
+            BiomedCubeWorld, CraftPose, GearFold, McrnDartBlueprint, OrbitalFleetWorld,
+            VehicleAssembly, VehicleAxes, VesselDeck, WorldEarthworks,
+        };
+        use crate::controls::KeyMotion;
+        use crate::drive::VehiclePilot;
+
+        let mut world = OrbitalFleetWorld::wrapping(BiomedCubeWorld::barren_beveled(16, 1.0));
+        let pose = CraftPose::parked(
+            Vec3::new(0.0, 90.0, 0.0),
+            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            Vec3::Z,
+        );
+        let dart = McrnDartBlueprint::new().craft();
+        let craft_id = dart.identity();
+        let mut pilot = VehiclePilot::Pedestrian;
+        pilot.mount_with_momentum(VehicleAssembly::from_blueprint(dart, pose), Vec3::Y * 12.0, Vec3::ZERO, &world);
+        assert!(pilot.toggle_landing_gear());
+        let idle = KeyMotion::idle();
+        for _ in 0..20 {
+            let _ = pilot.step(0.05, &idle, &world);
+        }
+        assert!(pilot.gear_stowed());
+
+        assert!(pilot.release_wheel(&mut world).is_some());
+        let parked_pose = world.resolve_deck_pose(craft_id).expect("Orbital craft remains in fleet").0;
+        assert!(
+            GearFold::from_steer_channel(parked_pose.steer_turn()).stowed_flush(),
+            "Parked orbital craft must keep landing gear stowed after helm release"
+        );
+
+        let reboarded = world.board_craft_by_id(craft_id, parked_pose.origin()).expect("Re-board orbital craft");
+        pilot.mount_with_momentum(reboarded, Vec3::Y * 12.0, Vec3::ZERO, &world);
+        assert!(pilot.gear_stowed(), "Re-boarding stowed orbital craft must restore stowed landing gear");
+    }
 }

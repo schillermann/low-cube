@@ -33,6 +33,7 @@ mod settings_panel;
 mod solar_chart;
 mod stage;
 mod studio;
+mod suit_status;
 mod terminal_dossier;
 #[cfg(test)]
 mod tests;
@@ -53,6 +54,7 @@ pub use clipboard::{SystemClipboard, TextClipboard};
 pub use controls_slate::{ControlsSlate, SlateContext};
 pub use controls_tablet::ControlsTablet;
 pub use shortcut_dock::ShortcutDockHud;
+pub use suit_status::{SuitBootsState, SuitStatusPanel, SuitTelemetry, VisorBoot};
 pub use escape_menu::EscapeMenu;
 pub use glyph::{HaloInkTarget, PixelStamp, TextInk};
 pub use inspection_modal::InspectionModal;
@@ -60,9 +62,9 @@ pub use inspection_modal::InspectionModal;
 pub use inspection_modal::SplitStageTarget;
 pub use lobby_modal::LobbyGateModal;
 pub use orrery_hud::{
-    AvionicsPanelOverlay, AvionicsStatus, BoresightReticleOverlay, ChannelStripOverlay,
-    EngineBootOverlay, FlipBurnOverlay, HullSchematicHud, MasterCautionOverlay, MouseStickOverlay,
-    OpticOverlay, ShipOpticHud, SilentOverlay, VectorTraceTarget,
+    AvionicsPanelOverlay, AvionicsShortcuts, AvionicsStatus, BoresightReticleOverlay,
+    ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay, HullSchematicHud, MasterCautionOverlay,
+    MouseStickOverlay, OpticOverlay, ShipOpticHud, SilentOverlay, VectorTraceTarget,
 };
 #[cfg(test)]
 pub use orrery_hud::{

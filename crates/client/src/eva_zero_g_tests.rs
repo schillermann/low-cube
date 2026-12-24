@@ -235,10 +235,22 @@ fn exterior_mag_boots_match_moving_ship_velocity() {
 }
 
 #[test]
-fn mag_boots_hud_badge_renders_only_when_armed() {
-    struct QuadCounter(usize);
-    impl world::MeshTarget for QuadCounter {
-        fn push_quad(&mut self, _quad: world::Quad) { self.0 += 1; }
+fn mag_boots_status_updates_in_bottom_right_suit_panel() {
+    struct SuitHudProbe {
+        quads: usize,
+        amber_glyphs: usize,
+    }
+    impl world::MeshTarget for SuitHudProbe {
+        fn push_quad(&mut self, quad: world::Quad) {
+            self.quads += 1;
+            let glyph = quad.radiate(|g| g <= engine::SDF_GLOW_BASE + 0.5);
+            quad.transfer(|v0, _, v2, _, _, col| {
+                let c = (v0 + v2) * 0.5;
+                if glyph && c.x > 0.40 && c.y < -0.710 && col.x > 0.90 && col.y > 0.60 && col.z < 0.25 {
+                    self.amber_glyphs += 1;
+                }
+            });
+        }
     }
     let (world, _, pose, lift) = deep_space_dart(Vec3::ZERO);
     let open_space = pose.world_point_at(Vec3::new(6.0, 6.2 + lift, 0.0));
@@ -247,21 +259,24 @@ fn mag_boots_hud_badge_renders_only_when_armed() {
         Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
     );
     eva.step_motion(0.02, &IdleKeys, &world);
-    let mut off_hud = QuadCounter(0);
+    let mut off_hud = SuitHudProbe { quads: 0, amber_glyphs: 0 };
     eva.emit_reticle_for_frame(crate::surface::DisplayFrame::hd(), &mut off_hud);
+    assert_eq!(off_hud.amber_glyphs, 0, "Disarmed Mag-Boots must not highlight in amber");
 
     assert!(eva.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)));
-    let mut armed_hud = QuadCounter(0);
+    let mut armed_hud = SuitHudProbe { quads: 0, amber_glyphs: 0 };
     eva.emit_reticle_for_frame(crate::surface::DisplayFrame::hd(), &mut armed_hud);
     assert!(
-        armed_hud.0 > off_hud.0 + 16,
-        "Arming Mag-Boots with KeyB must display a visor status badge (off={}, armed={})",
-        off_hud.0,
-        armed_hud.0
+        armed_hud.quads > off_hud.quads && armed_hud.amber_glyphs == 5,
+        "Arming Mag-Boots with KeyB must flip bottom-right panel to ARMED (off={}, armed={}, amber={})",
+        off_hud.quads,
+        armed_hud.quads,
+        armed_hud.amber_glyphs
     );
 
     assert!(eva.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)));
-    let mut disarmed_hud = QuadCounter(0);
+    let mut disarmed_hud = SuitHudProbe { quads: 0, amber_glyphs: 0 };
     eva.emit_reticle_for_frame(crate::surface::DisplayFrame::hd(), &mut disarmed_hud);
-    assert_eq!(disarmed_hud.0, off_hud.0, "Disarming Mag-Boots must clear the visor badge");
+    assert_eq!(disarmed_hud.quads, off_hud.quads);
+    assert_eq!(disarmed_hud.amber_glyphs, 0);
 }

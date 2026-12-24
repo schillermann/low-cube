@@ -152,6 +152,11 @@ impl HelmedCraft {
 
     pub(super) fn release_wheel(self, world: &mut dyn PlanetaryWorld) -> HelmRelease {
         let (lin_vel, ang_vel, proper_accel) = self.drive.flight_dynamics(&self.assembly);
+        let parked_steer = if self.assembly.spacefaring() {
+            world::GearFold::from_steer_channel(self.drive.motion_channels().1).parked_steer_channel()
+        } else {
+            0.0
+        };
         let raw_origin = self.assembly.origin();
         let in_orbit = Self::orbital_at(raw_origin, world);
         let in_motion = lin_vel.length_squared() > 0.05
@@ -164,7 +169,8 @@ impl HelmedCraft {
             let world_pos = seat_origin + up * (SEAT_EYE_SUPPORT + 0.12);
             let local_pos = pose.local_point_of(world_pos);
             let initial_id = self.assembly.identity();
-            let _ = world.park_moving_vehicle(self.assembly, lin_vel, ang_vel, proper_accel);
+            let parked = self.assembly.with_motion(0.0, parked_steer);
+            let _ = world.park_moving_vehicle(parked, lin_vel, ang_vel, proper_accel);
             let craft = if initial_id.assigned() {
                 initial_id
             } else {
@@ -184,7 +190,7 @@ impl HelmedCraft {
         let seat_off = self.assembly.seat_floor_offset();
         let face_up = ClimateZone::dominant(world.surface_up_at(raw_origin)).normal();
         let terrain_base = FaceContact::new(raw_origin).ground(0.0, world);
-        let _ = world.park_vehicle(self.assembly);
+        let _ = world.park_vehicle(self.assembly.with_motion(0.0, parked_steer));
         if in_orbit {
             return HelmRelease::Perched(Self::boarded_in(shell, world));
         }

@@ -113,6 +113,7 @@ impl CockpitBerth {
     }
 
     pub(super) fn step_console(&mut self, dt: f32) { self.console.step(dt); }
+    pub(super) fn trigger_visor_boot(&mut self) { self.console.trigger_visor_boot(); }
     pub(super) fn close_controls_tablet(&mut self) { self.console.close_slate(); }
     pub(super) fn snap_stowed_controls_tablet(&mut self) { self.console.snap_stowed_slate(); }
     pub(super) const fn controls_tablet_open(&self) -> bool { self.console.slate_open() }
@@ -134,14 +135,14 @@ impl CockpitBerth {
     pub(super) fn emit_hud(
         &self,
         posture: AvatarPosture,
-        mag_boots: (bool, bool),
+        suit: crate::menu::SuitTelemetry,
         sight: &AvatarSight,
         bindings: &ActionBindings,
         vp: Mat4,
         frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
-        self.console.emit_hud(&self.pilot, posture, mag_boots, sight, bindings, vp, frame, target);
+        self.console.emit_hud(&self.pilot, posture, suit, sight, bindings, vp, frame, target);
     }
 
     pub(super) fn handle_cockpit_trigger(&mut self, trigger: InputTrigger, bindings: &ActionBindings) -> bool {

@@ -9,11 +9,11 @@ pub enum ControlAction {
     Satchel, HelmetLamp, ToolMode, MultiTool,
     MoldForm, MoldLeft, MoldRight, GlassSlate,
     FlightGuidance, RollLeft, RollRight, RcsTranslate, RetroFlip, ControlsLegend, SystemMap,
-    LandingGear, MagBoots, NozzleCycle, Sit, DriveOverdrive,
+    LandingGear, MagBoots, NozzleCycle, Sit, DriveOverdrive, EnginePower,
 }
 
 impl ControlAction {
-    pub const fn all() -> [Self; 27] {
+    pub const fn all() -> [Self; 28] {
         [
             Self::MoveForward, Self::MoveBackward, Self::MoveLeft, Self::MoveRight,
             Self::Jump, Self::Sneak, Self::Sprint,
@@ -22,7 +22,7 @@ impl ControlAction {
             Self::FlightGuidance, Self::RollLeft, Self::RollRight,
             Self::RcsTranslate, Self::RetroFlip, Self::ControlsLegend, Self::SystemMap,
             Self::LandingGear, Self::MagBoots, Self::NozzleCycle,
-            Self::Sit, Self::DriveOverdrive,
+            Self::Sit, Self::DriveOverdrive, Self::EnginePower,
         ]
     }
 
@@ -36,11 +36,13 @@ impl ControlAction {
             Self::RcsTranslate => 18, Self::RetroFlip => 19, Self::ControlsLegend => 20,
             Self::SystemMap => 21, Self::LandingGear => 22, Self::MagBoots => 23,
             Self::NozzleCycle => 24, Self::Sit => 25, Self::DriveOverdrive => 26,
+            Self::EnginePower => 27,
         }
     }
 
     pub const fn spaceflight_domain(self) -> bool {
-        (self.slot_index() >= 15 && self.slot_index() <= 22) || matches!(self, Self::DriveOverdrive)
+        (self.slot_index() >= 15 && self.slot_index() <= 22)
+            || matches!(self, Self::DriveOverdrive | Self::EnginePower)
     }
 
     pub const fn title(self) -> &'static str {
@@ -58,6 +60,7 @@ impl ControlAction {
             Self::SystemMap => "SYSTEM MAP", Self::LandingGear => "LANDING GEAR",
             Self::MagBoots => "MAG BOOTS", Self::NozzleCycle => "CYCLE NOZZLE",
             Self::Sit => "SIT", Self::DriveOverdrive => "EPSTEIN OVERDRIVE",
+            Self::EnginePower => "ENGINE ON/OFF",
         }
     }
 
@@ -76,6 +79,7 @@ impl ControlAction {
             Self::SystemMap => "system_map", Self::LandingGear => "landing_gear",
             Self::MagBoots => "mag_boots", Self::NozzleCycle => "nozzle_cycle",
             Self::Sit => "sit", Self::DriveOverdrive => "drive_overdrive",
+            Self::EnginePower => "engine_power",
         }
     }
 }
@@ -92,6 +96,7 @@ pub enum InputTrigger {
 /// Interface for formatting and parsing input triggers as compact uppercase tokens.
 trait TriggerNotation {
     fn label(self) -> &'static str;
+    fn badge(self) -> &'static str;
     fn parse_token(&self, token: &str) -> Option<InputTrigger>;
 }
 
@@ -122,6 +127,15 @@ impl TriggerNotation for InputTrigger {
         }
     }
 
+    fn badge(self) -> &'static str {
+        match self {
+            Self::WheelClick => "MMB",
+            Self::WheelUp => "MWU",
+            Self::WheelDown => "MWD",
+            Self::Key(_) => self.label(),
+        }
+    }
+
     fn parse_token(&self, token: &str) -> Option<InputTrigger> {
         let trimmed = token.trim().trim_matches('"');
         if trimmed.eq_ignore_ascii_case("WHEEL CLICK") { return Some(Self::WheelClick); }
@@ -134,16 +148,16 @@ impl TriggerNotation for InputTrigger {
 /// Immutable one-to-one mapping assigning strictly one InputTrigger to each ControlAction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActionBindings {
-    triggers: [InputTrigger; 27],
+    triggers: [InputTrigger; 28],
 }
 
 impl ActionBindings {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(triggers: [InputTrigger; 27]) -> Self {
+    pub const fn new(triggers: [InputTrigger; 28]) -> Self {
         Self { triggers }
     }
 
-    /// Secondary constructor initializing all 27 Space-Age EVA & flight actions with seeded triggers.
+    /// Secondary constructor initializing all 28 Space-Age EVA & flight actions with seeded triggers.
     pub const fn seeded() -> Self {
         Self::new([
             InputTrigger::Key(KeyCode::KeyW), InputTrigger::Key(KeyCode::KeyS),
@@ -160,6 +174,7 @@ impl ActionBindings {
             InputTrigger::Key(KeyCode::KeyM), InputTrigger::Key(KeyCode::KeyG),
             InputTrigger::Key(KeyCode::KeyB), InputTrigger::Key(KeyCode::KeyN),
             InputTrigger::Key(KeyCode::KeyF), InputTrigger::Key(KeyCode::KeyO),
+            InputTrigger::Key(KeyCode::KeyX),
         ])
     }
 
@@ -178,6 +193,10 @@ impl ActionBindings {
 
     pub fn label_for(&self, action: ControlAction) -> &'static str {
         self.triggers[action.slot_index()].label()
+    }
+
+    pub fn badge_for(&self, action: ControlAction) -> &'static str {
+        self.triggers[action.slot_index()].badge()
     }
 
     pub fn rebind_token(self, action: ControlAction, token: &str) -> Self {

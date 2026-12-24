@@ -87,8 +87,8 @@ impl GearHydraulic {
         Self { stowing, fold }
     }
 
-    const fn deployed() -> Self {
-        Self::new(false, 0.0)
+    fn restored(fold: GearFold) -> Self {
+        Self::new(fold.retracted(), fold.normalized())
     }
 
     const fn toggled(self) -> Self {
@@ -130,9 +130,9 @@ impl HelmTrim {
         Self { flags, pulse, order_ballast, residue }
     }
 
-    pub(super) const fn pad_engaged(ignition: EngineIgnition) -> Self {
+    pub(super) fn boarded(ignition: EngineIgnition, gear: GearFold) -> Self {
         Self::new(
-            (AttitudeGuidance::Engaged, false, GearHydraulic::deployed()),
+            (AttitudeGuidance::Engaged, false, GearHydraulic::restored(gear)),
             HullBurnPulse::silent(),
             (PilotOrder::idle(), 0.0, OverdriveThrottle::nominal(ThrottleLever::off()), ignition),
             FlightResidue::clean(),

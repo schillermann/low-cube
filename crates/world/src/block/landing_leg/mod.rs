@@ -1,3 +1,4 @@
+mod fold;
 mod kinematics;
 #[cfg(test)]
 mod tests;
@@ -10,7 +11,8 @@ use super::mold::MoldArchetype;
 use super::wedge::WedgeHeading;
 use self::kinematics::{StrutKinematics, StrutPrism, StrutRod, TelescopingPiston};
 
-pub use self::kinematics::{GearFold, StrutMount, LANDING_LEG_DROP};
+pub use self::fold::GearFold;
+pub use self::kinematics::{StrutMount, LANDING_LEG_DROP};
 
 const CHARCOAL: Vec3 = Vec3::new(0.11, 0.12, 0.14);
 const GUNMETAL: Vec3 = Vec3::new(0.18, 0.20, 0.23);

@@ -90,6 +90,7 @@ impl AvatarBody {
         true
     }
     pub fn step_console(&mut self, dt: f32) { self.berth.step_console(dt); }
+    pub fn trigger_visor_boot(&mut self) { self.berth.trigger_visor_boot(); }
     pub fn close_controls_tablet(&mut self) { self.berth.close_controls_tablet(); }
     pub fn snap_stowed_controls_tablet(&mut self) { self.berth.snap_stowed_controls_tablet(); }
     pub const fn controls_tablet_open(&self) -> bool { self.berth.controls_tablet_open() }
@@ -108,13 +109,18 @@ impl AvatarBody {
     pub fn emit_hud(
         &self,
         sight: &AvatarSight,
+        suit_gear: (bool, crate::attire::ToolNozzle),
         bindings: &ActionBindings,
         vp: Mat4,
         frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
-        let boots = (self.flight.mag_boots_armed(), self.mag_boots_latched());
-        self.berth.emit_hud(self.posture, boots, sight, bindings, vp, frame, target);
+        let boots = crate::menu::SuitBootsState::from_flags(
+            self.flight.mag_boots_armed(),
+            self.mag_boots_latched(),
+        );
+        let suit = crate::menu::SuitTelemetry::new(boots, suit_gear.0, suit_gear.1);
+        self.berth.emit_hud(self.posture, suit, sight, bindings, vp, frame, target);
     }
     pub fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
         self.berth.rotate_view(dx, dy, sight_line);
@@ -156,6 +162,7 @@ impl AvatarBody {
         self.span = BodySpan::anchored(spawn);
         self.posture = AvatarPosture::standing();
         self.berth = CockpitBerth::pedestrian();
+        self.berth.trigger_visor_boot();
         self.flight.ground();
     }
 

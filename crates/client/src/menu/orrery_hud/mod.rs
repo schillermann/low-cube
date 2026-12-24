@@ -28,7 +28,7 @@ mod vector_trace;
 mod wire_ship;
 mod wire_stage;
 
-pub use self::avionics_panel::{AvionicsPanelOverlay, AvionicsStatus};
+pub use self::avionics_panel::{AvionicsPanelOverlay, AvionicsShortcuts, AvionicsStatus};
 pub use self::boresight_reticle::BoresightReticleOverlay;
 pub use self::caution::MasterCautionOverlay;
 pub use self::engine_boot::EngineBootOverlay;

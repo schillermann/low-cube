@@ -125,6 +125,15 @@ impl VehicleAssembly {
         let perched = triptych.map_or(PerchedTriptych::Absent, PerchedTriptych::Mounted);
         Self::from_parts(self.blueprint, self.pose, self.perched_optic, perched)
     }
+
+    pub fn with_motion(self, wheel_spin: f32, steer_turn: f32) -> Self {
+        Self::from_parts(
+            self.blueprint,
+            self.pose.with_motion(wheel_spin, steer_turn),
+            self.perched_optic,
+            self.perched_triptych,
+        )
+    }
     pub fn visit_hull_soles(&self, pose: CraftPose, visitor: impl FnMut(Vec3)) {
         PosedHull::new(&self.blueprint, pose).visit_soles(visitor);
     }

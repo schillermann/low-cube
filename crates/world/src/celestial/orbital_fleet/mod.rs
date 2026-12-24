@@ -208,10 +208,12 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
 
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {
         if self.above_surface(assembly.origin()) {
-            let quiet = VehicleAssembly::from_blueprint(
-                assembly.blueprint().clone(),
-                assembly.pose().with_motion(0.0, 0.0),
-            );
+            let parked_steer = if assembly.spacefaring() {
+                crate::GearFold::from_steer_channel(assembly.pose().steer_turn()).parked_steer_channel()
+            } else {
+                0.0
+            };
+            let quiet = assembly.with_motion(0.0, parked_steer);
             self.fleet.insert_orbital(quiet, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
             true
         } else {

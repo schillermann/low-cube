@@ -12,7 +12,7 @@ mod vitrification;
 mod vitrification_tests;
 
 use glam::{Quat, Vec3};
-use world::{AttitudeGuidance, CockpitAxes, OpticMount, PilotOrder, PlanetaryWorld, VehicleAssembly};
+use world::{AttitudeGuidance, CockpitAxes, GearFold, OpticMount, PilotOrder, PlanetaryWorld, VehicleAssembly};
 use crate::attire::{BodyPose, RocketControls};
 use crate::controls::KeyboardControls;
 use crate::menu::GuidanceReadout;
@@ -61,10 +61,11 @@ impl RocketDrive {
         angular_vel: Vec3,
         world: &dyn PlanetaryWorld,
     ) -> Self {
+        let gear = GearFold::from_steer_channel(assembly.pose().steer_turn());
         Self::new(
             SpaceKinematics::boarded(linear_vel, angular_vel),
             RocketControls::neutral(),
-            HelmTrim::pad_engaged(EngineIgnition::for_boarding(linear_vel, angular_vel)),
+            HelmTrim::boarded(EngineIgnition::for_boarding(linear_vel, angular_vel), gear),
             HelmChart::boarded(assembly, world),
         )
     }

@@ -69,22 +69,31 @@ impl<'a> ControlsTablet<'a> {
         let key_ink = DaylightInk::new(SlabInk::row(Vec3::new(0.32, 0.96, 1.0)));
         let pill_color = Vec3::new(0.08, 0.24, 0.40);
 
+        let rows_per_col = rows.len().div_ceil(2).max(5);
+        let row_step = if rows_per_col <= 5 { 0.032 } else { 0.128 / ((rows_per_col - 1) as f32) };
+        let pill_half = if rows_per_col <= 5 { 0.011 } else { 0.0095 };
         for (idx, (label, keys)) in rows.iter().enumerate() {
             let (left_x, right_x, pill_x0, row_y) = if split_columns {
-                let col = idx / 5;
-                let row = idx % 5;
+                let col = idx / rows_per_col;
+                let row = idx % rows_per_col;
                 let (lx, rx, px0) = if col == 0 {
                     (-0.278, -0.044, -0.146)
                 } else {
                     (-0.018, 0.216, 0.114)
                 };
-                (lx, rx, px0, 0.096 - (row as f32) * 0.032)
+                let top_y = if rows_per_col <= 5 { 0.096 } else { 0.098 };
+                (lx, rx, px0, top_y - (row as f32) * row_step)
             } else {
                 (-0.220, 0.158, 0.012, 0.086 - (idx as f32) * 0.036)
             };
 
-            SlabPane::new((pill_x0, row_y - 0.011, right_x + 0.004, row_y + 0.011), 0.0151, pill_color, KEY_PILL_GLOW)
-                .emit(slate, normal, target);
+            SlabPane::new(
+                (pill_x0, row_y - pill_half, right_x + 0.004, row_y + pill_half),
+                0.0151,
+                pill_color,
+                KEY_PILL_GLOW,
+            )
+            .emit(slate, normal, target);
 
             label_ink.left(label, left_x, row_y, slate, target);
             key_ink.right(keys, right_x, row_y, slate, target);

@@ -84,7 +84,7 @@ impl ColumnSlots {
     }
 }
 
-/// Stateless screen bounds layout partitioning all 27 actions evenly into a 3×9 grid inside `-0.81..0.81`.
+/// Stateless screen bounds layout partitioning all 28 actions evenly into a 3×10 grid inside `-0.81..0.81`.
 pub struct ControlLayout;
 
 impl ControlLayout {
