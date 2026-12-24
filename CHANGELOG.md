@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.215.1] - 2026-12-24
+
+### Changed
+- Renamed the `08` return button in the `MY WORLDS` roster (`WorldRosterNostromo::emit` in `crates/client/src/menu/worlds/nostromo.rs`) from `MAIN MENU` to `BACK` for consistency with `CREATE WORLD` and the other tablet submenus.
+
 ## [0.215.0] - 2026-12-23
 
 ### Added

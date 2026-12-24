@@ -88,7 +88,7 @@ impl<'a> WorldRosterNostromo<'a> {
             .emit(frame, del_b.contains(self.pointer) || delete_armed, delete_armed, target);
 
         let back_b = layout.roster_back_button();
-        NostromoButton::new("08", "MAIN MENU", back_b, COBALT, NostromoStyle::Command)
+        NostromoButton::new("08", "BACK", back_b, COBALT, NostromoStyle::Command)
             .emit(frame, back_b.contains(self.pointer), false, target);
     }
 }
