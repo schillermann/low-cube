@@ -2,7 +2,7 @@ use glam::{Quat, Vec3};
 use world::{
     BiomedCubeWorld, CosmicFrame, CraftIdentity, CraftPose, HeliosphereWorld, HullVolume,
     McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, SignalCommand, SolarEphemeris,
-    SolarProportions, VehicleAssembly, VesselDeck, WorldEarthworks,
+    SolarProportions, VehicleAssembly, VesselPhysics, WorldEarthworks,
 };
 use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};

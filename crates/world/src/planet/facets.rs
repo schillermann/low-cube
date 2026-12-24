@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::{
     BlockMold, CompanionPortal, CraftBlueprint, ExposedStratum, GravityField as _, MeadowRing,
-    MeshTarget, PlannedMount, TerrainMesh, VesselDeck, VesselSink,
+    MeshTarget, PlannedMount, TerrainMesh, VesselDeck, VesselPhysics, VesselSink,
 };
 use super::{MeadowScan, ModifiedSlices, CubePlanet};
 
@@ -86,6 +86,8 @@ impl TerrainMesh for CubePlanet {
         }
     }
 }
+
+impl VesselPhysics for CubePlanet {}
 
 impl VesselDeck for CubePlanet {
     fn present_vessels(&self, sink: &mut dyn VesselSink) {

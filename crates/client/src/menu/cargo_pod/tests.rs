@@ -4,7 +4,7 @@ use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
     BiomedCubeWorld, BlockMedium, CraftPose, McrnDartBlueprint, OrbitalFleetWorld, SatchelManifest,
-    VehicleAssembly, VesselDeck, WorldEarthworks,
+    VehicleAssembly, VesselPhysics, WorldEarthworks,
 };
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar, SatchelPort};

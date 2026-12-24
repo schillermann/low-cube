@@ -238,28 +238,8 @@ impl<'a> PosedHull<'a> {
     }
 
     pub(in crate::relief) fn constrain_at(self, position: Vec3, player_height: f32) -> Option<Vec3> {
-        if self.blueprint.parts().is_empty() {
-            return None;
-        }
-        let car_frame = self.pose.surface_frame();
-        let shift = self.pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
-        let rel = position - shift;
-        let (u, v) = car_frame.decompose(rel);
-        let elev = car_frame.elevation_of(rel);
-        let cell = GridCell::at_planar(u, v);
-        let (cu, cv) = cell.feed_coordinates(|gu, gv| (gu, gv));
-        let local = cell.local_fraction(u, v);
-        let lift = self.blueprint.wheel_ground_lift();
-        let foot_elev = elev - player_height;
-        let mut top_support: Option<f32> = None;
-        for part in self.blueprint.parts() {
-            let cur = top_support.unwrap_or(f32::NEG_INFINITY);
-            if let Some(next) = part.constrain_support_at((cu, cv), local, lift, cur, (foot_elev, player_height)) {
-                if next.is_finite() {
-                    top_support = Some(next);
-                }
-            }
-        }
-        top_support.map(|h| shift + car_frame.point_at(u, v, h + player_height))
+        let local = self.pose.local_point_of(position);
+        let sup_y = super::HullVolume::new(self.blueprint).local_floor_y(local, player_height)?;
+        Some(self.pose.world_point_at(Vec3::new(local.x, sup_y, local.z)))
     }
 }

@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{CraftIdentity, CraftPose, DeckDynamics, InertialForce, MagBootGrip, PlanetaryWorld};
+use world::{CraftIdentity, DeckDynamics, InertialForce, MagBootGrip, VesselPhysics};
 use super::g_load::HighGBurden;
 
 const MICROGRAVITY_ACCEL_SQ: f32 = 0.09;
@@ -207,8 +207,8 @@ impl<M: DeckMotion> DeckMotion for MagBootDeck<M> {
 pub(super) struct HullDeckFloor<'a, M> {
     inner: M,
     craft: CraftIdentity,
-    deck_spec: (CraftPose, f32, bool),
-    world: &'a dyn PlanetaryWorld,
+    clearance: (f32, bool),
+    physics: &'a dyn VesselPhysics,
 }
 
 impl<'a, M> HullDeckFloor<'a, M> {
@@ -216,10 +216,10 @@ impl<'a, M> HullDeckFloor<'a, M> {
     pub(super) const fn new(
         inner: M,
         craft: CraftIdentity,
-        deck_spec: (CraftPose, f32, bool),
-        world: &'a dyn PlanetaryWorld,
+        clearance: (f32, bool),
+        physics: &'a dyn VesselPhysics,
     ) -> Self {
-        Self { inner, craft, deck_spec, world }
+        Self { inner, craft, clearance, physics }
     }
 }
 
@@ -227,21 +227,17 @@ impl<M: DeckMotion> DeckMotion for HullDeckFloor<'_, M> {
     fn advance(&self, state: CabinState, dt: f32) -> CabinState {
         let cand = self.inner.advance(state, dt);
         let (cand_pos, cand_vel, cand_up) = cand.transfer(|p, v, u| (p, v, u));
-        let (pose, player_height, mag_latched) = self.deck_spec;
-        let world_cand = pose.world_point_at(cand_pos);
-        let Some(sup_world) = self.world.constrain_on_craft(self.craft, world_cand, player_height) else {
+        let (player_height, mag_latched) = self.clearance;
+        let Some(sup_y) = self.physics.deck_floor_y(self.craft, cand_pos, player_height) else {
             return cand;
         };
-        let local_sup = pose.local_point_of(sup_world);
-        let hull_up = Vec3::Y;
-        let lift_delta = (local_sup - cand_pos).dot(hull_up);
+        let lift_delta = sup_y - cand_pos.y;
         let min_step = if mag_latched { -0.65 } else { -0.02 };
-        if (min_step..=0.65).contains(&lift_delta) && cand_vel.dot(hull_up) <= 0.0 {
-            let normal_v = cand_vel.dot(hull_up);
-            let tangential = cand_vel - hull_up * normal_v;
+        if (min_step..=0.65).contains(&lift_delta) && cand_vel.y <= 0.0 {
+            let tangential = Vec3::new(cand_vel.x, 0.0, cand_vel.z);
             let damped = tangential * (1.0 - (12.0 * dt).clamp(0.0, 1.0));
             let settled = if damped.length_squared() < 1e-4 { Vec3::ZERO } else { damped };
-            CabinState::new(Vec3::new(cand_pos.x, local_sup.y, cand_pos.z), settled, cand_up)
+            CabinState::new(Vec3::new(cand_pos.x, sup_y, cand_pos.z), settled, cand_up)
         } else {
             cand
         }

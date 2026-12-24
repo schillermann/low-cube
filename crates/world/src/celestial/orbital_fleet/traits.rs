@@ -2,7 +2,8 @@ use glam::Vec3;
 use crate::{
     BlockMold, CompanionPortal, CompanionPresence, CraftBlueprint, CraftIdentity, CraftPose,
     DeckDynamics, DeckFrame, DrivenCraft, ExposedStratum, MeadowRing, MeshTarget, PilotCraft,
-    PlanetaryWorld, PlannedMount, SightCone, TerrainMesh, VesselBerth, VesselDeck, VesselSink,
+    PlanetaryWorld, PlannedMount, SightCone, TerrainMesh, VesselBerth, VesselDeck, VesselPhysics,
+    VesselSink,
 };
 use super::OrbitalFleetWorld;
 
@@ -46,19 +47,7 @@ impl<W: CompanionPortal> CompanionPortal for OrbitalFleetWorld<W> {
     fn note_consumed_provision(&mut self, relic_code: u8) { self.inner_mut().note_consumed_provision(relic_code); }
 }
 
-impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
-    fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
-        self.fleet()
-            .find_passenger_seat(eye, direction)
-            .or_else(|| self.inner().board_passenger_seat(eye, direction))
-    }
-
-    fn passenger_seat_frame(&self, craft: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
-        self.fleet()
-            .passenger_seat_frame(craft, local_seat)
-            .or_else(|| self.inner().passenger_seat_frame(craft, local_seat))
-    }
-
+impl<W: VesselPhysics> VesselPhysics for OrbitalFleetWorld<W> {
     fn sample_deck_frame(&self, position: Vec3, player_height: f32) -> Option<DeckFrame> {
         self.fleet()
             .sample_deck_at(position, player_height)
@@ -90,10 +79,15 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
         self.fleet_mut().undock_body(craft)
     }
 
-    fn constrain_on_craft(&self, id: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
+    fn deck_floor_y(&self, id: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
         self.fleet()
-            .constrain_craft_by_id(id, position, player_height)
-            .or_else(|| self.inner().constrain_on_craft(id, position, player_height))
+            .deck_floor_y(id, local_pos, player_height)
+            .or_else(|| self.inner().deck_floor_y(id, local_pos, player_height))
+    }
+
+    fn resolve_craft_capsule_local(&self, id: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        let push = self.fleet().resolve_craft_capsule_local(id, a, b, radius);
+        push + self.inner().resolve_craft_capsule_local(id, a + push, b + push, radius)
     }
 
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
@@ -113,6 +107,20 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
     fn resolve_hull_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
         let push = self.fleet().orbital_survey().resolve_hull_capsule(a, b, radius);
         push + self.inner().resolve_hull_capsule(a + push, b + push, radius)
+    }
+}
+
+impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
+    fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
+        self.fleet()
+            .find_passenger_seat(eye, direction)
+            .or_else(|| self.inner().board_passenger_seat(eye, direction))
+    }
+
+    fn passenger_seat_frame(&self, craft: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
+        self.fleet()
+            .passenger_seat_frame(craft, local_seat)
+            .or_else(|| self.inner().passenger_seat_frame(craft, local_seat))
     }
 
     fn helm_revoked(&mut self, craft: CraftIdentity) -> bool { self.inner_mut().helm_revoked(craft) }

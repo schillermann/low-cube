@@ -95,10 +95,12 @@ impl HostWire {
         self.state.fleet().resolve_deck_dynamics(&crafts, craft)
     }
 
-    pub fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
-        let mut crafts = Vec::new();
-        self.guest_crafts(&mut crafts);
-        self.state.fleet().constrain_craft_by_id(&crafts, craft, position, player_height)
+    pub fn deck_floor_y(&self, craft: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
+        self.state.fleet().deck_floor_y(craft, local_pos, player_height)
+    }
+
+    pub fn resolve_craft_capsule_local(&self, craft: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        self.state.fleet().resolve_craft_capsule_local(craft, a, b, radius)
     }
 
     pub fn utter_from_host(&mut self, text: &str) {

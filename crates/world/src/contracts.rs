@@ -99,19 +99,24 @@ pub trait TerrainMesh {
     fn allocated_brick_bytes(&self) -> usize { 0 }
 }
 
-/// Focused active vehicle deck, passenger seating, hull sink, and mount-hologram contract.
-pub trait VesselDeck {
-    fn board_passenger_seat(&self, _eye: Vec3, _direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> { None }
-    fn passenger_seat_frame(&self, _craft: CraftIdentity, _local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> { None }
+/// Focused ship-local & orbital vessel physics contract (deck footing, capsule collision, docking).
+pub trait VesselPhysics {
     fn sample_deck_frame(&self, _position: Vec3, _player_height: f32) -> Option<DeckFrame> { None }
     fn resolve_deck_dynamics(&self, _craft: CraftIdentity) -> Option<(CraftPose, crate::DeckDynamics, Vec3)> { None }
     fn resolve_nested_berth(&self, berth: crate::VesselBerth) -> crate::VesselBerth { berth }
     fn couple_docking_rings(&mut self) -> bool { false }
     fn undock_craft(&mut self, _craft: CraftIdentity) -> bool { false }
-    fn constrain_on_craft(&self, _craft: CraftIdentity, _position: Vec3, _player_height: f32) -> Option<Vec3> { None }
+    fn deck_floor_y(&self, _craft: CraftIdentity, _local_pos: Vec3, _player_height: f32) -> Option<f32> { None }
+    fn resolve_craft_capsule_local(&self, _craft: CraftIdentity, _a: Vec3, _b: Vec3, _radius: f32) -> Vec3 { Vec3::ZERO }
     fn hull_velocity_at(&self, _world_point: Vec3) -> Option<Vec3> { None }
     fn open_hatch_up_near(&self, _world_point: Vec3) -> Option<Vec3> { None }
     fn resolve_hull_capsule(&self, _a: Vec3, _b: Vec3, _radius: f32) -> Vec3 { Vec3::ZERO }
+}
+
+/// Focused vehicle presentation, passenger seating, and blueprint/mount planning contract.
+pub trait VesselDeck {
+    fn board_passenger_seat(&self, _eye: Vec3, _direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> { None }
+    fn passenger_seat_frame(&self, _craft: CraftIdentity, _local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> { None }
     fn helm_revoked(&mut self, _craft: CraftIdentity) -> bool { false }
     fn emit_active_crafts(&self, _target: &mut dyn MeshTarget) {}
     fn present_vessels(&self, _sink: &mut dyn VesselSink) {}
@@ -148,7 +153,7 @@ pub trait CompanionPortal {
 
 /// Composite planetary body interface uniting physical relief with segregated mesh, vessel, and portal contracts.
 pub trait PlanetaryWorld:
-    GravityField + WorldEarthworks + TerrainMesh + VesselDeck + CompanionPortal + Send
+    GravityField + WorldEarthworks + TerrainMesh + VesselPhysics + VesselDeck + CompanionPortal + Send
 {
     fn constrain_to_surface(&self, position: Vec3, player_height: f32) -> Vec3;
     fn surface_contact(&self, probe: Vec3, clearance: f32) -> SurfaceContact {

@@ -22,6 +22,7 @@ impl WorldEarthworks for ZeroGravityWorld {}
 impl TerrainMesh for ZeroGravityWorld {
     fn emit_surface(&self, _target: &mut dyn MeshTarget) {}
 }
+impl world::VesselPhysics for ZeroGravityWorld {}
 impl VesselDeck for ZeroGravityWorld {}
 impl CompanionPortal for ZeroGravityWorld {}
 impl PlanetaryWorld for ZeroGravityWorld {

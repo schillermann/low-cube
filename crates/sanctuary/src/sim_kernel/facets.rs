@@ -5,7 +5,7 @@ use world::{
     DeckFrame, DrivenCraft, ExposedStratum, FrameHandoff, GravityField, MeadowRing, MeshTarget,
     MiningEdge, ModuleSpec, PilotCraft, PlanetaryWorld, PlannedMount, SatchelManifest,
     SectorSnapshot, SightCone, SurfaceContact, SurfaceFind, SurvivorWelcome, TerrainMesh,
-    VehicleAssembly, VesselBerth, VesselDeck, VesselSink, WorldEarthworks, WorldFact,
+    VehicleAssembly, VesselBerth, VesselDeck, VesselPhysics, VesselSink, WorldEarthworks, WorldFact,
 };
 use super::LoopbackPlanet;
 
@@ -46,13 +46,7 @@ impl TerrainMesh for LoopbackPlanet {
     }
 }
 
-impl VesselDeck for LoopbackPlanet {
-    fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
-        self.kernel().world().board_passenger_seat(eye, direction)
-    }
-    fn passenger_seat_frame(&self, craft: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
-        self.kernel().world().passenger_seat_frame(craft, local_seat)
-    }
+impl VesselPhysics for LoopbackPlanet {
     fn sample_deck_frame(&self, position: Vec3, player_height: f32) -> Option<DeckFrame> {
         self.kernel().world().sample_deck_frame(position, player_height)
     }
@@ -64,8 +58,11 @@ impl VesselDeck for LoopbackPlanet {
     }
     fn couple_docking_rings(&mut self) -> bool { self.kernel_mut().world_mut().couple_docking_rings() }
     fn undock_craft(&mut self, craft: CraftIdentity) -> bool { self.kernel_mut().world_mut().undock_craft(craft) }
-    fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
-        self.kernel().world().constrain_on_craft(craft, position, player_height)
+    fn deck_floor_y(&self, craft: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
+        self.kernel().world().deck_floor_y(craft, local_pos, player_height)
+    }
+    fn resolve_craft_capsule_local(&self, craft: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        self.kernel().world().resolve_craft_capsule_local(craft, a, b, radius)
     }
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
         self.kernel().world().hull_velocity_at(world_point)
@@ -75,6 +72,15 @@ impl VesselDeck for LoopbackPlanet {
     }
     fn resolve_hull_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
         self.kernel().world().resolve_hull_capsule(a, b, radius)
+    }
+}
+
+impl VesselDeck for LoopbackPlanet {
+    fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
+        self.kernel().world().board_passenger_seat(eye, direction)
+    }
+    fn passenger_seat_frame(&self, craft: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
+        self.kernel().world().passenger_seat_frame(craft, local_seat)
     }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) { self.kernel().world().emit_active_crafts(target); }
     fn present_vessels(&self, sink: &mut dyn VesselSink) { self.kernel().world().present_vessels(sink); }

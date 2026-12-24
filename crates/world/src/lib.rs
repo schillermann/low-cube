@@ -92,7 +92,7 @@ pub use chronicle::{
     SectorSnapshot, SnapshotBlock, WorldFact, NATURAL_OVERHANG_STAMP, SNAPSHOT_SECTOR_CELLS,
 };
 pub use contracts::{
-    CompanionPortal, PlanetaryWorld, TerrainMesh, VesselDeck, WorldEarthworks,
+    CompanionPortal, PlanetaryWorld, TerrainMesh, VesselDeck, VesselPhysics, WorldEarthworks,
 };
 pub use cosmic_pos::CosmicPos;
 pub use frame::SurfaceFrame;

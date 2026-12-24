@@ -1,6 +1,6 @@
 use glam::{EulerRot, Quat, Vec3};
 use world::{
-    McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, VehicleAssembly, VesselDeck,
+    McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, VehicleAssembly, VesselPhysics,
     WorldEarthworks,
 };
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar, SatchelPort};

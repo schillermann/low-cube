@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::{
     BlockMedium, BlockMold, CraftBlueprint, McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld,
-    SurfaceFrame, VehicleAssembly, VehiclePart, VesselDeck, WorldEarthworks,
+    SurfaceFrame, VehicleAssembly, VehiclePart, VesselDeck, VesselPhysics, WorldEarthworks,
 };
 use crate::avatar::{AvatarMotor, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};

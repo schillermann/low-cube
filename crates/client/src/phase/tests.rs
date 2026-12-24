@@ -18,6 +18,7 @@ impl GravityField for FlatPlane {
 
 impl world::WorldEarthworks for FlatPlane {}
 impl TerrainMesh for FlatPlane { fn emit_surface(&self, _target: &mut dyn MeshTarget) {} }
+impl world::VesselPhysics for FlatPlane {}
 impl VesselDeck for FlatPlane {}
 impl CompanionPortal for FlatPlane {}
 
@@ -42,6 +43,7 @@ impl GravityField for RampWorld {
 
 impl world::WorldEarthworks for RampWorld {}
 impl TerrainMesh for RampWorld { fn emit_surface(&self, _target: &mut dyn MeshTarget) {} }
+impl world::VesselPhysics for RampWorld {}
 impl VesselDeck for RampWorld {}
 impl CompanionPortal for RampWorld {}
 

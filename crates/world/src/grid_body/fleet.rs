@@ -211,9 +211,15 @@ impl GridFleet {
         Some(DeckFrame::with_dynamics(id, body.pose(), local, body.deck_dynamics()))
     }
 
-    pub fn constrain_craft_by_id(&self, id: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
+    pub fn deck_floor_y(&self, id: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
         let body = self.find(id)?;
-        body.blueprint().constrain_at(body.pose(), position, player_height)
+        crate::relief::HullVolume::new(body.blueprint()).local_floor_y(local_pos, player_height)
+    }
+
+    pub fn resolve_craft_capsule_local(&self, id: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        self.find(id).map_or(Vec3::ZERO, |body| {
+            crate::relief::HullVolume::new(body.blueprint()).resolve_capsule(a, b, radius)
+        })
     }
 
     pub fn apply_frame_shift(&mut self, pos_shift: Vec3, vel_shift: Vec3) {

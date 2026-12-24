@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::{
     BlockMedium, BlockMold, CompanionPortal, CraftBlueprint, DeckDynamics, MagBootGrip,
     OrbitalFleetWorld, PlanetaryWorld, SurfaceFrame, VehicleAssembly, VehiclePart,
-    VesselBerth, VesselDeck, WorldEarthworks,
+    VesselBerth, VesselPhysics, WorldEarthworks,
 };
 use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};

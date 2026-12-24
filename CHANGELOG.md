@@ -8,6 +8,13 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.6] - 2026-12-24
+
+### Changed
+- Segregated `VesselPhysics` (`deck_floor_y`, `resolve_craft_capsule_local`, deck dynamics, docking, EVA hull collision) from `VesselDeck` (seating, vessel presentation, blueprint/mount planning) across `world`, `sanctuary`, and `client`.
+- Refactored `HullDeckFloor`, `HullCabinWalls`, and `ShipDeckFrame::advance` to depend solely on `&dyn VesselPhysics` using direct ship-local `deck_floor_y` and `resolve_craft_capsule_local` queries with zero `local <-> world` round-trips per tick.
+- Removed the obsolete world-space `constrain_on_craft` / `constrain_craft_by_id` forwarding chain across `world`, `sanctuary`, and `client` (`PassengerBerth` now queries `deck_floor_y` directly).
+
 ## [0.220.5] - 2026-12-24
 
 ### Changed

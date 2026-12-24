@@ -147,13 +147,11 @@ impl FleetLedger {
         self.catalog.resolve_deck_dynamics(crafts, id)
     }
 
-    pub fn constrain_craft_by_id(
-        &self,
-        crafts: &[DrivenCraft],
-        id: CraftIdentity,
-        position: Vec3,
-        player_height: f32,
-    ) -> Option<Vec3> {
-        self.catalog.constrain_craft_by_id(crafts, id, position, player_height)
+    pub fn deck_floor_y(&self, id: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
+        self.catalog.deck_floor_y(id, local_pos, player_height)
+    }
+
+    pub fn resolve_craft_capsule_local(&self, id: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        self.catalog.resolve_craft_capsule_local(id, a, b, radius)
     }
 }

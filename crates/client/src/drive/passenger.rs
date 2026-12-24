@@ -71,8 +71,8 @@ impl PassengerBerth {
         let flat_prev = (transported - up * transported.dot(up)).normalize_or_zero();
         let flat_cur = (heading - up * heading.dot(up)).normalize_or_zero();
         let yaw_delta = flat_prev.cross(flat_cur).dot(up).clamp(-1.0, 1.0).asin();
-        let high_g = world
-            .resolve_deck_dynamics(self.craft)
+        let deck_dyn = world.resolve_deck_dynamics(self.craft);
+        let high_g = deck_dyn
             .is_some_and(|(_, dyn_, _)| GForceHarness::seat_belt().restrains(dyn_.local_proper_accel()));
         if pedals.dismount_requested() && !high_g {
             let fwd = (heading - up * heading.dot(up)).normalize_or_zero();
@@ -81,7 +81,13 @@ impl PassengerBerth {
             let dir = if chosen.length_squared() > 0.01 { chosen } else { right };
             if world.sample_deck_frame(seat + up * SEAT_EYE_SUPPORT, SEAT_EYE_SUPPORT).is_some() {
                 let raw_exit = seat + up * (SEAT_EYE_SUPPORT + 0.12);
-                let exit = world.constrain_on_craft(self.craft, raw_exit, SEAT_EYE_SUPPORT).unwrap_or(raw_exit);
+                let exit = deck_dyn
+                    .and_then(|(pose, _, _)| {
+                        let cand = self.local_seat + Vec3::Y * (SEAT_EYE_SUPPORT + 0.12);
+                        let sup_y = world.deck_floor_y(self.craft, cand, SEAT_EYE_SUPPORT)?;
+                        Some(pose.world_point_at(Vec3::new(cand.x, sup_y, cand.z)))
+                    })
+                    .unwrap_or(raw_exit);
                 return (None, exit, up, 0.0);
             }
             let exit = FaceContact::new(seat + dir * 1.15).ground(SEAT_EYE_SUPPORT, world);

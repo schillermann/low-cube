@@ -163,7 +163,7 @@ mod tests {
     fn stowed_landing_gear_persists_across_orbital_helm_release_and_reboarding() {
         use world::{
             BiomedCubeWorld, CraftPose, GearFold, McrnDartBlueprint, OrbitalFleetWorld,
-            VehicleAssembly, VesselDeck, WorldEarthworks,
+            VehicleAssembly, VesselPhysics, WorldEarthworks,
         };
         use crate::controls::KeyMotion;
         use crate::drive::VehiclePilot;

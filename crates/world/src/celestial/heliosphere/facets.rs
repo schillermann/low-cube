@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::{
     BlockMold, ClimateZone, CraftBlueprint, ExposedStratum, GravityField, MeadowRing, MeshTarget,
-    PlannedMount, SightCone, TerrainMesh, VesselDeck, VesselSink,
+    PlannedMount, SightCone, TerrainMesh, VesselDeck, VesselPhysics, VesselSink,
 };
 use super::super::belt::AsteroidBelt;
 use super::super::catalog::SurfaceNature;
@@ -229,6 +229,8 @@ impl TerrainMesh for HeliosphereWorld {
         }
     }
 }
+
+impl VesselPhysics for HeliosphereWorld {}
 
 impl VesselDeck for HeliosphereWorld {
     fn present_vessels(&self, sink: &mut dyn VesselSink) {

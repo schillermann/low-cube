@@ -19,6 +19,7 @@ impl GravityField for FlatGroundWorld {
 
 impl world::WorldEarthworks for FlatGroundWorld {}
 impl TerrainMesh for FlatGroundWorld { fn emit_surface(&self, _target: &mut dyn MeshTarget) {} }
+impl world::VesselPhysics for FlatGroundWorld {}
 impl VesselDeck for FlatGroundWorld {}
 impl CompanionPortal for FlatGroundWorld {}
 
@@ -142,6 +143,7 @@ fn test_doorframe_passage_respects_character_height_width_and_depth() {
     impl GravityField for DoorframeWorld { fn pull_direction_at(&self, _: Vec3) -> Vec3 { Vec3::NEG_Y } fn surface_up_at(&self, _: Vec3) -> Vec3 { Vec3::Y } }
     impl world::WorldEarthworks for DoorframeWorld {}
     impl TerrainMesh for DoorframeWorld { fn emit_surface(&self, _: &mut dyn MeshTarget) {} }
+    impl world::VesselPhysics for DoorframeWorld {}
     impl VesselDeck for DoorframeWorld {}
     impl CompanionPortal for DoorframeWorld {}
     impl PlanetaryWorld for DoorframeWorld {

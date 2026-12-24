@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{CraftPose, PlanetaryWorld};
+use world::{CraftIdentity, VesselPhysics};
 use crate::eva_hull::CapsuleSweep;
 use super::kinematics::{CabinState, DeckMotion};
 
@@ -7,23 +7,23 @@ const CABIN_CAPSULE_RADIUS: f32 = 0.21;
 const CABIN_BOTTOM_CLEARANCE: f32 = 0.04;
 const CABIN_CROWN_ABOVE_WAIST: f32 = 0.92;
 
-/// `DeckMotion` decorator enforcing continuous capsule-vs-AABB bulkhead, wall, sealed-hatch, floor, and ceiling collision (`4` fields).
+/// `DeckMotion` decorator enforcing continuous ship-local capsule-vs-AABB bulkhead, wall, sealed-hatch, floor, and ceiling collision (`4` fields).
 pub(super) struct HullCabinWalls<'a, M> {
     inner: M,
-    pose: CraftPose,
+    craft: CraftIdentity,
     player_height: f32,
-    world: &'a dyn PlanetaryWorld,
+    physics: &'a dyn VesselPhysics,
 }
 
 impl<'a, M> HullCabinWalls<'a, M> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
         inner: M,
-        pose: CraftPose,
+        craft: CraftIdentity,
         player_height: f32,
-        world: &'a dyn PlanetaryWorld,
+        physics: &'a dyn VesselPhysics,
     ) -> Self {
-        Self { inner, pose, player_height, world }
+        Self { inner, craft, player_height, physics }
     }
 
     fn overlap_local(&self, local_pos: Vec3) -> Vec3 {
@@ -37,12 +37,7 @@ impl<'a, M> HullCabinWalls<'a, M> {
             local_pos.y + CABIN_CROWN_ABOVE_WAIST - CABIN_CAPSULE_RADIUS,
             local_pos.z,
         );
-        let world_push = self.world.resolve_hull_capsule(
-            self.pose.world_point_at(a_local),
-            self.pose.world_point_at(b_local),
-            CABIN_CAPSULE_RADIUS,
-        );
-        self.pose.hull_rotation().inverse() * world_push
+        self.physics.resolve_craft_capsule_local(self.craft, a_local, b_local, CABIN_CAPSULE_RADIUS)
     }
 }
 

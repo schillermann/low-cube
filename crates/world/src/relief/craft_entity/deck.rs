@@ -178,6 +178,29 @@ impl<'a> HullVolume<'a> {
             .any(|part| super::super::PartFootprint::new(part).open_hatch_approach((u, v), local_point.y, lift))
     }
 
+    /// Resolves ship-local standing support elevation (`floor_top + player_height`) directly without world round-trips.
+    pub fn local_floor_y(&self, local_pos: Vec3, player_height: f32) -> Option<f32> {
+        if self.blueprint.parts().is_empty() {
+            return None;
+        }
+        let (u, v) = (local_pos.x + 0.25, local_pos.z + 0.25);
+        let cell = GridCell::at_planar(u, v);
+        let (cu, cv) = cell.feed_coordinates(|gu, gv| (gu, gv));
+        let frac = cell.local_fraction(u, v);
+        let lift = self.blueprint.wheel_ground_lift();
+        let foot_elev = local_pos.y - player_height;
+        let mut top_support: Option<f32> = None;
+        for part in self.blueprint.parts() {
+            let cur = top_support.unwrap_or(f32::NEG_INFINITY);
+            if let Some(next) = part.constrain_support_at((cu, cv), frac, lift, cur, (foot_elev, player_height)) {
+                if next.is_finite() {
+                    top_support = Some(next);
+                }
+            }
+        }
+        top_support.map(|h| h + player_height)
+    }
+
     /// Resolves ship-local capsule `(a, b, radius)` against all solid blocks and hatch frames, returning push-out vector.
     pub fn resolve_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
         super::capsule::HullCapsule::new(a, b, radius).resolve_blueprint(self.blueprint)

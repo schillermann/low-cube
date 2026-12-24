@@ -121,16 +121,12 @@ impl BlueprintCatalog {
         Some((craft.pose(), crate::DeckDynamics::thrust_only(g), Vec3::ZERO))
     }
 
-    pub fn constrain_craft_by_id(
-        &self,
-        crafts: &[DrivenCraft],
-        id: CraftIdentity,
-        position: Vec3,
-        player_height: f32,
-    ) -> Option<Vec3> {
-        let craft = crafts.iter().find(|c| c.identity() == id)?;
-        let bp = self.find(id)?;
-        bp.constrain_at(craft.pose(), position, player_height)
+    pub fn deck_floor_y(&self, id: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
+        HullVolume::new(self.find(id)?).local_floor_y(local_pos, player_height)
+    }
+
+    pub fn resolve_craft_capsule_local(&self, id: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        self.find(id).map_or(Vec3::ZERO, |bp| HullVolume::new(bp).resolve_capsule(a, b, radius))
     }
 }
 

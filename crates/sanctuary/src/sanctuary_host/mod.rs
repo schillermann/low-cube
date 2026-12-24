@@ -212,9 +212,18 @@ impl SanctuaryHost {
             .or_else(|| self.read_wire(|w| w.resolve_deck_dynamics(craft)))
     }
 
-    pub fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
-        self.read_wire(|w| w.constrain_on_craft(craft, position, player_height))
-            .or_else(|| self.world.constrain_on_craft(craft, position, player_height))
+    pub fn deck_floor_y(&self, craft: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
+        self.world
+            .deck_floor_y(craft, local_pos, player_height)
+            .or_else(|| self.read_wire(|w| w.deck_floor_y(craft, local_pos, player_height)))
+    }
+
+    pub fn resolve_craft_capsule_local(&self, craft: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        let push = self.world.resolve_craft_capsule_local(craft, a, b, radius);
+        if push.length_squared() > 0.0 || self.mailbox.active_crafts() == 0 {
+            return push;
+        }
+        self.read_wire(|w| w.resolve_craft_capsule_local(craft, a, b, radius))
     }
 
     pub fn flush_disclosures(&mut self) {

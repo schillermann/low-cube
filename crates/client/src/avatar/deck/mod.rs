@@ -82,8 +82,8 @@ impl ShipDeckFrame {
         let hull_up_world = self.pose.normal().normalize_or_zero();
 
         let deck_clearance = world
-            .constrain_on_craft(self.craft, carried_world, player_height)
-            .map(|sup| (carried_world - sup).dot(hull_up_world));
+            .deck_floor_y(self.craft, local_pos, player_height)
+            .map(|sup_y| local_pos.y - sup_y);
         let on_hull_deck = deck_clearance.is_some_and(|h| (-0.45..=0.09).contains(&h));
 
         let on_crust = world.surface_contact(self.pose.origin(), 4.5).landable();
@@ -112,10 +112,10 @@ impl ShipDeckFrame {
         let floor_motion = HullDeckFloor::new(
             deck_motion,
             self.craft,
-            (self.pose, player_height, grip.latched()),
+            (player_height, grip.latched()),
             world,
         );
-        let motion = HullCabinWalls::new(floor_motion, self.pose, player_height, world);
+        let motion = HullCabinWalls::new(floor_motion, self.craft, player_height, world);
         let next = motion.advance(CabinState::new(local_pos, local_vel, Vec3::Y), dt);
         let (next_local, next_vel, local_up) = next.transfer(|p, v, u| (p, v, u));
         let final_world = self.pose.world_point_at(next_local);

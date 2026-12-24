@@ -64,17 +64,15 @@ Dieser Plan räumt die strukturellen Grundprobleme rund um **Raumschiff-Koordina
 
 ---
 
-### Phase 3 — Schmale lokale `VesselPhysics`-Schnittstelle statt `&dyn PlanetaryWorld` & `local ↔ world`-Ping-Pong
+### Phase 3 — Schmale lokale `VesselPhysics`-Schnittstelle statt `&dyn PlanetaryWorld` & `local ↔ world`-Ping-Pong ✅
 **Risiko:** Niedrig | **Aufwand:** Mittel | **Effekt:** Tell-Don't-Ask-Deck-Decorators ohne Koordinaten-Roundtrips
 
-- [ ] **`VesselDeck` in 2 kleine, kohäsive Sub-Traits aufteilen (max. ~6–8 Methoden pro Trait):**
-  - `VesselPhysics` (Deck-Frame, lokale Deck- & Kapsel-Auflösung, Hüllengeschwindigkeit, Docking).
-  - `VesselShowcase` (Passagiersitz, `present_vessels`, Blueprint/Mount-Planung).
-- [ ] **Deck-Decorators gegen das schmale `&dyn VesselPhysics` statt gegen den ganzen `&dyn PlanetaryWorld` codieren:**
-  - `HullDeckFloor` und `HullCabinWalls` kennen nur noch `&dyn VesselPhysics` (und keine Welt-Terrain-/Portal-/Klima-Methoden mehr).
-  - Schiffslokale Operationen direkt auf dem Zielschiff ohne `local → world → local`-Umwege:
-    - Boden-Auflösung arbeitet direkt lokal (`settle_deck_floor(craft, local_pos, player_height, mag_latched) -> Option<f32>` statt `world_point_at -> constrain_on_craft -> local_point_of`).
-    - Kapsel-Auflösung arbeitet direkt lokal (`resolve_craft_capsule_local(craft, a_local, b_local, radius) -> Vec3`), sodass `HullCabinWalls` pro Tick `0` Welt-Transformationen ausführt und keine Rundungsfehler aus Weltkoordinaten (`-1942, +2141, -543`) einschleppen kann.
+- [x] **`VesselDeck` in 2 kleine, kohäsive Sub-Traits aufgeteilt:**
+  - `VesselPhysics` (Deck-Frame, lokale Deck- & Kapsel-Auflösung `deck_floor_y` / `resolve_craft_capsule_local`, Hüllengeschwindigkeit, Docking).
+  - `VesselDeck` (Passagiersitz, `present_vessels`, Blueprint/Mount-Planung).
+- [x] **Deck-Decorators gegen das schmale `&dyn VesselPhysics` statt gegen `&dyn PlanetaryWorld` codiert:**
+  - `HullDeckFloor` und `HullCabinWalls` hängen nur noch an `&dyn VesselPhysics` (ohne `CraftPose` und ohne Welt-Terrain-/Portal-/Klima-Methoden).
+  - Schiffslokale Operationen direkt auf dem Zielschiff ohne `local → world → local`-Umwege (`deck_floor_y` & `resolve_craft_capsule_local`), und das veraltete Weltkoordinaten-Forwarding `constrain_on_craft` / `constrain_craft_by_id` wurde komplett entfernt.
 
 **Abnahme Phase 3:** `HullCabinWalls` und `HullDeckFloor` hängen nur an `&dyn VesselPhysics` (nicht `PlanetaryWorld`) und enthalten `0` `world_point_at`/`local_point_of`-Aufrufe im Hot-Loop; alle Deck- & Confinement-Tests grün.
 

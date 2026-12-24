@@ -4,7 +4,7 @@ use glam::Vec3;
 use crate::{
     BlockMold, ClimateZone, CompanionPortal, CraftBlueprint, ExposedStratum, GravityField,
     MeadowRing, MeshTarget, PlanetaryWorld, PlannedMount, CubePlanet, TerrainMesh, VesselDeck,
-    VesselSink,
+    VesselPhysics, VesselSink,
 };
 use super::lunar::LunarWorld;
 use super::translated::TranslatedWorld;
@@ -156,6 +156,8 @@ impl<G> TerrainMesh for BinaryPlanet<G> {
         }
     }
 }
+
+impl<G> VesselPhysics for BinaryPlanet<G> {}
 
 impl<G> VesselDeck for BinaryPlanet<G> {
     fn present_vessels(&self, sink: &mut dyn VesselSink) {

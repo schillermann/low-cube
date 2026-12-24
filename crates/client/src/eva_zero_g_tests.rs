@@ -214,7 +214,7 @@ fn mag_boots_on_key_b_latch_to_zero_g_deck_and_release_on_space() {
 
 #[test]
 fn exterior_mag_boots_match_moving_ship_velocity() {
-    use world::VesselDeck;
+    use world::VesselPhysics;
     let ship_vel = Vec3::new(0.0, 50.0, 0.0);
     let (mut world, ship_id, pose, lift) = deep_space_dart(ship_vel);
     let beside_hull = pose.world_point_at(Vec3::new(1.58, 6.5 + lift, 0.5));

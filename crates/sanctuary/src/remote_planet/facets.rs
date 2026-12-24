@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::{
     BlockMold, CompanionPortal, CompanionPresence, CraftBlueprint, CraftIdentity, CraftPose,
     DeckFrame, DrivenCraft, ExposedStratum, MeadowRing, MeshTarget, PilotCraft, PlanetaryWorld,
-    SightCone, TerrainMesh, VesselDeck,
+    SightCone, TerrainMesh, VesselDeck, VesselPhysics,
 };
 use super::RemotePlanet;
 
@@ -28,18 +28,7 @@ impl TerrainMesh for RemotePlanet {
     fn drain_disclosures(&mut self, out: &mut Vec<(u8, ExposedStratum)>) { self.world.drain_disclosures(out); }
 }
 
-impl VesselDeck for RemotePlanet {
-    fn helm_revoked(&mut self, craft: CraftIdentity) -> bool { self.journal.fleet_mut().take_revoked(craft) }
-    fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
-        let mut crafts = Vec::new();
-        self.journal.crafts(&mut crafts);
-        self.journal.fleet().find_passenger_seat(&crafts, eye, direction)
-    }
-    fn passenger_seat_frame(&self, craft: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
-        let mut crafts = Vec::new();
-        self.journal.crafts(&mut crafts);
-        crafts.into_iter().find(|c| c.identity() == craft).map(|c| c.pose().world_seat_at(local_seat))
-    }
+impl VesselPhysics for RemotePlanet {
     fn sample_deck_frame(&self, position: Vec3, player_height: f32) -> Option<DeckFrame> {
         self.journal
             .sample_deck_at(position, player_height)
@@ -60,13 +49,31 @@ impl VesselDeck for RemotePlanet {
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> { self.world.hull_velocity_at(world_point) }
     fn open_hatch_up_near(&self, world_point: Vec3) -> Option<Vec3> { self.world.open_hatch_up_near(world_point) }
     fn resolve_hull_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 { self.world.resolve_hull_capsule(a, b, radius) }
-    fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
+    fn deck_floor_y(&self, craft: CraftIdentity, local_pos: Vec3, player_height: f32) -> Option<f32> {
+        self.world
+            .deck_floor_y(craft, local_pos, player_height)
+            .or_else(|| self.journal.fleet().deck_floor_y(craft, local_pos, player_height))
+    }
+    fn resolve_craft_capsule_local(&self, craft: CraftIdentity, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        let push = self.world.resolve_craft_capsule_local(craft, a, b, radius);
+        if push.length_squared() > 0.0 {
+            return push;
+        }
+        self.journal.fleet().resolve_craft_capsule_local(craft, a, b, radius)
+    }
+}
+
+impl VesselDeck for RemotePlanet {
+    fn helm_revoked(&mut self, craft: CraftIdentity) -> bool { self.journal.fleet_mut().take_revoked(craft) }
+    fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
         let mut crafts = Vec::new();
         self.journal.crafts(&mut crafts);
-        self.journal
-            .fleet()
-            .constrain_craft_by_id(&crafts, craft, position, player_height)
-            .or_else(|| self.world.constrain_on_craft(craft, position, player_height))
+        self.journal.fleet().find_passenger_seat(&crafts, eye, direction)
+    }
+    fn passenger_seat_frame(&self, craft: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
+        let mut crafts = Vec::new();
+        self.journal.crafts(&mut crafts);
+        crafts.into_iter().find(|c| c.identity() == craft).map(|c| c.pose().world_seat_at(local_seat))
     }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {
         self.world.emit_active_crafts(target);

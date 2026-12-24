@@ -2,8 +2,8 @@ use glam::Vec3;
 use crate::{
     BlockMedium, BlockMold, CleaveOutcome, CompanionPortal, CraftBlueprint, CraftIdentity,
     CraftPose, ExposedStratum, GravityField, MeadowRing, MeshTarget, MiningEdge, PlanetaryWorld,
-    PlannedMount, Quad, SurfaceFind, TerrainMesh, VehicleAssembly, VesselDeck, VesselSink,
-    WorldEarthworks,
+    PlannedMount, Quad, SurfaceFind, TerrainMesh, VehicleAssembly, VesselDeck, VesselPhysics,
+    VesselSink, WorldEarthworks,
 };
 
 struct TranslatedVesselSink<'a> {
@@ -188,6 +188,8 @@ impl<W: TerrainMesh> TerrainMesh for TranslatedWorld<W> {
     fn drain_disclosures(&mut self, out: &mut Vec<(u8, ExposedStratum)>) { self.origin.drain_disclosures(out); }
     fn allocated_brick_bytes(&self) -> usize { self.origin.allocated_brick_bytes() }
 }
+
+impl<W> VesselPhysics for TranslatedWorld<W> {}
 
 impl<W: VesselDeck> VesselDeck for TranslatedWorld<W> {
     fn present_vessels(&self, sink: &mut dyn VesselSink) {
