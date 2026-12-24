@@ -93,7 +93,6 @@ pub trait CraftDrive: Send + Sync {
     fn toggle_flight_guidance(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_landing_gear(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn gear_stowed(&self) -> bool { false }
-    fn toggle_boarding_ladder(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_engine(&mut self) -> bool { false }
     fn cutoff_engine(&mut self) {}
     fn toggle_overdrive(&mut self, _assembly: &VehicleAssembly) -> bool { false }

@@ -13,7 +13,7 @@ use super::condition::BlackoutStep;
 use super::deck::DeckStep;
 use super::sight::AvatarSight;
 use super::span::BodySpan;
-use self::stride::PedestrianStride;
+use self::stride::{DeckPosture, PedestrianStride};
 
 const EYE_SUPPORT_HEIGHT: f32 = 1.0;
 
@@ -100,6 +100,11 @@ impl AvatarBody {
     pub fn emit_controls_tablet(&self, view_frame: &LimbFrame, canvas: crate::menu::AspectCanvas, bindings: &ActionBindings, target: &mut dyn MeshTarget) {
         self.berth.emit_controls_tablet(view_frame, canvas, bindings, target);
     }
+    pub fn toggle_mag_boots(&mut self) -> bool { self.flight.toggle_mag_boots() }
+    pub fn mag_boots_latched(&self) -> bool {
+        self.flight.mag_boots_armed() && (self.flight.mag_boots_latched() || self.berth.deck_mag_latched())
+    }
+    pub fn latched_hull_up(&self) -> Option<Vec3> { self.flight.latched_hull_up() }
     pub fn emit_hud(
         &self,
         sight: &AvatarSight,
@@ -108,7 +113,8 @@ impl AvatarBody {
         frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
-        self.berth.emit_hud(self.posture, sight, bindings, vp, frame, target);
+        let boots = (self.flight.mag_boots_armed(), self.mag_boots_latched());
+        self.berth.emit_hud(self.posture, boots, sight, bindings, vp, frame, target);
     }
     pub fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
         self.berth.rotate_view(dx, dy, sight_line);
@@ -249,14 +255,9 @@ impl AvatarBody {
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> Option<(Vec3, Vec3)> {
-        let (final_pos, deck_up, deck_g) = match self.berth.step_aboard(
-            self.span.current(),
-            order,
-            6.0,
-            EYE_SUPPORT_HEIGHT,
-            dt,
-            world,
-        ) {
+        let prev = self.span.current();
+        let armed = self.flight.mag_boots_armed();
+        let (final_pos, deck_up, deck_g) = match self.berth.step_aboard(prev, order, 6.0, EYE_SUPPORT_HEIGHT, armed, dt, world) {
             DeckStep::Aboard { position, deck_up, proper_g } => (position, deck_up, Some(proper_g)),
             DeckStep::Disembarked { position, deck_up, world_vel } => {
                 self.flight.inherit_velocity(world_vel);
@@ -264,16 +265,7 @@ impl AvatarBody {
             }
             DeckStep::Planetary => return None,
         };
-        let next = order
-            .advance_posture(self.posture, dt)
-            .advance_leap(self.span.current(), final_pos, deck_up, dt);
-        self.posture = match deck_g {
-            Some(proper_g) => {
-                let weighted = if proper_g >= 2.5 { next.crouch_down(dt) } else { next };
-                weighted.sustain_high_g(proper_g, 4.0, dt)
-            }
-            None => next.step_vital_recovery(dt),
-        };
+        self.posture = DeckPosture::new(world).advance(self.posture, order, prev, final_pos, deck_up, deck_g, dt);
         Some((final_pos, deck_up))
     }
 

@@ -51,6 +51,7 @@ impl CockpitBerth {
     pub(super) const fn driving(&self) -> bool { self.pilot.driving() }
     pub(super) const fn riding(&self) -> bool { self.pilot.riding() }
     pub(super) const fn aboard_deck(&self) -> bool { self.footing.aboard() }
+    pub(super) const fn deck_mag_latched(&self) -> bool { self.footing.mag_latched() }
 
     pub(super) fn blend_subtick(&mut self, alpha: f32) { self.pilot.blend_subtick(alpha); }
     pub(super) fn shape_pose(&self, pose: BodyPose) -> BodyPose { self.pilot.shape_pose(pose) }
@@ -133,13 +134,14 @@ impl CockpitBerth {
     pub(super) fn emit_hud(
         &self,
         posture: AvatarPosture,
+        mag_boots: (bool, bool),
         sight: &AvatarSight,
         bindings: &ActionBindings,
         vp: Mat4,
         frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
     ) {
-        self.console.emit_hud(&self.pilot, posture, sight, bindings, vp, frame, target);
+        self.console.emit_hud(&self.pilot, posture, mag_boots, sight, bindings, vp, frame, target);
     }
 
     pub(super) fn handle_cockpit_trigger(&mut self, trigger: InputTrigger, bindings: &ActionBindings) -> bool {
@@ -152,10 +154,11 @@ impl CockpitBerth {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
+        mag_boots_armed: bool,
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> DeckStep {
-        self.footing.step_aboard(pos, order, pace, player_height, dt, world)
+        self.footing.step_aboard(pos, order, pace, player_height, mag_boots_armed, dt, world)
     }
 
     pub(super) fn interact_seated(

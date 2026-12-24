@@ -7,7 +7,7 @@ use crate::controls::{
 };
 use crate::drive::VehiclePilot;
 use crate::menu::{
-    ControlsSlate, ControlsTablet, GuidanceReadout, HaloInkTarget, IntercomPortrait,
+    ControlsSlate, ControlsTablet, GuidanceReadout, HaloInkTarget, IntercomPortrait, PixelStamp,
     ShortcutDockHud, SlateContext,
 };
 use crate::posture::AvatarPosture;
@@ -167,6 +167,7 @@ impl CockpitConsole {
         &self,
         pilot: &VehiclePilot,
         posture: AvatarPosture,
+        mag_boots: (bool, bool),
         sight: &AvatarSight,
         bindings: &ActionBindings,
         vp: Mat4,
@@ -177,6 +178,20 @@ impl CockpitConsole {
         {
             let mut halo = HaloInkTarget::hud(target);
             self.optics.emit_hud(pilot, posture, sight, vp, frame, &mut halo);
+        }
+        if !pilot.driving() && mag_boots.0 {
+            let key = bindings.label_for(ControlAction::MagBoots);
+            let label = if mag_boots.1 {
+                format!("[{key}] MAG BOOTS: LOCKED")
+            } else {
+                format!("[{key}] MAG BOOTS: ARMED")
+            };
+            let ink = if mag_boots.1 { Vec3::new(0.32, 0.96, 1.0) } else { Vec3::new(1.0, 0.72, 0.24) };
+            let (sx, sy) = frame.dialog_canvas().scale();
+            PixelStamp::caption(Vec3::new(0.05, 0.07, 0.11))
+                .scaled(sx, sy)
+                .emit_centered(&label, 0.003 * sx, -0.945 - 0.006 * sy, target);
+            PixelStamp::caption(ink).scaled(sx, sy).emit_centered(&label, 0.0, -0.945, target);
         }
         ShortcutDockHud::new(bindings).emit_for_frame(frame, target);
         posture.emit_vital_overlay_for_aspect(aspect, target);
@@ -223,9 +238,6 @@ impl CockpitConsole {
         }
         if bindings.matches(ControlAction::LandingGear, trigger) {
             return pilot.toggle_landing_gear();
-        }
-        if bindings.matches(ControlAction::BoardingLadder, trigger) {
-            return pilot.toggle_boarding_ladder();
         }
         if bindings.matches(ControlAction::DriveOverdrive, trigger) {
             return pilot.toggle_overdrive();

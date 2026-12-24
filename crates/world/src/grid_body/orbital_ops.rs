@@ -72,13 +72,20 @@ impl<'a> OrbitalFleetSurvey<'a> {
 
     /// Evaluates exterior and interior solid hull volume (honoring open hatches) for EVA collision and line-of-sight.
     pub fn solid_at(&self, world_point: Vec3) -> bool {
+        self.hull_velocity_at(world_point).is_some()
+    }
+
+    /// Evaluates the world-space surface velocity (`v + omega × r`) of a solid orbital hull touching `world_point`.
+    pub fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
         for body in self.bodies {
             let local = body.pose().local_point_of(world_point);
             if local.length_squared() <= 4_096.0 && HullVolume::new(body.blueprint()).local_solid(local) {
-                return true;
+                let world_omega = body.pose().hull_rotation() * body.deck_dynamics().local_omega();
+                let arm = world_point - body.pose().origin();
+                return Some(body.motion().linear_vel() + world_omega.cross(arm));
             }
         }
-        false
+        None
     }
 }
 

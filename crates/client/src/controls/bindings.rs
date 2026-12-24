@@ -9,7 +9,7 @@ pub enum ControlAction {
     Satchel, HelmetLamp, ToolMode, MultiTool,
     MoldForm, MoldLeft, MoldRight, GlassSlate,
     FlightGuidance, RollLeft, RollRight, RcsTranslate, RetroFlip, ControlsLegend, SystemMap,
-    LandingGear, BoardingLadder, NozzleCycle, Sit, DriveOverdrive,
+    LandingGear, MagBoots, NozzleCycle, Sit, DriveOverdrive,
 }
 
 impl ControlAction {
@@ -21,7 +21,7 @@ impl ControlAction {
             Self::MoldForm, Self::MoldLeft, Self::MoldRight, Self::GlassSlate,
             Self::FlightGuidance, Self::RollLeft, Self::RollRight,
             Self::RcsTranslate, Self::RetroFlip, Self::ControlsLegend, Self::SystemMap,
-            Self::LandingGear, Self::BoardingLadder, Self::NozzleCycle,
+            Self::LandingGear, Self::MagBoots, Self::NozzleCycle,
             Self::Sit, Self::DriveOverdrive,
         ]
     }
@@ -34,7 +34,7 @@ impl ControlAction {
             Self::MoldForm => 11, Self::MoldLeft => 12, Self::MoldRight => 13, Self::GlassSlate => 14,
             Self::FlightGuidance => 15, Self::RollLeft => 16, Self::RollRight => 17,
             Self::RcsTranslate => 18, Self::RetroFlip => 19, Self::ControlsLegend => 20,
-            Self::SystemMap => 21, Self::LandingGear => 22, Self::BoardingLadder => 23,
+            Self::SystemMap => 21, Self::LandingGear => 22, Self::MagBoots => 23,
             Self::NozzleCycle => 24, Self::Sit => 25, Self::DriveOverdrive => 26,
         }
     }
@@ -56,7 +56,7 @@ impl ControlAction {
             Self::RollRight => "ROLL RIGHT", Self::RcsTranslate => "RCS STRAFE",
             Self::RetroFlip => "RETRO FLIP", Self::ControlsLegend => "CONTROLS HUD",
             Self::SystemMap => "SYSTEM MAP", Self::LandingGear => "LANDING GEAR",
-            Self::BoardingLadder => "BOARDING LADDER", Self::NozzleCycle => "CYCLE NOZZLE",
+            Self::MagBoots => "MAG BOOTS", Self::NozzleCycle => "CYCLE NOZZLE",
             Self::Sit => "SIT", Self::DriveOverdrive => "EPSTEIN OVERDRIVE",
         }
     }
@@ -74,7 +74,7 @@ impl ControlAction {
             Self::RollRight => "roll_right", Self::RcsTranslate => "rcs_translate",
             Self::RetroFlip => "retro_flip", Self::ControlsLegend => "controls_legend",
             Self::SystemMap => "system_map", Self::LandingGear => "landing_gear",
-            Self::BoardingLadder => "boarding_ladder", Self::NozzleCycle => "nozzle_cycle",
+            Self::MagBoots => "mag_boots", Self::NozzleCycle => "nozzle_cycle",
             Self::Sit => "sit", Self::DriveOverdrive => "drive_overdrive",
         }
     }

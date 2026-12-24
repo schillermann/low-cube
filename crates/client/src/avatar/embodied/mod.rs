@@ -244,7 +244,7 @@ impl AvatarMotor for EmbodiedAvatar {
             return;
         }
         let landable = world.surface_contact(pos, 1.0).landable();
-        if let Some(up) = self.body.active_deck_up(world) {
+        if let Some(up) = self.body.active_deck_up(world).or_else(|| self.body.latched_hull_up()) {
             self.sight_line.reorient_cockpit(up, dt);
         } else if landable {
             self.sight_line.reorient_surface(terrain_up, dt);
@@ -272,7 +272,10 @@ impl AvatarMotor for EmbodiedAvatar {
             &order, self.gear.standing_envelope(facing), facing, motion_up, dt, world,
         );
         self.sight_line.advance_lens(&order, self.body.posture(), dt);
-        if world.surface_contact(final_pos, 1.0).landable() {
+        if let Some(hull_up) = self.body.latched_hull_up() {
+            self.sight_line.reorient_cockpit(hull_up, dt);
+            self.bearing.advance_stride(pos, final_pos, hull_up, dt);
+        } else if world.surface_contact(final_pos, 1.0).landable() {
             self.bearing.advance_stride(pos, final_pos, terrain_up, dt);
         } else {
             self.bearing.advance_stride(pos, pos, motion_up, dt);

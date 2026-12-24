@@ -14,6 +14,11 @@ pub trait GravitationalFlight: Send + Sync {
     fn ground(&mut self) {}
     fn inherit_velocity(&mut self, _velocity: Vec3) {}
     fn apply_envelope(&mut self, _envelope: BodyEnvelope) {}
+    fn toggle_mag_boots(&mut self) -> bool { false }
+    fn mag_boots_armed(&self) -> bool { false }
+    fn mag_boots_latched(&self) -> bool { false }
+    fn latched_hull_up(&self) -> Option<Vec3> { None }
+    fn orient_gaze(&mut self, _facing: Vec3) {}
     fn advance(
         &mut self,
         dt: f32,

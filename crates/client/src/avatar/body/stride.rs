@@ -33,13 +33,13 @@ impl<'a> PedestrianStride<'a> {
         let pos = span.current();
         let on_crust = self.world.surface_contact(pos, EYE_SUPPORT_HEIGHT).landable();
         order.dispatch_jump(flight);
-        let next_posture = order.advance_posture(*posture, dt);
-        *posture = if on_crust
-            && self.standing_env.crust(self.world).overhead_obstructed(pos, terrain_up, EYE_SUPPORT_HEIGHT)
-        {
+        flight.orient_gaze(facing);
+        *posture = if !on_crust {
+            posture.stand_up_recovering(dt)
+        } else if self.standing_env.crust(self.world).overhead_obstructed(pos, terrain_up, EYE_SUPPORT_HEIGHT) {
             posture.crouch_down(dt)
         } else {
-            next_posture
+            order.advance_posture(*posture, dt)
         };
         let env_base = self.standing_env.with_crouch_and_facing(posture.crouch_drop(), Vec3::ZERO);
         flight.apply_envelope(env_base);
@@ -77,5 +77,40 @@ impl<'a> PedestrianStride<'a> {
         };
         let wedged = active_env.wedged_in_shaft(final_pos, terrain_up, EYE_SUPPORT_HEIGHT, self.world);
         (final_pos, wedged)
+    }
+}
+
+/// Ship-deck posture integrator suppressing crouching in weightless `0 g` space while applying high-G strain (`1` field).
+pub(super) struct DeckPosture<'a> {
+    world: &'a dyn PlanetaryWorld,
+}
+
+impl<'a> DeckPosture<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(world: &'a dyn PlanetaryWorld) -> Self {
+        Self { world }
+    }
+
+    pub(super) fn advance(
+        &self,
+        posture: AvatarPosture,
+        order: &LocomotionOrder,
+        prev_pos: Vec3,
+        final_pos: Vec3,
+        deck_up: Vec3,
+        deck_g: Option<f32>,
+        dt: f32,
+    ) -> AvatarPosture {
+        let on_crust = self.world.surface_contact(final_pos, EYE_SUPPORT_HEIGHT).landable();
+        let weightless = !on_crust && deck_g.is_none_or(|g| g < 0.05);
+        let base = if weightless { posture.stand_up_recovering(dt) } else { order.advance_posture(posture, dt) };
+        let next = base.advance_leap(prev_pos, final_pos, deck_up, dt);
+        match deck_g {
+            Some(proper_g) => {
+                let weighted = if proper_g >= 2.5 { next.crouch_down(dt) } else { next };
+                weighted.sustain_high_g(proper_g, 4.0, dt)
+            }
+            None => next.step_vital_recovery(dt),
+        }
     }
 }

@@ -106,6 +106,13 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
         self.fleet().craft_local_solid(id, local_point) || self.inner().craft_local_solid(id, local_point)
     }
 
+    fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
+        self.fleet()
+            .orbital_survey()
+            .hull_velocity_at(world_point)
+            .or_else(|| self.inner().hull_velocity_at(world_point))
+    }
+
     fn helm_revoked(&mut self, craft: CraftIdentity) -> bool { self.inner_mut().helm_revoked(craft) }
 
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {

@@ -125,10 +125,6 @@ impl CraftDrive for RocketDrive {
         self.trim.gear_stowed()
     }
 
-    fn toggle_boarding_ladder(&mut self, assembly: &VehicleAssembly) -> bool {
-        self.trim.toggle_boarding_ladder(assembly.spacefaring())
-    }
-
     fn toggle_engine(&mut self) -> bool { self.trim.toggle_engine() }
 
     fn cutoff_engine(&mut self) {

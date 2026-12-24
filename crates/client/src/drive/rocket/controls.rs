@@ -110,10 +110,10 @@ impl GearHydraulic {
     }
 }
 
-/// Encapsulated flight guidance + retro-flip + gear/ladder state, `HullBurnPulse`, propulsion trim, and `FlightResidue`.
+/// Encapsulated flight guidance + retro-flip + gear state, `HullBurnPulse`, propulsion trim, and `FlightResidue`.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HelmTrim {
-    flags: (AttitudeGuidance, bool, GearHydraulic, bool),
+    flags: (AttitudeGuidance, bool, GearHydraulic),
     pulse: HullBurnPulse,
     order_ballast: (PilotOrder, f32, OverdriveThrottle<ThrottleLever>, EngineIgnition),
     residue: FlightResidue,
@@ -122,7 +122,7 @@ pub(super) struct HelmTrim {
 impl HelmTrim {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
-        flags: (AttitudeGuidance, bool, GearHydraulic, bool),
+        flags: (AttitudeGuidance, bool, GearHydraulic),
         pulse: HullBurnPulse,
         order_ballast: (PilotOrder, f32, OverdriveThrottle<ThrottleLever>, EngineIgnition),
         residue: FlightResidue,
@@ -132,7 +132,7 @@ impl HelmTrim {
 
     pub(super) const fn pad_engaged(ignition: EngineIgnition) -> Self {
         Self::new(
-            (AttitudeGuidance::Engaged, false, GearHydraulic::deployed(), false),
+            (AttitudeGuidance::Engaged, false, GearHydraulic::deployed()),
             HullBurnPulse::silent(),
             (PilotOrder::idle(), 0.0, OverdriveThrottle::nominal(ThrottleLever::off()), ignition),
             FlightResidue::clean(),
@@ -235,14 +235,6 @@ impl HelmTrim {
 
     pub(super) fn gear_stowed(self) -> bool {
         self.flags.2.gear_fold().stowed_flush()
-    }
-
-    pub(super) fn toggle_boarding_ladder(&mut self, spacefaring: bool) -> bool {
-        if !spacefaring {
-            return false;
-        }
-        self.flags.3 = !self.flags.3;
-        true
     }
 
     pub(super) fn readout(self) -> GuidanceReadout {

@@ -73,6 +73,9 @@ impl VesselDeck for LoopbackPlanet {
     fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
         self.kernel().world().craft_local_solid(craft, local_point)
     }
+    fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
+        self.kernel().world().hull_velocity_at(world_point)
+    }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) { self.kernel().world().emit_active_crafts(target); }
     fn present_vessels(&self, sink: &mut dyn VesselSink) { self.kernel().world().present_vessels(sink); }
     fn present_vessels_near(&self, center: Vec3, radius: f32, sink: &mut dyn VesselSink) {

@@ -68,6 +68,7 @@ impl ShipDeckFrame {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
+        mag_boots_armed: bool,
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> (DeckFooting, DeckStep) {
@@ -88,7 +89,12 @@ impl ShipDeckFrame {
             Vec3::ZERO
         };
         let force_field = CrustGravity::new(DeckDynamicsField::new(self.dynamics), crust_pull_local);
-        let grip = MagBootGrip::Disengaged;
+        let static_accel_sq = world::InertialForce::acceleration_at(&force_field, local_pos, Vec3::ZERO).length_squared();
+        let grip = if mag_boots_armed {
+            MagBootGrip::evaluate(on_hull_deck, Vec3::Y, order.jump_active(), static_accel_sq)
+        } else {
+            MagBootGrip::Disengaged
+        };
 
         let world_stride = order.surface_stride(hull_up_world, pace * dt);
         let deck_order = DeckOrder::new(inv_rot * world_stride, order.vertical_thrust(), on_hull_deck);
@@ -114,6 +120,7 @@ impl ShipDeckFrame {
                 craft: next_frame.craft(),
                 local_pos: next_frame.local_pos(),
                 local_vel: handoff_vel,
+                mag_latched: grip.latched(),
             };
             let proper_g = self.dynamics.local_proper_accel().length() / 9.81;
             (footing, DeckStep::Aboard { position: final_world, deck_up: world_up, proper_g })
@@ -137,6 +144,7 @@ pub(in crate::avatar) enum DeckFooting {
         craft: CraftIdentity,
         local_pos: Vec3,
         local_vel: Vec3,
+        mag_latched: bool,
     },
 }
 
@@ -149,9 +157,13 @@ impl DeckFooting {
         matches!(self, Self::Aboard { .. })
     }
 
+    pub(in crate::avatar) const fn mag_latched(&self) -> bool {
+        matches!(self, Self::Aboard { mag_latched: true, .. })
+    }
+
     pub(in crate::avatar) const fn boarded(craft: CraftIdentity, local_pos: Vec3) -> Self {
         if craft.assigned() {
-            Self::Aboard { craft, local_pos, local_vel: Vec3::ZERO }
+            Self::Aboard { craft, local_pos, local_vel: Vec3::ZERO, mag_latched: false }
         } else {
             Self::Planetary
         }
@@ -195,7 +207,7 @@ impl DeckFooting {
         world: &dyn PlanetaryWorld,
     ) -> Option<ShipDeckFrame> {
         match *self {
-            Self::Aboard { craft, local_pos, local_vel } => {
+            Self::Aboard { craft, local_pos, local_vel, .. } => {
                 if let Some((pose, dynamics, linear_vel)) = world.resolve_deck_dynamics(craft) {
                     Some(ShipDeckFrame::new(craft, pose, dynamics, (local_pos, local_vel, linear_vel)))
                 } else if let Some(frame) = world.sample_deck_frame(pos, player_height) {
@@ -234,13 +246,14 @@ impl DeckFooting {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
+        mag_boots_armed: bool,
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> DeckStep {
         let Some(frame) = self.resolve_deck(pos, player_height, world) else {
             return DeckStep::Planetary;
         };
-        let (next_footing, outcome) = frame.advance(order, pace, player_height, dt, world);
+        let (next_footing, outcome) = frame.advance(order, pace, player_height, mag_boots_armed, dt, world);
         *self = next_footing;
         outcome
     }

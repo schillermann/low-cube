@@ -73,7 +73,6 @@ impl HelmedCraft {
     pub fn toggle_flight_guidance(&mut self) -> bool { self.drive.toggle_flight_guidance(&self.assembly) }
     pub fn toggle_landing_gear(&mut self) -> bool { self.drive.toggle_landing_gear(&self.assembly) }
     pub fn gear_stowed(&self) -> bool { self.drive.gear_stowed() }
-    pub fn toggle_boarding_ladder(&mut self) -> bool { self.drive.toggle_boarding_ladder(&self.assembly) }
     pub fn toggle_engine(&mut self) -> bool { self.drive.toggle_engine() }
     pub fn cutoff_engine(&mut self) { self.drive.cutoff_engine(); }
     pub fn toggle_overdrive(&mut self) -> bool { self.drive.toggle_overdrive(&self.assembly) }

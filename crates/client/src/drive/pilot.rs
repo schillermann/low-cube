@@ -42,7 +42,6 @@ impl VehiclePilot {
     pub fn toggle_flight_guidance(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_flight_guidance) }
     pub fn toggle_landing_gear(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_landing_gear) }
     pub fn gear_stowed(&self) -> bool { self.driving_map(false, HelmedCraft::gear_stowed) }
-    pub fn toggle_boarding_ladder(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_boarding_ladder) }
     pub fn toggle_engine(&mut self) -> bool { self.driving_toggle(HelmedCraft::toggle_engine) }
     pub fn cutoff_engine(&mut self) {
         if let Self::Driving(craft) = self {

@@ -59,6 +59,7 @@ mod surface;
 mod threshold;
 mod toml_document;
 mod world_vault;
+mod eva_hull;
 mod zero_g_flight;
 
 #[cfg(test)]
@@ -91,6 +92,8 @@ mod crane_drive_tests;
 mod earthworks_tests;
 #[cfg(test)]
 mod crust_ceiling_tests;
+#[cfg(test)]
+mod eva_zero_g_tests;
 #[cfg(test)]
 mod flight_tests;
 #[cfg(test)]

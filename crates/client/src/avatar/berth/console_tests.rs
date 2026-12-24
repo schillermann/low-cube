@@ -41,11 +41,11 @@ fn rocket_hud_emits_high_g_tunnel_vision_and_perish_blackout_above_all_hud_layer
         strained = strained.sustain_high_g(16.5, 13.5, 0.05);
     }
     let mut high_g_probe = LayerProbe { trailing_vignette: 0 };
-    console.emit_hud(&pilot, strained, &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut high_g_probe);
+    console.emit_hud(&pilot, strained, (false, false), &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut high_g_probe);
     assert!(high_g_probe.trailing_vignette >= 224, "High-G tunnel vision must render above all rocket HUD layers");
 
     let (perished, _) = AvatarPosture::crouching().perish().advance_perish(1.2);
     let mut perish_probe = LayerProbe { trailing_vignette: 0 };
-    console.emit_hud(&pilot, perished, &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut perish_probe);
+    console.emit_hud(&pilot, perished, (false, false), &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut perish_probe);
     assert!(perish_probe.trailing_vignette >= 320, "Cardiac blackout must render above all rocket HUD layers");
 }

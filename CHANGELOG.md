@@ -8,6 +8,21 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.216.0] - 2026-12-24
+
+### Added
+- Added realistic jetpack-free `0 g` EVA locomotion in `crates/client/src/eva_hull.rs` and `crates/client/src/zero_g_flight.rs` (`EvaHullSurvey`, `EvaContact`, `HandholdStride`, `MagBootLatch`): astronauts drifting in open space beyond arm's reach experience pure Newtonian ballistic drift without phantom WASD/Space propulsion, while hull proximity enables 3D gaze-aligned hand-over-hand crawling (`Handhold`) and crisp `Space` push-off.
+- Added `ControlAction::MagBoots` bound to `KeyB` (`MAG BOOTS`) toggling magnetic boots across both ship-local `0 g` decks (`ShipDeckFrame`) and exterior spacecraft hulls (`EvaContact::MagLatched` with smooth normal alignment and `Space` kick-off), paired with a diegetic visor status badge (`[B] MAG BOOTS: ARMED` / `LOCKED`) in `CockpitConsole::emit_hud`.
+- Added `VesselDeck::hull_velocity_at` and `OrbitalFleetSurvey::hull_velocity_at` (`crates/world`, delegated across `OrbitalFleetWorld`, `HostedPlanet`, `RemotePlanet`, and `LoopbackPlanet`) so exterior EVA handholds and Mag-Boots match moving and rotating spacecraft velocities without slip.
+- Added atomic unit tests in `crates/client/src/eva_zero_g_tests.rs` covering free-space ballistic drift, disabled weightless crouching, exterior hull handholds and `Space` push-off, `KeyB` Mag-Boots deck/exterior locking, moving-ship velocity matching, and visor badge rendering.
+
+### Changed
+- Disabled crouching in weightless space (`!landable` / `0 g`) across `PedestrianStride::advance` and `DeckPosture::advance` (`crates/client/src/avatar/body/stride.rs`), keeping EVA astronauts upright while preserving terrestrial crouching.
+- Updated `SlateContext::Pedestrian` in `crates/client/src/menu/controls_slate.rs` to show `SIT / BOOTS` (`F / B`).
+
+### Removed
+- Removed the defunct deployable `ControlAction::BoardingLadder` keybinding and unused `toggle_boarding_ladder` flight-trim methods across `crates/client/src/drive/`, `avatar/berth/console.rs`, and `earthworks/mod.rs` while keeping static climbable `BoardingLadder` rungs (`RungMotion`) intact.
+
 ## [0.215.1] - 2026-12-24
 
 ### Changed

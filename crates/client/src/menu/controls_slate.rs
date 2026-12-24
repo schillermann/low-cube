@@ -182,7 +182,7 @@ impl SlateContext {
                 ("TURN BLOCK", b.label_for(ControlAction::MoldForm).to_string()),
                 ("CYCLE SHAPE", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),
                 ("SYSTEM MAP", b.label_for(ControlAction::SystemMap).to_string()),
-                ("SIT", b.label_for(ControlAction::Sit).to_string()),
+                ("SIT / BOOTS", format!("{} / {}", b.label_for(ControlAction::Sit), b.label_for(ControlAction::MagBoots))),
             ],
         }
     }

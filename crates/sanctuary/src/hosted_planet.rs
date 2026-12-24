@@ -73,6 +73,9 @@ impl VesselDeck for HostedPlanet {
     fn craft_local_solid(&self, craft: CraftIdentity, local_point: Vec3) -> bool {
         self.host.world().craft_local_solid(craft, local_point)
     }
+    fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
+        self.host.world().hull_velocity_at(world_point)
+    }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {
         self.host.world().emit_active_crafts(target);
         self.host.emit_guest_crafts(target);
