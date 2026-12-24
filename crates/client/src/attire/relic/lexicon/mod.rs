@@ -1,4 +1,5 @@
 mod bridge;
+mod cabin_dossiers;
 mod dossier;
 
 use world::{BlockMedium, SurfaceFind};
@@ -57,6 +58,7 @@ impl RelicLexicon {
         HeldRelic::CabinLight,
         HeldRelic::CabinPanel,
         HeldRelic::CargoPod,
+        HeldRelic::CabinCabinet,
         HeldRelic::LaserBeacon,
         HeldRelic::BlackBoxPod,
         HeldRelic::AircraftEngine,
@@ -173,6 +175,7 @@ impl RelicLexicon {
             HeldRelic::CabinLight => "CABIN LIGHT",
             HeldRelic::CabinPanel => "CABIN PANEL",
             HeldRelic::CargoPod => "CARGO POD",
+            HeldRelic::CabinCabinet => "CABIN CABINET",
         }
     }
 

@@ -6,7 +6,7 @@ use super::super::blueprint_block::BlueprintBlockMesh;
 use super::super::boarding_parts::{BoardingLadderMesh, CockpitHatchMesh, HatchPose};
 use super::super::cell::GridCell;
 use super::super::cargo_pod::CargoPodMesh;
-use super::super::cockpit_bulkhead::{CabinLightMesh, CabinPanelMesh};
+use super::super::cockpit_bulkhead::{CabinCabinetMesh, CabinLightMesh, CabinPanelMesh};
 use super::super::crash_couch::CrashCouchMesh;
 use super::super::earth_clods::EarthClods;
 use super::super::field_camera::FieldCameraTripod;
@@ -158,6 +158,8 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             CabinPanelMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::CargoPod {
             CargoPodMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::CabinCabinet {
+            CabinCabinetMesh::new(self.heading, self.archetype).emit(cell, floor_elevation, frame, target);
         } else {
             self.emit_terraced_shape(cell, floor_elevation, frame, top_color, wall_color, true, target);
         }
@@ -225,6 +227,9 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             }
             (BlockMedium::CargoPod, _) => {
                 CargoPodMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::CabinCabinet, _) => {
+                CabinCabinetMesh::new(self.heading, self.archetype).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::TurfEarth, false) => {
                 EarthClods::new(cell, floor_elevation).emit_shaped(&self.inner, top_color, bare_top, frame, target);

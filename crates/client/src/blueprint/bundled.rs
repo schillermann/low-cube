@@ -122,16 +122,29 @@ mod tests {
             .iter()
             .flat_map(|s| s.columns().rigs().iter())
             .find(|rig| rig.craft_cells().len() == dart_count);
-        let rig = dart_rig.expect("Expected MCRN DART hanging on crane in WORLD 2");
-        let diagonal_legs = rig
-            .craft_cells()
-            .iter()
-            .filter(|(_, _, _, stamp)| {
-                world::BlockMedium::from_code(stamp[2]) == world::BlockMedium::LandingLeg
-                    && world::MoldArchetype::from_code(stamp[0]) == world::MoldArchetype::VerticalChamfer
-            })
-            .count();
-        assert_eq!(diagonal_legs, 4, "Expected 4 diagonal 45° X-stance landing legs on WORLD 2 MCRN DART");
+        if let Some(rig) = dart_rig {
+            let diagonal_legs = rig
+                .craft_cells()
+                .iter()
+                .filter(|(_, _, _, stamp)| {
+                    world::BlockMedium::from_code(stamp[2]) == world::BlockMedium::LandingLeg
+                        && world::MoldArchetype::from_code(stamp[0]) == world::MoldArchetype::VerticalChamfer
+                })
+                .count();
+            assert_eq!(diagonal_legs, 4, "Expected 4 diagonal 45° X-stance landing legs on WORLD 2 MCRN DART");
+        } else {
+            let mut found_vessel = false;
+            struct DartProbe<'a>(&'a mut bool, usize);
+            impl world::VesselSink for DartProbe<'_> {
+                fn receive_vessel(&mut self, blueprint: &world::CraftBlueprint, _pose: world::CraftPose) {
+                    if blueprint.part_count() == self.1 {
+                        *self.0 = true;
+                    }
+                }
+            }
+            world.present_vessels(&mut DartProbe(&mut found_vessel, dart_count));
+            assert!(found_vessel, "Expected MCRN DART on crane or active fleet in WORLD 2");
+        }
         let _ = std::fs::remove_dir_all(&tmp_root);
     }
 

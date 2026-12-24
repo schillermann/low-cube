@@ -79,10 +79,11 @@ pub enum HeldRelic {
     CabinLight,
     CabinPanel,
     CargoPod,
+    CabinCabinet,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 59;
+    pub const COUNT: usize = 60;
     pub const TRAY_ORDER: [Self; Self::COUNT - 2] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -150,6 +151,7 @@ impl HeldRelic {
             56 => Self::CabinLight,
             57 => Self::CabinPanel,
             58 => Self::CargoPod,
+            59 => Self::CabinCabinet,
             _ => Self::EmptyPalm,
         }
     }
@@ -214,6 +216,7 @@ impl HeldRelic {
             Self::CabinLight => 56,
             Self::CabinPanel => 57,
             Self::CargoPod => 58,
+            Self::CabinCabinet => 59,
         }
     }
 

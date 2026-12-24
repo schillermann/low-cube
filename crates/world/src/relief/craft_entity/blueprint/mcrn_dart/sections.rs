@@ -161,8 +161,14 @@ impl HullSection for TacticalCockpit {
                 }
             }
             for ox in -1..=1 {
-                let front = if layer == 14 || (ox != 0 && layer == 12) { or } else { ch };
-                parts.push(HullRing::painted(ox, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, front));
+                if ox == 0 && layer == 10 {
+                    parts.push(HullRing::part(0, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, BlockMedium::CabinCabinet));
+                } else if ox == 0 && (11..=13).contains(&layer) {
+                    parts.push(HullRing::part(0, 2, layer, MoldArchetype::FinPlate, WedgeHeading::North, BlockMedium::CabinCabinet));
+                } else {
+                    let front = if layer == 14 || (ox != 0 && layer == 12) { or } else { ch };
+                    parts.push(HullRing::painted(ox, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, front));
+                }
             }
         }
         for &(sign, dir) in &[(-1, WedgeHeading::East), (1, WedgeHeading::West)] {

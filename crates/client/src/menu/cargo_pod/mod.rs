@@ -1,18 +1,23 @@
+mod bay;
 mod ledger;
 mod panel;
+mod slabs;
+#[cfg(test)]
+mod tests;
 mod transfer;
 
 use std::path::PathBuf;
 use winit::keyboard::KeyCode;
 use engine::FramePass;
-use world::{BlockMedium, MeshTarget, PlanetaryWorld};
+use world::{MeshTarget, PlanetaryWorld};
 use crate::attire::TabletPresentation;
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::inspection_modal::TabletStage;
 use crate::menu::{ModalDirective, PortalInvite, ScreenPoint, SessionModal};
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
-pub use self::ledger::{CargoAnchor, CargoLedger, DiskCargoLedger};
+pub use self::bay::{CargoAnchor, OpenStorage, StorageKind};
+pub use self::ledger::{CargoLedger, DiskCargoLedger};
 use self::panel::CargoPodPanel;
 use self::transfer::{CargoExchange, CargoTransferAction, TabletFocus};
 
@@ -22,10 +27,10 @@ const CARGO_LIFT_ORIGIN: f32 = 0.45;
 #[derive(Clone, Copy, Debug)]
 pub enum CargoModalState {
     Closed(ScreenPoint),
-    Open(CargoAnchor, TabletFocus, ScreenPoint, TabletPresentation),
+    Open(OpenStorage, TabletFocus, ScreenPoint, TabletPresentation),
 }
 
-/// Pure-OOP `SessionModal` decorator managing Expanse `CargoPod` handheld-tablet transfers (`4` fields).
+/// Pure-OOP `SessionModal` decorator managing Expanse `CargoPod` and `CabinCabinet` transfers (`4` fields).
 pub struct CargoPodModal<M> {
     origin: M,
     ledger: Box<dyn CargoLedger>,
@@ -44,10 +49,7 @@ impl<M> CargoPodModal<M> {
         Self { origin, ledger, state, frame }
     }
 
-    pub fn with_ledger(
-        origin: M,
-        ledger: Box<dyn CargoLedger>,
-    ) -> Self {
+    pub fn with_ledger(origin: M, ledger: Box<dyn CargoLedger>) -> Self {
         Self::new(origin, ledger, CargoModalState::Closed(ScreenPoint::center()), DisplayFrame::hd())
     }
 
@@ -68,15 +70,19 @@ impl<M> CargoPodModal<M> {
 
     fn apply_transfer(
         &mut self,
-        anchor: CargoAnchor,
+        bay: OpenStorage,
         action: CargoTransferAction,
         avatar: &mut dyn Avatar,
     ) -> bool {
-        let exchange = CargoExchange::new(avatar.snapshot_manifest(), self.ledger.load_pod(anchor));
+        let exchange = CargoExchange::new(
+            avatar.snapshot_manifest(),
+            self.ledger.load_pod(bay.anchor()),
+            bay.kind(),
+        );
         let (next_sat, next_pod, close) = exchange.applied(action);
         if !close && action != CargoTransferAction::Idle {
             avatar.commit_manifest(next_sat);
-            self.ledger.save_pod(anchor, &next_pod);
+            self.ledger.save_pod(bay.anchor(), &next_pod);
         }
         close
     }
@@ -116,19 +122,15 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
         let aimed = avatar
             .sight_cone()
             .gaze(|eye, dir| world.aimed_surface_face(eye, dir))
-            .filter(|face| face.medium() == BlockMedium::CargoPod);
-        let Some(face) = aimed else {
+            .and_then(|f| StorageKind::from_medium(f.medium()).map(|k| (f, k)));
+        let Some((face, kind)) = aimed else {
             return self.origin.interact_hand(side, surface, avatar, world);
         };
         let pt = match self.state {
             CargoModalState::Closed(p) | CargoModalState::Open(_, _, p, _) => p,
         };
-        self.state = CargoModalState::Open(
-            CargoAnchor::from_aimed(face),
-            TabletFocus::initial(),
-            pt,
-            TabletPresentation::new(CARGO_LIFT_ORIGIN),
-        );
+        let bay = OpenStorage::new(CargoAnchor::resolve_in_world(face, world), kind);
+        self.state = CargoModalState::Open(bay, TabletFocus::initial(), pt, TabletPresentation::new(CARGO_LIFT_ORIGIN));
         surface.release_cursor();
         true
     }
@@ -156,23 +158,23 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
     fn move_cursor(&mut self, point: ScreenPoint) {
         self.state = match self.state {
             CargoModalState::Closed(_) => CargoModalState::Closed(point),
-            CargoModalState::Open(anchor, focus, _, lift) => CargoModalState::Open(anchor, focus, point, lift),
+            CargoModalState::Open(bay, focus, _, lift) => CargoModalState::Open(bay, focus, point, lift),
         };
         self.origin.move_cursor(point);
     }
 
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
-        let CargoModalState::Open(anchor, focus, cursor, _) = self.state else {
+        let CargoModalState::Open(bay, focus, cursor, _) = self.state else {
             return self.origin.press_mouse(surface, avatar);
         };
         let panel = CargoPodPanel::new(
             avatar.snapshot_manifest(),
-            self.ledger.load_pod(anchor),
-            focus,
+            self.ledger.load_pod(bay.anchor()),
+            (bay.kind(), focus),
             (cursor, surface.display_frame().dialog_canvas()),
         );
         let action = panel.resolve_click();
-        if self.apply_transfer(anchor, action, avatar) {
+        if self.apply_transfer(bay, action, avatar) {
             self.close_pod();
             surface.capture_cursor();
         }
@@ -192,41 +194,41 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
         surface: &dyn PlatformSurface,
         avatar: &mut dyn Avatar,
     ) -> ModalDirective {
-        let CargoModalState::Open(anchor, focus, cursor, lift) = self.state else {
+        let CargoModalState::Open(bay, focus, cursor, lift) = self.state else {
             return self.origin.handle_key(code, ctrl_held, surface, avatar);
         };
         let panel = CargoPodPanel::new(
             avatar.snapshot_manifest(),
-            self.ledger.load_pod(anchor),
-            focus,
+            self.ledger.load_pod(bay.anchor()),
+            (bay.kind(), focus),
             (cursor, self.frame.dialog_canvas()),
         );
         match code {
             KeyCode::KeyA | KeyCode::ArrowLeft => {
-                self.state = CargoModalState::Open(anchor, focus.switched_column(false), cursor, lift);
+                self.state = CargoModalState::Open(bay, focus.switched_column(false), cursor, lift);
             }
             KeyCode::KeyD | KeyCode::ArrowRight => {
-                self.state = CargoModalState::Open(anchor, focus.switched_column(true), cursor, lift);
+                self.state = CargoModalState::Open(bay, focus.switched_column(true), cursor, lift);
             }
             KeyCode::KeyW | KeyCode::ArrowUp => {
                 let next = focus.stepped_row(-1, panel.active_column_len());
-                self.state = CargoModalState::Open(anchor, next, cursor, lift);
+                self.state = CargoModalState::Open(bay, next, cursor, lift);
             }
             KeyCode::KeyS | KeyCode::ArrowDown => {
                 let next = focus.stepped_row(1, panel.active_column_len());
-                self.state = CargoModalState::Open(anchor, next, cursor, lift);
+                self.state = CargoModalState::Open(bay, next, cursor, lift);
             }
             KeyCode::Enter | KeyCode::Space => {
-                let _ = self.apply_transfer(anchor, panel.confirm_selected(), avatar);
+                let _ = self.apply_transfer(bay, panel.confirm_selected(), avatar);
             }
             KeyCode::Digit1 | KeyCode::Numpad1 => {
-                let _ = self.apply_transfer(anchor, CargoTransferAction::StowCargo, avatar);
+                let _ = self.apply_transfer(bay, CargoTransferAction::StowCargo, avatar);
             }
             KeyCode::Digit2 | KeyCode::Numpad2 => {
-                let _ = self.apply_transfer(anchor, CargoTransferAction::StowAll, avatar);
+                let _ = self.apply_transfer(bay, CargoTransferAction::StowAll, avatar);
             }
             KeyCode::Digit3 | KeyCode::Numpad3 => {
-                let _ = self.apply_transfer(anchor, CargoTransferAction::TakeAll, avatar);
+                let _ = self.apply_transfer(bay, CargoTransferAction::TakeAll, avatar);
             }
             _ => {}
         }
@@ -248,19 +250,19 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
     fn complete_join(&mut self, surface: &dyn PlatformSurface) { self.origin.complete_join(surface); }
     fn report_join_failure(&mut self) { self.origin.report_join_failure(); }
     fn step(&mut self, dt: f32) {
-        if let CargoModalState::Open(anchor, focus, cursor, lift) = self.state {
-            self.state = CargoModalState::Open(anchor, focus, cursor, lift.step_toward(true, dt));
+        if let CargoModalState::Open(bay, focus, cursor, lift) = self.state {
+            self.state = CargoModalState::Open(bay, focus, cursor, lift.step_toward(true, dt));
         }
         self.origin.step(dt);
     }
 
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
-        if let CargoModalState::Open(anchor, focus, cursor, lift) = self.state {
+        if let CargoModalState::Open(bay, focus, cursor, lift) = self.state {
             CargoPodPanel::new(
                 avatar.snapshot_manifest(),
-                self.ledger.load_pod(anchor),
-                focus,
+                self.ledger.load_pod(bay.anchor()),
+                (bay.kind(), focus),
                 (cursor, self.frame.dialog_canvas()),
             )
             .emit(lift, target);
@@ -274,11 +276,11 @@ impl<M: SessionModal> SessionModal for CargoPodModal<M> {
     }
 
     fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
-        if let CargoModalState::Open(anchor, focus, cursor, lift) = self.state {
+        if let CargoModalState::Open(bay, focus, cursor, lift) = self.state {
             let panel = CargoPodPanel::new(
                 avatar.snapshot_manifest(),
-                self.ledger.load_pod(anchor),
-                focus,
+                self.ledger.load_pod(bay.anchor()),
+                (bay.kind(), focus),
                 (cursor, frame.dialog_canvas()),
             );
             TabletStage::human_eye(frame).render(pass, |split| panel.emit(lift, split));

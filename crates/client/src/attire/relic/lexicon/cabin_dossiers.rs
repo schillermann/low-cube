@@ -1,0 +1,70 @@
+use super::super::HeldRelic;
+use super::dossier::RelicDossier;
+
+/// Cabin fixture, stowage, and pigment dossier catalog (`0` fields).
+pub(super) struct CabinDossierCatalog;
+
+impl CabinDossierCatalog {
+    pub(super) const fn lookup(relic: HeldRelic) -> Option<RelicDossier> {
+        match relic {
+            HeldRelic::ArmoredViewport => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "Recessed MCRN tactical armored visor bulkhead.",
+                "Seals cockpit noses with shielded forward optics.",
+            )),
+            HeldRelic::LandingLeg => Some(RelicDossier::new(
+                "LANDING GEAR",
+                "Retractable hydraulic rocket landing strut.",
+                "Press G in flight to fold or deploy gear.",
+            )),
+            HeldRelic::CockpitHatch => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "Upright 2.0m Expanse plug-pocket MCRN airlock.",
+                "Cycle from inner or outer jamb panel (F / RMB).",
+            )),
+            HeldRelic::BoardingLadder => Some(RelicDossier::new(
+                "ACCESS",
+                "Static 0.5m exterior climbing ladder segment.",
+                "Stack per block along hull; walk up to climb.",
+            )),
+            HeldRelic::CrashCouch => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "Gimbaled high-G Expanse acceleration crash couch.",
+                "Reclines under Epstein thrust; paintable per faction.",
+            )),
+            HeldRelic::CabinLight => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "Recessed MCRN cockpit LED status light strip.",
+                "Shifts to crimson-amber alert during Epstein burns.",
+            )),
+            HeldRelic::CabinPanel => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "Recessed MCRN life-support bulkhead & zero-G rail.",
+                "Mounts flush in hull walls without blocking aisles.",
+            )),
+            HeldRelic::CargoPod => Some(RelicDossier::new(
+                "LOGISTICS",
+                "Ribbed Expanse zero-G cargo crate (8-slot bay).",
+                "Interact empty-handed to stow or retrieve cargo.",
+            )),
+            HeldRelic::CabinCabinet => Some(RelicDossier::new(
+                "LOGISTICS",
+                "Recessed 2.0m MCRN bulkhead cabinet (4-slot bay).",
+                "Compact shipboard locker; holds half a Cargo Pod.",
+            )),
+            HeldRelic::BlackPigment
+            | HeldRelic::WhitePigment
+            | HeldRelic::RedPigment
+            | HeldRelic::OrangePigment
+            | HeldRelic::YellowPigment
+            | HeldRelic::BluePigment
+            | HeldRelic::GreenPigment
+            | HeldRelic::GreyPigment => Some(RelicDossier::new(
+                "PIGMENT",
+                "Pressurized spacecraft pigment canister.",
+                "Fuels Coat Nozzle; consumed per painted block.",
+            )),
+            _ => None,
+        }
+    }
+}

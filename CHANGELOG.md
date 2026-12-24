@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.218.0] - 2026-12-24
+
+### Added
+- Added `BlockMedium::CabinCabinet` (`code = 46`), `HeldRelic::CabinCabinet` (`code = 59`, Holo-Slate recipe `46`), and closed `0.86 m × 1.98 m` recessed MCRN Expanse wall locker geometry (`CabinCabinetMesh`, `CabinetChassis`, `CabinetDoors`, `CabinetTelemetry`) in `crates/world/src/block/cockpit_bulkhead/cabinet.rs`.
+- Mounted a 4-layer recessed `CabinCabinet` flush into the North cockpit bulkhead (`oy = +2`, `layers 10..=13`) of `McrnDartBlueprint` (`crates/world/src/relief/craft_entity/blueprint/mcrn_dart/sections.rs`) and upgraded the commissioned MCRN Darts in `worlds/world_2/chronicle.wal`.
+- Added polymorphic `StorageKind` (`CargoPod` = `8` slots vs. `CabinCabinet` = `4` slots) and vessel-portable `CargoAnchor::Vessel(CraftIdentity, ...)` resolution in `crates/client/src/menu/cargo_pod/bay.rs` so items stowed inside a spacecraft cabinet travel with the ship across spaceflight and persist cleanly in `cargo.toml`.
+- Added atomic unit and integration tests covering `CabinCabinetMesh` bounds and proxy slices, `4`-slot vs. `8`-slot capacity enforcement in `CargoExchange`, vessel-portable `CargoAnchor` persistence, and MCRN Dart North-bulkhead cabinet transfers across spaceflight (`crates/client/src/menu/cargo_pod/tests.rs`).
+
+### Changed
+- Updated `CargoPodModal`, `CargoPodPanel`, and `CargoExchange` (`crates/client/src/menu/cargo_pod/`) to open both `CargoPod` and `CabinCabinet` containers, render explicit slot capacities (`X/4 SLOTS` vs. `X/8 SLOTS`) with open-slot wells, and enforce per-container slot limits on deposits and bulk stowing.
+- Extracted `BlockMedium` code mappings into `crates/world/src/block/timber_grain/codes.rs`, cabin/stowage/pigment dossiers into `crates/client/src/attire/relic/lexicon/cabin_dossiers.rs`, and cargo tablet glass layers into `crates/client/src/menu/cargo_pod/slabs.rs` to maintain the 300-line file budget.
+
 ## [0.217.1] - 2026-12-24
 
 ### Added

@@ -1,3 +1,4 @@
+mod cabinet;
 mod fixtures;
 mod overlays;
 mod tablet;
@@ -10,6 +11,7 @@ use crate::{MeshTarget, Quad};
 use super::cell::GridCell;
 use super::wedge::WedgeHeading;
 
+pub use self::cabinet::CabinCabinetMesh;
 pub use self::fixtures::{CabinLightMesh, CabinPanelMesh, WallConsoleMesh};
 
 const CHARCOAL: Vec3 = Vec3::new(0.11, 0.12, 0.14);

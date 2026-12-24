@@ -20,6 +20,9 @@ impl RelicDossier {
 
     /// Authoritative single-source-of-truth specification for every Space-Age component and tool.
     pub const fn for_relic(relic: HeldRelic) -> Self {
+        if let Some(entry) = super::cabin_dossiers::CabinDossierCatalog::lookup(relic) {
+            return entry;
+        }
         match relic {
             HeldRelic::EmptyPalm => Self::new(
                 "STANDBY",
@@ -230,52 +233,7 @@ impl RelicDossier {
                 "Scalable radiative hull heat-rejection fin.",
                 "Dissipates waste heat from fusion & reactors.",
             ),
-            HeldRelic::ArmoredViewport => Self::new(
-                "FLIGHT DECK",
-                "Recessed MCRN tactical armored visor bulkhead.",
-                "Seals cockpit noses with shielded forward optics.",
-            ),
-            HeldRelic::LandingLeg => Self::new(
-                "LANDING GEAR",
-                "Retractable hydraulic rocket landing strut.",
-                "Press G in flight to fold or deploy gear.",
-            ),
-            HeldRelic::CockpitHatch => Self::new(
-                "FLIGHT DECK",
-                "Upright 2.0m Expanse plug-pocket MCRN airlock.",
-                "Cycle from inner or outer jamb panel (F / RMB).",
-            ),
-            HeldRelic::BoardingLadder => Self::new(
-                "ACCESS",
-                "Static 0.5m exterior climbing ladder segment.",
-                "Stack per block along hull; walk up to climb.",
-            ),
-            HeldRelic::CrashCouch => Self::new(
-                "FLIGHT DECK",
-                "Gimbaled high-G Expanse acceleration crash couch.",
-                "Reclines under Epstein thrust; paintable per faction.",
-            ),
-            HeldRelic::CabinLight => Self::new(
-                "FLIGHT DECK",
-                "Recessed MCRN cockpit LED status light strip.",
-                "Shifts to crimson-amber alert during Epstein burns.",
-            ),
-            HeldRelic::CabinPanel => Self::new(
-                "FLIGHT DECK",
-                "Recessed MCRN life-support bulkhead & zero-G rail.",
-                "Mounts flush in hull walls without blocking aisles.",
-            ),
-            HeldRelic::CargoPod => Self::new(
-                "LOGISTICS",
-                "Ribbed Expanse zero-G cargo crate with mag-lock puck.",
-                "Press [F] to stow or retrieve satchel cargo.",
-            ),
-            HeldRelic::BlackPigment | HeldRelic::WhitePigment | HeldRelic::RedPigment | HeldRelic::OrangePigment
-            | HeldRelic::YellowPigment | HeldRelic::BluePigment | HeldRelic::GreenPigment | HeldRelic::GreyPigment => Self::new(
-                "PIGMENT",
-                "Pressurized spacecraft pigment canister.",
-                "Fuels Coat Nozzle; consumed per painted block.",
-            ),
+            _ => Self::new("UTILITY", "Spacecraft bulkhead fixture.", "Mounted onboard."),
         }
     }
     /// Emits the Expanse obsidian dossier classification, nature, and role onto the inventory viewport frame.

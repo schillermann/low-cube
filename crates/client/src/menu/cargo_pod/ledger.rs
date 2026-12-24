@@ -1,48 +1,10 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
-use world::{AimedFace, RelicCatalog, SatchelManifest, RELIC_SLOT_COUNT};
+use world::{RelicCatalog, SatchelManifest, RELIC_SLOT_COUNT};
+use super::bay::CargoAnchor;
 
-/// Quantized `0.5 m` world-space block coordinate identifying a placed `CargoPod` (`1` field).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct CargoAnchor {
-    coords: (i32, i32, i32),
-}
-
-impl CargoAnchor {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(coords: (i32, i32, i32)) -> Self {
-        Self { coords }
-    }
-
-    pub fn from_aimed(face: AimedFace) -> Self {
-        face.transfer(|center, normal, _, _| {
-            let block_center = center - normal * AimedFace::HALF_SPAN;
-            let q = |v: f32| (v * 2.0).round() as i32;
-            Self::new((q(block_center.x), q(block_center.y), q(block_center.z)))
-        })
-    }
-
-    pub fn same_footprint(self, other: Self) -> bool {
-        let ((ax, ay, az), (bx, by, bz)) = (self.coords, other.coords);
-        (ax - bx).abs() <= 2 && (ay - by).abs() <= 1 && (az - bz).abs() <= 2
-    }
-
-    pub fn format_key(self) -> String {
-        let (x, y, z) = self.coords;
-        format!("{x}_{y}_{z}")
-    }
-
-    pub fn parse_key(raw: &str) -> Option<Self> {
-        let mut parts = raw.trim().split('_');
-        let x = parts.next()?.parse::<i32>().ok()?;
-        let y = parts.next()?.parse::<i32>().ok()?;
-        let z = parts.next()?.parse::<i32>().ok()?;
-        parts.next().is_none().then_some(Self::new((x, y, z)))
-    }
-}
-
-/// Focused persistent storage contract for placed Expanse `CargoPod` inventories.
+/// Focused persistent storage contract for placed Expanse `CargoPod` and `CabinCabinet` inventories.
 pub trait CargoLedger: Send + Sync {
     fn load_pod(&self, anchor: CargoAnchor) -> SatchelManifest;
     fn save_pod(&mut self, anchor: CargoAnchor, manifest: &SatchelManifest);
@@ -62,7 +24,7 @@ impl CargoDocument {
     fn capture(ledger: &dyn CargoLedger) -> Self {
         let mut entries = Vec::new();
         ledger.visit_pods(&mut |anchor, manifest| entries.push((anchor, *manifest)));
-        entries.sort_by_key(|(a, _)| a.coords);
+        entries.sort_by_key(|(a, _)| a.format_key());
         Self::new(entries)
     }
 
@@ -214,8 +176,9 @@ impl<L: CargoLedger> CargoLedger for DiskCargoLedger<L> {
 
 #[cfg(test)]
 mod tests {
-    use world::SatchelManifest;
-    use super::{CargoAnchor, CargoLedger, DiskCargoLedger};
+    use world::{CraftIdentity, SatchelManifest};
+    use super::super::bay::CargoAnchor;
+    use super::{CargoLedger, DiskCargoLedger};
 
     #[test]
     fn disk_cargo_ledger_persists_and_reloads_cargo_pod_manifest() {
@@ -233,6 +196,24 @@ mod tests {
         let loaded = reader.load_pod(CargoAnchor::new((-5, 130, 6)));
         assert_eq!(loaded.count_of(4), 294);
         assert_eq!(loaded.count_of(19), 6);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn vessel_cabinet_anchor_roundtrips_and_groups_all_four_vertical_layers() {
+        let path = std::env::temp_dir().join(format!("lc_vessel_cabinet_{}.toml", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let ship = CraftIdentity::new(0x0123_4567_89ab_cdef);
+        let bottom_layer = CargoAnchor::on_vessel(ship, (0, 10, 2));
+        let top_layer = CargoAnchor::on_vessel(ship, (0, 13, 2));
+        let mut stock = SatchelManifest::empty();
+        stock.credit_code(17, 5);
+
+        let mut writer = DiskCargoLedger::at_path(path.clone());
+        writer.save_pod(bottom_layer, &stock);
+
+        let reader = DiskCargoLedger::at_path(path.clone());
+        assert_eq!(reader.load_pod(top_layer).count_of(17), 5);
         let _ = std::fs::remove_file(&path);
     }
 }
