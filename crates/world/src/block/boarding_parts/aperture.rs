@@ -122,6 +122,44 @@ impl HatchAperture {
         }
     }
 
+    /// Evaluates continuous solidity across the `1.50 m × 2.45 m` frame while clearing the full `1.00 m` open doorway.
+    pub(crate) fn solid_at(&self, anchor: (i32, i32), cell: (i32, i32), u: f32, v: f32, elev: f32, open: bool) -> bool {
+        if !self.covers_cell(anchor, cell, elev) {
+            return false;
+        }
+        if !open {
+            return true;
+        }
+        let (bot, top) = self.y_span;
+        let (lat, lat0, lat1) = if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
+            (u, self.u_span.0, self.u_span.1)
+        } else {
+            (v, self.v_span.0, self.v_span.1)
+        };
+        let clear = lat > lat0 + FRAME_JAMB
+            && lat < lat1 - FRAME_JAMB
+            && elev >= bot
+            && elev < top - FRAME_WALL;
+        !clear
+    }
+
+    /// Returns whether `(u, v, elev)` lies inside the exterior approach corridor of an open airlock doorway.
+    pub(crate) fn in_approach_corridor(&self, u: f32, v: f32, elev: f32, open: bool) -> bool {
+        if !open {
+            return false;
+        }
+        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
+        if elev < bot - 0.45 || elev > top + 0.45 {
+            return false;
+        }
+        match self.heading {
+            WedgeHeading::South => u >= fu0 - 0.5 && u <= fu1 + 0.5 && v >= fv0 - 2.6 && v <= fv1 + 0.45,
+            WedgeHeading::North => u >= fu0 - 0.5 && u <= fu1 + 0.5 && v >= fv0 - 0.45 && v <= fv1 + 2.6,
+            WedgeHeading::West => v >= fv0 - 0.5 && v <= fv1 + 0.5 && u >= fu0 - 2.6 && u <= fu1 + 0.45,
+            WedgeHeading::East => v >= fv0 - 0.5 && v <= fv1 + 0.5 && u >= fu0 - 0.45 && u <= fu1 + 2.6,
+        }
+    }
+
     /// Returns whether discrete `(cell, elev)` hits ONLY the interactive control-panel jamb beside the door.
     pub(crate) fn panel_cell(&self, anchor: (i32, i32), cell: (i32, i32), elev: f32) -> bool {
         let (bot, top) = self.y_span;

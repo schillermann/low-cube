@@ -244,11 +244,7 @@ impl AvatarMotor for EmbodiedAvatar {
         }
         let landable = world.surface_contact(pos, 1.0).landable();
         let deck_or_hull_up = self.body.active_deck_up(world).or_else(|| self.body.latched_hull_up());
-        if let Some(up) = deck_or_hull_up {
-            self.sight_line.reorient_cockpit(up, dt);
-        } else if landable {
-            self.sight_line.reorient_surface(terrain_up, dt);
-        }
+        self.sight_line.align_motion_horizon(deck_or_hull_up, landable, terrain_up, pos, dt, world);
         let mut order = LocomotionOrder::idle();
         self.sight_line.drive_order(controls, &mut order);
         if deck_or_hull_up.is_none() && !landable && rig.jetpack_equipped() {

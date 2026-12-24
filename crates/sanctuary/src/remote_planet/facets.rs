@@ -64,6 +64,7 @@ impl VesselDeck for RemotePlanet {
     fn couple_docking_rings(&mut self) -> bool { self.world.couple_docking_rings() }
     fn undock_craft(&mut self, craft: CraftIdentity) -> bool { self.world.undock_craft(craft) }
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> { self.world.hull_velocity_at(world_point) }
+    fn open_hatch_up_near(&self, world_point: Vec3) -> Option<Vec3> { self.world.open_hatch_up_near(world_point) }
     fn constrain_on_craft(&self, craft: CraftIdentity, position: Vec3, player_height: f32) -> Option<Vec3> {
         let mut crafts = Vec::new();
         self.journal.crafts(&mut crafts);

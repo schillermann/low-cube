@@ -2,9 +2,10 @@ use glam::Vec3;
 use world::PlanetaryWorld;
 
 const MAX_EVA_SUBSTEP: f32 = 0.18;
-const EVA_BODY_RADIUS: f32 = 0.18;
+const EVA_BODY_RADIUS: f32 = 0.20;
+const EVA_DIAG_RADIUS: f32 = 0.145;
 const HANDHOLD_CRAWL_SPEED: f32 = 2.4;
-const WALL_LATCH_STANDOFF: f32 = 1.46;
+const WALL_LATCH_STANDOFF: f32 = 1.00;
 
 /// Orthonormal EVA body axes (`right`, `fwd`, `up`) derived from an arbitrary gravity or hull normal (`3` fields).
 #[derive(Clone, Copy, Debug)]
@@ -49,16 +50,25 @@ impl<'a> EvaHullGuard<'a> {
         Self { surface_up, world }
     }
 
-    pub(crate) fn blocked_probes(&self, eye: Vec3) -> u8 {
+    pub(crate) fn blocked_probes(&self, body_center: Vec3) -> u8 {
         let (right, fwd, up) = EvaBodyFrame::aligned(self.surface_up).transfer(|r, f, u| (r, f, u));
+        let (r, d) = (EVA_BODY_RADIUS, EVA_DIAG_RADIUS);
+        let ring = [
+            Vec3::ZERO,
+            right * r,
+            -right * r,
+            fwd * r,
+            -fwd * r,
+            (right + fwd) * d,
+            (right - fwd) * d,
+            (-right + fwd) * d,
+            (-right - fwd) * d,
+        ];
         let mut hits = 0u8;
-        for h in [0.12f32, 0.0, -0.55, -1.05, -1.42] {
-            let spine = eye + up * h;
-            if self.world.opaque_at(spine) {
-                hits = hits.saturating_add(1);
-            }
-            for dir in [right, -right, fwd, -fwd] {
-                if self.world.opaque_at(spine + dir * EVA_BODY_RADIUS) {
+        for h in [0.92f32, 0.78, 0.40, 0.0, -0.50, -0.94] {
+            let spine = body_center + up * h;
+            for offset in ring {
+                if self.world.opaque_at(spine + offset) {
                     hits = hits.saturating_add(1);
                 }
             }
@@ -84,6 +94,7 @@ impl<'a> EvaHullGuard<'a> {
                 continue;
             }
             let mut moved = cur;
+            let mut moved_hits = base_hits;
             for axis in [Vec3::X, Vec3::Y, Vec3::Z] {
                 let comp = inc.dot(axis);
                 if comp.abs() <= 1e-6 {
@@ -91,8 +102,9 @@ impl<'a> EvaHullGuard<'a> {
                 }
                 let cand = moved + axis * comp;
                 let cand_hits = self.blocked_probes(cand);
-                if cand_hits == 0 || cand_hits < base_hits {
+                if cand_hits == 0 || cand_hits < moved_hits {
                     moved = cand;
+                    moved_hits = cand_hits;
                 } else if vel.dot(axis) * comp > 0.0 {
                     vel -= axis * vel.dot(axis);
                 }
@@ -140,7 +152,7 @@ impl<'a> EvaHullSurvey<'a> {
     }
 
     fn probe_boot_latch(&self, position: Vec3, right: Vec3, fwd: Vec3, up: Vec3) -> Option<EvaContact> {
-        for h in [-1.46f32, -1.56, -1.70] {
+        for h in [-0.98f32, -1.08, -1.22] {
             let sole = position + up * h;
             for offset in [Vec3::ZERO, right * 0.18, -right * 0.18, fwd * 0.18, -fwd * 0.18] {
                 let pt = sole + offset;

@@ -86,6 +86,43 @@ impl AvatarSight {
         self.align_horizon(target_up, HorizonPacing::cockpit(), dt);
     }
 
+    /// Smoothly aligns EVA body upright to an open airlock doorway without swinging the helmet or boots into solid hull.
+    pub fn reorient_airlock_clear(&mut self, target_up: Vec3, pos: Vec3, dt: f32, world: &dyn world::PlanetaryWorld) {
+        let current_up = self.surface_up();
+        if current_up.dot(target_up) > 0.9999 {
+            return;
+        }
+        let rot = Quat::from_rotation_arc(current_up, target_up);
+        let step = Quat::IDENTITY.slerp(rot, 1.0 - (-10.0 * dt).exp());
+        let next_rot = (step * self.surface_rot).normalize();
+        let next_up = next_rot * Vec3::Y;
+        let cur_hits = crate::eva_hull::EvaHullGuard::new(current_up, world).blocked_probes(pos);
+        let next_hits = crate::eva_hull::EvaHullGuard::new(next_up, world).blocked_probes(pos);
+        if next_hits <= cur_hits {
+            self.surface_rot = next_rot;
+            self.camera_rot = self.camera_rot.slerp(next_rot, 1.0 - (-10.0 * dt).exp()).normalize();
+        }
+    }
+
+    /// Selects and applies the active cockpit, planetary crust, or open-airlock horizon alignment for a motion step.
+    pub fn align_motion_horizon(
+        &mut self,
+        deck_or_hull_up: Option<Vec3>,
+        landable: bool,
+        terrain_up: Vec3,
+        pos: Vec3,
+        dt: f32,
+        world: &dyn world::PlanetaryWorld,
+    ) {
+        if let Some(up) = deck_or_hull_up {
+            self.reorient_cockpit(up, dt);
+        } else if landable {
+            self.reorient_surface(terrain_up, dt);
+        } else if let Some(hatch_up) = world.open_hatch_up_near(pos) {
+            self.reorient_airlock_clear(hatch_up, pos, dt, world);
+        }
+    }
+
     /// Rotates body and camera horizon smoothly in free `0 g` space via `±65°` collar pitch and `Alt + A/D` roll.
     pub fn step_eva_collar_attitude(&mut self, roll_input: f32, dt: f32) {
         let local_view = self.look.combine_with_surface(Quat::IDENTITY);

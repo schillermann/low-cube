@@ -76,6 +76,9 @@ impl VesselDeck for HostedPlanet {
     fn hull_velocity_at(&self, world_point: Vec3) -> Option<Vec3> {
         self.host.world().hull_velocity_at(world_point)
     }
+    fn open_hatch_up_near(&self, world_point: Vec3) -> Option<Vec3> {
+        self.host.world().open_hatch_up_near(world_point)
+    }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {
         self.host.world().emit_active_crafts(target);
         self.host.emit_guest_crafts(target);

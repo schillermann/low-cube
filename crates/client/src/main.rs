@@ -94,6 +94,8 @@ mod earthworks_tests;
 #[cfg(test)]
 mod crust_ceiling_tests;
 #[cfg(test)]
+mod eva_boarding_tests;
+#[cfg(test)]
 mod eva_zero_g_tests;
 #[cfg(test)]
 mod flight_tests;

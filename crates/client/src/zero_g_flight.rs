@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::PlanetaryWorld;
 use crate::envelope::BodyEnvelope;
 use crate::eva_hull::{EvaContact, EvaHullGuard, EvaHullSurvey, HandholdStride};
-use crate::eva_jetpack::{EvaJetpackDrive, EvaPilotCue};
+use crate::eva_jetpack::{EvaJetpackDrive, EvaPilotCue, EvaTrajectory};
 use crate::flight::GravitationalFlight;
 use crate::gait::LocomotionGait;
 
@@ -10,49 +10,6 @@ const EVA_PUSH_OFF_SPEED: f32 = 2.6;
 const JETPACK_PUSH_OFF_SPEED: f32 = 1.5;
 const PUSH_OFF_CLEAR_SPEED: f32 = 0.45;
 const HANDHOLD_GRIP_GAIN: f32 = 10.0;
-
-/// Polymorphic EVA velocity regime preserving ship reference velocity (`anchor`) for Galilean jetpack flight.
-#[derive(Clone, Copy, Debug)]
-enum EvaTrajectory {
-    Inertial { velocity: Vec3, anchor: Vec3 },
-    FreeFall { velocity: Vec3, anchor: Vec3 },
-}
-
-impl EvaTrajectory {
-    const fn resting() -> Self {
-        Self::Inertial { velocity: Vec3::ZERO, anchor: Vec3::ZERO }
-    }
-
-    const fn velocity(self) -> Vec3 {
-        match self {
-            Self::Inertial { velocity, .. } | Self::FreeFall { velocity, .. } => velocity,
-        }
-    }
-
-    const fn anchor(self) -> Vec3 {
-        match self {
-            Self::Inertial { anchor, .. } | Self::FreeFall { anchor, .. } => anchor,
-        }
-    }
-
-    const fn with_velocity(self, velocity: Vec3) -> Self {
-        match self {
-            Self::Inertial { anchor, .. } => Self::Inertial { velocity, anchor },
-            Self::FreeFall { anchor, .. } => Self::FreeFall { velocity, anchor },
-        }
-    }
-
-    const fn with_anchor(self, anchor: Vec3) -> Self {
-        match self {
-            Self::Inertial { velocity, .. } => Self::Inertial { velocity, anchor },
-            Self::FreeFall { velocity, .. } => Self::FreeFall { velocity, anchor },
-        }
-    }
-
-    const fn free_fall(self) -> bool {
-        matches!(self, Self::FreeFall { .. })
-    }
-}
 
 /// Polymorphic EVA magnetic boot switch and exterior hull-normal latch (`Disengaged`, `Armed`, or `Latched`).
 #[derive(Clone, Copy, Debug)]
@@ -118,6 +75,25 @@ impl<F> ZeroGFlight<F> {
         Self::with_state(origin, EvaTrajectory::resting(), MagBootLatch::Disengaged, EvaPilotCue::calm())
     }
 
+    fn step_jetpack(
+        &mut self,
+        dt: f32,
+        velocity: Vec3,
+        anchor: Vec3,
+        g_dv: Vec3,
+        stride: Vec3,
+        vertical: f32,
+        boosted: bool,
+        active_up: Vec3,
+    ) -> Vec3 {
+        let drive = if boosted { EvaJetpackDrive::cold_gas_boost() } else { EvaJetpackDrive::cold_gas() };
+        let (vel, firing) = drive.step_free_drift(
+            dt, velocity, anchor, g_dv, stride, vertical, self.cue.gaze(), active_up,
+        );
+        if firing { self.cue.thrust_jetpack(boosted); } else { self.cue.release_jetpack(); }
+        vel
+    }
+
     fn step_vacuum(
         &mut self,
         dt: f32,
@@ -163,9 +139,14 @@ impl<F> ZeroGFlight<F> {
                 (next_pos, surface_vel)
             }
             EvaContact::Handhold { away_normal, surface_vel } => {
-                self.cue.release_jetpack();
                 self.trajectory = self.trajectory.with_anchor(surface_vel);
                 self.boots = self.boots.released_to_armed();
+                if self.cue.jetpack_equipped() {
+                    let next_v = self.step_jetpack(dt, velocity, surface_vel, g_dv, stride, vertical, boosted, active_up);
+                    let delta = (velocity + next_v) * (0.5 * dt);
+                    return EvaHullGuard::new(active_up, world).step_clear(position, delta, next_v);
+                }
+                self.cue.release_jetpack();
                 let rel_v = velocity - surface_vel;
                 if up_kick {
                     let push = HandholdStride::new(active_up, self.cue.gaze()).push_off(away_normal, push_speed);
@@ -187,16 +168,7 @@ impl<F> ZeroGFlight<F> {
             EvaContact::FreeDrift => {
                 self.boots = self.boots.released_to_armed();
                 let next_v = if self.cue.jetpack_equipped() {
-                    let drive = if boosted { EvaJetpackDrive::cold_gas_boost() } else { EvaJetpackDrive::cold_gas() };
-                    let (vel, firing) = drive.step_free_drift(
-                        dt, velocity, self.trajectory.anchor(), g_dv, stride, vertical, self.cue.gaze(), active_up,
-                    );
-                    if firing {
-                        self.cue.thrust_jetpack(boosted);
-                    } else {
-                        self.cue.release_jetpack();
-                    }
-                    vel
+                    self.step_jetpack(dt, velocity, self.trajectory.anchor(), g_dv, stride, vertical, boosted, active_up)
                 } else {
                     self.cue.release_jetpack();
                     velocity + g_dv

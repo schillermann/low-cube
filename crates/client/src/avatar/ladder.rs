@@ -150,6 +150,9 @@ impl RungGrip {
         world: &dyn PlanetaryWorld,
         fallback: &mut dyn PedestrianMotion,
     ) -> MotionStep {
+        if !world.surface_contact(self.origin, EYE_SUPPORT_HEIGHT).landable() {
+            return fallback.advance(self.origin, order, facing, self.up, dt, world);
+        }
         let horiz = facing - self.up * facing.dot(self.up);
         let horiz_facing = if horiz.length_squared() > 1e-4 {
             horiz.normalize()

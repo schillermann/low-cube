@@ -8,6 +8,21 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.2] - 2026-12-24
+
+### Added
+- Added atomic EVA rocket-boarding regression tests (`crates/client/src/eva_boarding_tests.rs`) covering full `1.00 m` open `CockpitHatch` doorway clearance, `74°`-tilted deep-space MCRN Dart boarding, and oblique hull/ladder approaches without wall clipping.
+- Added collision-guarded open-airlock horizon alignment (`HatchAperture::in_approach_corridor`, `VesselDeck::open_hatch_up_near`, `AvatarSight::reorient_airlock_clear`, and `AvatarSight::align_motion_horizon`) so astronauts approaching an open hatch on a tilted spacecraft align upright without swinging their helmet or boots into solid hull walls.
+
+### Changed
+- Kept 6-way cold-gas jetpack thrust active relative to `surface_vel` inside exterior handhold reach in `ZeroGFlight::step_vacuum` (`crates/client/src/zero_g_flight.rs`) and moved `EvaTrajectory` to `crates/client/src/eva_jetpack/mod.rs` to stay within the 300-line OOP file budget.
+- Excluded exterior `BoardingLadder` and airlock doorway threshold cells from triggering `DeckFrame::probe_with_dynamics` (`crates/world/src/relief/craft_entity/deck.rs`) so EVA jetpack control remains active until the astronaut clears the hatch into the cabin.
+
+### Fixed
+- Fixed astronauts sliding into tilted spacecraft walls when boarding through an open hatch in deep space by aligning `EvaHullGuard` (`crates/client/src/eva_hull.rs`) and `HullCabinWalls` (`crates/client/src/avatar/deck/cabin_walls.rs`) to the true boot-to-crown body span (`-0.94 m..+0.92 m`) with monotonic hit reduction, matching `EvaHullSurvey::probe_boot_latch` sole offsets to `-0.98 m`.
+- Fixed open `CockpitHatch` collision narrowing the visual `1.00 m` doorway to a single `0.50 m` cell by evaluating continuous aperture geometry in `HatchAperture::solid_at` and `PlacedHatch::solid_at` (`crates/world/src/block/boarding_parts/`).
+- Fixed planetary `BoardingLadder` climbing (`RungGrip::resolve` in `crates/client/src/avatar/ladder.rs`) grabbing astronauts in weightless vacuum and sliding them uncollided into adjacent hull walls.
+
 ## [0.220.1] - 2026-12-24
 
 ### Added

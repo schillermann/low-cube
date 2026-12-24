@@ -37,4 +37,9 @@ impl VehiclePart {
         let ground_top = (shafts.elevation_at(strata, bu, bv) as f32) * GridCell::SPAN;
         craft.insert(bu, bv, ground_top + lift + self.floor_offset, self.atom);
     }
+
+    pub(in crate::relief) fn open_hatch_approach(&self, planar: (f32, f32), elev: f32, lift: f32) -> bool {
+        crate::block::PlacedHatch::from_atom(self.offset, self.floor_offset + lift, self.atom)
+            .is_some_and(|hatch| hatch.in_approach_corridor(planar.0, planar.1, elev))
+    }
 }

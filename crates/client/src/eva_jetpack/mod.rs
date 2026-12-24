@@ -197,3 +197,46 @@ impl EvaJetpackDrive {
         }
     }
 }
+
+/// Polymorphic EVA velocity regime preserving ship reference velocity (`anchor`) for Galilean jetpack flight.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum EvaTrajectory {
+    Inertial { velocity: Vec3, anchor: Vec3 },
+    FreeFall { velocity: Vec3, anchor: Vec3 },
+}
+
+impl EvaTrajectory {
+    pub(crate) const fn resting() -> Self {
+        Self::Inertial { velocity: Vec3::ZERO, anchor: Vec3::ZERO }
+    }
+
+    pub(crate) const fn velocity(self) -> Vec3 {
+        match self {
+            Self::Inertial { velocity, .. } | Self::FreeFall { velocity, .. } => velocity,
+        }
+    }
+
+    pub(crate) const fn anchor(self) -> Vec3 {
+        match self {
+            Self::Inertial { anchor, .. } | Self::FreeFall { anchor, .. } => anchor,
+        }
+    }
+
+    pub(crate) const fn with_velocity(self, velocity: Vec3) -> Self {
+        match self {
+            Self::Inertial { anchor, .. } => Self::Inertial { velocity, anchor },
+            Self::FreeFall { anchor, .. } => Self::FreeFall { velocity, anchor },
+        }
+    }
+
+    pub(crate) const fn with_anchor(self, anchor: Vec3) -> Self {
+        match self {
+            Self::Inertial { velocity, .. } => Self::Inertial { velocity, anchor },
+            Self::FreeFall { velocity, .. } => Self::FreeFall { velocity, anchor },
+        }
+    }
+
+    pub(crate) const fn free_fall(self) -> bool {
+        matches!(self, Self::FreeFall { .. })
+    }
+}

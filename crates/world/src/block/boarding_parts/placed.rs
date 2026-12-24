@@ -34,6 +34,14 @@ impl PlacedHatch {
         self.aperture.covers_cell(self.anchor, cell, elev)
     }
 
+    pub(crate) fn solid_at(self, cell: (i32, i32), u: f32, v: f32, elev: f32) -> bool {
+        self.aperture.solid_at(self.anchor, cell, u, v, elev, self.pose.passable())
+    }
+
+    pub(crate) fn in_approach_corridor(self, u: f32, v: f32, elev: f32) -> bool {
+        self.aperture.in_approach_corridor(u, v, elev, self.pose.passable())
+    }
+
     pub(crate) fn panel_cell(self, cell: (i32, i32), elev: f32) -> bool {
         self.aperture.panel_cell(self.anchor, cell, elev)
     }

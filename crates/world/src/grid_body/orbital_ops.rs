@@ -87,6 +87,17 @@ impl<'a> OrbitalFleetSurvey<'a> {
         }
         None
     }
+
+    /// Returns the ship-up normal when `world_point` lies inside an open airlock approach corridor.
+    pub fn open_hatch_up_near(&self, world_point: Vec3) -> Option<Vec3> {
+        for body in self.bodies {
+            let local = body.pose().local_point_of(world_point);
+            if local.length_squared() <= 4_096.0 && HullVolume::new(body.blueprint()).open_hatch_approach(local) {
+                return Some(body.pose().normal().normalize_or_zero());
+            }
+        }
+        None
+    }
 }
 
 /// Mutable orbital hull editing, coating, and hatch/beacon signal mason over `GridBody`s (`1` field).

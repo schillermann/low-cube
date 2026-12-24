@@ -4,10 +4,12 @@ use super::kinematics::{CabinState, DeckMotion};
 
 const CABIN_BODY_RADIUS: f32 = 0.22;
 const CABIN_DIAG_RADIUS: f32 = 0.155;
+const SHIN_CLEARANCE_ABOVE_FEET: f32 = 0.14;
 const WALL_CLEARANCE_ABOVE_FEET: f32 = 0.52;
-const MID_TORSO_ABOVE_FEET: f32 = 0.85;
+const CHEST_ABOVE_WAIST: f32 = 0.36;
+const EYE_ABOVE_WAIST: f32 = 0.78;
+const CROWN_ABOVE_WAIST: f32 = 0.92;
 const FLOOR_CLEARANCE_ABOVE_FEET: f32 = 0.04;
-const CROWN_MARGIN: f32 = 0.14;
 const MAX_WALL_SUBSTEP: f32 = 0.18;
 
 /// `DeckMotion` decorator enforcing 3D ship-local bulkhead, wall, sealed-hatch, floor, and ceiling collision (`4` fields).
@@ -29,7 +31,7 @@ impl<'a, M> HullCabinWalls<'a, M> {
         Self { inner, craft, player_height, world }
     }
 
-    fn planar_solid(&self, center: Vec3, y: f32) -> bool {
+    fn planar_hits(&self, center: Vec3, y: f32) -> u8 {
         let (r, d) = (CABIN_BODY_RADIUS, CABIN_DIAG_RADIUS);
         let probes = [
             Vec3::new(center.x, y, center.z),
@@ -42,47 +44,62 @@ impl<'a, M> HullCabinWalls<'a, M> {
             Vec3::new(center.x - d, y, center.z + d),
             Vec3::new(center.x - d, y, center.z - d),
         ];
-        probes.into_iter().any(|pt| self.world.craft_local_solid(self.craft, pt))
+        probes
+            .into_iter()
+            .filter(|&pt| self.world.craft_local_solid(self.craft, pt))
+            .count() as u8
     }
 
-    fn wall_obstructed(&self, pos: Vec3) -> bool {
+    fn body_hits(&self, pos: Vec3) -> u8 {
         let foot_y = pos.y - self.player_height;
-        let torso_y = foot_y + WALL_CLEARANCE_ABOVE_FEET;
-        let mid_y = foot_y + MID_TORSO_ABOVE_FEET;
-        let head_y = pos.y + CROWN_MARGIN;
-        self.planar_solid(pos, torso_y)
-            || self.planar_solid(pos, mid_y)
-            || self.planar_solid(pos, head_y)
+        let levels = [
+            foot_y + SHIN_CLEARANCE_ABOVE_FEET,
+            foot_y + WALL_CLEARANCE_ABOVE_FEET,
+            pos.y,
+            pos.y + CHEST_ABOVE_WAIST,
+            pos.y + EYE_ABOVE_WAIST,
+            pos.y + CROWN_ABOVE_WAIST,
+        ];
+        levels
+            .into_iter()
+            .fold(0u8, |acc, y| acc.saturating_add(self.planar_hits(pos, y)))
     }
 
     fn ceiling_obstructed(&self, pos: Vec3) -> bool {
-        self.planar_solid(pos, pos.y + CROWN_MARGIN)
+        self.planar_hits(pos, pos.y + CROWN_ABOVE_WAIST) > 0
+            || self.planar_hits(pos, pos.y + EYE_ABOVE_WAIST) > 0
     }
 
     fn floor_obstructed(&self, pos: Vec3) -> bool {
-        self.planar_solid(pos, pos.y - self.player_height + FLOOR_CLEARANCE_ABOVE_FEET)
+        self.planar_hits(pos, pos.y - self.player_height + FLOOR_CLEARANCE_ABOVE_FEET) > 0
     }
 
     fn step_segment(&self, prev_pos: Vec3, target: Vec3, vel: &mut Vec3) -> Vec3 {
         let mut resolved = prev_pos;
+        let mut base_hits = self.body_hits(resolved);
         let try_x = Vec3::new(target.x, resolved.y, resolved.z);
-        if !self.wall_obstructed(try_x) {
+        let hits_x = self.body_hits(try_x);
+        if hits_x == 0 || hits_x < base_hits {
             resolved.x = target.x;
+            base_hits = hits_x;
         } else {
             vel.x = 0.0;
         }
 
         let try_z = Vec3::new(resolved.x, resolved.y, target.z);
-        if !self.wall_obstructed(try_z) {
+        let hits_z = self.body_hits(try_z);
+        if hits_z == 0 || hits_z < base_hits {
             resolved.z = target.z;
+            base_hits = hits_z;
         } else {
             vel.z = 0.0;
         }
 
         let try_y = Vec3::new(resolved.x, target.y, resolved.z);
-        if target.y > prev_pos.y && self.ceiling_obstructed(try_y) {
+        let hits_y = self.body_hits(try_y);
+        if target.y > prev_pos.y && (self.ceiling_obstructed(try_y) || (hits_y > 0 && hits_y >= base_hits)) {
             vel.y = vel.y.min(0.0);
-        } else if target.y < prev_pos.y && self.floor_obstructed(try_y) {
+        } else if target.y < prev_pos.y && (self.floor_obstructed(try_y) || (hits_y > 0 && hits_y >= base_hits)) {
             vel.y = vel.y.max(0.0);
         } else {
             resolved.y = target.y;
