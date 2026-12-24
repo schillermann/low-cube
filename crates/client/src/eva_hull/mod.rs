@@ -1,9 +1,11 @@
+mod horizon;
 mod mag_boots;
 mod survey;
 
 use glam::Vec3;
-use world::PlanetaryWorld;
+use world::VesselPhysics;
 
+pub(crate) use self::horizon::ClearHorizon;
 pub(crate) use self::mag_boots::MagBootLock;
 pub(crate) use self::survey::{EvaContact, EvaHullSurvey, HandholdStride};
 
@@ -104,13 +106,13 @@ impl EvaBodyFrame {
 /// Continuous capsule-vs-AABB spacecraft hull collision guard with exact normal sliding and depenetration (`2` fields).
 pub(crate) struct EvaHullGuard<'a> {
     surface_up: Vec3,
-    world: &'a dyn PlanetaryWorld,
+    physics: &'a dyn VesselPhysics,
 }
 
 impl<'a> EvaHullGuard<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(crate) const fn new(surface_up: Vec3, world: &'a dyn PlanetaryWorld) -> Self {
-        Self { surface_up, world }
+    pub(crate) const fn new(surface_up: Vec3, physics: &'a dyn VesselPhysics) -> Self {
+        Self { surface_up, physics }
     }
 
     fn capsule_endpoints(&self, body_center: Vec3) -> (Vec3, Vec3) {
@@ -125,7 +127,7 @@ impl<'a> EvaHullGuard<'a> {
     /// Exact minimum push-out vector separating the body capsule from all solid spacecraft hulls (`Vec3::ZERO` when clear).
     pub(crate) fn overlap_push(&self, body_center: Vec3) -> Vec3 {
         let (a, b) = self.capsule_endpoints(body_center);
-        self.world.resolve_hull_capsule(a, b, BODY_CAPSULE_RADIUS)
+        self.physics.resolve_hull_capsule(a, b, BODY_CAPSULE_RADIUS)
     }
 
     pub(crate) fn clear_at(&self, body_center: Vec3) -> bool {

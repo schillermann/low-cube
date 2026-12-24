@@ -36,6 +36,7 @@ use crate::menu::ScreenPoint;
 pub use self::gesture::HandGesture;
 pub use self::planetary::PlanetaryAvatar;
 pub use self::airlock_avatar::AirlockAvatar;
+pub(crate) use self::sight::AvatarSight;
 pub use self::span::BodySpan;
 
 /// Focused camera optics and sight-cone projection contract.

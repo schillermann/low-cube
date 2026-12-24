@@ -86,96 +86,26 @@ impl AvatarSight {
         self.align_horizon(target_up, HorizonPacing::cockpit(), dt);
     }
 
-    /// Smoothly aligns EVA body upright to an opening/open airlock while keeping world gaze fixed on the doorway.
-    pub fn reorient_airlock_clear(
-        &mut self,
-        target_up: Vec3,
-        pos: Vec3,
-        dt: f32,
-        world: &dyn world::PlanetaryWorld,
-    ) -> Vec3 {
-        let current_up = self.surface_up();
-        let dot = current_up.dot(target_up);
-        if dot > 0.9999 {
-            return pos;
-        }
-        let old_fwd = self.view_direction();
-        let rot = if dot < -0.98 {
-            let roll_axis = (old_fwd - current_up * old_fwd.dot(current_up)).normalize_or_zero();
-            let axis = if roll_axis.length_squared() > 0.25 { roll_axis } else { self.surface_rot * Vec3::NEG_Z };
-            Quat::from_axis_angle(axis, std::f32::consts::PI)
-        } else {
-            Quat::from_rotation_arc(current_up, target_up)
-        };
-        let step = Quat::IDENTITY.slerp(rot, 1.0 - (-10.0 * dt).exp());
-        let next_rot = (step * self.surface_rot).normalize();
-        let next_up = next_rot * Vec3::Y;
-        let cur_depth = crate::eva_hull::EvaHullGuard::new(current_up, world).overlap_push(pos).length_squared();
-        let next_guard = crate::eva_hull::EvaHullGuard::new(next_up, world);
-        let next_push = next_guard.overlap_push(pos);
-        let resolved_pos = if next_push.length_squared() <= cur_depth + 1e-6 {
-            pos
-        } else {
-            let nudged = pos + next_push.clamp_length_max(0.08);
-            if next_guard.overlap_push(nudged).length_squared() <= cur_depth + 1e-4 {
-                nudged
-            } else {
-                return pos;
-            }
-        };
+    pub const fn surface_rotation(&self) -> Quat {
+        self.surface_rot
+    }
+
+    pub fn local_view_rotation(&self) -> Quat {
+        self.look.combine_with_surface(Quat::IDENTITY)
+    }
+
+    pub fn adopt_horizon(&mut self, next_rot: Quat) {
         self.surface_rot = next_rot;
         self.camera_rot = next_rot;
-        let local_fwd = (next_rot.inverse() * old_fwd).normalize_or_zero();
+    }
+
+    pub fn adopt_horizon_preserving_gaze(&mut self, next_rot: Quat, world_fwd: Vec3) {
+        self.adopt_horizon(next_rot);
+        let local_fwd = (next_rot.inverse() * world_fwd).normalize_or_zero();
         if local_fwd.x.hypot(local_fwd.z) > 0.02 {
             let pitch = local_fwd.y.clamp(-1.0, 1.0).asin();
             let yaw = (-local_fwd.x).atan2(-local_fwd.z);
             self.look.orient_angles(yaw, pitch);
-        }
-        resolved_pos
-    }
-
-    /// Selects and applies cockpit, planetary crust, or open-airlock horizon alignment, returning `Some(clear_pos)` inside an open airlock corridor.
-    pub fn align_motion_horizon(
-        &mut self,
-        deck_or_hull_up: Option<Vec3>,
-        landable: bool,
-        terrain_up: Vec3,
-        pos: Vec3,
-        dt: f32,
-        world: &dyn world::PlanetaryWorld,
-    ) -> Option<Vec3> {
-        if let Some(up) = deck_or_hull_up {
-            self.reorient_cockpit(up, dt);
-            None
-        } else if landable {
-            self.reorient_surface(terrain_up, dt);
-            None
-        } else if let Some(hatch_up) = world.open_hatch_up_near(pos) {
-            Some(self.reorient_airlock_clear(hatch_up, pos, dt, world))
-        } else {
-            None
-        }
-    }
-
-    /// Rotates body and camera horizon smoothly in free `0 g` space via `±65°` collar pitch and `Alt + A/D` roll without swinging into solid hull.
-    pub fn step_eva_collar_attitude(
-        &mut self,
-        roll_input: f32,
-        pos: Vec3,
-        dt: f32,
-        world: &dyn world::PlanetaryWorld,
-    ) {
-        let local_view = self.look.combine_with_surface(Quat::IDENTITY);
-        let next = crate::eva_jetpack::EvaCollarAttitude::pressurized()
-            .rotate_body(self.surface_rot, local_view, roll_input, dt);
-        if next.dot(self.surface_rot).abs() > 0.999999 {
-            return;
-        }
-        let cur_depth = crate::eva_hull::EvaHullGuard::new(self.surface_up(), world).overlap_push(pos).length_squared();
-        let next_depth = crate::eva_hull::EvaHullGuard::new(next * Vec3::Y, world).overlap_push(pos).length_squared();
-        if next_depth <= cur_depth + 1e-6 {
-            self.surface_rot = next;
-            self.camera_rot = next;
         }
     }
 

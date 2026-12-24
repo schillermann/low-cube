@@ -94,12 +94,13 @@ Dieser Plan räumt die strukturellen Grundprobleme rund um **Raumschiff-Koordina
 
 ---
 
-### Phase 5 — `AvatarSight` von EVA-Kollision entkoppeln (`ClearHorizon` statt `EvaAttitudeGuard`)
+### Phase 5 — `AvatarSight` von EVA-Kollision entkoppeln (`ClearHorizon` statt `EvaAttitudeGuard`) ✅
 **Risiko:** Niedrig | **Aufwand:** Klein | **Effekt:** Klarere Zuständigkeiten und deklarative Benennung
 
-- [ ] **`reorient_airlock_clear` & `step_eva_collar_attitude` aus `AvatarSight` auslagern:**
-  - `AvatarSight` (`280` Zeilen) kümmert sich aktuell um Kamera-Projektion, Lens-FOV, Fahrzeug-Lenkung **und** EVA-Kollisions-geprüfte Hüllen-Ausrichtung.
-  - Die kollisionsgeprüfte Ausrichtung in ein deklaratives, kollaborierendes Fachobjekt **`ClearHorizon`** (kein prozeduraler „Guard“-/„Manager“-Name!, `<= 3` Felder) in `crates/client/src/eva_hull/` ziehen — `AvatarSight` kennt dann `eva_hull` überhaupt nicht mehr.
+- [x] **`reorient_airlock_clear`, `align_motion_horizon` & `step_eva_collar_attitude` aus `AvatarSight` ausgelagert:**
+  - Die kollisionsgeprüfte EVA-Horizont-Ausrichtung lebt nun im deklarativen Fachobjekt **`ClearHorizon`** (`crates/client/src/eva_hull/horizon.rs`, `2` private Felder, `&dyn VesselPhysics`, `90` Zeilen).
+  - `EvaHullGuard` hängt ebenfalls nur noch am schmalen `&dyn VesselPhysics`.
+  - `AvatarSight` (`crates/client/src/avatar/sight.rs`) hat **0 Abhängigkeiten** auf `crate::eva_hull` und ist von `280` auf **`210` Zeilen** gesunken.
 
 **Abnahme Phase 5:** `AvatarSight` hat 0 Abhängigkeiten auf `crate::eva_hull` und sinkt auf `< 220` Zeilen; alle `eva_boarding_tests` grün.
 

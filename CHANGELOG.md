@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.8] - 2026-12-24
+
+### Added
+- Added declarative `ClearHorizon` (`crates/client/src/eva_hull/horizon.rs`, `2` private fields) over `&dyn VesselPhysics` for collision-cleared airlock auto-alignment and pressurized-collar EVA attitude rotation.
+
+### Changed
+- Decoupled `AvatarSight` (`crates/client/src/avatar/sight.rs`, reduced from `280` to `210` lines) completely from `crate::eva_hull`, `crate::eva_jetpack`, and `world::PlanetaryWorld`.
+- Narrowed `EvaHullGuard` (`crates/client/src/eva_hull/mod.rs`) from `&dyn PlanetaryWorld` to `&dyn VesselPhysics`.
+
 ## [0.220.7] - 2026-12-24
 
 ### Added

@@ -7,6 +7,7 @@ use world::{MeshTarget, PlanetaryWorld};
 use crate::attire::{BodyPose, EvaAttire, SightMode, StrideRhythm};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
 use crate::earthworks::{PalmEarthworks, SurfaceReach};
+use crate::eva_hull::ClearHorizon;
 use crate::flight::GravitationalFlight;
 use crate::lens::PerspectiveLens;
 use crate::order::LocomotionOrder;
@@ -244,7 +245,7 @@ impl AvatarMotor for EmbodiedAvatar {
         }
         let landable = world.surface_contact(pos, 1.0).landable();
         let deck_or_hull_up = self.body.active_deck_up(world).or_else(|| self.body.latched_hull_up());
-        let airlock_pos = self.sight_line.align_motion_horizon(deck_or_hull_up, landable, terrain_up, pos, dt, world);
+        let airlock_pos = ClearHorizon::new(pos, world).align_motion(&mut self.sight_line, deck_or_hull_up, landable, terrain_up, dt);
         if let Some(clear_pos) = airlock_pos {
             self.body.nudge_position(clear_pos);
         }
@@ -252,7 +253,7 @@ impl AvatarMotor for EmbodiedAvatar {
         let mut order = LocomotionOrder::idle();
         self.sight_line.drive_order(controls, &mut order);
         if deck_or_hull_up.is_none() && !landable && airlock_pos.is_none() && rig.jetpack_equipped() {
-            self.sight_line.step_eva_collar_attitude(order.eva_roll(), pos, dt, world);
+            ClearHorizon::new(pos, world).step_collar(&mut self.sight_line, order.eva_roll(), dt);
         }
         let order = self.gear.encumber_order(order);
         if let Some((deck_pos, deck_up)) = self.body.step_ship_deck(&order, g_vest, dt, world) {

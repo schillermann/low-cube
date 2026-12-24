@@ -1,6 +1,6 @@
 [package]
 name = "sanctuary"
-version = "0.220.7"
+version = "0.220.8"
 edition = "2024"
 
 [lib]
