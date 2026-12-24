@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.1] - 2026-12-24
+
+### Added
+- Added continuous EVA cold-gas backpack streaming (`NitrogenPlume`, `SuitNozzleStream`, `JetpackDemand`, `SuitVentTrack` in `crates/acoustics/src/jetpack_vent.rs` and `TapeSample::jetpack_loop` in `crates/acoustics/src/tape.rs`) wired into `SoundDeck` and `SoundOutbox` with boost manifold pressure scaling and dead-man lease fade-out.
+- Added atomic acoustic unit tests verifying broadband non-tonal `NitrogenPlume` output, `ColdGasPuff` burst/valve/shutoff timbres, and continuous jetpack boost/fade behavior (`crates/acoustics/src/jetpack_vent.rs`, `crates/acoustics/src/eva_gear.rs`).
+
+### Changed
+- Extracted `HullTracks` in `crates/acoustics/src/deck.rs`, moved `ShowerTrack` to `crates/acoustics/src/rain_patter/demand.rs`, and split `crates/client/src/eva_jetpack.rs` into `crates/client/src/eva_jetpack/{mod.rs,tests.rs}` to uphold the 4-field and 300-line OOP budgets.
+- Updated `EvaPilotCue` and `ZeroGFlight` (`crates/client/src/eva_jetpack/mod.rs`, `crates/client/src/zero_g_flight.rs`) to emit organic cadence-varied valve-open bursts on thrust start, stream continuous nitrogen thrust while maneuvering, and trigger NASA `rcs_shutoff` valve-close thumps upon release, hull latching, or landing.
+
+### Fixed
+- Fixed `ColdGasPuff` (`crates/acoustics/src/eva_gear.rs`) sounding like a repeating electronic beep by removing the `680–1232 Hz` sine chirp, `320 Hz` sine pop, and periodic LCG `6 kHz` hash artifact in favor of embedded NASA `rcs_burst` / `rcs_shutoff` recordings layered with band-shaped compressed-nitrogen hiss.
+
 ## [0.220.0] - 2026-12-24
 
 ### Added

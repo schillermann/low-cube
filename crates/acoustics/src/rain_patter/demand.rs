@@ -1,8 +1,11 @@
 use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicBool, Ordering};
 use super::super::outbox::SoundOutbox;
+use super::super::tape::TapeSample;
 use super::super::voice::LoopTrack;
 use super::super::SoundStage;
+
+const SHOWER_LEASE_CHUNKS: u8 = 7;
 
 static SHOWER_LIT: AtomicBool = AtomicBool::new(false);
 
@@ -125,5 +128,50 @@ impl ShowerDemand {
             let rate = if self.sheltered { 0.82 } else { 0.96 + 0.08 * self.intensity.clamp(0.0, 1.0) };
             rain_loop.command(gain, rate, 0.0);
         }
+    }
+}
+
+/// Encapsulated atmospheric rain & snowfall stereo loops with dead-man lease (`3` fields).
+pub(crate) struct ShowerTrack {
+    rain_loop: LoopTrack,
+    snow_loop: LoopTrack,
+    lease: u8,
+}
+
+impl ShowerTrack {
+    const fn new(rain_loop: LoopTrack, snow_loop: LoopTrack, lease: u8) -> Self {
+        Self { rain_loop, snow_loop, lease }
+    }
+
+    pub(crate) fn studio() -> Self {
+        Self::new(
+            LoopTrack::idle(TapeSample::rain_loop()),
+            LoopTrack::idle(TapeSample::snow_loop()),
+            0,
+        )
+    }
+
+    pub(crate) fn update(&mut self, demand: ShowerDemand) {
+        demand.apply_to(&mut self.rain_loop, &mut self.snow_loop);
+        self.lease = if demand.audible() { SHOWER_LEASE_CHUNKS } else { 0 };
+    }
+
+    pub(crate) fn audible(&self) -> bool {
+        self.rain_loop.audible() || self.snow_loop.audible()
+    }
+
+    pub(crate) fn step_lease(&mut self) {
+        if self.lease > 0 {
+            self.lease -= 1;
+            if self.lease == 0 {
+                self.rain_loop.fade_out();
+                self.snow_loop.fade_out();
+            }
+        }
+    }
+
+    pub(crate) fn mix_frame(&mut self, pair: (f32, f32)) -> (f32, f32) {
+        let with_rain = self.rain_loop.mix_frame(pair, false);
+        self.snow_loop.mix_frame(with_rain, false)
     }
 }

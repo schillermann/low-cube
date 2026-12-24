@@ -4,6 +4,7 @@ mod dig_decorators;
 mod eva_gear;
 mod fusion_hum;
 mod hull_chorus;
+mod jetpack_vent;
 mod knuckle_wince;
 mod nozzle_roar;
 mod outbox;
@@ -29,6 +30,7 @@ pub use self::dig_decorators::{
 pub use self::eva_gear::{ColdGasPuff, MagBootClack};
 pub use self::fusion_hum::FusionHum;
 pub use self::hull_chorus::{HullChorus, HullWaveTrace, PropulsionCue};
+pub use self::jetpack_vent::{JetpackDemand, NitrogenPlume};
 pub use self::knuckle_wince::KnuckleWince;
 pub use self::nozzle_roar::NozzleRoar;
 use self::outbox::SoundOutbox;

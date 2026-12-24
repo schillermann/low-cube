@@ -1,6 +1,8 @@
 use std::f32::consts::PI;
 use std::sync::OnceLock;
-use super::{AcousticWave, SoundStage};
+use super::jetpack_vent::NitrogenPlume;
+use super::tape::TapeSample;
+use super::{AcousticWave, MonoSource, SoundStage};
 
 /// Muted magnetic solenoid clack and deck resonance emitted when Mag-Boots latch or release (`2` fields).
 #[derive(Clone, Copy, Debug)]
@@ -66,56 +68,120 @@ impl AcousticWave for MagBootClack {
     }
 }
 
-/// Pressurized nitrogen cold-gas jetpack pulse burst emitted during EVA thrusting (`1` field).
+#[derive(Clone, Copy, Debug)]
+enum PuffKind {
+    BoostBurst,
+    ValveOpen(u8),
+    ValveShutoff,
+}
+
+impl PuffKind {
+    const VALVE_PITCHES: [f32; 6] = [1.22, 1.29, 1.19, 1.32, 1.25, 1.17];
+    const VALVE_SEEDS: [u32; 6] = [
+        0x517C_C1B7,
+        0x9E37_79B9,
+        0x85EB_CA6B,
+        0xC2B2_AE35,
+        0x27D4_EB2F,
+        0x1656_67B1,
+    ];
+
+    const fn profile(self) -> (f32, f32, f32) {
+        match self {
+            Self::BoostBurst => (0.56, 0.24, 10.5),
+            Self::ValveOpen(_) => (0.44, 0.19, 14.0),
+            Self::ValveShutoff => (0.08, 0.075, 32.0),
+        }
+    }
+}
+
+/// Pressurized nitrogen cold-gas jetpack pulse backed by real NASA RCS recordings and pneumatic hiss (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct ColdGasPuff {
-    sample_rate: u32,
+    tape: TapeSample,
+    plume: NitrogenPlume,
+    pitch_scale: f32,
+    kind: PuffKind,
 }
 
 impl ColdGasPuff {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(sample_rate: u32) -> Self {
-        Self { sample_rate }
+    const fn with_kind(tape: TapeSample, plume: NitrogenPlume, pitch_scale: f32, kind: PuffKind) -> Self {
+        Self { tape, plume, pitch_scale, kind }
     }
 
-    /// Secondary constructor calibrated at 16 kHz mono for crisp EVA thruster bursts.
+    /// Secondary constructor for a full planetary/boost cold-gas nitrogen pulse at 24 kHz.
     pub const fn studio() -> Self {
-        Self::new(16000)
+        Self::with_kind(
+            TapeSample::rcs_burst(),
+            NitrogenPlume::cold_gas(0.55),
+            1.24,
+            PuffKind::BoostBurst,
+        )
     }
 
-    fn gas_grain(t: f32) -> f32 {
-        let idx = (t * 16000.0) as u32;
-        let hashed = idx
-            .wrapping_mul(1_664_525)
-            .wrapping_add(1_013_904_223)
-            .rotate_left(13);
-        let raw = ((hashed & 0xFFFF) as f32 / 32767.5) - 1.0;
-        let carrier = (2.0 * PI * (680.0 * t + 1150.0 * t * t)).sin();
-        0.72 * raw + 0.28 * carrier
+    /// Secondary constructor for an EVA solenoid valve-open burst with organic cadence inflection.
+    pub const fn valve_open(cadence: u32) -> Self {
+        let slot = (cadence as usize) % PuffKind::VALVE_PITCHES.len();
+        Self::with_kind(
+            TapeSample::rcs_burst(),
+            NitrogenPlume::new(PuffKind::VALVE_SEEDS[slot], 0.55),
+            PuffKind::VALVE_PITCHES[slot],
+            PuffKind::ValveOpen(slot as u8),
+        )
+    }
+
+    /// Secondary constructor for a tactile mechanical solenoid valve-close thump on thruster release.
+    pub const fn shutoff() -> Self {
+        Self::with_kind(
+            TapeSample::rcs_shutoff(),
+            NitrogenPlume::cold_gas(0.55),
+            1.28,
+            PuffKind::ValveShutoff,
+        )
     }
 }
 
 impl AcousticWave for ColdGasPuff {
     fn sample_rate(&self) -> u32 {
-        self.sample_rate
+        self.tape.rate()
     }
 
     fn amplitude_at(&self, t: f32) -> f32 {
-        if !(0.0..0.24).contains(&t) {
+        let (hiss_gain, span_sec, decay_rate) = self.kind.profile();
+        if !(0.0..span_sec).contains(&t) {
             return 0.0;
         }
-        let attack = (t / 0.016).min(1.0);
-        let decay = (-11.5 * t).exp();
-        let valve_pop = (-95.0 * t).exp() * (2.0 * PI * 320.0 * t).sin();
-        let hiss = attack * decay * Self::gas_grain(t);
-        (0.46 * hiss + 0.26 * valve_pop).clamp(-1.0, 1.0)
+        let body = self.tape.sample_at_sec(t * self.pitch_scale);
+        let attack = (t / 0.008).min(1.0);
+        let tail = ((span_sec - t) / 0.025).clamp(0.0, 1.0);
+        let hiss_env = attack * tail * (-decay_rate * t).exp();
+        let hiss = hiss_env * hiss_gain * self.plume.dry_sample(t);
+        (0.74 * body + hiss).tanh()
     }
 
     fn thump(&self) {
-        if SoundStage::active() {
-            static PUFF_WAV: OnceLock<Vec<u8>> = OnceLock::new();
-            let bytes = PUFF_WAV.get_or_init(|| self.riff_wave());
-            self.play_cached_wav(bytes, "low_cube_cold_gas_puff.wav");
+        if !SoundStage::active() {
+            return;
+        }
+        match self.kind {
+            PuffKind::BoostBurst => {
+                static PUFF_WAV: OnceLock<Vec<u8>> = OnceLock::new();
+                let bytes = PUFF_WAV.get_or_init(|| self.riff_wave());
+                self.play_cached_wav(bytes, "low_cube_cold_gas_puff.wav");
+            }
+            PuffKind::ValveOpen(slot) => {
+                static VALVE_WAVS: OnceLock<[Vec<u8>; 6]> = OnceLock::new();
+                let bank = VALVE_WAVS.get_or_init(|| {
+                    std::array::from_fn(|idx| Self::valve_open(idx as u32).riff_wave())
+                });
+                self.play_cached_wav(&bank[(slot as usize) % 6], "low_cube_cold_gas_valve.wav");
+            }
+            PuffKind::ValveShutoff => {
+                static SHUTOFF_WAV: OnceLock<Vec<u8>> = OnceLock::new();
+                let bytes = SHUTOFF_WAV.get_or_init(|| self.riff_wave());
+                self.play_cached_wav(bytes, "low_cube_cold_gas_shutoff.wav");
+            }
         }
     }
 }
@@ -130,14 +196,26 @@ mod tests {
         let engage = MagBootClack::engage();
         let release = MagBootClack::release();
         let puff = ColdGasPuff::studio();
+        let valve = ColdGasPuff::valve_open(2);
+        let shutoff = ColdGasPuff::shutoff();
 
         let (e_wav, r_wav, p_wav) = (engage.riff_wave(), release.riff_wave(), puff.riff_wave());
+        let (v_wav, s_wav) = (valve.riff_wave(), shutoff.riff_wave());
         assert_eq!(&e_wav[0..4], b"RIFF");
         assert_eq!(&r_wav[0..4], b"RIFF");
         assert_eq!(&p_wav[0..4], b"RIFF");
+        assert_eq!(&v_wav[0..4], b"RIFF");
+        assert_eq!(&s_wav[0..4], b"RIFF");
         assert_ne!(e_wav, r_wav, "Engage and release Mag-Boot clacks must have distinct timbre");
+        assert_ne!(p_wav, s_wav, "Cold-gas burst and solenoid shutoff must have distinct timbre");
+        assert_ne!(
+            ColdGasPuff::valve_open(0).riff_wave(),
+            ColdGasPuff::valve_open(1).riff_wave(),
+            "Consecutive EVA valve bursts must vary organically"
+        );
         assert!(engage.amplitude_at(0.008).abs() > 0.10, "Engage clack must have clear initial transient");
         assert!(puff.amplitude_at(0.040).abs() > 0.05, "Cold-gas puff must sustain airy jet hiss");
         assert_eq!(puff.amplitude_at(0.30), 0.0, "Cold-gas puff must decay cleanly to silence");
+        assert_eq!(shutoff.amplitude_at(0.10), 0.0, "Solenoid shutoff must finish crisply under 100 ms");
     }
 }

@@ -137,6 +137,7 @@ impl<F> ZeroGFlight<F> {
         let push_speed = if self.cue.jetpack_equipped() { JETPACK_PUSH_OFF_SPEED } else { EVA_PUSH_OFF_SPEED };
         match contact {
             EvaContact::MagLatched { hull_normal, surface_vel, standoff_target } => {
+                self.cue.release_jetpack();
                 self.trajectory = self.trajectory.with_anchor(surface_vel);
                 let rel_v = velocity - surface_vel;
                 if up_kick {
@@ -162,6 +163,7 @@ impl<F> ZeroGFlight<F> {
                 (next_pos, surface_vel)
             }
             EvaContact::Handhold { away_normal, surface_vel } => {
+                self.cue.release_jetpack();
                 self.trajectory = self.trajectory.with_anchor(surface_vel);
                 self.boots = self.boots.released_to_armed();
                 let rel_v = velocity - surface_vel;
@@ -190,10 +192,13 @@ impl<F> ZeroGFlight<F> {
                         dt, velocity, self.trajectory.anchor(), g_dv, stride, vertical, self.cue.gaze(), active_up,
                     );
                     if firing {
-                        self.cue.fire_jetpack();
+                        self.cue.thrust_jetpack(boosted);
+                    } else {
+                        self.cue.release_jetpack();
                     }
                     vel
                 } else {
+                    self.cue.release_jetpack();
                     velocity + g_dv
                 };
                 let delta = (velocity + next_v) * (0.5 * dt);
@@ -213,6 +218,7 @@ impl<F: GravitationalFlight> GravitationalFlight for ZeroGFlight<F> {
         self.trajectory = EvaTrajectory::resting();
         self.boots = self.boots.released_to_armed();
         self.cue.clear_ascend();
+        self.cue.release_jetpack();
         self.origin.ground();
     }
 
@@ -220,6 +226,7 @@ impl<F: GravitationalFlight> GravitationalFlight for ZeroGFlight<F> {
         self.trajectory = EvaTrajectory::FreeFall { velocity, anchor: reference_velocity };
         self.boots = self.boots.released_to_armed();
         self.cue.clear_ascend();
+        self.cue.release_jetpack();
     }
 
     fn apply_envelope(&mut self, envelope: BodyEnvelope) { self.origin.apply_envelope(envelope); }
@@ -267,6 +274,7 @@ impl<F: GravitationalFlight> GravitationalFlight for ZeroGFlight<F> {
         if !self.trajectory.free_fall() && on_crust && world.apply_pull(position, 1.0).length_squared() > 1e-4 {
             self.trajectory = EvaTrajectory::resting();
             self.boots = self.boots.released_to_armed();
+            self.cue.release_jetpack();
             return self.origin.advance(dt, position, stride, gait, surface_up, world);
         }
         let (next_pos, guarded_v) = self.step_vacuum(
@@ -277,6 +285,7 @@ impl<F: GravitationalFlight> GravitationalFlight for ZeroGFlight<F> {
             if toward_crust && world.surface_contact(next_pos, 1.0).landable() {
                 self.trajectory = EvaTrajectory::resting();
                 self.boots = self.boots.released_to_armed();
+                self.cue.release_jetpack();
                 return self.origin.advance(dt, next_pos, stride, gait, surface_up, world);
             }
         }

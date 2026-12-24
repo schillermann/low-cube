@@ -1,4 +1,5 @@
 use std::sync::OnceLock;
+use super::jetpack_vent::SuitNozzleStream;
 use super::rain_patter::{CanopyWash, MuffledCanopy, PatterDrops, WindSwell};
 use super::MonoSource;
 
@@ -83,6 +84,15 @@ impl TapeSample {
         let raw = SNOW_PCM.get_or_init(|| {
             let chain = MuffledCanopy::polar_snow(WindSwell::periodic(CanopyWash::velvet(0x9E37_79B9)));
             Self::bake_periodic_pcm(chain, 72_000, 24_000)
+        });
+        Self::new(raw, 0, 24_000)
+    }
+
+    pub fn jetpack_loop() -> Self {
+        static JETPACK_PCM: OnceLock<&'static [u8]> = OnceLock::new();
+        let raw = JETPACK_PCM.get_or_init(|| {
+            let stream = SuitNozzleStream::cold_gas();
+            Self::bake_periodic_pcm(stream, stream.loop_frames(24_000), 24_000)
         });
         Self::new(raw, 0, 24_000)
     }

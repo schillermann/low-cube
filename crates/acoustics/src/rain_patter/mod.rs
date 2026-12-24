@@ -3,6 +3,7 @@ mod demand;
 mod tests;
 
 pub use self::demand::{PrecipitationCue, RainWaveTrace, ShowerDemand};
+pub(crate) use self::demand::ShowerTrack;
 
 use std::f32::consts::TAU;
 use super::{AcousticWave, MonoSource};

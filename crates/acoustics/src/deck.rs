@@ -1,5 +1,6 @@
+use super::jetpack_vent::{JetpackDemand, SuitVentTrack};
 use super::outbox::SoundOutbox;
-use super::rain_patter::ShowerDemand;
+use super::rain_patter::{ShowerDemand, ShowerTrack};
 use super::tape::TapeSample;
 use super::voice::{BurstVoice, LoopTrack};
 use super::SoundStage;
@@ -74,91 +75,80 @@ impl HullDriveDemand {
     }
 }
 
-/// Encapsulated atmospheric rain & snowfall stereo loops with dead-man lease (`<= 4` fields).
-struct ShowerTrack {
-    rain_loop: LoopTrack,
-    snow_loop: LoopTrack,
+/// Encapsulated spacecraft propulsion loops (Epstein, chemical bell, stereo RCS) with dead-man lease (`2` fields).
+struct HullTracks {
+    loops: [LoopTrack; 3],
     lease: u8,
 }
 
-impl ShowerTrack {
-    const fn new(rain_loop: LoopTrack, snow_loop: LoopTrack, lease: u8) -> Self {
-        Self { rain_loop, snow_loop, lease }
-    }
+impl HullTracks {
+    const fn new(loops: [LoopTrack; 3], lease: u8) -> Self { Self { loops, lease } }
 
     fn studio() -> Self {
-        Self::new(
-            LoopTrack::idle(TapeSample::rain_loop()),
-            LoopTrack::idle(TapeSample::snow_loop()),
-            0,
-        )
-    }
-
-    fn update(&mut self, demand: ShowerDemand) {
-        demand.apply_to(&mut self.rain_loop, &mut self.snow_loop);
-        self.lease = if demand.audible() { LEASE_CHUNKS } else { 0 };
-    }
-
-    fn audible(&self) -> bool {
-        self.rain_loop.audible() || self.snow_loop.audible()
-    }
-
-    fn step_lease(&mut self) {
-        if self.lease > 0 {
-            self.lease -= 1;
-            if self.lease == 0 {
-                self.rain_loop.fade_out();
-                self.snow_loop.fade_out();
-            }
-        }
-    }
-
-    fn mix_frame(&mut self, pair: (f32, f32)) -> (f32, f32) {
-        let with_rain = self.rain_loop.mix_frame(pair, false);
-        self.snow_loop.mix_frame(with_rain, false)
-    }
-}
-
-/// Polyphonic stereo mixing deck uniting thruster loops, atmospheric shower loops, dead-man lease, and burst voices.
-pub(super) struct SoundDeck {
-    loops: [LoopTrack; 3],
-    bursts: Vec<BurstVoice>,
-    drive_lease: u8,
-    shower: ShowerTrack,
-}
-
-impl SoundDeck {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(
-        loops: [LoopTrack; 3],
-        bursts: Vec<BurstVoice>,
-        drive_lease: u8,
-        shower: ShowerTrack,
-    ) -> Self {
-        Self { loops, bursts, drive_lease, shower }
-    }
-
-    pub(super) fn studio() -> Self {
         Self::new(
             [
                 LoopTrack::idle(TapeSample::epstein_loop()),
                 LoopTrack::idle(TapeSample::bell_loop()),
                 LoopTrack::idle(TapeSample::rcs_loop()),
             ],
-            Vec::with_capacity(MAX_BURST_VOICES),
             0,
-            ShowerTrack::studio(),
         )
     }
 
-    pub(super) fn update_drive(&mut self, demand: HullDriveDemand) {
+    fn update(&mut self, demand: HullDriveDemand) {
         demand.apply_to(&mut self.loops);
-        self.drive_lease = if demand.lit() { LEASE_CHUNKS } else { 0 };
+        self.lease = if demand.lit() { LEASE_CHUNKS } else { 0 };
     }
 
-    pub(super) fn update_shower(&mut self, demand: ShowerDemand) {
-        self.shower.update(demand);
+    fn audible(&self) -> bool { self.loops.iter().any(LoopTrack::audible) }
+
+    fn step_lease(&mut self) {
+        if self.lease > 0 {
+            self.lease -= 1;
+            if self.lease == 0 {
+                for track in &mut self.loops { track.fade_out(); }
+            }
+        }
     }
+
+    fn mix_frame(&mut self, pair: (f32, f32)) -> (f32, f32) {
+        let a = self.loops[0].mix_frame(pair, false);
+        let b = self.loops[1].mix_frame(a, false);
+        self.loops[2].mix_frame(b, true)
+    }
+}
+
+/// Polyphonic stereo mixing deck uniting hull loops, EVA jetpack vent, shower loops, and burst voices (`4` fields).
+pub(super) struct SoundDeck {
+    hull: HullTracks,
+    suit_vent: SuitVentTrack,
+    shower: ShowerTrack,
+    bursts: Vec<BurstVoice>,
+}
+
+impl SoundDeck {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(
+        hull: HullTracks,
+        suit_vent: SuitVentTrack,
+        shower: ShowerTrack,
+        bursts: Vec<BurstVoice>,
+    ) -> Self {
+        Self { hull, suit_vent, shower, bursts }
+    }
+
+    pub(super) fn studio() -> Self {
+        Self::new(
+            HullTracks::studio(),
+            SuitVentTrack::studio(),
+            ShowerTrack::studio(),
+            Vec::with_capacity(MAX_BURST_VOICES),
+        )
+    }
+
+    pub(super) fn update_drive(&mut self, demand: HullDriveDemand) { self.hull.update(demand); }
+    pub(super) fn update_jetpack(&mut self, demand: JetpackDemand) { self.suit_vent.update(demand); }
+    pub(super) fn update_shower(&mut self, demand: ShowerDemand) { self.shower.update(demand); }
 
     pub(super) fn push_burst(&mut self, voice: BurstVoice) {
         if self.bursts.len() >= MAX_BURST_VOICES {
@@ -168,25 +158,20 @@ impl SoundDeck {
     }
 
     pub(super) fn active(&self) -> bool {
-        !self.bursts.is_empty() || self.loops.iter().any(LoopTrack::audible) || self.shower.audible()
+        !self.bursts.is_empty()
+            || self.hull.audible()
+            || self.suit_vent.audible()
+            || self.shower.audible()
     }
 
     pub(super) fn mix_stereo_into(&mut self, out_interleaved: &mut [i16]) {
-        if self.drive_lease > 0 {
-            self.drive_lease -= 1;
-            if self.drive_lease == 0 {
-                for track in &mut self.loops {
-                    track.fade_out();
-                }
-            }
-        }
+        self.hull.step_lease();
+        self.suit_vent.step_lease();
         self.shower.step_lease();
         for frame in out_interleaved.chunks_exact_mut(2) {
-            let mut acc = (0.0_f32, 0.0_f32);
-            acc = self.loops[0].mix_frame(acc, false);
-            acc = self.loops[1].mix_frame(acc, false);
-            acc = self.loops[2].mix_frame(acc, true);
-            acc = self.shower.mix_frame(acc);
+            let acc = self.hull.mix_frame((0.0_f32, 0.0_f32));
+            let acc = self.suit_vent.mix_frame(acc);
+            let mut acc = self.shower.mix_frame(acc);
             let mut idx = 0;
             while idx < self.bursts.len() {
                 if let Some(next_acc) = self.bursts[idx].mix_frame(acc) {
@@ -197,10 +182,8 @@ impl SoundDeck {
                 }
             }
             // True C^infinity soft-knee limiter bounded strictly within (-1.0, 1.0)
-            let soft_l = acc.0.tanh();
-            let soft_r = acc.1.tanh();
-            frame[0] = (soft_l * 31500.0).round() as i16;
-            frame[1] = (soft_r * 31500.0).round() as i16;
+            frame[0] = (acc.0.tanh() * 31500.0).round() as i16;
+            frame[1] = (acc.1.tanh() * 31500.0).round() as i16;
         }
     }
 }
