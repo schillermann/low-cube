@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.217.1] - 2026-12-24
+
+### Added
+- Added immutable `HoverLatch` in `crates/client/src/menu/escape_menu/hover_latch.rs` to anchor the initial OS cursor report at startup and re-anchor across menu phase transitions and keyboard stepping, preventing stationary cursors or sub-deadzone jitter from hijacking keyboard focus while keeping direct clicks active.
+- Added atomic menu focus regression tests in `crates/client/src/menu/tests/title_menu_tests.rs` verifying immediate `Enter` launch on `01 CONTINUE` after initial OS `CursorMoved` events on empty space or `06 QUIT`, immediate direct clicking, hover preservation when leaving a button, and jitter immunity during `W`/`S` navigation.
+
+### Changed
+- Refactored `CommandDeck` in `crates/client/src/menu/command_deck.rs` into an immutable, null-free `Copy` focus object (`row: usize`) returning typed `DeckStep<T>`, eliminating `DeckCursor::Unfocused`, `ensure_focused`, and `track_choice` across `PauseDeck`, `SettingsDeck`, and `PortalFocus`.
+
+### Fixed
+- Fixed pressing `Enter` on the startup Title Menu failing to launch `01 CONTINUE` when the window's initial `CursorMoved` event landed outside a button and cleared `CommandDeck` focus to `Unfocused`.
+
 ## [0.217.0] - 2026-12-24
 
 ### Added

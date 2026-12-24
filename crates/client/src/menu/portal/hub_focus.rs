@@ -1,5 +1,5 @@
 use winit::keyboard::KeyCode;
-use crate::menu::command_deck::CommandDeck;
+use crate::menu::command_deck::{CommandDeck, DeckStep};
 use crate::menu::widget::ScreenPoint;
 use super::layout::PortalBounds;
 use super::waiting::{WaitingBounds, WaitingChoice};
@@ -57,39 +57,55 @@ impl PortalFocus {
     }
 
     pub fn hub(self, hosted: bool) -> HubSelection {
-        self.hub
-            .focused_in(HubSelection::rows(hosted))
-            .unwrap_or(HubSelection::Unmatched)
+        self.hub.focused_in(HubSelection::rows(hosted))
     }
 
     pub fn waiting(self) -> WaitingChoice {
-        self.waiting
-            .focused_in(&WaitingChoice::ROWS)
-            .unwrap_or(WaitingChoice::PlayWhileWaiting)
+        self.waiting.focused_in(&WaitingChoice::ROWS)
     }
 
     pub fn enter_hub(&mut self) {
-        self.hub.reset_first();
+        self.hub = CommandDeck::first();
     }
 
     pub fn enter_waiting(&mut self) {
-        self.waiting.reset_row(1);
+        self.waiting = CommandDeck::at_row(1);
     }
 
     pub fn track_hub_pointer(&mut self, pointer: ScreenPoint, hosted: bool, waiting: bool) {
         let matched = HubSelection::from_pointer(pointer, hosted, waiting);
-        self.hub.track_choice(matched, HubSelection::rows(hosted));
+        self.hub = self.hub.hovered_on(matched, HubSelection::rows(hosted));
     }
 
     pub fn track_waiting_pointer(&mut self, pointer: ScreenPoint) {
-        self.waiting.focus_match(WaitingBounds::new().select(pointer), &WaitingChoice::ROWS);
+        self.waiting = self.waiting.hovered_option(WaitingBounds::new().select(pointer), &WaitingChoice::ROWS);
     }
 
     pub fn step_hub_key(&mut self, code: KeyCode, hosted: bool) -> Option<HubSelection> {
-        self.hub.step_key(code, HubSelection::rows(hosted))
+        match self.hub.step_key(code, HubSelection::rows(hosted)) {
+            DeckStep::Ignored => None,
+            DeckStep::Moved(next) => {
+                self.hub = next;
+                None
+            }
+            DeckStep::Activated(next, selection) => {
+                self.hub = next;
+                Some(selection)
+            }
+        }
     }
 
     pub fn step_waiting_key(&mut self, code: KeyCode) -> Option<WaitingChoice> {
-        self.waiting.step_key(code, &WaitingChoice::ROWS)
+        match self.waiting.step_key(code, &WaitingChoice::ROWS) {
+            DeckStep::Ignored => None,
+            DeckStep::Moved(next) => {
+                self.waiting = next;
+                None
+            }
+            DeckStep::Activated(next, selection) => {
+                self.waiting = next;
+                Some(selection)
+            }
+        }
     }
 }

@@ -1,3 +1,4 @@
+mod hover_latch;
 mod overlay;
 mod panels;
 mod pause_deck;
@@ -21,29 +22,30 @@ use super::clipboard::TextClipboard;
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
 use super::{ModalDirective, SessionModal};
+use hover_latch::HoverLatch;
 use panels::StudioPanels;
 use phase::ModalPhase;
 
 /// Encapsulated Escape menu, World Studio, 3D Character Studio, Settings, Co-op Portal, and Flight Blackbox (`4` fields).
 pub struct EscapeMenu {
     phase: ModalPhase,
-    raw_cursor: ScreenPoint,
+    pointer: HoverLatch,
     panels: StudioPanels,
     frame: DisplayFrame,
 }
 
 impl EscapeMenu {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    fn from_parts(phase: ModalPhase, raw_cursor: ScreenPoint, panels: StudioPanels, frame: DisplayFrame) -> Self {
-        Self { phase, raw_cursor, panels, frame }
+    fn from_parts(phase: ModalPhase, pointer: HoverLatch, panels: StudioPanels, frame: DisplayFrame) -> Self {
+        Self { phase, pointer, panels, frame }
     }
 
-    fn new(phase: ModalPhase, raw_cursor: ScreenPoint, panels: StudioPanels) -> Self {
-        Self::from_parts(phase, raw_cursor, panels, DisplayFrame::hd())
+    fn new(phase: ModalPhase, pointer: HoverLatch, panels: StudioPanels) -> Self {
+        Self::from_parts(phase, pointer, panels, DisplayFrame::hd())
     }
 
     fn mapped_pointer(&self) -> ScreenPoint {
-        self.phase.canvas_for(self.frame).unproject(self.raw_cursor)
+        self.pointer.unprojected(self.phase.canvas_for(self.frame))
     }
 
     fn resync_subpanel_pointer(&mut self) {
@@ -56,6 +58,9 @@ impl EscapeMenu {
     fn advance_phase(&mut self, next: ModalPhase) {
         let prev = self.phase;
         self.phase = next;
+        if prev != next {
+            self.pointer = self.pointer.reanchored();
+        }
         self.panels.transition_phase(prev, next);
         self.resync_subpanel_pointer();
     }
@@ -68,7 +73,7 @@ impl EscapeMenu {
     ) -> Self {
         Self::new(
             ModalPhase::Gameplay,
-            ScreenPoint::center(),
+            HoverLatch::anchored(ScreenPoint::center()),
             StudioPanels::assembled(vault, invite, portal_clipboard, report_clipboard),
         )
     }
@@ -81,7 +86,7 @@ impl EscapeMenu {
     ) -> Self {
         let mut panels = StudioPanels::assembled(vault, invite, portal_clipboard, report_clipboard);
         panels.raised_title();
-        Self::new(ModalPhase::EscapePause, ScreenPoint::center(), panels)
+        Self::new(ModalPhase::EscapePause, HoverLatch::awaiting_initial(), panels)
     }
 
     pub fn with_active_world(mut self, slug: WorldSlug) -> Self {
@@ -153,9 +158,12 @@ impl SessionModal for EscapeMenu {
     }
 
     fn move_cursor(&mut self, point: ScreenPoint) {
-        self.raw_cursor = point;
+        let (next, deliberate_hover) = self.pointer.advance(point);
+        self.pointer = next;
         let mapped = self.mapped_pointer();
-        self.panels.move_pointer(self.phase, mapped);
+        if deliberate_hover || !self.phase.tablet_hosted() {
+            self.panels.move_pointer(self.phase, mapped);
+        }
     }
 
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
@@ -184,6 +192,13 @@ impl SessionModal for EscapeMenu {
         surface: &dyn PlatformSurface,
         avatar: &mut dyn Avatar,
     ) -> ModalDirective {
+        if self.phase.tablet_hosted()
+            && !ctrl_held
+            && !self.accepts_text()
+            && matches!(code, KeyCode::KeyW | KeyCode::KeyS | KeyCode::ArrowUp | KeyCode::ArrowDown)
+        {
+            self.pointer = self.pointer.reanchored();
+        }
         let (next_phase, directive) = self.panels.handle_key(self.phase, code, ctrl_held, surface, avatar);
         self.frame = surface.display_frame();
         self.advance_phase(next_phase);
@@ -254,7 +269,7 @@ impl SessionModal for EscapeMenu {
         let mut stage_batch = QuadBatch::empty();
         self.emit_studio(&mut stage_batch);
         let mut ui_batch = QuadBatch::empty();
-        let mapped = self.phase.canvas_for(frame).unproject(self.raw_cursor);
+        let mapped = self.pointer.unprojected(self.phase.canvas_for(frame));
         self.panels.emit_ui(self.phase, mapped, avatar, frame, &mut ui_batch);
         let mut chrome_batch = QuadBatch::empty();
         self.panels.emit_chrome(self.phase, frame, &mut chrome_batch);

@@ -5,6 +5,7 @@ use super::super::settings::ControlStudio;
 use super::super::studio::WardrobeStudio;
 use super::super::widget::ScreenPoint;
 use super::super::worlds::{WorldPanel, WorldStudio};
+use super::hover_latch::HoverLatch;
 use super::panels::StudioPanels;
 use super::pause_deck::PauseDeck;
 use super::personal::PersonalPanels;
@@ -47,7 +48,7 @@ impl EscapeMenu {
         let bb = BlackBoxPanel::with_clipboard(Box::new(MemoryClipboard::seeded("")));
         Self::new(
             ModalPhase::Gameplay,
-            ScreenPoint::center(),
+            HoverLatch::anchored(ScreenPoint::center()),
             SeededDeck::new(Box::new(WorldStudio::empty()), portal, bb).into_panels(),
         )
     }
@@ -56,7 +57,7 @@ impl EscapeMenu {
         let portal = PortalStudio::with_invite(PortalInvite::empty(), Box::new(MemoryClipboard::seeded("")));
         Self::new(
             ModalPhase::Gameplay,
-            ScreenPoint::center(),
+            HoverLatch::anchored(ScreenPoint::center()),
             SeededDeck::new(Box::new(WorldStudio::empty()), portal, black_box).into_panels(),
         )
     }
@@ -66,7 +67,7 @@ impl EscapeMenu {
         let bb = BlackBoxPanel::with_clipboard(SystemClipboard::new().detached());
         Self::new(
             ModalPhase::Gameplay,
-            ScreenPoint::center(),
+            HoverLatch::anchored(ScreenPoint::center()),
             SeededDeck::new(Box::new(WorldStudio::empty()), portal, bb).into_panels(),
         )
     }
@@ -76,7 +77,7 @@ impl EscapeMenu {
         let bb = BlackBoxPanel::with_clipboard(Box::new(MemoryClipboard::seeded("")));
         let mut panels = SeededDeck::new(worlds, portal, bb).into_panels();
         panels.raised_title();
-        Self::new(ModalPhase::EscapePause, ScreenPoint::center(), panels)
+        Self::new(ModalPhase::EscapePause, HoverLatch::awaiting_initial(), panels)
     }
 
     pub fn opened_on_worlds(worlds: Box<dyn WorldPanel>) -> Self {
@@ -85,6 +86,6 @@ impl EscapeMenu {
         let mut panels = SeededDeck::new(worlds, portal, bb).into_panels();
         let phase = ModalPhase::initial_worlds(panels.empty_worlds());
         panels.raised_on(phase);
-        Self::new(phase, ScreenPoint::center(), panels)
+        Self::new(phase, HoverLatch::anchored(ScreenPoint::center()), panels)
     }
 }

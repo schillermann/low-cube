@@ -5,7 +5,7 @@ use world::MeshTarget;
 use crate::attire::{LimbFrame, TabletPresentation};
 use crate::holo_slate::GlassSlab;
 use crate::lens::{PerspectiveLens, ProjectionLens};
-use crate::menu::command_deck::CommandDeck;
+use crate::menu::command_deck::{CommandDeck, DeckStep};
 use crate::menu::nostromo_button::{AMBER, BUTTON_PLANE_Z, COBALT};
 use crate::menu::pause_panel::{MenuPosture, PausePanel, PauseSelection};
 use crate::menu::pause_tablet::MainMenuTablet;
@@ -121,7 +121,7 @@ impl PauseDeck {
 
     pub(super) fn return_to_title(&mut self) {
         self.habitation = Habitation::Title;
-        self.deck.reset_first();
+        self.deck = CommandDeck::first();
         if !self.lift.right_hand_stowed() {
             self.lift = TabletPresentation::raised();
         }
@@ -129,7 +129,7 @@ impl PauseDeck {
 
     pub(super) fn open(&mut self) {
         self.lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
-        self.deck.reset_first();
+        self.deck = CommandDeck::first();
         self.slide = TabletSlide::settled(ModalPhase::EscapePause);
     }
 
@@ -137,7 +137,6 @@ impl PauseDeck {
         if !self.lift.right_hand_stowed() {
             self.lift = TabletPresentation::new(TABLET_LIFT_ORIGIN);
         }
-        self.deck.ensure_focused();
     }
 
     pub(super) fn transition_page(&mut self, from: ModalPhase, to: ModalPhase) {
@@ -168,17 +167,25 @@ impl PauseDeck {
     }
 
     pub(super) fn track_pointer(&mut self, posture: &MenuPosture, pointer: ScreenPoint) {
-        self.deck.track_choice(PausePanel::new().select_in(posture, pointer), posture.rows());
+        self.deck = self.deck.hovered_on(PausePanel::new().select_in(posture, pointer), posture.rows());
     }
 
     pub(super) fn step_key(&mut self, posture: &MenuPosture, code: KeyCode) -> Option<PauseSelection> {
-        self.deck.step_key(code, posture.rows())
+        match self.deck.step_key(code, posture.rows()) {
+            DeckStep::Ignored => None,
+            DeckStep::Moved(next) => {
+                self.deck = next;
+                None
+            }
+            DeckStep::Activated(next, selection) => {
+                self.deck = next;
+                Some(selection)
+            }
+        }
     }
 
     fn focused(&self, posture: &MenuPosture) -> PauseSelection {
-        self.deck
-            .focused_in(posture.rows())
-            .unwrap_or(PauseSelection::Unmatched)
+        self.deck.focused_in(posture.rows())
     }
 
     /// Projects the rigid inner glass bezel onto physical pixel coordinates for pixel-exact GPU scissor clipping.

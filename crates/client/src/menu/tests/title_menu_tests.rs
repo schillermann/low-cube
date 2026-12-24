@@ -183,3 +183,86 @@ fn test_title_backdrop_pans_camera_gently_while_ephemeral_pause_holds_still() {
         "In-world pause must never spin the player's camera"
     );
 }
+
+#[test]
+fn test_title_menu_enter_starts_world_even_after_initial_os_cursor_event_on_empty_space_or_quit() {
+    let surface = FakeSurface::active();
+    surface.release_cursor();
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
+    let alpha = spec("ALPHA BASE", "111");
+
+    // Initial OS CursorMoved on empty space must never clear 01 CONTINUE focus before Enter
+    let mut over_void = LobbyGateModal::guarding(EscapeMenu::title_screen(Box::new(WorldStudio::seeded(vec![
+        alpha.clone(),
+    ]))));
+    over_void.move_cursor(ScreenPoint::new(-0.95, 0.95));
+    let ModalDirective::ActivateWorld(launched) = over_void.handle_key(KeyCode::Enter, false, &surface, &mut avatar)
+    else {
+        panic!("Pressing Enter after initial OS CursorMoved on empty space must launch CONTINUE world");
+    };
+    assert!(launched.same_slug(alpha.slug()));
+
+    // Initial OS CursorMoved parked directly on 06 QUIT must anchor without hijacking 01 CONTINUE
+    let mut over_quit = LobbyGateModal::guarding(EscapeMenu::title_screen(Box::new(WorldStudio::seeded(vec![
+        alpha.clone(),
+    ]))));
+    let quit_btn = PausePanel::new().quit_button();
+    over_quit.move_cursor(ScreenPoint::new(quit_btn.center_x(), quit_btn.center_y()));
+    let ModalDirective::ActivateWorld(safe_launch) =
+        over_quit.handle_key(KeyCode::Enter, false, &surface, &mut avatar)
+    else {
+        panic!("Stationary initial cursor over QUIT must not hijack initial 01 CONTINUE focus");
+    };
+    assert!(safe_launch.same_slug(alpha.slug()));
+}
+
+#[test]
+fn test_title_menu_direct_click_works_immediately_and_hover_off_button_preserves_focus() {
+    let surface = FakeSurface::active();
+    surface.release_cursor();
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
+    let alpha = spec("ALPHA BASE", "111");
+
+    // Clicking QUIT immediately after initial cursor anchor still activates QUIT
+    let mut click_quit = LobbyGateModal::guarding(EscapeMenu::title_screen(Box::new(WorldStudio::seeded(vec![
+        alpha.clone(),
+    ]))));
+    let quit_btn = PausePanel::new().quit_button();
+    click_quit.move_cursor(ScreenPoint::new(quit_btn.center_x(), quit_btn.center_y()));
+    assert_eq!(click_quit.press_mouse(&surface, &mut avatar), ModalDirective::ExitGame);
+
+    // Deliberate hover onto SETTINGS followed by moving onto empty space retains SETTINGS focus for Enter
+    let mut hovered = LobbyGateModal::guarding(EscapeMenu::title_screen(Box::new(WorldStudio::seeded(vec![
+        alpha,
+    ]))));
+    hovered.move_cursor(ScreenPoint::new(0.90, 0.90));
+    let settings_btn = PausePanel::new().settings_button();
+    hovered.move_cursor(ScreenPoint::new(settings_btn.center_x(), settings_btn.center_y()));
+    hovered.move_cursor(ScreenPoint::new(-0.95, 0.95));
+    assert_eq!(hovered.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    // Inside SettingsHub: S moves to 02 DISPLAY and Enter toggles fullscreen on
+    assert_eq!(hovered.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(hovered.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert!(surface.fullscreen(), "Leaving SETTINGS button into empty space must preserve focus for Enter");
+}
+
+#[test]
+fn test_keyboard_navigation_reanchors_pointer_against_sub_deadzone_jitter() {
+    let surface = FakeSurface::active();
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
+    let mut menu = EscapeMenu::closed();
+    menu.toggle_escape(&surface);
+
+    let char_btn = PausePanel::new().character_button();
+    menu.move_cursor(ScreenPoint::new(char_btn.center_x(), char_btn.center_y()));
+    // Step down from CHARACTER to SETTINGS -> re-anchors pointer at CHARACTER
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    // Sub-deadzone desk jitter over CHARACTER must not pull focus back from SETTINGS
+    menu.move_cursor(ScreenPoint::new(char_btn.center_x() + 0.002, char_btn.center_y() + 0.002));
+    assert_eq!(menu.handle_key(KeyCode::KeyS, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(
+        menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar),
+        ModalDirective::ExitGame,
+        "Sub-deadzone jitter over CHARACTER must not hijack keyboard focus away from SETTINGS -> QUIT"
+    );
+}

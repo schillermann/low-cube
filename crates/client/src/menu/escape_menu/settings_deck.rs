@@ -1,6 +1,6 @@
 use winit::keyboard::KeyCode;
 use crate::menu::black_box_panel::{BlackBoxLayout, BlackBoxSelection};
-use crate::menu::command_deck::CommandDeck;
+use crate::menu::command_deck::{CommandDeck, DeckStep};
 use crate::menu::settings_panel::{SettingsPanel, SettingsSelection};
 use crate::menu::widget::ScreenPoint;
 use crate::surface::{DisplayProfile, UiScale};
@@ -29,15 +29,11 @@ impl SettingsDeck {
     }
 
     pub(super) fn settings_focus(self) -> SettingsSelection {
-        self.settings
-            .focused_in(&SettingsSelection::ROWS)
-            .unwrap_or(SettingsSelection::Unmatched)
+        self.settings.focused_in(&SettingsSelection::ROWS)
     }
 
     pub(super) fn black_box_focus(self) -> BlackBoxSelection {
-        self.black_box
-            .focused_in(&BlackBoxSelection::ROWS)
-            .unwrap_or(BlackBoxSelection::Unmatched)
+        self.black_box.focused_in(&BlackBoxSelection::ROWS)
     }
 
     pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) {
@@ -55,13 +51,11 @@ impl SettingsDeck {
     pub(super) fn transition_phase(&mut self, from: ModalPhase, to: ModalPhase) {
         match to {
             ModalPhase::SettingsHub => {
-                if matches!(from, ModalPhase::ControlSettings | ModalPhase::FlightBlackBox) {
-                    self.settings.ensure_focused();
-                } else {
-                    self.settings.reset_first();
+                if !matches!(from, ModalPhase::ControlSettings | ModalPhase::FlightBlackBox) {
+                    self.settings = CommandDeck::first();
                 }
             }
-            ModalPhase::FlightBlackBox => self.black_box.reset_first(),
+            ModalPhase::FlightBlackBox => self.black_box = CommandDeck::first(),
             _ => {}
         }
     }
@@ -69,20 +63,40 @@ impl SettingsDeck {
     pub(super) fn track_pointer(&mut self, phase: ModalPhase, point: ScreenPoint) {
         match phase {
             ModalPhase::SettingsHub => {
-                self.settings.track_choice(SettingsPanel::new().select(point), &SettingsSelection::ROWS);
+                self.settings = self.settings.hovered_on(SettingsPanel::new().select(point), &SettingsSelection::ROWS);
             }
             ModalPhase::FlightBlackBox => {
-                self.black_box.track_choice(BlackBoxLayout::new().select(point), &BlackBoxSelection::ROWS);
+                self.black_box = self.black_box.hovered_on(BlackBoxLayout::new().select(point), &BlackBoxSelection::ROWS);
             }
             _ => {}
         }
     }
 
     pub(super) fn step_settings_key(&mut self, code: KeyCode) -> Option<SettingsSelection> {
-        self.settings.step_key(code, &SettingsSelection::ROWS)
+        match self.settings.step_key(code, &SettingsSelection::ROWS) {
+            DeckStep::Ignored => None,
+            DeckStep::Moved(next) => {
+                self.settings = next;
+                None
+            }
+            DeckStep::Activated(next, selection) => {
+                self.settings = next;
+                Some(selection)
+            }
+        }
     }
 
     pub(super) fn step_black_box_key(&mut self, code: KeyCode) -> Option<BlackBoxSelection> {
-        self.black_box.step_key(code, &BlackBoxSelection::ROWS)
+        match self.black_box.step_key(code, &BlackBoxSelection::ROWS) {
+            DeckStep::Ignored => None,
+            DeckStep::Moved(next) => {
+                self.black_box = next;
+                None
+            }
+            DeckStep::Activated(next, selection) => {
+                self.black_box = next;
+                Some(selection)
+            }
+        }
     }
 }
