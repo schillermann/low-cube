@@ -236,13 +236,13 @@ impl LaunchTriptych {
 #[cfg(test)]
 mod tests {
     use glam::Vec3;
-    use crate::{CraftPose, McrnDartBlueprint, VehicleAxes};
+    use crate::{CraftPose, McrnDartBlueprint};
     use super::LaunchTriptych;
 
     #[test]
     fn mcrn_dart_triptych_resolves_three_lower_monitors_and_detects_earth_overload() {
         let bp = McrnDartBlueprint::new().craft();
-        let pose = CraftPose::parked(Vec3::ZERO, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+        let pose = CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::Z);
         let triptych = LaunchTriptych::resolve(&bp, pose)
             .expect("MCRN DART must expose 3 lower cockpit monitors");
         triptych.present_panes(|[port, center, stbd]| {

@@ -143,7 +143,7 @@ fn offworld_single_tick_blackout_stays_perished_until_earth_reanchor() {
 fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
     use glam::Quat;
     use winit::keyboard::KeyCode;
-    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly};
     use crate::attire::{SightMode, StrideRhythm};
     use crate::controls::{InputTrigger, KeyboardControls as _};
     use crate::earthworks::PalmEarthworks;
@@ -159,7 +159,7 @@ fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
     let world = BiomedCubeWorld::barren_beveled(16, 1.0);
     let pad = world.constrain_to_surface(Vec3::new(0.25, 24.0, 0.25), 0.0);
     let dart = McrnDartBlueprint::new().craft();
-    let pose = CraftPose::parked(pad, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(pad, glam::Quat::IDENTITY, Vec3::Z);
     let mut body = AvatarBody::new(pad, Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::crouching());
     let look = SensitivityLook::calibrated(Box::new(ShaftLook::unobstructed(Box::new(MouseLook::idle()))));
     let mut sight = AvatarSight::new(Quat::IDENTITY, Quat::IDENTITY, look, PerspectiveLens::human_eye());
@@ -208,7 +208,7 @@ fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
 fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
     use glam::Quat;
     use winit::keyboard::KeyCode;
-    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly};
     use crate::attire::{SightMode, StrideRhythm};
     use crate::controls::{InputTrigger, KeyboardControls as _};
     use crate::earthworks::PalmEarthworks;
@@ -223,7 +223,7 @@ fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
     let mut world = CelestialSystem::barren_authoritative(32, 1.0);
     let dart = McrnDartBlueprint::new().craft();
     let craft_id = dart.identity();
-    let pose = CraftPose::parked(Vec3::new(0.0, 24.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(Vec3::new(0.0, 24.0, 0.0), glam::Quat::IDENTITY, Vec3::Z);
     let mut body = AvatarBody::new(Vec3::new(0.0, 24.0, 0.0), Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::crouching());
     let look = SensitivityLook::calibrated(Box::new(ShaftLook::unobstructed(Box::new(MouseLook::idle()))));
     let mut sight = AvatarSight::new(Quat::IDENTITY, Quat::IDENTITY, look, PerspectiveLens::human_eye());
@@ -263,7 +263,7 @@ fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
 
 #[test]
 fn passenger_and_standing_deck_crew_suffer_high_g_strain_during_burn() {
-    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly};
     use crate::drive::VehiclePilot;
     use crate::order::LocomotionOrder;
     use crate::posture::AvatarPosture;
@@ -273,7 +273,7 @@ fn passenger_and_standing_deck_crew_suffer_high_g_strain_during_burn() {
     let dart = McrnDartBlueprint::new().craft();
     let craft_id = dart.identity();
     let origin = Vec3::new(0.0, 500.0, 0.0);
-    let pose = CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(origin, glam::Quat::IDENTITY, Vec3::Z);
     assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(dart, pose), Vec3::ZERO, Vec3::ZERO, Vec3::Y * 98.1));
 
     let mut passenger = VehiclePilot::Pedestrian;

@@ -229,10 +229,10 @@ impl<'a> FactBytes<'a> {
                 let direction = WireSlice::new(&bytes[25..37]).vec3()?;
                 Some((WorldFact::HelmClaimed { craft, pilot_slot, eye, direction }, 37))
             }
-            12 if bytes.len() >= 77 => {
+            12 if bytes.len() >= 9 + CraftPose::WIRE_BYTES => {
                 let (craft, _) = CraftIdentity::decode(&bytes[1..9])?;
-                let (pose, _) = CraftPose::decode(&bytes[9..77])?;
-                Some((WorldFact::HelmReleased { craft, pose }, 77))
+                let (pose, _) = CraftPose::decode(&bytes[9..9 + CraftPose::WIRE_BYTES])?;
+                Some((WorldFact::HelmReleased { craft, pose }, 9 + CraftPose::WIRE_BYTES))
             }
             13 if bytes.len() >= 35 => {
                 let eye = WireSlice::new(&bytes[1..13]).vec3()?;
@@ -270,7 +270,7 @@ impl<'a> FactBytes<'a> {
                 let (delta, used) = super::BrickDelta::decode(&bytes[1..])?;
                 Some((WorldFact::BrickDelta { delta }, 1 + used))
             }
-            18 if bytes.len() >= 116 => {
+            18 if bytes.len() >= 1 + super::GridBodyState::MIN_WIRE_BYTES => {
                 let (state, used) = super::GridBodyState::decode(&bytes[1..])?;
                 Some((WorldFact::GridBodyState { state }, 1 + used))
             }

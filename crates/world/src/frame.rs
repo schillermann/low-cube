@@ -87,4 +87,12 @@ impl SurfaceFrame {
     pub const fn bitangent(&self) -> Vec3 {
         self.axes.1
     }
+
+    /// Exact right-handed `Quat` aligning local `(X, Y, Z)` with `(tangent, normal, tangent × normal)`.
+    pub fn orientation(&self) -> glam::Quat {
+        let n = self.normal.normalize_or_zero();
+        let t = (self.axes.0 - n * self.axes.0.dot(n)).normalize_or_zero();
+        let b = t.cross(n).normalize_or_zero();
+        glam::Quat::from_mat3(&glam::Mat3::from_cols(t, n, b)).normalize()
+    }
 }

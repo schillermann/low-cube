@@ -181,7 +181,7 @@ impl HullSilhouette {
 #[cfg(test)]
 mod tests {
     use crate::block::{BlockMedium, BlockMold, MoldArchetype, WedgeHeading};
-    use crate::relief::vehicle_assembly::{PilotOrder, VehicleAxes};
+    use crate::relief::vehicle_assembly::{PilotOrder};
     use super::super::super::CraftPose;
     use super::super::McrnDartBlueprint;
     use super::*;
@@ -214,7 +214,7 @@ mod tests {
         let dart = McrnDartBlueprint::new().craft();
         let pose = CraftPose::parked(
             Vec3::new(0.25, 4.0, 0.25),
-            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            glam::Quat::IDENTITY,
             Vec3::NEG_Z,
         );
         let wf = dart.sample_wireframe(&PilotOrder::idle(), pose);

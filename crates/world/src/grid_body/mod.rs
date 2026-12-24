@@ -191,8 +191,7 @@ impl GridBody {
             return;
         }
         let origin = frame.point_at(0.25, 0.25, -self.blueprint.wheel_ground_lift());
-        let axes = crate::relief::VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
-        sink.receive_vessel(&self.blueprint, CraftPose::parked(origin, axes, frame.bitangent()));
+        sink.receive_vessel(&self.blueprint, CraftPose::parked(origin, frame.orientation(), frame.bitangent()));
     }
 
     pub fn into_face_cluster(self, strata: &NaturalStrata, shafts: &ShaftExcavation) -> CraftCluster {
@@ -201,7 +200,7 @@ impl GridBody {
         };
         let lift = self.blueprint.wheel_ground_lift();
         let raw_seat = face_frame.cell_at(self.pose().origin()).feed_coordinates(|cu, cv| (cu, cv));
-        let basis = self.pose().axes().grid_basis(&face_frame);
+        let basis = self.pose().grid_basis(&face_frame);
         let half_cells = (face_frame.height_of(face_frame.point_at(0.0, 0.0, 0.0)) * 2.0).round() as i32;
         let seat = self.blueprint.clamped_seat(raw_seat, basis, half_cells);
         let mut craft = CraftCluster::untouched();

@@ -76,7 +76,7 @@ fn thermal_fins_extend_overdrive_duration_and_overheat_triggers_scram() {
 fn proper_g_measures_reentry_aerobraking_and_eliminates_speed_cap_ghost_g() {
     use glam::Vec3;
     use winit::keyboard::KeyCode;
-    use world::{CelestialSystem, CraftPose, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+    use world::{CelestialSystem, CraftPose, McrnDartBlueprint, VehicleAssembly};
     use crate::controls::{KeyMotion, KeyboardControls as _};
     use crate::drive::space_step::MAX_FUSION_SPEED;
     use crate::drive::CraftDrive as _;
@@ -86,7 +86,7 @@ fn proper_g_measures_reentry_aerobraking_and_eliminates_speed_cap_ghost_g() {
     let ground = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 0.0);
     let entry_pos = ground + Vec3::Y * 6.0;
     let dart = McrnDartBlueprint::new().craft();
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let mut reentry_ship = VehicleAssembly::from_blueprint(dart.clone(), CraftPose::parked(entry_pos, axes, Vec3::Z));
     let mut reentry = RocketDrive::boarded_with_momentum(&reentry_ship, Vec3::new(0.0, -90.0, 0.0), Vec3::ZERO, world.as_ref());
     reentry.advance(&mut reentry_ship, 0.02, &KeyMotion::idle(), world.as_ref());

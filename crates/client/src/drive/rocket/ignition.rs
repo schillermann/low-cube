@@ -134,13 +134,13 @@ mod tests {
 
     #[test]
     fn toggle_landing_gear_smoothly_folds_and_redeploys_during_flight() {
-        use world::{CelestialSystem, CraftPose, GearFold, McrnDartBlueprint, VehicleAssembly, VehicleAxes};
+        use world::{CelestialSystem, CraftPose, GearFold, McrnDartBlueprint, VehicleAssembly};
         use crate::controls::KeyMotion;
         use super::super::super::CraftDrive;
         use super::super::RocketDrive;
 
         let world = CelestialSystem::barren_authoritative(32, 1.0);
-        let pose = CraftPose::parked(Vec3::new(0.0, 22.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+        let pose = CraftPose::parked(Vec3::new(0.0, 22.0, 0.0), glam::Quat::IDENTITY, Vec3::Z);
         let mut ship = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
         let mut drive = RocketDrive::boarded(&ship, world.as_ref());
         let idle = KeyMotion::idle();
@@ -163,7 +163,7 @@ mod tests {
     fn stowed_landing_gear_persists_across_orbital_helm_release_and_reboarding() {
         use world::{
             BiomedCubeWorld, CraftPose, GearFold, McrnDartBlueprint, OrbitalFleetWorld,
-            VehicleAssembly, VehicleAxes, VesselDeck, WorldEarthworks,
+            VehicleAssembly, VesselDeck, WorldEarthworks,
         };
         use crate::controls::KeyMotion;
         use crate::drive::VehiclePilot;
@@ -171,7 +171,7 @@ mod tests {
         let mut world = OrbitalFleetWorld::wrapping(BiomedCubeWorld::barren_beveled(16, 1.0));
         let pose = CraftPose::parked(
             Vec3::new(0.0, 90.0, 0.0),
-            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            glam::Quat::IDENTITY,
             Vec3::Z,
         );
         let dart = McrnDartBlueprint::new().craft();

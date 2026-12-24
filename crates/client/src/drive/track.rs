@@ -49,7 +49,7 @@ impl WheelTrack {
         Self { origin, normal, heading, climb_limit }
     }
 
-    pub(super) const fn from_assembly(assembly: &VehicleAssembly) -> Self {
+    pub(super) fn from_assembly(assembly: &VehicleAssembly) -> Self {
         Self::new(assembly.origin(), assembly.normal(), assembly.heading(), CHASSIS_CLIMB_LIMIT)
     }
 

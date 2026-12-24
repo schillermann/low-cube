@@ -244,7 +244,7 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
 fn test_parked_mcrn_dart_ladder_climbs_from_ground_level() {
     use winit::keyboard::KeyCode;
     use world::{
-        BiomedCubeWorld, BlockMedium, McrnDartBlueprint, VehicleAssembly, VehicleAxes,
+        BiomedCubeWorld, BlockMedium, McrnDartBlueprint, VehicleAssembly,
         WorldEarthworks,
     };
     use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
@@ -260,7 +260,7 @@ fn test_parked_mcrn_dart_ladder_climbs_from_ground_level() {
 
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.07, 40.0, 3.21), 0.0);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let dart = McrnDartBlueprint::new().craft();
     let assembly = VehicleAssembly::from_blueprint(dart, world::CraftPose::parked(spot, axes, Vec3::X));
     assert!(world.park_vehicle(assembly));

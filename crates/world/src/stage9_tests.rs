@@ -3,7 +3,7 @@ use crate::{
     AnchorOffset, ArrivalSites, BerthArrivalSites, BiomedCubeWorld, BlockMedium, BlockMold,
     BodyMotion, Brick8, BrickCell, BrickCoord, BrickDelta, ByteCodec, CardinalTurn, CosmicFrame,
     CraftIdentity, CraftPose, CrewBerthAnchor, GridBodyState, LocalSlot, Lz4Codec, MachineKind,
-    ModuleSpec, MoldArchetype, PlanetaryWorld, PrioritizedArrivalSites, RawAtom, VehicleAxes,
+    ModuleSpec, MoldArchetype, PlanetaryWorld, PrioritizedArrivalSites, RawAtom,
     WorldEarthworks, WorldFact,
 };
 
@@ -62,7 +62,7 @@ fn grid_body_state_roundtrips_with_docked_parent_and_bricks() {
     let mut brick = Brick8::empty();
     brick.write_slot(LocalSlot::new(0), BrickCell::RawAtom(RawAtom::full_cube(BlockMedium::CopperOre)));
     let delta = BrickDelta::from_brick(4, BrickCoord::new(0, 0, 0), &brick);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let motion = BodyMotion::new(
         CraftPose::parked(Vec3::new(3.0, 24.0, -5.0), axes, Vec3::Z),
         Vec3::new(1.5, 0.0, -2.0),

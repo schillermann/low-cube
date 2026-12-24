@@ -66,17 +66,20 @@ impl GridBodyState {
         }
     }
 
+    pub const MIN_WIRE_BYTES: usize = 8 + CraftPose::WIRE_BYTES + 36 + 1 + 2;
+
     pub fn decode(bytes: &[u8]) -> Option<(Self, usize)> {
-        if bytes.len() < 115 {
+        if bytes.len() < Self::MIN_WIRE_BYTES {
             return None;
         }
+        let p_end = 8 + CraftPose::WIRE_BYTES;
         let (identity, _) = CraftIdentity::decode(&bytes[0..8])?;
-        let (pose, _) = CraftPose::decode(&bytes[8..76])?;
-        let linear_vel = WireSlice::new(&bytes[76..88]).vec3()?;
-        let angular_vel = WireSlice::new(&bytes[88..100]).vec3()?;
-        let proper_accel = WireSlice::new(&bytes[100..112]).vec3()?;
+        let (pose, _) = CraftPose::decode(&bytes[8..p_end])?;
+        let linear_vel = WireSlice::new(&bytes[p_end..p_end + 12]).vec3()?;
+        let angular_vel = WireSlice::new(&bytes[p_end + 12..p_end + 24]).vec3()?;
+        let proper_accel = WireSlice::new(&bytes[p_end + 24..p_end + 36]).vec3()?;
         let motion = BodyMotion::new(pose, linear_vel, angular_vel, proper_accel);
-        let mut cursor = 112usize;
+        let mut cursor = p_end + 36;
         let docked_to = match *bytes.get(cursor)? {
             0 => {
                 cursor += 1;

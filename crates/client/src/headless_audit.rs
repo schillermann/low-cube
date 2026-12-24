@@ -8,7 +8,7 @@ use world::{
     AnchorOffset, ArrivalSites as _, BerthArrivalSites, BiomedCubeWorld, BlockMedium, BlockMold,
     BodyMotion, Brick8, BrickCell, BrickCoord, BrickDelta, Callsign, CardinalTurn, CraftIdentity,
     CraftPose, CrewBerthAnchor, GridBodyState, LocalSlot, MachineKind, ModuleSpec, MoldArchetype,
-    PlanetaryWorld, PrioritizedArrivalSites, RawAtom, SatchelManifest, VehicleAxes, WorldFact,
+    PlanetaryWorld, PrioritizedArrivalSites, RawAtom, SatchelManifest, WorldFact,
     WorldSeed,
 };
 
@@ -121,7 +121,7 @@ impl AuditCheck for Lz4BrickAudit {
         brick.write_slot(LocalSlot::new(65), BrickCell::ModuleProxy(AnchorOffset::new(1, 0, 0)));
 
         let delta = BrickDelta::from_brick(7, BrickCoord::new(1, -2, 0), &brick);
-        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+        let axes = glam::Quat::IDENTITY;
         let state = GridBodyState::new(
             CraftIdentity::new(42),
             BodyMotion::stationary(CraftPose::parked(Vec3::new(0.0, 20.0, 0.0), axes, Vec3::Z)),

@@ -250,7 +250,7 @@ impl LaunchMonitor {
 #[cfg(test)]
 mod tests {
     use glam::Vec3;
-    use world::{CraftPose, LaunchTriptych, McrnDartBlueprint, MeshTarget, Quad, VehicleAxes};
+    use world::{CraftPose, LaunchTriptych, McrnDartBlueprint, MeshTarget, Quad};
     use super::LaunchMonitor;
 
     struct QuadTally {
@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn launch_monitor_emits_three_decorated_tiles_for_overloaded_and_ready_dart() {
         let bp = McrnDartBlueprint::new().craft();
-        let pose = CraftPose::parked(Vec3::ZERO, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+        let pose = CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::Z);
         let triptych = LaunchTriptych::resolve(&bp, pose).expect("MCRN DART 3-monitor triptych");
 
         let mut overloaded = QuadTally { count: 0 };

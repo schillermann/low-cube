@@ -160,8 +160,7 @@ mod tests {
     use glam::Vec3;
     use crate::{
         AimedFace, BiomedCubeWorld, BlockMedium, CraftBlueprint, CraftPose, HatchPose,
-        McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, SignalCommand, VehicleAssembly,
-        VehicleAxes, VesselDeck, VesselSink, WorldEarthworks,
+        McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, SignalCommand, VehicleAssembly, VesselDeck, VesselSink, WorldEarthworks,
     };
 
     struct HatchProbe(f32);
@@ -189,7 +188,7 @@ mod tests {
         let lift = bp.wheel_ground_lift();
         let pose = CraftPose::parked(
             Vec3::new(0.0, 260.0, 0.0),
-            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            glam::Quat::IDENTITY,
             Vec3::Z,
         );
         assert!(world.park_moving_vehicle(

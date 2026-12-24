@@ -1,7 +1,7 @@
 use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
-    BlockMedium, BlockMold, CelestialSystem, SurfaceFrame, VehicleAssembly, VehicleAxes,
+    BlockMedium, BlockMold, CelestialSystem, SurfaceFrame, VehicleAssembly,
     VehiclePart, WedgeHeading,
 };
 use acoustics::{
@@ -45,7 +45,7 @@ fn commission_expanse_ship(fusion_drive: bool) -> VehicleAssembly {
     ];
     VehicleAssembly::new(
         Vec3::new(0.0, 64.0, 0.0),
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::NEG_Z,
         parts,
     )

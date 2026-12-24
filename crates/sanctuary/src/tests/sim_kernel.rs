@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, BodyMotion, Brick8, BrickCell, BrickCoord,
     BrickDelta, Callsign, CardinalTurn, CraftIdentity, CraftPose, LocalSlot, MoldArchetype,
-    PlanetaryWorld, RawAtom, SatchelManifest, SolarProportions, VehicleAxes, WorldEarthworks,
+    PlanetaryWorld, RawAtom, SatchelManifest, SolarProportions, WorldEarthworks,
     WorldFact, WorldSeed, GridBodyState,
 };
 use crate::{
@@ -114,7 +114,7 @@ fn horizon_stream_delivers_brick_delta_and_grid_body_state() {
     let mut brick = Brick8::empty();
     brick.write_slot(LocalSlot::new(0), BrickCell::RawAtom(RawAtom::full_cube(BlockMedium::IronOre)));
     let delta = BrickDelta::from_brick(0, BrickCoord::new(0, 0, 0), &brick);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let state = GridBodyState::new(
         CraftIdentity::new(5),
         BodyMotion::stationary(CraftPose::parked(Vec3::new(0.0, 17.0, 0.0), axes, Vec3::Z)),

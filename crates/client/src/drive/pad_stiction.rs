@@ -82,7 +82,7 @@ mod tests {
     use glam::Vec3;
     use world::{
         CelestialSystem, CraftPose, McrnDartBlueprint, SolarProportions,
-        VehicleAssembly, VehicleAxes,
+        VehicleAssembly,
     };
     use crate::controls::KeyMotion;
     use crate::drive::HelmedCraft;
@@ -92,7 +92,7 @@ mod tests {
         let prop = SolarProportions::compressed(32, 0.02);
         let world = CelestialSystem::barren_heliosphere(prop, 1.0);
         let pad_pos = world.constrain_to_surface(Vec3::new(-10.0, 40.0, 6.0), 0.0);
-        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+        let axes = glam::Quat::IDENTITY;
         let pose = CraftPose::parked(pad_pos, axes, Vec3::X);
         let asm = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
         let mut craft = HelmedCraft::boarded_in(asm, world.as_ref());
@@ -116,7 +116,7 @@ mod tests {
         let prop = SolarProportions::compressed(32, 0.02);
         let world = CelestialSystem::barren_heliosphere(prop, 1.0);
         let pad_pos = world.constrain_to_surface(Vec3::new(-4.0, 40.0, 2.0), 0.0);
-        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+        let axes = glam::Quat::IDENTITY;
         let pose = CraftPose::parked(pad_pos, axes, Vec3::X);
         let asm = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
         let mut craft = HelmedCraft::boarded_with_momentum(asm, Vec3::new(2.5, 0.0, 0.0), Vec3::ZERO, world.as_ref());

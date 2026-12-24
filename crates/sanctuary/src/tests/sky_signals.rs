@@ -3,8 +3,7 @@ use world::{
     BlockMedium, BlockMold, CardinalTurn, CelestialSystem, ClimateZone, CompanionPortal,
     CompanionPresence, CosmicFrame, CraftBlueprint, CraftPose, DrivenCraft, MeshTarget,
     MoldArchetype, PilotCraft, PlanetaryWorld, PresenceAttire, PresenceKinematics, Quad, SightCone,
-    SignalKind, SkySignal, SolarEphemeris, SolarProportions, SurfaceFrame, TerrainMesh,
-    VehicleAxes, VehiclePart, WorldEarthworks,
+    SignalKind, SkySignal, SolarEphemeris, SolarProportions, SurfaceFrame, TerrainMesh, VehiclePart, WorldEarthworks,
 };
 use crate::{HostedPlanet, JoinTarget, RemotePlanet, SanctuaryEnvelope, SanctuaryHost};
 
@@ -151,7 +150,7 @@ fn test_drive_star_and_laser_beacon_horizon_and_telescope_culling_over_udp() {
     assert!(matches!(alice.cosmic_frame(), CosmicFrame::DeepSpace(_)));
     let burning_pose = CraftPose::new(
         Vec3::ZERO,
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::NEG_Z,
         (1.0, 0.0),
     );

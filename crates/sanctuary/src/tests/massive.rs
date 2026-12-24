@@ -4,7 +4,7 @@ use glam::{Quat, Vec3};
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CompanionPortal, CompanionPresence, CraftBlueprint,
     CraftIdentity, CraftPose, DrivenCraft, ExposedStratum, PlanetaryWorld, PresenceAttire,
-    PresenceKinematics, ProximityUtterance, VehicleAxes, WorldEarthworks, WorldFact,
+    PresenceKinematics, ProximityUtterance, WorldEarthworks, WorldFact,
 };
 use crate::seal_batch::{OutboundFrame, ParallelSeals, PulseDelivery, SequentialDelivery};
 use crate::{
@@ -105,7 +105,7 @@ fn test_compacted_and_disk_vault_chronicle_decorators_deduplicate_and_fold_wal()
         vault.record(WorldFact::StratumDisclosed { face: 0, stratum });
         vault.record(WorldFact::CraftCommissioned { blueprint: bp.clone() });
         vault.record(WorldFact::CraftCommissioned { blueprint: bp.clone() });
-        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+        let axes = glam::Quat::IDENTITY;
         for x in [1.0f32, 2.0, 3.0] {
             vault.record(WorldFact::HelmClaimed { craft: cid, pilot_slot: 2, eye: Vec3::Y * 4.0, direction: Vec3::NEG_Y });
             let pose = CraftPose::parked(Vec3::new(x, 2.5, 0.0), axes, Vec3::Z);

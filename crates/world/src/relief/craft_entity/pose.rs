@@ -1,31 +1,32 @@
-use glam::{Quat, Vec3};
+use glam::{Mat4, Quat, Vec3};
 use crate::frame::SurfaceFrame;
 use crate::wire_vector::{WireSlice, WireVector};
-use super::super::vehicle_assembly::VehicleAxes;
 
-/// Compact 68-byte pose and wheel state of a living vehicle on the World-Cube.
+/// Compact 48-byte quaternion pose and wheel state of a living vehicle (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CraftPose {
     origin: Vec3,
-    axes: VehicleAxes,
+    orientation: Quat,
     heading: Vec3,
     wheel_motion: (f32, f32),
 }
 
 impl CraftPose {
+    pub const WIRE_BYTES: usize = 48;
+
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: Vec3, axes: VehicleAxes, heading: Vec3, wheel_motion: (f32, f32)) -> Self {
-        Self { origin, axes, heading, wheel_motion }
+    pub const fn new(origin: Vec3, orientation: Quat, heading: Vec3, wheel_motion: (f32, f32)) -> Self {
+        Self { origin, orientation, heading, wheel_motion }
     }
 
-    pub const fn parked(origin: Vec3, axes: VehicleAxes, heading: Vec3) -> Self {
-        Self::new(origin, axes, heading, (0.0, 0.0))
+    pub const fn parked(origin: Vec3, orientation: Quat, heading: Vec3) -> Self {
+        Self::new(origin, orientation, heading, (0.0, 0.0))
     }
 
     pub const fn origin(self) -> Vec3 { self.origin }
-    pub const fn axes(self) -> VehicleAxes { self.axes }
+    pub const fn hull_rotation(self) -> Quat { self.orientation }
     pub const fn heading(self) -> Vec3 { self.heading }
-    pub const fn normal(self) -> Vec3 { self.axes.normal() }
+    pub fn normal(self) -> Vec3 { self.orientation * Vec3::Y }
     pub const fn wheel_spin(self) -> f32 { self.wheel_motion.0 }
     pub const fn steer_turn(self) -> f32 { self.wheel_motion.1 }
 
@@ -34,21 +35,26 @@ impl CraftPose {
     }
 
     pub const fn with_origin(self, origin: Vec3) -> Self {
-        Self::new(origin, self.axes, self.heading, self.wheel_motion)
+        Self::new(origin, self.orientation, self.heading, self.wheel_motion)
     }
 
     pub const fn with_motion(self, wheel_spin: f32, steer_turn: f32) -> Self {
-        Self::new(self.origin, self.axes, self.heading, (wheel_spin, steer_turn))
+        Self::new(self.origin, self.orientation, self.heading, (wheel_spin, steer_turn))
     }
 
     pub(in crate::relief) fn surface_frame(self) -> SurfaceFrame {
-        self.axes.surface_frame()
+        SurfaceFrame::new(
+            self.orientation * Vec3::X,
+            self.orientation * Vec3::Z,
+            self.orientation * Vec3::Y,
+            0.0,
+        )
     }
 
-    pub fn model_matrix(self) -> glam::Mat4 {
-        let frame = self.axes.surface_frame();
+    pub fn model_matrix(self) -> Mat4 {
+        let frame = self.surface_frame();
         let shift = self.origin - frame.point_at(0.25, 0.25, 0.0);
-        glam::Mat4::from_cols(
+        Mat4::from_cols(
             frame.tangent().extend(0.0),
             frame.normal().extend(0.0),
             frame.bitangent().extend(0.0),
@@ -57,72 +63,75 @@ impl CraftPose {
     }
 
     pub fn world_seat_at(self, local_seat: Vec3) -> (Vec3, Vec3, Vec3) {
-        let frame = self.axes.surface_frame();
-        let shift = self.origin - frame.point_at(0.25, 0.25, 0.0);
-        let seat = shift + frame.point_at(local_seat.x + 0.25, local_seat.z + 0.25, local_seat.y);
-        (seat, self.heading, self.axes.normal())
+        (self.world_point_at(local_seat), self.heading, self.normal())
     }
 
     pub fn world_point_at(self, local_pt: Vec3) -> Vec3 {
-        self.world_seat_at(local_pt).0
-    }
-
-    pub fn hull_rotation(self) -> Quat {
-        let frame = self.axes.surface_frame();
-        Quat::from_mat3(&glam::Mat3::from_cols(
-            frame.tangent().normalize_or_zero(),
-            frame.normal().normalize_or_zero(),
-            frame.bitangent().normalize_or_zero(),
-        ))
-        .normalize()
+        self.origin + self.orientation * local_pt
     }
 
     pub fn local_point_of(self, world_pos: Vec3) -> Vec3 {
-        let frame = self.axes.surface_frame();
-        let shift = self.origin - frame.point_at(0.25, 0.25, 0.0);
-        let rel = world_pos - shift;
-        let (u, v) = frame.decompose(rel);
-        Vec3::new(u - 0.25, frame.elevation_of(rel), v - 0.25)
+        self.orientation.inverse() * (world_pos - self.origin)
+    }
+
+    pub(crate) fn grid_basis(self, frame: &SurfaceFrame) -> (i32, i32, i32, i32) {
+        let unfold = Quat::from_rotation_arc(self.normal().normalize_or_zero(), frame.normal());
+        let (t_flat, b_flat) = (unfold * (self.orientation * Vec3::X), unfold * (self.orientation * Vec3::Z));
+        let (du, dv) = (t_flat.dot(frame.tangent()), t_flat.dot(frame.bitangent()));
+        let (rxx, rxy) = if du.abs() >= dv.abs() {
+            (if du >= 0.0 { 1 } else { -1 }, 0)
+        } else {
+            (0, if dv >= 0.0 { 1 } else { -1 })
+        };
+        let (bu, bv) = (b_flat.dot(frame.tangent()), b_flat.dot(frame.bitangent()));
+        let (ryx, ryy) = if rxx != 0 {
+            (0, if bv >= 0.0 { 1 } else { -1 })
+        } else {
+            (if bu >= 0.0 { 1 } else { -1 }, 0)
+        };
+        (rxx, rxy, ryx, ryy)
     }
 
     pub fn steered(self, delta_yaw: f32) -> Self {
-        self.rotated(Quat::from_axis_angle(self.axes.normal(), delta_yaw))
+        self.rotated(Quat::from_axis_angle(self.normal(), delta_yaw))
     }
 
     pub fn rotated(self, rot: Quat) -> Self {
         Self::new(
             self.origin,
-            self.axes.rotated(rot),
+            (rot * self.orientation).normalize(),
             (rot * self.heading).normalize_or_zero(),
             self.wheel_motion,
         )
     }
 
     pub fn relocated(self, next_origin: Vec3, next_up: Vec3) -> Self {
-        if self.axes.normal().dot(next_up) < 0.99999 {
-            let rot = Quat::from_rotation_arc(self.axes.normal(), next_up);
+        let up = self.normal();
+        if up.dot(next_up) < 0.99999 {
+            let rot = Quat::from_rotation_arc(up, next_up);
             Self::new(
                 next_origin,
-                self.axes.rotated(rot),
+                (rot * self.orientation).normalize(),
                 (rot * self.heading).normalize_or_zero(),
                 self.wheel_motion,
             )
         } else {
-            Self::new(next_origin, self.axes, self.heading, self.wheel_motion)
+            Self::new(next_origin, self.orientation, self.heading, self.wheel_motion)
         }
     }
 
     pub fn interpolated(self, target: Self, alpha: f32) -> Self {
         let t = alpha.clamp(0.0, 1.0);
         if (target.origin - self.origin).length_squared() > 36_000_000.0
-            || self.axes.normal().dot(target.axes.normal()) < -0.5
+            || self.normal().dot(target.normal()) < -0.5
         {
             return target;
         }
         let origin = self.origin.lerp(target.origin, t);
-        let axes = self.axes.interpolated(target.axes, t);
+        let orientation = self.orientation.slerp(target.orientation, t).normalize();
+        let next_up = orientation * Vec3::Y;
         let raw_h = self.heading.lerp(target.heading, t);
-        let h_ortho = raw_h - axes.normal() * raw_h.dot(axes.normal());
+        let h_ortho = raw_h - next_up * raw_h.dot(next_up);
         let heading = if h_ortho.length_squared() > 1e-6 { h_ortho.normalize() } else { target.heading };
         let spin = if (target.wheel_motion.0 - self.wheel_motion.0).abs() <= 24.0 {
             self.wheel_motion.0 + (target.wheel_motion.0 - self.wheel_motion.0) * t
@@ -134,33 +143,43 @@ impl CraftPose {
         } else {
             self.wheel_motion.1 + (target.wheel_motion.1 - self.wheel_motion.1) * t
         };
-        Self::new(origin, axes, heading, (spin, steer))
+        Self::new(origin, orientation, heading, (spin, steer))
     }
 
     pub fn inscribe(&self, out: &mut Vec<u8>) {
         WireVector::new(self.origin).inscribe(out);
-        self.axes.inscribe(out);
+        for c in self.orientation.to_array() {
+            out.extend_from_slice(&c.to_le_bytes());
+        }
         WireVector::new(self.heading).inscribe(out);
         out.extend_from_slice(&self.wheel_motion.0.to_le_bytes());
         out.extend_from_slice(&self.wheel_motion.1.to_le_bytes());
     }
 
     pub fn decode(bytes: &[u8]) -> Option<(Self, usize)> {
-        if bytes.len() < 68 {
+        if bytes.len() < Self::WIRE_BYTES {
             return None;
         }
         let origin = WireSlice::new(&bytes[0..12]).vec3()?;
-        let (axes, _) = VehicleAxes::decode(&bytes[12..48])?;
-        let heading = WireSlice::new(&bytes[48..60]).vec3()?;
+        let q = Quat::from_xyzw(
+            f32::from_le_bytes(bytes[12..16].try_into().ok()?),
+            f32::from_le_bytes(bytes[16..20].try_into().ok()?),
+            f32::from_le_bytes(bytes[20..24].try_into().ok()?),
+            f32::from_le_bytes(bytes[24..28].try_into().ok()?),
+        );
+        if !q.is_finite() || q.length_squared() < 0.25 {
+            return None;
+        }
+        let heading = WireSlice::new(&bytes[28..40]).vec3()?;
         if heading.length_squared() < 0.25 {
             return None;
         }
-        let spin = f32::from_le_bytes(bytes[60..64].try_into().ok()?);
-        let steer = f32::from_le_bytes(bytes[64..68].try_into().ok()?);
+        let spin = f32::from_le_bytes(bytes[40..44].try_into().ok()?);
+        let steer = f32::from_le_bytes(bytes[44..48].try_into().ok()?);
         if !spin.is_finite() || !steer.is_finite() {
             return None;
         }
-        Some((Self::new(origin, axes, heading.normalize(), (spin, steer)), 68))
+        Some((Self::new(origin, q.normalize(), heading.normalize(), (spin, steer)), Self::WIRE_BYTES))
     }
 }
 

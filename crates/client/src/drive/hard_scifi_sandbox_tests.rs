@@ -2,7 +2,7 @@ use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
     AttitudeGuidance, BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, ClimateZone,
-    MeshTarget, MoldArchetype, PilotOrder, PlanetaryWorld, Quad, SatchelManifest, VehicleAxes,
+    MeshTarget, MoldArchetype, PilotOrder, PlanetaryWorld, Quad, SatchelManifest,
     VehiclePart, WorldEarthworks,
 };
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic};
@@ -63,7 +63,7 @@ fn build_prospector_parts(ore_medium: Option<(BlockMedium, i32)>) -> Vec<Vehicle
 
 #[test]
 fn test_cargo_ballast_scales_acceleration_by_ore_density_and_shifts_flip_burn_point_earlier() {
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let full = PilotOrder::from_channels(Vec3::Y, Vec3::ZERO, Vec3::ZERO, AttitudeGuidance::Engaged);
 
     let empty_ship = world::VehicleAssembly::new(Vec3::ZERO, axes, Vec3::Z, build_prospector_parts(None));

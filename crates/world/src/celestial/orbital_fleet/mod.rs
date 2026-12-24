@@ -1,10 +1,10 @@
 mod traits;
 
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use crate::{
     BlockMedium, BlockMold, CleaveOutcome, CraftBlueprint, CraftIdentity, CraftPose,
     ExposedStratum, GravityField, GridFleet, MiningEdge, MoldArchetype, PlanetaryWorld, RawAtom,
-    SurfaceFind, VehicleAssembly, VehicleAxes, VehiclePart, WedgeHeading, WorldEarthworks,
+    SurfaceFind, VehicleAssembly, VehiclePart, WedgeHeading, WorldEarthworks,
 };
 
 const SURFACE_PARK_CLEARANCE: f32 = 4.5;
@@ -77,8 +77,7 @@ impl<W: PlanetaryWorld> OrbitalFleetWorld<W> {
             medium
         };
         let atom = RawAtom::molded(seed_med, MoldArchetype::FullCube, WedgeHeading::South);
-        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
-        let assembly = VehicleAssembly::new(spawn_origin, axes, Vec3::Z, vec![VehiclePart::new((0, 0), 0.0, atom)]);
+        let assembly = VehicleAssembly::new(spawn_origin, Quat::IDENTITY, Vec3::Z, vec![VehiclePart::new((0, 0), 0.0, atom)]);
         self.fleet.insert_orbital(assembly, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
         true
     }

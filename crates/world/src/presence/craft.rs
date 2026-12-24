@@ -70,14 +70,16 @@ impl DrivenCraft {
         self.pose.inscribe(out);
     }
 
+    pub const WIRE_BYTES: usize = 12 + CraftPose::WIRE_BYTES;
+
     pub fn decode(bytes: &[u8]) -> Option<(Self, usize)> {
-        if bytes.len() < 80 {
+        if bytes.len() < Self::WIRE_BYTES {
             return None;
         }
         let slot = u32::from_le_bytes(bytes[0..4].try_into().ok()?);
         let (identity, _) = CraftIdentity::decode(&bytes[4..12])?;
-        let (pose, _) = CraftPose::decode(&bytes[12..80])?;
-        Some((Self::new(slot, identity, pose), 80))
+        let (pose, _) = CraftPose::decode(&bytes[12..Self::WIRE_BYTES])?;
+        Some((Self::new(slot, identity, pose), Self::WIRE_BYTES))
     }
 }
 

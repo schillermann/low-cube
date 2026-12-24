@@ -1,4 +1,3 @@
-mod axes;
 mod impulse;
 mod part;
 
@@ -8,7 +7,6 @@ use super::craft_entity::{
     BlueprintScreen, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, HullOptic,
     HullWireframe, LaunchReadiness, LaunchTriptych, OpticMount, PosedHull,
 };
-pub use self::axes::VehicleAxes;
 pub(in crate::relief) use self::impulse::{
     CraftPropulsion, MAX_FUSION_ACCEL, MAX_KEEL_FUSION_ACCEL, MAX_THRUST_ACCEL, MIN_CRAFT_MASS,
 };
@@ -55,15 +53,15 @@ impl VehicleAssembly {
     }
 
     /// Secondary constructor commissioning a vehicle assembly from components and initial orientation.
-    pub fn new(origin: Vec3, axes: VehicleAxes, heading: Vec3, parts: Vec<VehiclePart>) -> Self {
-        Self::from_blueprint(CraftBlueprint::commission(origin, parts), CraftPose::parked(origin, axes, heading))
+    pub fn new(origin: Vec3, orientation: Quat, heading: Vec3, parts: Vec<VehiclePart>) -> Self {
+        Self::from_blueprint(CraftBlueprint::commission(origin, parts), CraftPose::parked(origin, orientation, heading))
     }
 
     /// Secondary constructor preserving an existing `CraftIdentity` when re-boarding a parked vehicle.
     pub fn with_identity(
         identity: CraftIdentity,
         origin: Vec3,
-        axes: VehicleAxes,
+        orientation: Quat,
         heading: Vec3,
         parts: Vec<VehiclePart>,
     ) -> Self {
@@ -72,7 +70,7 @@ impl VehicleAssembly {
         } else {
             CraftBlueprint::commission(origin, parts)
         };
-        Self::from_blueprint(bp, CraftPose::parked(origin, axes, heading))
+        Self::from_blueprint(bp, CraftPose::parked(origin, orientation, heading))
     }
 
     pub const fn identity(&self) -> CraftIdentity { self.blueprint.identity() }
@@ -81,7 +79,7 @@ impl VehicleAssembly {
     pub fn into_blueprint_pose(self) -> (CraftBlueprint, CraftPose) { (self.blueprint, self.pose) }
     pub const fn origin(&self) -> Vec3 { self.pose.origin() }
     pub const fn heading(&self) -> Vec3 { self.pose.heading() }
-    pub const fn normal(&self) -> Vec3 { self.pose.normal() }
+    pub fn normal(&self) -> Vec3 { self.pose.normal() }
     pub fn drivable(&self) -> bool { self.blueprint.drivable() }
     pub fn spacefaring(&self) -> bool { self.blueprint.spacefaring() }
     pub fn fusion_equipped(&self) -> bool { self.blueprint.fusion_equipped() }
@@ -156,7 +154,7 @@ impl VehicleAssembly {
         let seat_off = self.seat_floor_offset();
         Self::new(
             self.pose.origin() + self.pose.normal() * seat_off,
-            self.pose.axes(),
+            self.pose.hull_rotation(),
             self.pose.heading(),
             Vec::new(),
         )

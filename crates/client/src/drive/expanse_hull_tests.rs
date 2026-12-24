@@ -1,7 +1,7 @@
 use glam::{Quat, Vec3};
 use world::{
     AttitudeGuidance, BlockMedium, BlockMold, CelestialSystem, MoldArchetype, PilotOrder, Quad,
-    RelicCatalog, SatchelManifest, SurfaceContact, VehicleAssembly, VehicleAxes, VehiclePart,
+    RelicCatalog, SatchelManifest, SurfaceContact, VehicleAssembly, VehiclePart,
 };
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic};
 use super::reentry_step::AtmosphericEntryStep;
@@ -35,7 +35,7 @@ fn assemble_hull(hull_medium: BlockMedium, block_count: i32) -> VehicleAssembly 
             BlockMold::atom_from_stamp([MoldArchetype::RampWedge.code(), 0, hull_medium.code()]),
         ));
     }
-    VehicleAssembly::new(Vec3::new(0.0, 24.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z, parts)
+    VehicleAssembly::new(Vec3::new(0.0, 24.0, 0.0), glam::Quat::IDENTITY, Vec3::Z, parts)
 }
 
 #[test]

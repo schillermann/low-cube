@@ -1,6 +1,6 @@
 use glam::{Vec2, Vec3};
 use world::{
-    BlockMedium, BlockMold, MeshTarget, Quad, SurfaceFrame, VehicleAssembly, VehicleAxes,
+    BlockMedium, BlockMold, MeshTarget, Quad, SurfaceFrame, VehicleAssembly,
     VehiclePart, WedgeHeading,
 };
 use crate::controls::{KeyboardControls, LocomotionTarget};
@@ -38,7 +38,7 @@ impl CraftFixture for QuadRcsCraft {
         ];
         VehicleAssembly::new(
             Vec3::new(0.25, 10.0, 0.25),
-            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            glam::Quat::IDENTITY,
             Vec3::NEG_Z,
             parts,
         )

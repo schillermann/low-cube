@@ -202,7 +202,8 @@ fn test_high_g_tunnel_vision_fusion_hum_and_end_to_end_earth_to_mars_brachistoch
         world::VehiclePart::new((1, 0), 0.0, BlockMold::atom_from_stamp([1, 0, BlockMedium::RocketNozzle.code()])),
         world::VehiclePart::new((0, 0), -0.5, BlockMold::atom_from_stamp([0, 0, BlockMedium::FusionTorch.code()])),
     ];
-    let assembly = world::VehicleAssembly::new(leo_origin, world::VehicleAxes::new(right, fwd, launch_dir), fwd, parts);
+    let orient = world::SurfaceFrame::new(right, fwd, launch_dir, 0.0).orientation();
+    let assembly = world::VehicleAssembly::new(leo_origin, orient, fwd, parts);
     assert!(world.park_vehicle(assembly));
 
     let eva_spawn = leo_origin - Vec3::Z * 1.8 - Vec3::Y * 0.8;

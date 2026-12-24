@@ -148,7 +148,7 @@ fn test_multiplayer_companion_car_renders_and_interpolates_subtick_without_telep
 
 #[test]
 fn test_unseated_deck_crew_stays_aboard_heliosphere_ship_across_liftoff_and_orbit() {
-    use world::{CelestialSystem, CompanionPortal, CraftBlueprint, DrivenCraft, PilotCraft, SolarProportions, SurfaceFrame, VehicleAxes, VehiclePart};
+    use world::{CelestialSystem, CompanionPortal, CraftBlueprint, DrivenCraft, PilotCraft, SolarProportions, SurfaceFrame, VehiclePart};
 
     let prop = SolarProportions::compressed(128, 0.02);
     let earth_half = prop.earth_half();
@@ -184,7 +184,7 @@ fn test_unseated_deck_crew_stays_aboard_heliosphere_ship_across_liftoff_and_orbi
     let mut crew_world = RemotePlanet::connect_cosmos(JoinTarget::Direct(addr), prop, 1.0).expect("crew connect");
 
     let pad_origin = host_world.constrain_to_surface(Vec3::new(0.25, earth_half + 4.0, 0.25), 0.0) + Vec3::Y * 0.5;
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let pad_pose = world::CraftPose::new(pad_origin, axes, Vec3::Z, (0.0, 0.0));
     host_world.sync_presence(world::CompanionPresence::new(
         1,

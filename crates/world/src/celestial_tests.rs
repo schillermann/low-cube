@@ -2,7 +2,7 @@ use glam::Vec3;
 use crate::{
     BlockMedium, BlockMold, CardinalTurn, CelestialSystem, ClimateZone,
     CraftBlueprint, CraftPose, LunarWorld, McrnDartBlueprint, MoldArchetype, NozzleAxis, PilotOrder,
-    RcsMount, SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart, WedgeHeading,
+    RcsMount, SurfaceFrame, VehicleAssembly, VehiclePart, WedgeHeading,
 };
 
 #[test]
@@ -39,7 +39,7 @@ fn test_nozzle_axis_cycles_between_main_bell_side_pod_and_45_deg_corner_pod() {
 #[test]
 fn test_mcrn_dart_uses_symmetric_45_deg_corner_rcs_rings_clear_of_ladder() {
     let dart = McrnDartBlueprint::new().craft();
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let pose = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
     let rcs_parts: Vec<_> = dart.parts().iter().filter(|p| p.attitude_pod()).collect();
     assert_eq!(rcs_parts.len(), 8, "MCRN Dart must mount 4 lower + 4 upper 45° corner RCS pods");
@@ -78,7 +78,7 @@ fn test_mcrn_dart_uses_symmetric_45_deg_corner_rcs_rings_clear_of_ladder() {
 #[test]
 fn test_attitude_nozzle_steers_spacecraft_and_fires_retro_descent_jet() {
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let seat_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::TitaniumHull);
     let console_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::FlightConsole);
     let rcs_mold = BlockMold::cube().next_form().in_medium(BlockMedium::RocketNozzle);
@@ -111,7 +111,7 @@ fn test_attitude_nozzle_steers_spacecraft_and_fires_retro_descent_jet() {
 #[test]
 fn test_console_gyro_absorbs_compact_trim_but_yields_to_extreme_outrigger_nozzles() {
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let seat_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::TitaniumHull);
     let console_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::FlightConsole);
     let nozzle_mold = BlockMold::with_medium(MoldArchetype::from_code(0), CardinalTurn::Forward, BlockMedium::RocketNozzle);
@@ -167,7 +167,7 @@ fn test_binary_gravity_and_orbital_fleet_across_homeworld_vacuum_and_moon() {
     assert!((moon_pull.y + 2.16).abs() < 0.05, "Moon surface must pull at ~2.16 m/s^2, got {moon_pull:?}");
 
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let pod = VehicleAssembly::new(
         deep_space,
         axes,

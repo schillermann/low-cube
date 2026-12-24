@@ -4,7 +4,7 @@ use crate::brick_arena::{BrickCell, BrickStructure, RawAtom};
 use crate::frame::SurfaceFrame;
 use super::super::craft_entity::{CraftBlueprint, CraftIdentity};
 use super::super::sight_ray::SurfaceSightRay;
-use super::super::vehicle_assembly::{VehicleAssembly, VehicleAxes, VehiclePart};
+use super::super::vehicle_assembly::{VehicleAssembly, VehiclePart};
 
 /// Collaborator extracting blueprint parts and surface-cleared launchpad origin from a crane `CraftCluster`.
 pub(super) struct PadCommission<'a> {
@@ -74,9 +74,8 @@ impl<'a> PadCommission<'a> {
         frame: &SurfaceFrame,
     ) -> VehicleAssembly {
         let flip_v = frame.tangent().cross(frame.bitangent()).dot(frame.normal()) > 0.0;
-        let v_sign = if flip_v { -1 } else { 1 };
-        let axes = VehicleAxes::new(frame.tangent(), frame.bitangent() * (v_sign as f32), frame.normal());
-        let canonical_frame = SurfaceFrame::new(frame.tangent(), frame.bitangent() * (v_sign as f32), frame.normal(), 0.0);
+        let v_sign = if flip_v { -1.0 } else { 1.0 };
+        let canonical_frame = SurfaceFrame::new(frame.tangent(), frame.bitangent() * v_sign, frame.normal(), 0.0);
         let parts = self.extract_parts(seat, frame);
         let spacefaring = parts.iter().any(VehiclePart::flight_console);
         let pad_top = self.cleared_pad_top(seat, spacefaring, ground_fn);
@@ -86,7 +85,7 @@ impl<'a> PadCommission<'a> {
             .or_else(|| parts.iter().find_map(|p| p.steering_heading(&canonical_frame)))
             .unwrap_or_else(|| ray.align_heading(frame));
         let (cx, cy) = GridCell::new(seat.0, seat.1).center();
-        VehicleAssembly::with_identity(identity, frame.point_at(cx, cy, pad_top), axes, heading, parts)
+        VehicleAssembly::with_identity(identity, frame.point_at(cx, cy, pad_top), frame.orientation(), heading, parts)
     }
 
     pub(super) fn draft_blueprint(&self, anchor: (i32, i32), frame: &SurfaceFrame) -> Option<CraftBlueprint> {

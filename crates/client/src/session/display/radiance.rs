@@ -218,7 +218,7 @@ mod tests {
 
     #[test]
     fn test_vertical_step_scroll_matches_fresh_radiance_bake_and_stationary_vessel_streams_zero_quads() {
-        use world::{CraftPose, McrnDartBlueprint, Quad, VehicleAxes};
+        use world::{CraftPose, McrnDartBlueprint, Quad};
         use super::super::vessel_stage::VesselStage;
 
         let world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));
@@ -244,7 +244,7 @@ mod tests {
             fn push_quad(&mut self, _: Quad) { self.0 += 1; }
         }
         let dart = McrnDartBlueprint::new().craft();
-        let pose = CraftPose::parked(Vec3::ZERO, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+        let pose = CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::Z);
         let mut stage = VesselStage::empty();
         let mut streamed = QuadTally(0);
         stage.record_vessel(&surface, &dart, pose, &mut streamed);

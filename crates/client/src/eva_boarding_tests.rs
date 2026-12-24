@@ -2,7 +2,7 @@ use glam::{Quat, Vec3};
 use world::{
     BiomedCubeWorld, CosmicFrame, CraftIdentity, CraftPose, HeliosphereWorld, HullVolume,
     McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, SignalCommand, SolarEphemeris,
-    SolarProportions, VehicleAssembly, VehicleAxes, VesselDeck, WorldEarthworks,
+    SolarProportions, VehicleAssembly, VesselDeck, WorldEarthworks,
 };
 use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};
@@ -41,7 +41,7 @@ fn tilted_deep_space_dart() -> (OrbitalFleetWorld<HeliosphereWorld>, CraftIdenti
     let rot = Quat::from_xyzw(0.5531988, -0.46604663, 0.23924597, -0.6477137).normalize();
     let pose = CraftPose::parked(
         Vec3::new(-1942.7, 2141.5, -543.9),
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::Z,
     )
     .rotated(rot);

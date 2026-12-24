@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::{
     BlockMedium, BlockMold, CraftBlueprint, McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld,
-    SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart, VesselDeck, WorldEarthworks,
+    SurfaceFrame, VehicleAssembly, VehiclePart, VesselDeck, WorldEarthworks,
 };
 use crate::avatar::{AvatarMotor, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};
@@ -59,7 +59,7 @@ fn open_deck_ship(origin: Vec3) -> VehicleAssembly {
         BlockMold::cube().in_medium(BlockMedium::RocketNozzle).atom_for(Vec3::NEG_Z, &frame),
     ));
     let bp = CraftBlueprint::commission(origin, parts);
-    VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z))
+    VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, glam::Quat::IDENTITY, Vec3::Z))
 }
 
 fn eye_of(avatar: &PlanetaryAvatar) -> Vec3 {
@@ -73,7 +73,7 @@ fn test_hull_cabin_walls_blocks_walking_and_floating_out_of_sealed_mcrn_dart() {
     let bp = McrnDartBlueprint::new().craft();
     let ship_id = bp.identity();
     let lift = bp.wheel_ground_lift();
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let asm = VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, axes, Vec3::Z));
     assert!(world.park_moving_vehicle(asm, Vec3::new(0.0, 40.0, 0.0), Vec3::ZERO, Vec3::ZERO));
 
@@ -135,7 +135,7 @@ fn test_high_g_burn_harness_keeps_pilot_strapped_in_seat_on_helm_release() {
     let bp = McrnDartBlueprint::new().craft();
     let ship_id = bp.identity();
     let lift = bp.wheel_ground_lift();
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let asm = VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, axes, Vec3::Z));
     assert!(world.park_moving_vehicle(asm, Vec3::new(0.0, 20.0, 0.0), Vec3::ZERO, Vec3::new(0.0, 35.0, 0.0)));
 
@@ -193,7 +193,7 @@ fn test_tilted_deep_space_cockpit_keeps_eye_and_body_inside_sealed_mcrn_dart() {
     let lift = bp.wheel_ground_lift();
     let origin = Vec3::new(-1942.7, 2141.5, -543.9);
     let rot = glam::Quat::from_rotation_x(0.95) * glam::Quat::from_rotation_z(-0.6);
-    let pose = world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z).rotated(rot);
+    let pose = world::CraftPose::parked(origin, glam::Quat::IDENTITY, Vec3::Z).rotated(rot);
     assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
 
     let mut crew = PlanetaryAvatar::with_flight(
@@ -222,7 +222,7 @@ fn test_cockpit_wall_click_never_mounts_bulkhead_plate_as_passenger_seat() {
     let mut world = OrbitalFleetWorld::wrapping(world::BiomedCubeWorld::barren_beveled(16, 1.0));
     let bp = McrnDartBlueprint::new().craft();
     let lift = bp.wheel_ground_lift();
-    let pose = world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = world::CraftPose::parked(origin, glam::Quat::IDENTITY, Vec3::Z);
     assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
 
     let eye = pose.world_point_at(Vec3::new(0.0, 6.5 + lift, 0.0));

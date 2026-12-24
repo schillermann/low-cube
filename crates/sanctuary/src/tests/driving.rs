@@ -2,7 +2,7 @@ use glam::{Quat, Vec3};
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CompanionPortal, CompanionPresence, CraftBlueprint,
     CraftPose, DrivenCraft, MeshTarget, PilotCraft, PlanetaryWorld, PresenceAttire,
-    PresenceKinematics, Quad, SurfaceFrame, VehicleAxes, VehiclePart, VesselDeck, WorldEarthworks,
+    PresenceKinematics, Quad, SurfaceFrame, VehiclePart, VesselDeck, WorldEarthworks,
 };
 use crate::{HostedPlanet, JoinTarget, RemotePlanet, SanctuaryHost};
 
@@ -38,14 +38,14 @@ fn test_large_blueprint_roundtrip_and_80_byte_pose_wire_budget() {
 
     let pose = CraftPose::new(
         Vec3::new(4.0, 16.0, 2.0),
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::X,
         (3.2, -0.5),
     );
     let driven = DrivenCraft::new(2, bp.identity(), pose);
     let mut pose_buf = Vec::new();
     driven.inscribe(&mut pose_buf);
-    assert_eq!(pose_buf.len(), 80, "Live DrivenCraft pulse wire size must be O(1) 80 bytes");
+    assert_eq!(pose_buf.len(), DrivenCraft::WIRE_BYTES, "Live DrivenCraft pulse wire size must be O(1) 60 bytes");
 }
 
 #[test]

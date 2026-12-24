@@ -5,7 +5,7 @@ use crate::{
     CraftBlueprint, CraftIdentity, CraftPose, DeckDynamics, GimbalTrimDrive, GridBody,
     InertialForce, MachineKind, MagBootGrip, ModuleSpan, ModuleSpec, NozzleOutput, PilotOrder,
     PropulsionDrive, RawAtom, ScalableBellArray, ScalableKind, ThrustGravity, VacuumNozzle,
-    VehicleAssembly, VehicleAxes, VehiclePart, ZeroGravityField,
+    VehicleAssembly, VehiclePart, ZeroGravityField,
 };
 
 #[test]
@@ -46,7 +46,7 @@ fn test_mag_boots_latch_in_zero_g_and_release_on_kick() {
 }
 
 fn free_body_from_grid(grid: BrickStructure) -> GridBody {
-    let pose = CraftPose::parked(Vec3::ZERO, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::Z);
     GridBody::new(
         grid,
         CraftBlueprint::new(CraftIdentity::unassigned(), Vec::new()),
@@ -199,7 +199,7 @@ fn test_gimbal_trim_decorator_absorbs_small_offset_but_yields_to_extreme_lever()
 
 #[test]
 fn test_scalable_bell_stage_fires_in_vehicle_assembly_impulse_chain() {
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let mut parts = vec![
         VehiclePart::new((0, 0), 1.0, RawAtom::full_cube(BlockMedium::TitaniumHull)),
         VehiclePart::new((0, 1), 1.0, RawAtom::full_cube(BlockMedium::FlightConsole)),

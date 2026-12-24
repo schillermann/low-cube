@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.5] - 2026-12-24
+
+### Changed
+- Removed `VehicleAxes` (`crates/world/src/relief/vehicle_assembly/axes.rs`) and replaced 9-float basis vectors in `CraftPose` with a single unit `orientation: Quat` (`CraftPose::WIRE_BYTES = 48` bytes instead of `68`, `DrivenCraft::WIRE_BYTES = 60` instead of `80`), making axis shear mathematically impossible and eliminating all Gram-Schmidt orthonormalization workarounds.
+- Simplified `CraftPose::world_point_at` and `CraftPose::local_point_of` to direct `origin + orientation * local` / `orientation.inverse() * (world - origin)` quaternion transforms without constructing intermediate `SurfaceFrame` shifts, and added `SurfaceFrame::orientation()`.
+
 ## [0.220.4] - 2026-12-24
 
 ### Added

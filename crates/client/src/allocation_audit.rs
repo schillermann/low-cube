@@ -152,7 +152,7 @@ fn test_hot_simulation_loop_zero_runtime_allocations() {
         let _ = hosted.step_surface(0.03);
     }
     let craft_id = world::CraftIdentity::new(1);
-    let axes = world::VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let driven = world::DrivenCraft::new(
         0,
         craft_id,

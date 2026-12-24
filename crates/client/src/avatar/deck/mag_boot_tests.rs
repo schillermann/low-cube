@@ -1,6 +1,6 @@
 use glam::{EulerRot, Quat, Vec3};
 use world::{
-    McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, VehicleAssembly, VehicleAxes, VesselDeck,
+    McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld, VehicleAssembly, VesselDeck,
     WorldEarthworks,
 };
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar, SatchelPort};
@@ -25,7 +25,7 @@ fn test_armed_mag_boots_pull_hovering_crew_down_with_zero_sideways_drift_on_tilt
     let bp = McrnDartBlueprint::new().craft();
     let (id, lift) = (bp.identity(), bp.wheel_ground_lift());
     let rot = Quat::from_euler(EulerRot::XYZ, 1.25, 0.4, -0.3);
-    let pose = world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z).rotated(rot);
+    let pose = world::CraftPose::parked(origin, glam::Quat::IDENTITY, Vec3::Z).rotated(rot);
     assert!(world.park_moving_vehicle(
         VehicleAssembly::from_blueprint(bp, pose),
         Vec3::new(0.3, -0.2, 0.4),

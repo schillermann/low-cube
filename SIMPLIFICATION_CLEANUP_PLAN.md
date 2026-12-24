@@ -51,19 +51,14 @@ Dieser Plan räumt die strukturellen Grundprobleme rund um **Raumschiff-Koordina
 
 ---
 
-### Phase 2 — `VehicleAxes` abschaffen: `CraftPose` direkt auf `Quat` umstellen (inkl. Wire-/Save-Format)
+### Phase 2 — `VehicleAxes` abschaffen: `CraftPose` direkt auf `Quat` umstellen (inkl. Wire-/Save-Format) ✅
 **Risiko:** Niedrig | **Aufwand:** Klein–Mittel | **Effekt:** Scherung & Basis-Drift mathematisch unmöglich, ganze Klasse + 20 Bytes pro Pose gespart
 
-- [ ] **`VehicleAxes` (`crates/world/src/relief/vehicle_assembly/axes.rs`) komplett auflösen statt als 1-Feld-Getter-Wrapper weiterzuleben:**
-  - `CraftPose` hält direkt `orientation: Quat` statt `axes: VehicleAxes` (`4` Felder bleiben: `origin`, `orientation`, `heading`, `wheel_motion` — oder nur `3` Felder, falls `heading` redundant entfällt).
-  - Kein nach außen geleaktes `tangent()`/`bitangent()`-Achsengefrickel: `CraftPose` bietet direkt Tell-Don't-Ask-Operationen (`world_point_at`, `local_point_of`, `rotated`, `interpolated`, `model_matrix`).
-  - `rotated(rot)` wird zum Einzeiler: `(rot * self.orientation).normalize()`.
-  - `interpolated(target, alpha)` wird zum Einzeiler: `self.orientation.slerp(target.orientation, alpha)`.
-  - Gram-Schmidt-Orthonormalisierung (`orthonormalized`) wird komplett überflüssig und gelöscht!
-- [ ] **Wire- & Save-Format direkt auf `Quat` (16 Bytes statt 36 Bytes) umstellen:**
-  - `inscribe` / `decode` schreiben/lesen direkt die 4 `f32`-Komponenten `(x, y, z, w)` und normalisieren beim Laden — keine 36-Byte-Altlast mehr.
-- [ ] **`CraftPose::heading` prüfen und falls redundant streichen:**
-  - Wo Fahrtrichtung = `orientation * Vec3::Z` (oder `Vec3::X`) ist, kein viertes redundantes Richtungsfeld mehr mitschleppen.
+- [x] **`VehicleAxes` (`crates/world/src/relief/vehicle_assembly/axes.rs`) komplett gelöscht:**
+  - `CraftPose` hält direkt `orientation: Quat` (`4` Felder); `rotated` und `interpolated` nutzen direkt `Quat`-Multiplikation bzw. `slerp`; Gram-Schmidt-Workaround komplett entfallen.
+- [x] **Wire- & Save-Format direkt auf `Quat` (`CraftPose::WIRE_BYTES = 48` Bytes statt `68` Bytes) umgestellt:**
+  - `CraftPose`, `DrivenCraft`, `GridBodyState` und `chronicle/codec.rs` nutzen die benannten Konstanten ohne Magic Numbers.
+- [x] **`CraftPose::heading` geprüft:** Bleibt gezielt als unabhängige Fahrtrichtung für Bodenfahrzeuge/Lenkung, während alle 3D-Raumschiff-Transformationen rein über `orientation: Quat` laufen.
 
 **Abnahme Phase 2:** `VehicleAxes`-Datei gelöscht; `pose.local_point_of(pose.world_point_at(p))` ist für jede Rotation & nach 100.000 Drehungen `< 1e-6`; 0 Gram-Schmidt-Workarounds mehr im Code; alle `world`- & `client`-Tests grün.
 

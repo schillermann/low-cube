@@ -127,11 +127,8 @@ impl<'a> BlueprintSite<'a> {
             return seat;
         };
         let up = frame.normal().normalize_or_zero();
-        let flip_v = frame.tangent().cross(frame.bitangent()).dot(frame.normal()) > 0.0;
-        let v_sign = if flip_v { -1.0 } else { 1.0 };
         let craft_origin = seat.origin() - up * bp.seat_floor_offset();
-        let axes = crate::VehicleAxes::new(frame.tangent(), frame.bitangent() * v_sign, frame.normal());
-        let craft = VehicleAssembly::from_blueprint(bp, crate::CraftPose::parked(craft_origin, axes, frame.tangent()));
+        let craft = VehicleAssembly::from_blueprint(bp, crate::CraftPose::parked(craft_origin, frame.orientation(), frame.tangent()));
         let optic = craft.cockpit_screen_feed().map_or(
             crate::relief::vehicle_assembly::PerchedOptic::Absent,
             |(s, r)| crate::relief::vehicle_assembly::PerchedOptic::Mounted(s, r),

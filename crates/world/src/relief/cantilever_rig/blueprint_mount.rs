@@ -9,7 +9,7 @@ use super::super::molded_structure::MoldedStructure;
 use super::super::natural_strata::NaturalStrata;
 use super::super::shaft_excavation::ShaftExcavation;
 use super::super::sight_ray::SurfaceSightRay;
-use super::super::vehicle_assembly::{VehicleAssembly, VehicleAxes};
+use super::super::vehicle_assembly::VehicleAssembly;
 use super::{RigArm, BLOCK_STEP};
 
 /// Collaborator mounting a saved `CraftBlueprint` onto a vacant magnetic flange / crane arm (`2` fields).
@@ -257,8 +257,7 @@ impl<'a> SeatedCarMount<'a> {
         match res {
             Ok((relocated, origin, heading)) => {
                 self.rigs.insert(relocated.unwrap_or(mast), rig);
-                let axes = VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
-                Some(VehicleAssembly::new(origin, axes, heading, Vec::new()))
+                Some(VehicleAssembly::new(origin, frame.orientation(), heading, Vec::new()))
             }
             Err(_) => {
                 self.rigs.insert(mast, rig);

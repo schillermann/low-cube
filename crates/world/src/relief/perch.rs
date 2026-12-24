@@ -6,7 +6,7 @@ use super::craft_cluster::ClusterHelm;
 use super::molded_structure::MoldedStructure;
 use super::natural_strata::NaturalStrata;
 use super::shaft_excavation::ShaftExcavation;
-use super::vehicle_assembly::{VehicleAssembly, VehicleAxes};
+use super::vehicle_assembly::VehicleAssembly;
 
 /// Polymorphic surface seating contract resolving a perched `VehicleAssembly` on blocks, craft, or terrain.
 pub(crate) trait SurfacePerch {
@@ -38,9 +38,8 @@ impl<'a> PerchSite<'a> {
     }
 
     pub(crate) fn facing_direction(&self, heading: Vec3) -> VehicleAssembly {
-        let axes = VehicleAxes::new(self.frame.tangent(), self.frame.bitangent(), self.frame.normal());
         let (cx, cy) = GridCell::new(self.cell.0, self.cell.1).center();
-        VehicleAssembly::new(self.frame.point_at(cx, cy, self.floor), axes, heading, Vec::new())
+        VehicleAssembly::new(self.frame.point_at(cx, cy, self.floor), self.frame.orientation(), heading, Vec::new())
     }
 }
 

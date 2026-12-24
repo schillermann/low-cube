@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, CraftBlueprint, CraftIdentity,
-    CraftPose, McrnDartBlueprint, MoldArchetype, PlanetaryWorld, VehicleAxes, VesselDeck,
+    CraftPose, McrnDartBlueprint, MoldArchetype, PlanetaryWorld, VesselDeck,
     VesselSink, WorldEarthworks, WorldFact,
 };
 use crate::{
@@ -161,7 +161,7 @@ fn committed_crane_takeoff_and_park_survives_reboot_without_duplication() {
     let cid = assembly.identity();
     let bp = assembly.blueprint().clone();
     let pad = source.constrain_to_surface(Vec3::new(-3.25, 10.0, -3.25), 0.0);
-    let parked_pose = CraftPose::parked(pad + Vec3::Y * 0.5, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let parked_pose = CraftPose::parked(pad + Vec3::Y * 0.5, glam::Quat::IDENTITY, Vec3::Z);
 
     {
         let mut live_world = BiomedCubeWorld::barren(16);
@@ -230,7 +230,7 @@ fn test_moving_orbital_craft_persists_velocity_and_acceleration_across_wal_reboo
     let cid = bp.identity();
     let pose = CraftPose::parked(
         Vec3::new(0.0, 220.0, 0.0),
-        world::VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::Z,
     );
     let lin_vel = Vec3::new(14.5, -3.2, 8.0);

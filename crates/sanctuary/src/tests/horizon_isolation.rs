@@ -2,7 +2,7 @@ use glam::{Quat, Vec3};
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, CompanionPortal, CompanionPresence,
     CraftIdentity, CraftPose, DrivenCraft, MoldArchetype, PlanetaryWorld, PresenceAttire,
-    PresenceKinematics, SolarProportions, VehicleAxes, WorldEarthworks, WorldFact,
+    PresenceKinematics, SolarProportions, WorldEarthworks, WorldFact,
 };
 use crate::{
     CrackNotice, HorizonStream, HostedPlanet, JoinTarget, MtuBudgetAudience, PulseAudience,
@@ -29,7 +29,7 @@ fn test_sector_grid_audience_and_velocity_scaled_sight_isolate_climate_zones() {
     let diana_desert = peer_at(5, Vec3::new(-half, 0.0, 0.0));
     let roster = [alice_temperate, bob_nearby, charlie_far_temperate, diana_desert];
 
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let descending_rocket = DrivenCraft::new(
         9,
         CraftIdentity::new(77),

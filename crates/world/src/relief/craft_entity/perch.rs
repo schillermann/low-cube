@@ -28,7 +28,7 @@ impl HullPerch for NearestHullPerch<'_> {
         let hull = PosedHull::new(self.blueprint, self.pose);
         hull.medium_at_world(hit_world)?;
         let (_, seat_world, _) = hull.nearest_seat_to(hit_world)?;
-        Some(VehicleAssembly::new(seat_world, self.pose.axes(), self.pose.heading(), Vec::new()))
+        Some(VehicleAssembly::new(seat_world, self.pose.hull_rotation(), self.pose.heading(), Vec::new()))
     }
 }
 
@@ -91,7 +91,7 @@ impl<'a, P> DedicatedSeatPerch<'a, P> {
             let dist = (seat_world - hit_world).length();
             if best.as_ref().is_none_or(|(_, cur)| dist < *cur) {
                 let facing = heading.forward_vector(&car_frame);
-                best = Some((VehicleAssembly::new(seat_world, self.pose.axes(), facing, Vec::new()), dist));
+                best = Some((VehicleAssembly::new(seat_world, self.pose.hull_rotation(), facing, Vec::new()), dist));
             }
         }
         best.map(|(seat, _)| seat)
@@ -174,8 +174,7 @@ impl<P: HullPerch> HullPerch for DoorwayGuardedPerch<'_, P> {
 
 #[cfg(test)]
 mod tests {
-    use crate::relief::vehicle_assembly::VehicleAxes;
-    use super::super::blueprint::McrnDartBlueprint;
+        use super::super::blueprint::McrnDartBlueprint;
     use super::*;
 
     #[test]
@@ -183,7 +182,7 @@ mod tests {
         let bp = McrnDartBlueprint::new().craft();
         let pose = CraftPose::parked(
             Vec3::new(0.25, 8.0, 0.25),
-            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            glam::Quat::IDENTITY,
             Vec3::NEG_Z,
         );
         let screen = BlueprintScreen::new(&bp).resolve(pose).expect("MCRN Dart must expose cockpit screen");
@@ -228,7 +227,7 @@ mod tests {
         let bp = McrnDartBlueprint::new().craft();
         let pose = CraftPose::parked(
             Vec3::new(0.25, 8.0, 0.25),
-            VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+            glam::Quat::IDENTITY,
             Vec3::NEG_Z,
         );
         let car_frame = pose.surface_frame();

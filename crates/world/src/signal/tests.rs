@@ -151,11 +151,11 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
 
 #[test]
 fn mcrn_dart_split_bakes_ladders_into_gpu_hull_and_parked_queries_stay_consistent() {
-    use crate::{CraftPose, SurfaceFrame, VehicleAxes, VesselDeck};
+    use crate::{CraftPose, SurfaceFrame, VesselDeck};
 
     let dart = crate::McrnDartBlueprint::new().craft();
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-    let axes = VehicleAxes::new(frame.tangent(), frame.bitangent(), frame.normal());
+    let axes = frame.orientation();
     let parked = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
 
     let (mut cpu, mut local, mut kin) = (QuadLog::empty(), QuadLog::empty(), QuadLog::empty());
@@ -242,13 +242,13 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
 
 #[test]
 fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
-    use crate::{VehicleAssembly, VehicleAxes};
+    use crate::{VehicleAssembly};
 
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
     let dart = crate::McrnDartBlueprint::new().craft();
     let lift = dart.wheel_ground_lift();
-    let pose = CraftPose::parked(spot, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::X);
+    let pose = CraftPose::parked(spot, glam::Quat::IDENTITY, Vec3::X);
     world.park_vehicle(VehicleAssembly::from_blueprint(dart, pose));
 
     for layer in 10..=14 {

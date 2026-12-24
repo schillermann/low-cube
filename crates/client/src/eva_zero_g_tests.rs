@@ -2,8 +2,7 @@ use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
     BiomedCubeWorld, CosmicFrame, CraftPose, HeliosphereWorld, McrnDartBlueprint,
-    OrbitalFleetWorld, PlanetaryWorld, SolarEphemeris, SolarProportions, VehicleAssembly,
-    VehicleAxes, WorldEarthworks,
+    OrbitalFleetWorld, PlanetaryWorld, SolarEphemeris, SolarProportions, VehicleAssembly, WorldEarthworks,
 };
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls, LocomotionTarget};
@@ -59,7 +58,7 @@ fn deep_space_dart(vel: Vec3) -> (OrbitalFleetWorld<HeliosphereWorld>, world::Cr
     let bp = McrnDartBlueprint::new().craft();
     let ship_id = bp.identity();
     let lift = bp.wheel_ground_lift();
-    let pose = CraftPose::parked(Vec3::ZERO, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::Z);
     assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), vel, Vec3::ZERO, Vec3::ZERO));
     (world, ship_id, pose, lift)
 }

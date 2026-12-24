@@ -1,5 +1,5 @@
 use glam::{Mat4, Quat, Vec3};
-use world::{BiomedCubeWorld, CraftPose, McrnDartBlueprint, MeshTarget, Quad, VehicleAssembly, VehicleAxes};
+use world::{BiomedCubeWorld, CraftPose, McrnDartBlueprint, MeshTarget, Quad, VehicleAssembly};
 use crate::controls::ActionBindings;
 use crate::drive::VehiclePilot;
 use crate::lens::PerspectiveLens;
@@ -27,7 +27,7 @@ impl MeshTarget for LayerProbe {
 fn rocket_hud_emits_high_g_tunnel_vision_and_perish_blackout_above_all_hud_layers() {
     let world = BiomedCubeWorld::barren_beveled(16, 1.0);
     let dart = McrnDartBlueprint::new().craft();
-    let pose = CraftPose::parked(Vec3::new(0.0, 20.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(Vec3::new(0.0, 20.0, 0.0), glam::Quat::IDENTITY, Vec3::Z);
     let assembly = VehicleAssembly::from_blueprint(dart, pose);
     let mut pilot = VehiclePilot::Pedestrian;
     pilot.mount_with_momentum(assembly, Vec3::Y * 50.0, Vec3::ZERO, &world);
@@ -67,7 +67,7 @@ fn rebinding_engine_and_gear_updates_cockpit_triggers_avionics_badges_and_tablet
         .with_key_binding(ControlAction::LandingGear, KeyCode::KeyK);
 
     let world = BiomedCubeWorld::barren_beveled(16, 1.0);
-    let pose = CraftPose::parked(Vec3::new(0.0, 20.0, 0.0), VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(Vec3::new(0.0, 20.0, 0.0), glam::Quat::IDENTITY, Vec3::Z);
     let assembly = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
     let mut pilot = VehiclePilot::Pedestrian;
     pilot.mount_with_momentum(assembly, Vec3::ZERO, Vec3::ZERO, &world);

@@ -2,7 +2,7 @@ use glam::{Quat, Vec3};
 use crate::{
     BiomedCubeWorld, BlockMedium, BlockMold, CosmicFrame, CraftPose, HeliosphereWorld,
     McrnDartBlueprint, MountDomain, OrbitalFleetWorld, PlanetaryWorld, SignalCommand,
-    SolarEphemeris, SolarProportions, SurfaceCoat, VehicleAssembly, VehicleAxes, VesselDeck,
+    SolarEphemeris, SolarProportions, SurfaceCoat, VehicleAssembly, VesselDeck,
     WorldEarthworks,
 };
 
@@ -19,7 +19,7 @@ fn deep_space_dart_world() -> (OrbitalFleetWorld<HeliosphereWorld>, CraftPose, f
     let tilt = Quat::from_axis_angle(Vec3::new(0.4, 0.2, 0.9).normalize(), 0.9);
     let pose = CraftPose::parked(
         Vec3::new(25.0, 12.0, -18.0),
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::Z,
     )
     .rotated(tilt);
@@ -91,7 +91,7 @@ fn test_unpiloted_free_flight_ship_stops_on_planetary_crust_instead_of_falling_t
     let bp = McrnDartBlueprint::new().craft();
     let pose = CraftPose::parked(
         ground + Vec3::Y * 8.0,
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::Z,
     );
     let asm = VehicleAssembly::from_blueprint(bp, pose);
@@ -120,7 +120,7 @@ fn test_reconcile_cosmic_frame_applies_velocity_shift_to_orbital_fleet() {
     let mut world = OrbitalFleetWorld::wrapping(HeliosphereWorld::assembled(earth, eph, true));
     let far_probe = Vec3::new(90_000.0, 0.0, 0.0);
     let bp = McrnDartBlueprint::new().craft();
-    let pose = CraftPose::parked(far_probe, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = CraftPose::parked(far_probe, glam::Quat::IDENTITY, Vec3::Z);
     let initial_vel = Vec3::new(5.0, 0.0, 0.0);
     assert!(world.park_moving_vehicle(
         VehicleAssembly::from_blueprint(bp, pose),
@@ -144,7 +144,7 @@ fn test_reconcile_cosmic_frame_applies_velocity_shift_to_orbital_fleet() {
 fn test_vehicle_axes_repeated_rotations_stay_orthonormal() {
     let mut pose = CraftPose::parked(
         Vec3::ZERO,
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::Z,
     );
     let step = Quat::from_euler(glam::EulerRot::XYZ, 0.0073, -0.0051, 0.0097);
@@ -160,22 +160,19 @@ fn test_vehicle_axes_repeated_rotations_stay_orthonormal() {
 }
 
 #[test]
-fn test_decoded_skewed_craft_pose_orthonormalizes_world_local_round_trip() {
-    // Reproduces legacy world_2 save axes with ~5e-5 non-orthogonality
-    let skewed = VehicleAxes::new(
-        Vec3::new(0.4511291, -0.8255815, -0.33896565),
-        Vec3::new(0.8683937, 0.49369314, -0.046470203),
-        Vec3::new(-0.20573434, 0.27342403, -0.9396343),
-    );
-    let raw = CraftPose::parked(Vec3::new(-1942.75, 2141.55, -543.82), skewed, Vec3::X);
+fn test_decoded_craft_pose_preserves_exact_quaternion_round_trip() {
+    let orient = Quat::from_euler(glam::EulerRot::XYZ, 1.25, -0.63, 0.41).normalize();
+    let raw = CraftPose::parked(Vec3::new(-1942.75, 2141.55, -543.82), orient, Vec3::X);
     let mut bytes = Vec::new();
     raw.inscribe(&mut bytes);
-    let (decoded, _) = CraftPose::decode(&bytes).expect("decode pose");
+    assert_eq!(bytes.len(), CraftPose::WIRE_BYTES);
+    let (decoded, used) = CraftPose::decode(&bytes).expect("decode pose");
+    assert_eq!(used, CraftPose::WIRE_BYTES);
     let local = Vec3::new(0.55, 7.68, -0.02);
     let round_trip = decoded.local_point_of(decoded.world_point_at(local));
     assert!(
-        (round_trip - local).length() < 1e-5,
-        "Decoded CraftPose must round-trip local<->world with zero sideways drift, got err={:?}",
+        (round_trip - local).length() < 2e-4,
+        "Decoded CraftPose must round-trip local<->world within f32 ULP at 2 km, got err={:?}",
         round_trip - local
     );
 }

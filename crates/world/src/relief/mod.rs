@@ -79,7 +79,7 @@ pub use sight_ray::SurfaceSightRay;
 pub use terraced::TerracedRelief;
 pub use vehicle_assembly::{
     AttitudeGuidance, CockpitAxes, PerchedOptic, PilotOrder, RigidImpulse, VehicleAssembly,
-    VehicleAxes, VehiclePart,
+    VehiclePart,
 };
 #[cfg(test)]
 pub use elevation::ZonedRelief;

@@ -1,6 +1,6 @@
 use glam::{Quat, Vec3};
 use crate::frame::SurfaceFrame;
-use crate::relief::{CraftIdentity, CraftPose, RigArm, SanctuaryPlinth, VehicleAxes};
+use crate::relief::{CraftIdentity, CraftPose, RigArm, SanctuaryPlinth};
 
 /// Rigid 6-DOF kinematics of a `GridBody` (`4` strictly private fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,8 +27,7 @@ impl BodyMotion {
     }
 
     pub const fn planetary_identity() -> Self {
-        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
-        Self::stationary(CraftPose::parked(Vec3::ZERO, axes, Vec3::Z))
+        Self::stationary(CraftPose::parked(Vec3::ZERO, Quat::IDENTITY, Vec3::Z))
     }
 
     pub const fn pose(self) -> CraftPose {

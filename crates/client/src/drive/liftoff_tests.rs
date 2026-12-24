@@ -2,7 +2,7 @@ use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
     BlockMedium, BlockMold, CardinalTurn, CelestialSystem, CraftBlueprint, CraftPose, MeshTarget,
-    MoldArchetype, PilotOrder, PlanetaryWorld, Quad, SurfaceFrame, VehicleAxes, VehiclePart,
+    MoldArchetype, PilotOrder, PlanetaryWorld, Quad, SurfaceFrame, VehiclePart,
 };
 use crate::attire::EvaAttire;
 use crate::avatar::{Avatar as _, AvatarMotor as _, AvatarPresence as _, HandGesture, PlanetaryAvatar};
@@ -181,7 +181,7 @@ fn test_steuerduese_only_pod_yaws_on_ad_and_lifts_off_on_space() {
 #[test]
 fn test_linear_hull_mass_demands_additional_main_nozzles_and_streams_live_plumes() {
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let pose = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
     let up_burn = PilotOrder::new(Vec3::Y);
     let part = |ox: i32, oy: i32, z: f32, med: BlockMedium| {

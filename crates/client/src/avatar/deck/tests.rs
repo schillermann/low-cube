@@ -1,7 +1,7 @@
 use glam::Vec3;
 use world::{
     BlockMedium, BlockMold, CompanionPortal, CraftBlueprint, DeckDynamics, MagBootGrip,
-    OrbitalFleetWorld, PlanetaryWorld, SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart,
+    OrbitalFleetWorld, PlanetaryWorld, SurfaceFrame, VehicleAssembly, VehiclePart,
     VesselBerth, VesselDeck, WorldEarthworks,
 };
 use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
@@ -54,7 +54,7 @@ fn orbital_ship_assembly(origin: Vec3) -> VehicleAssembly {
         BlockMold::cube().in_medium(BlockMedium::RocketNozzle).atom_for(Vec3::NEG_Z, &frame),
     ));
     let bp = CraftBlueprint::commission(origin, parts);
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, axes, Vec3::Z))
 }
 
@@ -164,7 +164,7 @@ fn test_docked_ship_crew_resolves_nested_vessel_berth() {
             BlockMold::cube().in_medium(BlockMedium::DockingRing).atom_for(Vec3::NEG_Z, &frame),
         ));
         let bp = CraftBlueprint::commission(origin, parts);
-        let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+        let axes = glam::Quat::IDENTITY;
         VehicleAssembly::from_blueprint(bp, world::CraftPose::parked(origin, axes, Vec3::Z))
     };
     let host_asm = make_docked(Vec3::new(0.0, 260.0, 0.0));
@@ -191,7 +191,7 @@ fn test_zero_g_cockpit_floats_weightlessly_when_engine_is_off() {
     let bp = world::McrnDartBlueprint::new().craft();
     let ship_id = bp.identity();
     let lift = bp.wheel_ground_lift();
-    let pose = world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    let pose = world::CraftPose::parked(origin, glam::Quat::IDENTITY, Vec3::Z);
     assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
 
     struct StepRight;
@@ -265,7 +265,7 @@ fn test_vacuum_eva_stops_against_sealed_exterior_rocket_hull_and_cannot_clip_thr
     let lift = bp.wheel_ground_lift();
     let pose = world::CraftPose::parked(
         Vec3::new(0.0, 0.0, 0.0),
-        VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y),
+        glam::Quat::IDENTITY,
         Vec3::Z,
     );
     assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));

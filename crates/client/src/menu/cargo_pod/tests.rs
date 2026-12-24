@@ -4,7 +4,7 @@ use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
     BiomedCubeWorld, BlockMedium, CraftPose, McrnDartBlueprint, OrbitalFleetWorld, SatchelManifest,
-    VehicleAssembly, VehicleAxes, VesselDeck, WorldEarthworks,
+    VehicleAssembly, VesselDeck, WorldEarthworks,
 };
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar, SatchelPort};
@@ -48,7 +48,7 @@ fn mcrn_dart_north_bulkhead_cabinet_opens_enforces_four_slots_and_travels_with_s
     assert_eq!(cabinet_parts, 4, "MCRN Dart North bulkhead must mount 4 vertical CabinCabinet layers");
 
     let lift = dart.wheel_ground_lift();
-    let axes = VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y);
+    let axes = glam::Quat::IDENTITY;
     let earth_pose = CraftPose::parked(Vec3::new(0.0, 12.0, 0.0), axes, Vec3::Z);
     let assembly = VehicleAssembly::from_blueprint(dart, earth_pose);
     let ship_id = assembly.identity();
