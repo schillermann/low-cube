@@ -1,11 +1,12 @@
 use glam::Vec3;
 use world::{
-    BlockMedium, BlockMold, CompanionPortal, CraftBlueprint, DeckDynamics, MagBootGrip,
-    OrbitalFleetWorld, PlanetaryWorld, SurfaceFrame, VehicleAssembly, VehiclePart,
-    VesselBerth, VesselPhysics, WorldEarthworks,
+    BlockMedium, BlockMold, CompanionPortal, CraftBlueprint, DeckDynamics, OrbitalFleetWorld,
+    PlanetaryWorld, SurfaceFrame, VehicleAssembly, VehiclePart, VesselBerth, VesselPhysics,
+    WorldEarthworks,
 };
 use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};
+use crate::eva_hull::MagBootLock;
 use super::kinematics::{
     BallisticFloat, CabinState, DeckDynamicsField, DeckMotion, DeckOrder, InertialDeck,
     MagBootDeck,
@@ -89,10 +90,10 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     let stride = Vec3::new(0.25, 0.0, 0.0);
 
     let latched_order = DeckOrder::new(stride, 0.0, true, false);
-    let latched_grip = MagBootGrip::evaluate_with_clearance(Some(0.0), Vec3::Y, false, 0.0, 0.0);
+    let latched_boots = MagBootLock::standby().engage_cabin(Some(0.0), Vec3::Y, false, 0.0, 0.0);
     let latched_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(latched_order, Vec3::Y), &field, latched_order),
-        latched_grip,
+        latched_boots,
         latched_order,
     );
     let (pos, vel, _) = latched_motion
@@ -101,10 +102,10 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     assert!((pos.x - 0.25).abs() < 1e-4 && vel.length() < 1e-5, "Latched mag-boots must walk without floating");
 
     let kick_order = DeckOrder::new(Vec3::ZERO, 1.0, true, false);
-    let kick_grip = MagBootGrip::evaluate_with_clearance(Some(0.0), Vec3::Y, true, 0.0, 0.0);
+    let kick_boots = latched_boots.engage_cabin(Some(0.0), Vec3::Y, true, 0.0, 0.0);
     let kick_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(kick_order, Vec3::Y), &field, kick_order),
-        kick_grip,
+        kick_boots,
         kick_order,
     );
     let (kick_pos, kick_vel, _) = kick_motion

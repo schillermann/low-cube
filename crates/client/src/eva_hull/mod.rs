@@ -1,8 +1,10 @@
+mod mag_boots;
 mod survey;
 
 use glam::Vec3;
 use world::PlanetaryWorld;
 
+pub(crate) use self::mag_boots::MagBootLock;
 pub(crate) use self::survey::{EvaContact, EvaHullSurvey, HandholdStride};
 
 const MAX_EVA_SUBSTEP: f32 = 0.18;

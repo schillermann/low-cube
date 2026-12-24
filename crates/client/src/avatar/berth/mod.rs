@@ -9,6 +9,7 @@ use world::{MeshTarget, PlanetaryWorld};
 use crate::attire::{BodyPose, LimbFrame, TabletPresentation};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
 use crate::drive::VehiclePilot;
+use crate::eva_hull::MagBootLock;
 use crate::order::LocomotionOrder;
 use crate::posture::AvatarPosture;
 use super::deck::{DeckFooting, DeckStep};
@@ -51,7 +52,6 @@ impl CockpitBerth {
     pub(super) const fn driving(&self) -> bool { self.pilot.driving() }
     pub(super) const fn riding(&self) -> bool { self.pilot.riding() }
     pub(super) const fn aboard_deck(&self) -> bool { self.footing.aboard() }
-    pub(super) const fn deck_mag_latched(&self) -> bool { self.footing.mag_latched() }
 
     pub(super) fn blend_subtick(&mut self, alpha: f32) { self.pilot.blend_subtick(alpha); }
     pub(super) fn shape_pose(&self, pose: BodyPose) -> BodyPose { self.pilot.shape_pose(pose) }
@@ -155,11 +155,11 @@ impl CockpitBerth {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
-        suit_flags: (bool, bool),
+        suit_gear: (MagBootLock, bool),
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> DeckStep {
-        self.footing.step_aboard(pos, order, pace, player_height, suit_flags, dt, world)
+        self.footing.step_aboard(pos, order, pace, player_height, suit_gear, dt, world)
     }
 
     pub(super) fn interact_seated(

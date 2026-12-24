@@ -3,7 +3,7 @@ use crate::{
     AtmosphericNozzle, AttitudeGuidance, BellProfile, BlockMedium, BodyMooring, BodyMotion,
     BrickStructure, CardinalTurn, CellCoord, CentrifugalRing, CoastingHull, CoriolisDeflection,
     CraftBlueprint, CraftIdentity, CraftPose, DeckDynamics, GimbalTrimDrive, GridBody,
-    InertialForce, MachineKind, MagBootGrip, ModuleSpan, ModuleSpec, NozzleOutput, PilotOrder,
+    InertialForce, MachineKind, ModuleSpan, ModuleSpec, NozzleOutput, PilotOrder,
     PropulsionDrive, RawAtom, ScalableBellArray, ScalableKind, ThrustGravity, VacuumNozzle,
     VehicleAssembly, VehiclePart, ZeroGravityField,
 };
@@ -34,15 +34,6 @@ fn test_coriolis_deflects_moving_crew_sideways() {
 fn test_deck_dynamics_without_thrust_or_spin_is_weightless() {
     let dynamics = DeckDynamics::new(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
     assert!(dynamics.fictitious_acceleration(Vec3::ONE, Vec3::ONE).length() < 1e-6);
-}
-
-#[test]
-fn test_mag_boots_latch_in_zero_g_and_release_on_kick() {
-    let up = Vec3::Y;
-    assert!(MagBootGrip::evaluate_with_clearance(Some(0.0), up, false, 0.0, 0.0).latched());
-    assert!(!MagBootGrip::evaluate_with_clearance(Some(0.0), up, true, 0.0, 0.0).latched());
-    assert!(!MagBootGrip::evaluate_with_clearance(Some(0.0), up, false, 96.0, 0.0).latched());
-    assert!(!MagBootGrip::evaluate_with_clearance(None, up, false, 0.0, 0.0).latched());
 }
 
 fn free_body_from_grid(grid: BrickStructure) -> GridBody {

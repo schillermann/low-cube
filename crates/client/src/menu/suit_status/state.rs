@@ -17,24 +17,6 @@ pub enum SuitBootsState {
 }
 
 impl SuitBootsState {
-    pub const fn from_rig(equipped: bool, armed: bool, latched: bool) -> Self {
-        if !equipped {
-            Self::Unequipped
-        } else {
-            Self::from_flags(armed, latched)
-        }
-    }
-
-    pub const fn from_flags(armed: bool, latched: bool) -> Self {
-        if !armed {
-            Self::Off
-        } else if latched {
-            Self::Locked
-        } else {
-            Self::Armed
-        }
-    }
-
     pub(super) const fn readout(self) -> (&'static str, Vec3) {
         match self {
             Self::Unequipped => ("NONE", DIM_BLUE),

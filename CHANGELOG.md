@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.7] - 2026-12-24
+
+### Added
+- Added unified, behavior-oriented `MagBootLock` (`crates/client/src/eva_hull/mag_boots.rs`) encapsulating `0 g` magnetic boot toggle, `1 g` magnetic capture (`9.81 m/s²`, `1.45 m` reach), cabin/exterior locked walking, `MagBootClack` audio triggers, and `SuitBootsState` telemetry without exposing matchable variants.
+
+### Changed
+- Removed duplicate `world::MagBootGrip` (`crates/world/src/grid_body/forces.rs`) and `ZeroGFlight::MagBootLatch` (`crates/client/src/zero_g_flight.rs`), migrating `MagBootDeck`, `ShipDeckFrame`, `ZeroGFlight`, and `AvatarBody` onto the single shared `MagBootLock` across airlock transitions.
+- Unified exterior EVA mag-boot engagement (`EvaContact::MagSurface`) to use the same smooth `1 g` magnetic capture and bounded standoff settling instead of single-frame teleport snaps.
+- Removed redundant `DeckFooting::mag_latched`, `CockpitBerth::deck_mag_latched`, `AvatarBody::mag_boots_latched`, and `SuitBootsState::from_rig`/`from_flags`.
+
 ## [0.220.6] - 2026-12-24
 
 ### Changed

@@ -1,5 +1,6 @@
 use glam::Vec3;
-use world::{CraftIdentity, DeckDynamics, InertialForce, MagBootGrip, VesselPhysics};
+use world::{CraftIdentity, DeckDynamics, InertialForce, VesselPhysics};
+use crate::eva_hull::MagBootLock;
 use super::g_load::HighGBurden;
 
 const MICROGRAVITY_ACCEL_SQ: f32 = 0.09;
@@ -162,44 +163,29 @@ impl<M: DeckMotion> DeckMotion for InertialDeck<'_, M> {
     }
 }
 
-/// `DeckMotion` decorator clamping astronauts onto a `0 g` hull via `MagBootGrip` until `Space` kick-off (`3` fields).
+/// `DeckMotion` decorator delegating `0 g` magnetic boot capture and surface lock to `MagBootLock` (`3` fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct MagBootDeck<M> {
     inner: M,
-    grip: MagBootGrip,
+    boots: MagBootLock,
     order: DeckOrder,
 }
 
 impl<M> MagBootDeck<M> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: M, grip: MagBootGrip, order: DeckOrder) -> Self {
-        Self { inner, grip, order }
+    pub(super) const fn new(inner: M, boots: MagBootLock, order: DeckOrder) -> Self {
+        Self { inner, boots, order }
     }
 }
 
-const MAG_CAPTURE_ACCEL: f32 = 9.81;
-const MAG_CAPTURE_MAX_SPEED: f32 = 3.0;
-const MAG_CAPTURE_TANGENT_DRAG: f32 = 4.0;
-
 impl<M: DeckMotion> DeckMotion for MagBootDeck<M> {
     fn advance(&self, state: CabinState, dt: f32) -> CabinState {
-        match self.grip {
-            MagBootGrip::Disengaged => self.inner.advance(state, dt),
-            MagBootGrip::Capturing { hull_up } => {
-                let (pos, vel, up) = self.inner.advance(state, dt).transfer(|p, v, u| (p, v, u));
-                let normal_v = vel.dot(hull_up);
-                let tangent_v = (vel - hull_up * normal_v) * (1.0 - (MAG_CAPTURE_TANGENT_DRAG * dt).clamp(0.0, 1.0));
-                let next_normal_v = (normal_v - MAG_CAPTURE_ACCEL * dt).max(-MAG_CAPTURE_MAX_SPEED);
-                let next_vel = tangent_v + hull_up * next_normal_v;
-                CabinState::new(pos + (next_vel - vel) * dt, next_vel, up)
-            }
-            MagBootGrip::Latched { hull_up } => {
-                let (local_pos, _, _) = state.transfer(|p, v, u| (p, v, u));
-                let (local_stride, _, _) = self.order.transfer(|s, j, d| (s, j, d));
-                let tangent_stride = local_stride - hull_up * local_stride.dot(hull_up);
-                CabinState::new(local_pos + tangent_stride, Vec3::ZERO, hull_up)
-            }
-        }
+        let (local_pos, _, _) = state.transfer(|p, v, u| (p, v, u));
+        let (local_stride, _, _) = self.order.transfer(|s, j, d| (s, j, d));
+        let (pos, vel, up) = self.boots.step_cabin(local_pos, local_stride, dt, || {
+            self.inner.advance(state, dt).transfer(|p, v, u| (p, v, u))
+        });
+        CabinState::new(pos, vel, up)
     }
 }
 

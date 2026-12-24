@@ -100,7 +100,7 @@ pub use grid_body::{
     AtmosphericNozzle, BellProfile, BodyMooring, BodyMotion, CentrifugalRing, CoastingHull,
     CoriolisDeflection, CrustMason, CrustSurvey, DeckDynamics, DockedLink, DockingClamp,
     DockingPort, FlangeHoist, FlangeMason, FlangeSurvey, FleetDockyard, GimbalTrimDrive, GridBody,
-    GridFleet, HullMason, InertialForce, MagBootGrip, NozzleBurn, NozzleOutput, PropulsionDrive,
+    GridFleet, HullMason, InertialForce, NozzleBurn, NozzleOutput, PropulsionDrive,
     PropulsionWrench, ScalableBellArray, SurfaceFleetView, ThrustGravity, VacuumNozzle,
     ZeroGravityField,
 };

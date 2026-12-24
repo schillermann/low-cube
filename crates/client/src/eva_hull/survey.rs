@@ -12,8 +12,8 @@ pub(crate) enum EvaContact {
     FreeDrift,
     /// Within gloved arm's reach of a solid hull surface (hand-over-hand crawl and Space push-off).
     Handhold { away_normal: Vec3, surface_vel: Vec3 },
-    /// Magnetic boot soles locked onto a solid hull surface (surface walking and Space kick-off).
-    MagLatched { hull_normal: Vec3, surface_vel: Vec3, standoff_target: Vec3 },
+    /// Magnetic boot surface within capture (`<= 1.45 m`) or sole-lock (`<= 0.09 m`) reach.
+    MagSurface { hull_normal: Vec3, surface_vel: Vec3, standoff_target: Vec3, clearance: f32 },
 }
 
 /// Read-only solid-voxel survey classifying exterior `0 g` Mag-Boot latch vs. gloved handhold vs. free drift (`2` fields).
@@ -39,16 +39,17 @@ impl<'a> EvaHullSurvey<'a> {
     }
 
     fn probe_boot_latch(&self, position: Vec3, right: Vec3, fwd: Vec3, up: Vec3) -> Option<EvaContact> {
-        for h in [-0.98f32, -1.08, -1.22] {
+        for h in [-0.98f32, -1.04, -1.20, -1.45, -1.75, -2.05, -2.38] {
             let sole = position + up * h;
             for offset in [Vec3::ZERO, right * 0.18, -right * 0.18, fwd * 0.18, -fwd * 0.18] {
                 let pt = sole + offset;
                 if self.world.opaque_at(pt) {
                     let surface_vel = self.world.hull_velocity_at(pt).unwrap_or(Vec3::ZERO);
-                    return Some(EvaContact::MagLatched {
+                    return Some(EvaContact::MagSurface {
                         hull_normal: up,
                         surface_vel,
                         standoff_target: position,
+                        clearance: (-h - 0.95).max(0.0),
                     });
                 }
             }
@@ -66,10 +67,11 @@ impl<'a> EvaHullSurvey<'a> {
                     let standoff = position + hull_normal * (depth + WALL_LATCH_STANDOFF);
                     if EvaHullGuard::new(hull_normal, self.world).clear_at(standoff) {
                         let surface_vel = self.world.hull_velocity_at(pt).unwrap_or(Vec3::ZERO);
-                        return Some(EvaContact::MagLatched {
+                        return Some(EvaContact::MagSurface {
                             hull_normal,
                             surface_vel,
                             standoff_target: standoff,
+                            clearance: 0.0,
                         });
                     }
                 }

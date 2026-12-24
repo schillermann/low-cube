@@ -114,16 +114,13 @@ impl AvatarBody {
             self.flight.disarm_mag_boots();
         }
     }
-    pub fn mag_boots_latched(&self) -> bool {
-        self.flight.mag_boots_armed() && (self.flight.mag_boots_latched() || self.berth.deck_mag_latched())
-    }
-    pub fn latched_hull_up(&self) -> Option<Vec3> { self.flight.latched_hull_up() }
+    pub fn latched_hull_up(&self) -> Option<Vec3> { self.flight.mag_boot_lock().latched_up() }
     pub fn emit_hud(
         &self, sight: &AvatarSight, suit_gear: (bool, crate::attire::ToolNozzle, world::SuitRig),
         bindings: &ActionBindings, vp: Mat4, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget,
     ) {
         let (lamp, nozzle, rig) = suit_gear;
-        let boots = crate::menu::SuitBootsState::from_rig(rig.mag_boots_equipped(), self.flight.mag_boots_armed(), self.mag_boots_latched());
+        let boots = self.flight.mag_boot_lock().hud_status(rig.mag_boots_equipped());
         let suit = crate::menu::SuitTelemetry::from_rig(boots, lamp, nozzle, rig);
         self.berth.emit_hud(self.posture, suit, sight, bindings, vp, frame, target);
     }
@@ -264,15 +261,16 @@ impl AvatarBody {
         world: &dyn PlanetaryWorld,
     ) -> Option<(Vec3, Vec3)> {
         let prev = self.span.current();
-        let armed = self.flight.mag_boots_armed();
-        let (final_pos, deck_up, deck_g) = match self.berth.step_aboard(prev, order, 6.0, EYE_SUPPORT_HEIGHT, (armed, g_vest), dt, world) {
-            DeckStep::Aboard { position, deck_up, proper_g } => (position, deck_up, Some(proper_g)),
-            DeckStep::Disembarked { position, deck_up, world_vel, ship_vel } => {
+        let boots = self.flight.mag_boot_lock();
+        let (final_pos, deck_up, deck_g, next_boots) = match self.berth.step_aboard(prev, order, 6.0, EYE_SUPPORT_HEIGHT, (boots, g_vest), dt, world) {
+            DeckStep::Aboard { position, deck_up, proper_g, boots } => (position, deck_up, Some(proper_g), boots),
+            DeckStep::Disembarked { position, deck_up, world_vel, ship_vel, boots } => {
                 self.flight.inherit_velocity(world_vel, ship_vel);
-                (position, deck_up, None)
+                (position, deck_up, None, boots)
             }
             DeckStep::Planetary => return None,
         };
+        self.flight.sync_mag_boots(next_boots);
         self.posture = DeckPosture::new(world).advance(self.posture, order, prev, final_pos, deck_up, deck_g, g_vest, dt);
         Some((final_pos, deck_up))
     }

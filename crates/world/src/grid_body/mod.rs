@@ -34,7 +34,7 @@ pub use self::fleet_surface::FleetSurfaceOps;
 pub use self::fleet_docking::FleetDockyard;
 pub use self::fleet_surface::SurfaceFleetView;
 pub use self::forces::{
-    CentrifugalRing, CoriolisDeflection, DeckDynamics, InertialForce, MagBootGrip, ThrustGravity,
+    CentrifugalRing, CoriolisDeflection, DeckDynamics, InertialForce, ThrustGravity,
     ZeroGravityField,
 };
 pub use self::hull_edit::HullMason;

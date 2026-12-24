@@ -1,6 +1,7 @@
 use glam::Vec3;
 use world::PlanetaryWorld;
 use crate::envelope::BodyEnvelope;
+use crate::eva_hull::MagBootLock;
 use crate::gait::LocomotionGait;
 use crate::phase::{
     AirborneFlight, AsymmetricGravity, CanopyBraking, FlightContext, FlightPhase, GroundedFlight,
@@ -19,9 +20,8 @@ pub trait GravitationalFlight: Send + Sync {
     fn sync_jetpack(&mut self, _equipped: bool) {}
     fn command_vertical_thrust(&mut self, _vertical: f32) {}
     fn jetpack_firing(&self) -> bool { false }
-    fn mag_boots_armed(&self) -> bool { false }
-    fn mag_boots_latched(&self) -> bool { false }
-    fn latched_hull_up(&self) -> Option<Vec3> { None }
+    fn mag_boot_lock(&self) -> MagBootLock { MagBootLock::disengaged() }
+    fn sync_mag_boots(&mut self, _boots: MagBootLock) {}
     fn orient_gaze(&mut self, _facing: Vec3) {}
     fn advance(
         &mut self,

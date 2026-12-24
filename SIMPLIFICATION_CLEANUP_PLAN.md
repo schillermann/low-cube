@@ -78,18 +78,17 @@ Dieser Plan räumt die strukturellen Grundprobleme rund um **Raumschiff-Koordina
 
 ---
 
-### Phase 4 — Einheitliches, verhaltensbasiertes Mag-Boot-Modell (innen + außen, ohne externes `match`)
+### Phase 4 — Einheitliches, verhaltensbasiertes Mag-Boot-Modell (innen + außen, ohne externes `match`) ✅
 **Risiko:** Mittel | **Aufwand:** Mittel | **Effekt:** Kein Auseinanderdriften mehr zwischen Cockpit- und EVA-Mag-Boots, kein verteiltes `switch/case`
 
-- [ ] **Ein einziges verhaltensbasiertes `MagBootLock` statt `MagBootGrip` + `MagBootLatch`:**
-  - Keine öffentlichen Enum-Varianten, die von `MagBootDeck` und `ZeroGFlight` extern auseinandergematcht werden („Tell, Don't Ask“).
-  - Stattdessen kapselt `MagBootLock` (`Copy`, monomorph im Hot-Loop) das Verhalten selbst:
-    - Übergänge (`toggle`, `engage_over_surface`, `release_on_kick`) lösen an **einem einzigen Ort** den Sound (`MagBootClack::engage`/`release`) und den HUD-Status (`SuitBootsState`) aus — keine doppelte `flight.mag_boots_latched() || berth.deck_mag_latched()`-Veroderung mehr.
-    - Bewegung wird direkt über das Objekt angewendet (`step_cabin(state, stride, dt)` / `step_exterior(pos, vel, surface_vel, stride, dt)`), sodass `MagBootDeck` (weiterhin Decorator über `DeckMotion`) und `ZeroGFlight` nur delegieren statt Varianten zu prüfen.
-- [ ] **Außen-Mag-Boot-Anzug angleichen:**
-  - Außen in `ZeroGFlight` nutzt dasselbe weiche `1 g`-Magnet-Heranziehen statt hartem Teleport-Sprung (`standoff_target`).
-- [ ] **Sauberer Übergang an der Luftschleusen-Schwelle:**
-  - Beim Durchfliegen der offenen Tür bleibt `MagBootLock` konsistent erhalten, ohne Geschwindigkeits- oder Status-Sprünge beim Wechsel `ZeroGFlight ↔ ShipDeckFrame`.
+- [x] **Ein einziges verhaltensbasiertes `MagBootLock` statt `MagBootGrip` + `MagBootLatch`:**
+  - `world::MagBootGrip` und `ZeroGFlight::MagBootLatch` komplett gelöscht; `MagBootLock` (`crates/client/src/eva_hull/mag_boots.rs`, `1` privates Feld, `Copy`, monomorph, `0` öffentliche Enum-Varianten) kapselt das gesamte Verhalten ohne externes `match`.
+  - Übergänge (`toggle`, `disarm`, `engage_cabin`, `engage_exterior`, `release_contact`) lösen an **einem einzigen Ort** den Sound (`MagBootClack::engage`/`release`) und den HUD-Status (`SuitBootsState`) aus — `AvatarBody::mag_boots_latched()`, `CockpitBerth::deck_mag_latched()`, `DeckFooting::mag_latched` und `SuitBootsState::from_rig`/`from_flags` komplett entfernt.
+  - Bewegung wird direkt über `step_cabin` / `step_exterior` angewendet, sodass `MagBootDeck` und `ZeroGFlight` nur delegieren.
+- [x] **Außen-Mag-Boot-Anzug angeglichen:**
+  - Außen in `ZeroGFlight` nutzt dasselbe weiche `1 g`-Magnet-Heranziehen (`9.81 m/s²`, bis `1.45 m` Reichweite) und begrenztes Standoff-Einpendeln statt hartem Teleport-Sprung.
+- [x] **Sauberer Übergang an der Luftschleusen-Schwelle:**
+  - `ShipDeckFrame` und `ZeroGFlight` teilen dieselbe `MagBootLock`-Instanz über `GravitationalFlight::{mag_boot_lock, sync_mag_boots}` ohne Zustands- oder Audio-Sprung beim Durchfliegen offener Türen.
 
 **Abnahme Phase 4:** Nur noch 1 Mag-Boot-Typ im gesamten Workspace, 0 externe `match`-Blöcke auf Boot-Zustände; alle `world_2`-Szenarien (außen an Hülle, durch offene Schleuse, schwebend im Cockpit, Einrasten auf Boden) grün.
 

@@ -9,7 +9,8 @@ mod mag_boot_tests;
 mod tests;
 
 use glam::Vec3;
-use world::{CraftIdentity, CraftPose, DeckDynamics, MagBootGrip, PlanetaryWorld};
+use world::{CraftIdentity, CraftPose, DeckDynamics, PlanetaryWorld};
+use crate::eva_hull::MagBootLock;
 use crate::order::LocomotionOrder;
 use self::cabin_walls::HullCabinWalls;
 use self::kinematics::{
@@ -20,8 +21,8 @@ use self::kinematics::{
 /// Polymorphic outcome of advancing ship-local deck footing (`Aboard`, Newtonian `Disembarked`, or `Planetary`).
 #[derive(Clone, Copy, Debug)]
 pub(in crate::avatar) enum DeckStep {
-    Aboard { position: Vec3, deck_up: Vec3, proper_g: f32 },
-    Disembarked { position: Vec3, deck_up: Vec3, world_vel: Vec3, ship_vel: Vec3 },
+    Aboard { position: Vec3, deck_up: Vec3, proper_g: f32, boots: MagBootLock },
+    Disembarked { position: Vec3, deck_up: Vec3, world_vel: Vec3, ship_vel: Vec3, boots: MagBootLock },
     Planetary,
 }
 
@@ -34,9 +35,9 @@ impl<'a> InertialBootDeck<'a> {
         Self { origin }
     }
 
-    fn propelled(force_field: &'a dyn world::InertialForce, grip: MagBootGrip, order: DeckOrder) -> Self {
+    fn propelled(force_field: &'a dyn world::InertialForce, boots: MagBootLock, order: DeckOrder) -> Self {
         let inertial = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), force_field, order);
-        Self::new(MagBootDeck::new(inertial, grip, order))
+        Self::new(MagBootDeck::new(inertial, boots, order))
     }
 }
 
@@ -70,11 +71,11 @@ impl ShipDeckFrame {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
-        suit_flags: (bool, bool),
+        suit_gear: (MagBootLock, bool),
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> (DeckFooting, DeckStep) {
-        let (mag_boots_armed, g_vest) = suit_flags;
+        let (boots, g_vest) = suit_gear;
         let (local_pos, local_vel, linear_vel) = self.kinematics;
         let hull_rot = self.pose.hull_rotation();
         let inv_rot = hull_rot.inverse();
@@ -94,25 +95,21 @@ impl ShipDeckFrame {
         };
         let force_field = CrustGravity::new(DeckDynamicsField::new(self.dynamics), crust_pull_local);
         let static_accel_sq = world::InertialForce::acceleration_at(&force_field, local_pos, Vec3::ZERO).length_squared();
-        let grip = if mag_boots_armed {
-            MagBootGrip::evaluate_with_clearance(
-                deck_clearance,
-                Vec3::Y,
-                order.jump_active(),
-                static_accel_sq,
-                local_vel.y,
-            )
-        } else {
-            MagBootGrip::Disengaged
-        };
+        let next_boots = boots.engage_cabin(
+            deck_clearance,
+            hull_up_world,
+            order.jump_active(),
+            static_accel_sq,
+            local_vel.y,
+        );
 
         let world_stride = order.surface_stride(hull_up_world, pace * dt);
         let deck_order = DeckOrder::new(inv_rot * world_stride, order.vertical_thrust(), on_hull_deck, g_vest);
-        let deck_motion = InertialBootDeck::propelled(&force_field, grip, deck_order);
+        let deck_motion = InertialBootDeck::propelled(&force_field, next_boots, deck_order);
         let floor_motion = HullDeckFloor::new(
             deck_motion,
             self.craft,
-            (player_height, grip.latched()),
+            (player_height, next_boots.latched()),
             world,
         );
         let motion = HullCabinWalls::new(floor_motion, self.craft, player_height, world);
@@ -134,10 +131,9 @@ impl ShipDeckFrame {
                 craft: next_frame.craft(),
                 local_pos: next_pos,
                 local_vel: handoff_vel,
-                mag_latched: grip.latched(),
             };
             let proper_g = self.dynamics.local_proper_accel().length() / 9.81;
-            (footing, DeckStep::Aboard { position: final_world, deck_up: world_up, proper_g })
+            (footing, DeckStep::Aboard { position: final_world, deck_up: world_up, proper_g, boots: next_boots })
         } else {
             let world_omega = hull_rot * self.dynamics.local_omega();
             let arm = final_world - self.pose.origin();
@@ -145,7 +141,7 @@ impl ShipDeckFrame {
             let world_vel = ship_vel + hull_rot * next_vel;
             (
                 DeckFooting::Planetary,
-                DeckStep::Disembarked { position: final_world, deck_up: world_up, world_vel, ship_vel },
+                DeckStep::Disembarked { position: final_world, deck_up: world_up, world_vel, ship_vel, boots: next_boots },
             )
         }
     }
@@ -159,7 +155,6 @@ pub(in crate::avatar) enum DeckFooting {
         craft: CraftIdentity,
         local_pos: Vec3,
         local_vel: Vec3,
-        mag_latched: bool,
     },
 }
 
@@ -172,13 +167,9 @@ impl DeckFooting {
         matches!(self, Self::Aboard { .. })
     }
 
-    pub(in crate::avatar) const fn mag_latched(&self) -> bool {
-        matches!(self, Self::Aboard { mag_latched: true, .. })
-    }
-
     pub(in crate::avatar) const fn boarded(craft: CraftIdentity, local_pos: Vec3) -> Self {
         if craft.assigned() {
-            Self::Aboard { craft, local_pos, local_vel: Vec3::ZERO, mag_latched: false }
+            Self::Aboard { craft, local_pos, local_vel: Vec3::ZERO }
         } else {
             Self::Planetary
         }
@@ -261,18 +252,14 @@ impl DeckFooting {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
-        suit_flags: (bool, bool),
+        suit_gear: (MagBootLock, bool),
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> DeckStep {
         let Some(frame) = self.resolve_deck(pos, player_height, world) else {
             return DeckStep::Planetary;
         };
-        let was_latched = self.mag_latched();
-        let (next_footing, outcome) = frame.advance(order, pace, player_height, suit_flags, dt, world);
-        if !was_latched && next_footing.mag_latched() {
-            acoustics::AcousticWave::thump(&acoustics::MagBootClack::engage());
-        }
+        let (next_footing, outcome) = frame.advance(order, pace, player_height, suit_gear, dt, world);
         *self = next_footing;
         outcome
     }
