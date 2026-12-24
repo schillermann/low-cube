@@ -5,6 +5,7 @@ mod atom_signal;
 mod brick;
 mod colonize;
 mod coord;
+mod hatch_motion;
 mod inertia;
 mod module;
 mod module_mesh;

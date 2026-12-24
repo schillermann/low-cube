@@ -197,6 +197,12 @@ impl<'a> CrustMason<'a> {
         (regrown, true)
     }
 
+    pub fn step_hatches(self, dt: f32) -> (Vec<(i32, i32)>, bool) {
+        let mut cells = Vec::new();
+        let _ = self.grid.step_hatches(dt, |coord| cells.push(coord.planar()));
+        (cells, self.grid.hatches_active())
+    }
+
     pub fn apply_sector(self, strata: &NaturalStrata, gsu: i32, gsv: i32, blocks: &[crate::SnapshotBlock]) {
         SectorCanvas::new(self.grid).apply(strata, gsu, gsv, blocks);
     }

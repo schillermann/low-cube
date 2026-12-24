@@ -53,7 +53,8 @@ impl<W> OrbitalFleetWorld<W> {
                 touchdown.confine_body(body, dt);
             }
         }
-        moved
+        let hatches_moved = self.fleet.step_hatches(dt);
+        moved || hatches_moved
     }
 }
 

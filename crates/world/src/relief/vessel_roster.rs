@@ -97,4 +97,16 @@ impl<'a> DomainAlteration<'a> {
             .apply_signal_at(u, v, layer_elev, command)
             .map(|active| (active, AlteredDomain::Terrain((u, v))))
     }
+
+    pub fn step_hatches(self, dt: f32) -> (Vec<(i32, i32)>, bool) {
+        let mut active = false;
+        self.rigs.visit_bodies_mut(|rig| {
+            let _ = rig.hull_mason().step_hatches(dt);
+            active |= rig.structure().hatches_active();
+        });
+        let _ = self.fleet.step_hatches(dt);
+        active |= self.fleet.hatches_active();
+        let (cells, crust_active) = self.crust.crust_mut().step_hatches(dt);
+        (cells, active || crust_active)
+    }
 }

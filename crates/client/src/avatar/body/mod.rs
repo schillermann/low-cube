@@ -41,6 +41,11 @@ impl AvatarBody {
     pub const fn driving(&self) -> bool { self.berth.driving() }
     pub fn perished(&self) -> bool { self.posture.perished() }
     pub fn relocate(&mut self, next_pos: Vec3) { self.span = self.span.advanced(next_pos); }
+    pub fn nudge_position(&mut self, next_pos: Vec3) {
+        if (next_pos - self.span.current()).length_squared() > 1e-8 {
+            self.span = self.span.advanced(next_pos);
+        }
+    }
     pub fn settle_span(&mut self) { self.span = self.span.settled(); }
     pub fn shape_pose(&self, pose: BodyPose) -> BodyPose { self.berth.shape_pose(pose) }
     pub fn pilot_craft(&self) -> world::PilotCraft { self.berth.pilot_craft() }

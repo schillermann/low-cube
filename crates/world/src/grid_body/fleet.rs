@@ -126,6 +126,20 @@ impl GridFleet {
         moved
     }
 
+    pub fn step_hatches(&mut self, dt: f32) -> bool {
+        let mut moved = false;
+        for body in &mut self.bodies {
+            if body.hull_mason().step_hatches(dt) {
+                moved = true;
+            }
+        }
+        moved
+    }
+
+    pub fn hatches_active(&self) -> bool {
+        self.bodies.iter().any(|b| b.structure().hatches_active())
+    }
+
     pub fn couple_nearby_docking_rings(&mut self) -> bool {
         let mut dockyard = FleetDockyard::new(&mut self.bodies);
         let coupled = dockyard.couple_nearby();

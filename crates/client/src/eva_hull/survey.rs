@@ -1,122 +1,9 @@
 use glam::Vec3;
 use world::PlanetaryWorld;
+use super::{EvaBodyFrame, EvaHullGuard};
 
-const MAX_EVA_SUBSTEP: f32 = 0.18;
-const EVA_BODY_RADIUS: f32 = 0.20;
-const EVA_DIAG_RADIUS: f32 = 0.145;
 const HANDHOLD_CRAWL_SPEED: f32 = 2.4;
 const WALL_LATCH_STANDOFF: f32 = 1.00;
-
-/// Orthonormal EVA body axes (`right`, `fwd`, `up`) derived from an arbitrary gravity or hull normal (`3` fields).
-#[derive(Clone, Copy, Debug)]
-struct EvaBodyFrame {
-    right: Vec3,
-    fwd: Vec3,
-    up: Vec3,
-}
-
-impl EvaBodyFrame {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(right: Vec3, fwd: Vec3, up: Vec3) -> Self {
-        Self { right, fwd, up }
-    }
-
-    fn aligned(surface_up: Vec3) -> Self {
-        let up = if surface_up.length_squared() > 1e-4 {
-            surface_up.normalize()
-        } else {
-            Vec3::Y
-        };
-        let ref_axis = if up.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
-        let right = up.cross(ref_axis).normalize_or_zero();
-        let fwd = right.cross(up).normalize_or_zero();
-        Self::new(right, fwd, up)
-    }
-
-    fn transfer<R>(self, f: impl FnOnce(Vec3, Vec3, Vec3) -> R) -> R {
-        f(self.right, self.fwd, self.up)
-    }
-}
-
-/// Exterior solid-hull collision guard blocking vacuum EVA penetration through spacecraft hulls while allowing open hatches (`2` fields).
-pub(crate) struct EvaHullGuard<'a> {
-    surface_up: Vec3,
-    world: &'a dyn PlanetaryWorld,
-}
-
-impl<'a> EvaHullGuard<'a> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(crate) const fn new(surface_up: Vec3, world: &'a dyn PlanetaryWorld) -> Self {
-        Self { surface_up, world }
-    }
-
-    pub(crate) fn blocked_probes(&self, body_center: Vec3) -> u8 {
-        let (right, fwd, up) = EvaBodyFrame::aligned(self.surface_up).transfer(|r, f, u| (r, f, u));
-        let (r, d) = (EVA_BODY_RADIUS, EVA_DIAG_RADIUS);
-        let ring = [
-            Vec3::ZERO,
-            right * r,
-            -right * r,
-            fwd * r,
-            -fwd * r,
-            (right + fwd) * d,
-            (right - fwd) * d,
-            (-right + fwd) * d,
-            (-right - fwd) * d,
-        ];
-        let mut hits = 0u8;
-        for h in [0.92f32, 0.78, 0.40, 0.0, -0.50, -0.94] {
-            let spine = body_center + up * h;
-            for offset in ring {
-                if self.world.opaque_at(spine + offset) {
-                    hits = hits.saturating_add(1);
-                }
-            }
-        }
-        hits
-    }
-
-    pub(crate) fn step_clear(&self, origin: Vec3, delta: Vec3, velocity: Vec3) -> (Vec3, Vec3) {
-        let dist = delta.length();
-        if dist <= 1e-6 {
-            return (origin, velocity);
-        }
-        let steps = ((dist / MAX_EVA_SUBSTEP).ceil() as usize).clamp(1, 24);
-        let inc = delta / (steps as f32);
-        let mut cur = origin;
-        let mut vel = velocity;
-        for _ in 0..steps {
-            let base_hits = self.blocked_probes(cur);
-            let full = cur + inc;
-            let full_hits = self.blocked_probes(full);
-            if full_hits == 0 || full_hits < base_hits {
-                cur = full;
-                continue;
-            }
-            let mut moved = cur;
-            let mut moved_hits = base_hits;
-            for axis in [Vec3::X, Vec3::Y, Vec3::Z] {
-                let comp = inc.dot(axis);
-                if comp.abs() <= 1e-6 {
-                    continue;
-                }
-                let cand = moved + axis * comp;
-                let cand_hits = self.blocked_probes(cand);
-                if cand_hits == 0 || cand_hits < moved_hits {
-                    moved = cand;
-                    moved_hits = cand_hits;
-                } else if vel.dot(axis) * comp > 0.0 {
-                    vel -= axis * vel.dot(axis);
-                }
-            }
-            if moved == cur {
-                break;
-            }
-            cur = moved;
-        }
-        (cur, vel)
-    }
-}
 
 /// Polymorphic exterior `0 g` EVA hull-contact regime resolved from solid voxel probes.
 #[derive(Clone, Copy, Debug)]
@@ -177,7 +64,7 @@ impl<'a> EvaHullSurvey<'a> {
                     let hull_normal = -dir;
                     let depth = (pt - position).dot(hull_normal);
                     let standoff = position + hull_normal * (depth + WALL_LATCH_STANDOFF);
-                    if EvaHullGuard::new(hull_normal, self.world).blocked_probes(standoff) == 0 {
+                    if EvaHullGuard::new(hull_normal, self.world).clear_at(standoff) {
                         let surface_vel = self.world.hull_velocity_at(pt).unwrap_or(Vec3::ZERO);
                         return Some(EvaContact::MagLatched {
                             hull_normal,

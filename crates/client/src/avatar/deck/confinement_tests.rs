@@ -3,7 +3,7 @@ use world::{
     BlockMedium, BlockMold, CraftBlueprint, McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld,
     SurfaceFrame, VehicleAssembly, VehicleAxes, VehiclePart, VesselDeck, WorldEarthworks,
 };
-use crate::avatar::{AvatarMotor, AvatarOptics, PlanetaryAvatar};
+use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar, SatchelPort};
 use crate::controls::{KeyboardControls, LocomotionTarget};
 use crate::flight::SurfaceFlight;
 use crate::zero_g_flight::ZeroGFlight;
@@ -265,17 +265,34 @@ fn test_vacuum_eva_under_orbital_gravity_falls_in_space_instead_of_walking_on_in
 #[test]
 fn test_mcrn_dart_wall_volume_has_no_vertical_layer_seam_gaps() {
     let bp = McrnDartBlueprint::new().craft();
-    let lift = bp.wheel_ground_lift();
-    let vol = world::HullVolume::new(&bp);
+    let (lift, vol) = (bp.wheel_ground_lift(), world::HullVolume::new(&bp));
     for step in 1..24 {
         let y = 5.0 + lift + (step as f32) * 0.1;
-        for pt in [
-            Vec3::new(1.0, y, 0.0),
-            Vec3::new(-1.0, y, 0.0),
-            Vec3::new(0.0, y, 1.0),
-            Vec3::new(0.0, y, -1.0),
-        ] {
+        for pt in [Vec3::new(1.0, y, 0.0), Vec3::new(-1.0, y, 0.0), Vec3::new(0.0, y, 1.0), Vec3::new(0.0, y, -1.0)] {
             assert!(vol.local_solid(pt), "MCRN Dart bulkhead wall must have no seam gap at {pt:?}");
         }
     }
+}
+
+#[test]
+fn test_armed_mag_boots_pull_hovering_crew_down_onto_zero_g_cockpit_floor() {
+    let origin = Vec3::new(0.0, 260.0, 0.0);
+    let mut world = OrbitalFleetWorld::wrapping(world::BiomedCubeWorld::barren_beveled(16, 1.0));
+    let bp = McrnDartBlueprint::new().craft();
+    let lift = bp.wheel_ground_lift();
+    let pose = world::CraftPose::parked(origin, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::Z);
+    assert!(world.park_moving_vehicle(VehicleAssembly::from_blueprint(bp, pose), Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
+    let mut crew = PlanetaryAvatar::with_flight(
+        origin + Vec3::new(0.45, 6.45 + lift, 0.0),
+        Box::new(ZeroGFlight::wrapping(SurfaceFlight::terrestrial(1.0))),
+    );
+    let mut m = crew.snapshot_manifest();
+    m.credit_code(world::MAG_BOOTS_CODE, 1);
+    assert!(m.equip_suit_code(world::MAG_BOOTS_CODE));
+    crew.commit_manifest(m);
+    assert!(crew.dispatch_trigger(crate::controls::InputTrigger::Key(winit::keyboard::KeyCode::KeyB)));
+    for _ in 0..80 {
+        crew.step_motion(0.02, &IdleKeys, &world);
+    }
+    assert!(eye_of(&crew).y < origin.y + 6.90 + lift);
 }

@@ -6,6 +6,7 @@ use world::{
 };
 use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
 use crate::controls::{KeyboardControls, LocomotionTarget};
+use crate::eva_hull::EvaHullGuard;
 use crate::flight::SurfaceFlight;
 use crate::zero_g_flight::ZeroGFlight;
 
@@ -142,4 +143,155 @@ fn eva_jetpack_oblique_approach_near_door_and_ladder_never_clips_into_hull_wall(
             );
         }
     }
+}
+
+struct RollKeys(f32);
+
+impl KeyboardControls for RollKeys {
+    fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+        target.roll(self.0);
+    }
+}
+
+fn thrust_120hz(guard: &EvaHullGuard<'_>, start: Vec3, dir: Vec3) -> Vec3 {
+    let dt = 1.0 / 120.0_f32;
+    let (mut p, mut v) = (start, Vec3::ZERO);
+    for _ in 0..120 {
+        let next_v = v + dir * (6.8 * dt);
+        (p, v) = guard.step_clear(p, (v + next_v) * (0.5 * dt), next_v);
+    }
+    p
+}
+
+#[test]
+fn eva_120hz_jetpack_escapes_embedded_hull_overlap_without_tunneling_inward() {
+    let (mut world, _, pose, lift) = tilted_deep_space_dart();
+    let jamb_world = pose.world_point_at(Vec3::new(0.5, 5.5 + lift, -1.0));
+    assert_eq!(world.apply_signal_at(jamb_world, SignalCommand::HatchStage(0)), Some(false));
+    let embedded = pose.world_point_at(Vec3::new(-1.25, 6.24 + lift, -0.87));
+    let guard = EvaHullGuard::new(Vec3::Y, &world);
+    assert!(!guard.clear_at(embedded), "Test setup must start overlapping the tilted hull");
+
+    let p_out = thrust_120hz(&guard, embedded, Vec3::NEG_X);
+    assert!(guard.clear_at(p_out), "Outward 120 Hz thrust must finish clear of hull");
+    assert!((p_out - embedded).length() > 2.0, "Outward 120 Hz jetpack must escape freely, not deadlock");
+
+    let p_in = thrust_120hz(&guard, embedded, Vec3::X);
+    let local_in = pose.local_point_of(p_in);
+    assert!(guard.clear_at(p_in), "Inward thrust from overlap must depenetrate clear");
+    assert!(
+        local_in.x < -1.1 || local_in.z < -1.25,
+        "Inward thrust must slide outside hull and never tunnel into cabin (local_in={local_in:?})"
+    );
+}
+
+#[test]
+fn eva_extract_clear_and_idle_nudge_free_embedded_hull_overlap() {
+    let (world, _, pose, lift) = tilted_deep_space_dart();
+    let embedded = pose.world_point_at(Vec3::new(-1.25, 6.24 + lift, -0.87));
+    let guard = EvaHullGuard::new(Vec3::Y, &world);
+    assert!(!guard.clear_at(embedded));
+
+    let extracted = guard.extract_clear(embedded);
+    assert!(guard.clear_at(extracted), "Checkpoint extraction must immediately reach clear surface");
+    assert!(pose.local_point_of(extracted).x < -1.2, "Extraction must push outward, never into cabin");
+
+    let mut cur = embedded;
+    for _ in 0..20 {
+        (cur, _) = guard.step_clear(cur, Vec3::ZERO, Vec3::ZERO);
+    }
+    assert!(guard.clear_at(cur), "Idle depenetration must smoothly free embedded astronaut");
+}
+
+#[test]
+fn eva_collar_roll_near_hull_never_swings_body_into_wall() {
+    let (mut world, _, pose, lift) = tilted_deep_space_dart();
+    let clear_start = EvaHullGuard::new(Vec3::Y, &world)
+        .extract_clear(pose.world_point_at(Vec3::new(-1.25, 6.24 + lift, -0.87)));
+    let inner = PlanetaryAvatar::with_flight(
+        clear_start,
+        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
+    );
+    let mut eva = AirlockAvatar::wrapping(Box::new(inner));
+    equip_jetpack(&mut eva);
+
+    let roll = RollKeys(1.0);
+    for step in 0..60 {
+        let _ = world.step_surface(1.0 / 120.0);
+        eva.step_motion(1.0 / 120.0, &roll, &world);
+        let eye = eva.sight_cone().gaze(|e, _| e);
+        assert!(
+            !world.opaque_at(eye),
+            "Alt+A/D EVA roll near hull must never swing eye into solid wall (step={step})"
+        );
+    }
+}
+
+#[test]
+fn cabin_walls_120hz_escapes_embedded_bulkhead_overlap_without_tunneling() {
+    let (mut world, ship_id, pose, lift) = tilted_deep_space_dart();
+    let embedded_world = pose.world_point_at(Vec3::new(-0.78, 6.12 + lift, 0.0));
+    let mut crew = PlanetaryAvatar::with_flight(
+        embedded_world,
+        Box::new(ZeroGFlight::wrapping(SurfaceFlight::terrestrial(1.0))),
+    );
+    let toward_center = (pose.world_point_at(Vec3::new(0.0, 6.12 + lift, 0.0)) - embedded_world).normalize();
+    let walk_in = WalkKeys(toward_center);
+    for _ in 0..60 {
+        let _ = world.step_surface(1.0 / 120.0);
+        crew.step_motion(1.0 / 120.0, &walk_in, &world);
+    }
+    let live_pose = world.resolve_deck_pose(ship_id).expect("dart live").0;
+    let local_eye = live_pose.local_point_of(crew.sight_cone().gaze(|e, _| e));
+    assert!(
+        local_eye.x > -0.60 && local_eye.x < 0.70,
+        "120 Hz cabin walk must escape bulkhead overlap into clear cockpit (local_eye={local_eye:?})"
+    );
+}
+
+struct IdleKeys;
+
+impl KeyboardControls for IdleKeys {
+    fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, _target: &mut dyn LocomotionTarget) {}
+}
+
+#[test]
+fn opening_airlock_auto_aligns_body_to_tilted_rocket_while_keeping_gaze_on_door() {
+    let (mut world, _, pose, lift) = tilted_deep_space_dart();
+    let jamb_world = pose.world_point_at(Vec3::new(0.5, 5.5 + lift, -1.0));
+    // Re-seal then open to stage 1 (just commanded open) to verify immediate alignment while door slides.
+    assert_eq!(world.apply_signal_at(jamb_world, SignalCommand::HatchStage(0)), Some(false));
+    let start_world = pose.world_point_at(Vec3::new(0.8, 6.4 + lift, -3.5));
+    assert!(world.open_hatch_up_near(start_world).is_none(), "Sealed door must not auto-align");
+
+    assert_eq!(world.apply_signal_at(jamb_world, SignalCommand::HatchStage(1)), Some(false));
+    assert!(world.open_hatch_up_near(start_world).is_some(), "Unsealing door must activate 3.8 m approach zone");
+
+    let mut inner = PlanetaryAvatar::with_flight(
+        start_world,
+        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
+    );
+    let door_world = pose.world_point_at(Vec3::new(0.0, 6.1 + lift, -1.0));
+    aim_at(&mut inner, door_world);
+    let initial_dir = inner.sight_cone().gaze(|_, d| d);
+    let mut eva = AirlockAvatar::wrapping(Box::new(inner));
+    equip_jetpack(&mut eva);
+
+    for _ in 0..80 {
+        let _ = world.step_surface(1.0 / 120.0);
+        eva.step_motion(1.0 / 120.0, &IdleKeys, &world);
+    }
+    let (aligned_eye, aligned_dir) = eva.sight_cone().gaze(|e, d| (e, d));
+    let aligned_up = (aligned_eye - start_world).normalize();
+    let ship_up = pose.normal().normalize();
+    assert!(
+        aligned_up.dot(ship_up) > 0.98,
+        "Astronaut body must auto-align upright to tilted rocket upon opening hatch (dot={})",
+        aligned_up.dot(ship_up)
+    );
+    assert!(
+        aligned_dir.dot(initial_dir) > 0.98,
+        "Crosshair gaze must stay locked on open doorway during horizon roll (dot={})",
+        aligned_dir.dot(initial_dir)
+    );
 }

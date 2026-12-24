@@ -1,19 +1,11 @@
 use glam::Vec3;
 use crate::frame::SurfaceFrame;
-use crate::{MeshTarget, Quad};
+use crate::MeshTarget;
 use super::super::airlock_panel::{JambFixture, JambMount};
 use super::super::cell::GridCell;
-use super::super::timber_grain::BlockMedium;
 use super::super::wedge::WedgeHeading;
-use super::{
-    CHARCOAL, FRAME_DEPTH, FRAME_JAMB, FRAME_RECESS, FRAME_WALL, GUNMETAL, HATCH_EMERALD,
-    HATCH_HALF_WIDTH, HATCH_SPAN_HEIGHT, MCRN_ORANGE, RAIL_STEEL,
-};
-
-const COLLAR_LIP: f32 = 0.04;
-const COLLAR_CHEEK: f32 = 0.006;
-const LEAF_INSET: f32 = 0.01;
-const LEAF_THICKNESS: f32 = 0.085;
+use super::aperture_mesh::ApertureSculpture;
+use super::{FRAME_DEPTH, FRAME_JAMB, FRAME_RECESS, FRAME_WALL, HATCH_HALF_WIDTH, HATCH_SPAN_HEIGHT};
 
 /// Encapsulated recessed `1.50 m × 2.45 m` bulkhead doorway geometry framing a `1.00 m` clear passage (`4` fields).
 #[derive(Clone, Copy, Debug)]
@@ -136,27 +128,61 @@ impl HatchAperture {
         } else {
             (v, self.v_span.0, self.v_span.1)
         };
-        let clear = lat > lat0 + FRAME_JAMB
-            && lat < lat1 - FRAME_JAMB
+        let clear = lat > lat0 + FRAME_JAMB + 1e-3
+            && lat < lat1 - FRAME_JAMB - 1e-3
             && elev >= bot
             && elev < top - FRAME_WALL;
         !clear
     }
 
-    /// Returns whether `(u, v, elev)` lies inside the exterior approach corridor of an open airlock doorway.
+    /// Visits exact ship-local solid AABBs (`min, max`) for a sealed leaf or the 3 open-doorway frame bars.
+    pub(crate) fn visit_solid_boxes(
+        &self,
+        anchor: (i32, i32),
+        passable: bool,
+        visit: &mut impl FnMut(Vec3, Vec3),
+    ) {
+        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
+        let half = GridCell::SPAN * 0.5;
+        let ns = matches!(self.heading, WedgeHeading::North | WedgeHeading::South);
+        let (d0, d1) = if ns {
+            let v0 = (anchor.1 as f32) * GridCell::SPAN - half;
+            (v0, v0 + GridCell::SPAN)
+        } else {
+            let u0 = (anchor.0 as f32) * GridCell::SPAN - half;
+            (u0, u0 + GridCell::SPAN)
+        };
+        let (l0, l1) = if ns { (fu0 - half, fu1 - half) } else { (fv0 - half, fv1 - half) };
+        let mut emit = |a0: f32, a1: f32, y0: f32, y1: f32| {
+            if ns {
+                visit(Vec3::new(a0, y0, d0), Vec3::new(a1, y1, d1));
+            } else {
+                visit(Vec3::new(d0, y0, a0), Vec3::new(d1, y1, a1));
+            }
+        };
+        if !passable {
+            emit(l0, l1, bot, top);
+        } else {
+            emit(l0, l0 + FRAME_JAMB, bot, top);
+            emit(l1 - FRAME_JAMB, l1, bot, top);
+            emit(l0 + FRAME_JAMB, l1 - FRAME_JAMB, top - FRAME_WALL, top);
+        }
+    }
+
+    /// Returns whether `(u, v, elev)` lies inside the exterior approach zone of an opening or open airlock doorway.
     pub(crate) fn in_approach_corridor(&self, u: f32, v: f32, elev: f32, open: bool) -> bool {
         if !open {
             return false;
         }
         let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
-        if elev < bot - 0.45 || elev > top + 0.45 {
+        if elev < bot - 1.0 || elev > top + 1.0 {
             return false;
         }
         match self.heading {
-            WedgeHeading::South => u >= fu0 - 0.5 && u <= fu1 + 0.5 && v >= fv0 - 2.6 && v <= fv1 + 0.45,
-            WedgeHeading::North => u >= fu0 - 0.5 && u <= fu1 + 0.5 && v >= fv0 - 0.45 && v <= fv1 + 2.6,
-            WedgeHeading::West => v >= fv0 - 0.5 && v <= fv1 + 0.5 && u >= fu0 - 2.6 && u <= fu1 + 0.45,
-            WedgeHeading::East => v >= fv0 - 0.5 && v <= fv1 + 0.5 && u >= fu0 - 0.45 && u <= fu1 + 2.6,
+            WedgeHeading::South => u >= fu0 - 1.2 && u <= fu1 + 1.2 && v >= fv0 - 3.8 && v <= fv1 + 0.55,
+            WedgeHeading::North => u >= fu0 - 1.2 && u <= fu1 + 1.2 && v >= fv0 - 0.55 && v <= fv1 + 3.8,
+            WedgeHeading::West => v >= fv0 - 1.2 && v <= fv1 + 1.2 && u >= fu0 - 3.8 && u <= fu1 + 0.55,
+            WedgeHeading::East => v >= fv0 - 1.2 && v <= fv1 + 1.2 && u >= fu0 - 0.55 && u <= fu1 + 3.8,
         }
     }
 
@@ -175,102 +201,7 @@ impl HatchAperture {
         cell == expected
     }
 
-    pub(super) fn emit_frame(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
-        BlockMedium::emit_box(fu0, fu1, fv0, fv1, bot, bot + FRAME_WALL, frame, CHARCOAL, MCRN_ORANGE, true, target);
-        BlockMedium::emit_box(fu0, fu1, fv0, fv1, top - FRAME_WALL, top, frame, CHARCOAL, MCRN_ORANGE, true, target);
-        if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
-            BlockMedium::emit_box(fu0, fu0 + FRAME_JAMB, fv0, fv1, bot + FRAME_WALL, top - FRAME_WALL, frame, CHARCOAL, GUNMETAL, true, target);
-            BlockMedium::emit_box(fu1 - FRAME_JAMB, fu1, fv0, fv1, bot + FRAME_WALL, top - FRAME_WALL, frame, CHARCOAL, GUNMETAL, true, target);
-        } else {
-            BlockMedium::emit_box(fu0, fu1, fv0, fv0 + FRAME_JAMB, bot + FRAME_WALL, top - FRAME_WALL, frame, CHARCOAL, GUNMETAL, true, target);
-            BlockMedium::emit_box(fu0, fu1, fv1 - FRAME_JAMB, fv1, bot + FRAME_WALL, top - FRAME_WALL, frame, CHARCOAL, GUNMETAL, true, target);
-        }
-    }
-
-    pub(super) fn emit_recess_collar(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
-        let (ru0, ru1, rv0, rv1) = match self.heading {
-            WedgeHeading::East => (fu1, fu1 + FRAME_RECESS, fv0, fv1),
-            WedgeHeading::West => (fu0 - FRAME_RECESS, fu0, fv0, fv1),
-            WedgeHeading::North => (fu0, fu1, fv1, fv1 + FRAME_RECESS),
-            WedgeHeading::South => (fu0, fu1, fv0 - FRAME_RECESS, fv0),
-        };
-        BlockMedium::emit_box(ru0, ru1, rv0, rv1, bot, bot + COLLAR_LIP, frame, GUNMETAL, CHARCOAL, true, target);
-        BlockMedium::emit_box(ru0, ru1, rv0, rv1, top - COLLAR_LIP, top, frame, GUNMETAL, CHARCOAL, true, target);
-        if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
-            BlockMedium::emit_box(ru0, ru0 + COLLAR_CHEEK, rv0, rv1, bot + COLLAR_LIP, top - COLLAR_LIP, frame, GUNMETAL, CHARCOAL, true, target);
-            BlockMedium::emit_box(ru1 - COLLAR_CHEEK, ru1, rv0, rv1, bot + COLLAR_LIP, top - COLLAR_LIP, frame, GUNMETAL, CHARCOAL, true, target);
-        } else {
-            BlockMedium::emit_box(ru0, ru1, rv0, rv0 + COLLAR_CHEEK, bot + COLLAR_LIP, top - COLLAR_LIP, frame, GUNMETAL, CHARCOAL, true, target);
-            BlockMedium::emit_box(ru0, ru1, rv1 - COLLAR_CHEEK, rv1, bot + COLLAR_LIP, top - COLLAR_LIP, frame, GUNMETAL, CHARCOAL, true, target);
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn emit_recessed_panel(
-        &self, inward: f32, slide: f32, drop: f32, stripe: Vec3, frame: &SurfaceFrame, target: &mut dyn MeshTarget,
-    ) {
-        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
-        let (y_floor, y_top) = (bot + FRAME_WALL, top - FRAME_WALL);
-        let visible_top = y_top - drop;
-        if visible_top <= y_floor + 0.004 {
-            return;
-        }
-        let outer = LEAF_INSET + inward;
-        let inner = outer + LEAF_THICKNESS;
-        let (du0, du1, dv0, dv1) = match self.heading {
-            WedgeHeading::East => (fu1 - inner, fu1 - outer, fv0 + FRAME_JAMB + slide, fv1 - FRAME_JAMB + slide),
-            WedgeHeading::West => (fu0 + outer, fu0 + inner, fv0 + FRAME_JAMB - slide, fv1 - FRAME_JAMB - slide),
-            WedgeHeading::North => (fu0 + FRAME_JAMB + slide, fu1 - FRAME_JAMB + slide, fv1 - inner, fv1 - outer),
-            WedgeHeading::South => (fu0 + FRAME_JAMB - slide, fu1 - FRAME_JAMB - slide, fv0 + outer, fv0 + inner),
-        };
-        BlockMedium::emit_box(du0, du1, dv0, dv1, y_floor, visible_top, frame, GUNMETAL, CHARCOAL, true, target);
-        let mid_y = (y_floor + y_top) * 0.5 - drop;
-        let (sy0, sy1) = ((mid_y - 0.04).max(y_floor), (mid_y + 0.04).min(visible_top));
-        if sy1 > sy0 + 0.002 {
-            BlockMedium::emit_box(du0, du1, dv0, dv1, sy0, sy1, frame, stripe, stripe, false, target);
-        }
-    }
-
-    pub(super) fn emit_seal_led(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((fu0, fu1), (fv0, fv1), (_, top)) = (self.u_span, self.v_span, self.y_span);
-        let y1 = top - FRAME_WALL;
-        let (near, far) = (FRAME_JAMB + 0.06, FRAME_JAMB + 0.16);
-        let led_inset = LEAF_INSET - 0.002;
-        let (lu0, lu1, lv0, lv1, led_n) = match self.heading {
-            WedgeHeading::East => (fu1 - led_inset, fu1 - led_inset, fv1 - far, fv1 - near, frame.tangent()),
-            WedgeHeading::West => (fu0 + led_inset, fu0 + led_inset, fv0 + near, fv0 + far, -frame.tangent()),
-            WedgeHeading::North => (fu0 + near, fu0 + far, fv1 - led_inset, fv1 - led_inset, frame.bitangent()),
-            WedgeHeading::South => (fu1 - far, fu1 - near, fv0 + led_inset, fv0 + led_inset, -frame.bitangent()),
-        };
-        let (p0, p1, p2, p3) = (
-            frame.point_at(lu0, lv0, y1 - 0.14),
-            frame.point_at(lu1, lv1, y1 - 0.14),
-            frame.point_at(lu1, lv1, y1 - 0.06),
-            frame.point_at(lu0, lv0, y1 - 0.06),
-        );
-        target.push_quad(Quad::glowing(p0, p1, p2, p3, led_n, HATCH_EMERALD, 0.90));
-    }
-
-    pub(super) fn emit_floor_pocket_slot(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
-        let (outer, inner) = (LEAF_INSET + 0.12, LEAF_INSET + 0.14 + LEAF_THICKNESS + 0.02);
-        let (su0, su1, sv0, sv1) = match self.heading {
-            WedgeHeading::East => (fu1 - inner, fu1 - outer, fv0 + FRAME_JAMB - 0.02, fv1 - FRAME_JAMB + 0.02),
-            WedgeHeading::West => (fu0 + outer, fu0 + inner, fv0 + FRAME_JAMB - 0.02, fv1 - FRAME_JAMB + 0.02),
-            WedgeHeading::North => (fu0 + FRAME_JAMB - 0.02, fu1 - FRAME_JAMB + 0.02, fv1 - inner, fv1 - outer),
-            WedgeHeading::South => (fu0 + FRAME_JAMB - 0.02, fu1 - FRAME_JAMB + 0.02, fv0 + outer, fv0 + inner),
-        };
-        BlockMedium::emit_box(su0, su1, sv0, sv1, bot, bot + FRAME_WALL, frame, CHARCOAL, GUNMETAL, true, target);
-        let (y0, y1) = (bot + FRAME_WALL, top - FRAME_WALL);
-        let rail = 0.018;
-        if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
-            BlockMedium::emit_box(su0, su0 + rail, sv0, sv1, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
-            BlockMedium::emit_box(su1 - rail, su1, sv0, sv1, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
-        } else {
-            BlockMedium::emit_box(su0, su1, sv0, sv0 + rail, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
-            BlockMedium::emit_box(su0, su1, sv1 - rail, sv1, y0, y1, frame, RAIL_STEEL, GUNMETAL, false, target);
-        }
+    pub(super) const fn sculpture(&self) -> ApertureSculpture {
+        ApertureSculpture::new(self.u_span, self.v_span, self.y_span, self.heading)
     }
 }

@@ -1,9 +1,10 @@
 use glam::Vec3;
 use crate::{
-    BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, MeshTarget, MoldArchetype,
-    PlanetaryWorld, Quad, WorldEarthworks,
+    AimedFace, BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, CraftBlueprint, CraftPose,
+    HatchPose, MeshTarget, MoldArchetype, PlanetaryWorld, Quad, VesselDeck, VesselSink,
+    WorldEarthworks,
 };
-use super::AirlockDrive;
+use super::SignalCommand;
 
 struct QuadLog {
     quads: Vec<Quad>,
@@ -19,6 +20,30 @@ impl MeshTarget for QuadLog {
     fn push_quad(&mut self, quad: Quad) {
         self.quads.push(quad);
     }
+}
+
+struct HatchProgress {
+    progress: f32,
+}
+
+impl HatchProgress {
+    fn of(world: &dyn VesselDeck) -> f32 {
+        let mut sink = Self { progress: -1.0 };
+        world.present_vessels(&mut sink);
+        sink.progress
+    }
+}
+
+impl VesselSink for HatchProgress {
+    fn receive_vessel(&mut self, blueprint: &CraftBlueprint, _pose: CraftPose) {
+        if let Some(part) = blueprint.parts().iter().find(|p| p.block_medium() == BlockMedium::CockpitHatch) {
+            self.progress = HatchPose::from_code(part.canonical_key().3[0]).progress();
+        }
+    }
+}
+
+fn face_target(face: AimedFace) -> Vec3 {
+    face.transfer(|center, normal, _, _| center - normal * AimedFace::HALF_SPAN)
 }
 
 #[test]
@@ -45,19 +70,13 @@ fn integrated_inner_and_outer_airlock_jamb_panels_cycle_mcrn_dart_hatch() {
     }
     let outer_panel = outer_panel.expect("Exterior widened airlock jamb panel must be aimable");
 
-    // Press exterior jamb panel -> opens Expanse plug-pocket airlock through all 8 stages
-    let mut drive = AirlockDrive::empty();
-    assert!(drive.cycle_at(outer_panel, &mut world));
-    assert_eq!(drive.active_count(), 1);
-    let mut open_stages = 0;
-    for _ in 0..10 {
-        drive.advance(0.23);
-        if drive.step_world(&mut world) {
-            open_stages += 1;
-        }
+    // Press exterior jamb panel -> opens Expanse plug-pocket airlock smoothly through all stages
+    assert_eq!(world.apply_signal_at(face_target(outer_panel), SignalCommand::Toggle), Some(true));
+    assert!(HatchProgress::of(&world) > 0.0 && HatchProgress::of(&world) < 0.25);
+    for _ in 0..8 {
+        let _ = world.step_surface(0.23);
     }
-    assert_eq!(open_stages, 8, "Airlock must open smoothly through all 8 Expanse stages");
-    assert_eq!(drive.active_count(), 0);
+    assert!((HatchProgress::of(&world) - 1.0).abs() < 1e-4, "Airlock must open fully to stage 8");
 
     // While OPEN, aim from INSIDE the cabin at the interior jamb panel and close the airlock
     let panel_pos = outer_panel.transfer(|c, _, _, _| c);
@@ -66,20 +85,16 @@ fn integrated_inner_and_outer_airlock_jamb_panels_cycle_mcrn_dart_hatch() {
         .aimed_surface_face(inner_eye, Vec3::NEG_Z)
         .expect("Interior jamb panel must remain aimable when airlock is open");
     assert_eq!(inner_panel.medium(), BlockMedium::CockpitHatch);
-    assert!(drive.cycle_at(inner_panel, &mut world));
-    let mut close_stages = 0;
-    for _ in 0..10 {
-        drive.advance(0.23);
-        if drive.step_world(&mut world) {
-            close_stages += 1;
-        }
+    assert_eq!(world.apply_signal_at(face_target(inner_panel), SignalCommand::Toggle), Some(false));
+    for _ in 0..8 {
+        let _ = world.step_surface(0.23);
     }
-    assert_eq!(close_stages, 8, "Airlock must close smoothly through all 8 Expanse stages from inside");
+    assert!(HatchProgress::of(&world).abs() < 1e-4, "Airlock must close fully to stage 0 from inside");
 }
 
 #[test]
 fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terrain_rebuilds() {
-    use crate::{CraftBlueprint, CraftPose, TerrainMesh, VesselDeck, VesselSink};
+    use crate::TerrainMesh;
 
     struct FingerprintSink {
         fingerprints: Vec<u64>,
@@ -119,9 +134,14 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
             }
         }
     }
-    let mut drive = AirlockDrive::empty();
-    assert!(drive.cycle_at(panel_face.expect("Airlock jamb panel"), &mut world));
+    let panel = panel_face.expect("Airlock jamb panel");
+    assert_eq!(world.apply_signal_at(face_target(panel), SignalCommand::Toggle), Some(true));
     assert!(!world.pending_slices(), "Operating crane-mounted rocket hatch must trigger ZERO terrain rebuilds");
+    for _ in 0..8 {
+        let _ = world.step_surface(0.23);
+    }
+    assert!(!world.pending_slices(), "Stepping crane-mounted rocket hatch must trigger ZERO terrain rebuilds");
+    assert!((HatchProgress::of(&world) - 1.0).abs() < 1e-4);
 
     let mut after = FingerprintSink { fingerprints: Vec::new() };
     world.present_vessels(&mut after);
@@ -192,10 +212,9 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
         }
     }
 
-    let mut drive = AirlockDrive::empty();
     let leaf_face = leaf_face.expect("Center door leaf must be aimable");
     assert!(
-        !drive.cycle_at(leaf_face, &mut world),
+        world.apply_signal_at(face_target(leaf_face), SignalCommand::Toggle).is_none(),
         "Clicking the door leaf itself must NOT open the hatch"
     );
     let leaf_pos = leaf_face.transfer(|c, _, _, _| c);
@@ -208,21 +227,22 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
         world.board_vehicle(outside_eye, Vec3::Z, false).is_none(),
         "Left-clicking closed door leaf must NOT teleport player onto cockpit CrashCouch"
     );
+    let opp = opposite_jamb_face.expect("Opposite jamb must be aimable");
     assert!(
-        !drive.cycle_at(opposite_jamb_face.expect("Opposite jamb must be aimable"), &mut world),
+        world.apply_signal_at(face_target(opp), SignalCommand::Toggle).is_none(),
         "Clicking the non-panel jamb must NOT open the hatch"
     );
-    assert_eq!(drive.active_count(), 0);
-    assert!(
-        drive.cycle_at(panel_face.expect("Control panel jamb must be aimable"), &mut world),
+    let panel = panel_face.expect("Control panel jamb must be aimable");
+    assert_eq!(
+        world.apply_signal_at(face_target(panel), SignalCommand::Toggle),
+        Some(true),
         "Clicking the control panel beside the door must open the hatch"
     );
-    assert_eq!(drive.active_count(), 1);
 }
 
 #[test]
 fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
-    use crate::{CraftPose, VehicleAssembly, VehicleAxes};
+    use crate::{VehicleAssembly, VehicleAxes};
 
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
@@ -231,7 +251,6 @@ fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
     let pose = CraftPose::parked(spot, VehicleAxes::new(Vec3::X, Vec3::Z, Vec3::Y), Vec3::X);
     world.park_vehicle(VehicleAssembly::from_blueprint(dart, pose));
 
-    let mut drive = AirlockDrive::empty();
     for layer in 10..=14 {
         let y = spot.y + (layer as f32) * 0.5 + lift + 0.25;
         for (label, x_off) in [("center leaf", 0.0_f32), ("right jamb", -0.55_f32)] {
@@ -245,7 +264,7 @@ fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
                 "Parked Dart {label} at layer {layer} must intercept ray as CockpitHatch, not interior"
             );
             assert!(
-                !drive.cycle_at(face, &mut world),
+                world.apply_signal_at(face_target(face), SignalCommand::Toggle).is_none(),
                 "Clicking parked Dart {label} at layer {layer} must NOT cycle the hatch"
             );
             assert!(
@@ -268,9 +287,13 @@ fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
         world.board_vehicle(panel_eye, Vec3::Z, false).is_none(),
         "Control panel must never seat player"
     );
-    assert!(
-        drive.cycle_at(panel_face, &mut world),
+    assert_eq!(
+        world.apply_signal_at(face_target(panel_face), SignalCommand::Toggle),
+        Some(true),
         "Clicking left control panel on parked Dart must open the hatch"
     );
-    assert_eq!(drive.active_count(), 1);
+    for _ in 0..8 {
+        let _ = world.step_surface(0.23);
+    }
+    assert!((HatchProgress::of(&world) - 1.0).abs() < 1e-4, "Parked Dart hatch must reach 100% open");
 }

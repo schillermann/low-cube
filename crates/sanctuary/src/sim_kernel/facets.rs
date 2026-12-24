@@ -79,6 +79,9 @@ impl VesselDeck for LoopbackPlanet {
     fn open_hatch_up_near(&self, world_point: Vec3) -> Option<Vec3> {
         self.kernel().world().open_hatch_up_near(world_point)
     }
+    fn resolve_hull_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        self.kernel().world().resolve_hull_capsule(a, b, radius)
+    }
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) { self.kernel().world().emit_active_crafts(target); }
     fn present_vessels(&self, sink: &mut dyn VesselSink) { self.kernel().world().present_vessels(sink); }
     fn present_vessels_near(&self, center: Vec3, radius: f32, sink: &mut dyn VesselSink) {

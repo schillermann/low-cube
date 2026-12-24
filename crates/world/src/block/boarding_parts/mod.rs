@@ -1,4 +1,5 @@
 mod aperture;
+mod aperture_mesh;
 mod assembly;
 mod form;
 mod ladder;

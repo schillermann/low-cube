@@ -5,13 +5,10 @@ use crate::block::{BlockMedium, GridCell};
 use crate::brick_arena::{ModuleSpec, RawAtom};
 use crate::frame::SurfaceFrame;
 use crate::grid_body::{GridBody, GridFleet};
-use super::super::craft_entity::CraftBlueprint;
-use super::super::molded_structure::MoldedStructure;
-use super::super::natural_strata::NaturalStrata;
-use super::super::shaft_excavation::ShaftExcavation;
-use super::super::sight_ray::SurfaceSightRay;
-use super::super::turf_scars::TurfScars;
-use super::super::vehicle_assembly::VehicleAssembly;
+use super::super::{
+    CraftBlueprint, MoldedStructure, NaturalStrata, ShaftExcavation, SurfaceSightRay, TurfScars,
+    VehicleAssembly,
+};
 use super::blueprint_mount::{FlangeRelease, RigBlueprintQuery, SeatedCarMount};
 use super::MAX_HOIST_STEPS;
 
@@ -96,17 +93,21 @@ impl RigRegistry {
         RigPlacement::WorldCube
     }
 
+    fn relocate(&mut self, from: (i32, i32), to: Option<(i32, i32)>) {
+        if let Some(new_mast) = to {
+            if let Some(rig) = self.rigs.remove(&from) {
+                self.rigs.insert(new_mast, rig);
+            }
+        }
+    }
+
     pub fn place_on_rig(&mut self, mast: (i32, i32), cell: (i32, i32), floor_elev: f32, atom: RawAtom) {
         let relocated = self
             .rigs
             .get_mut(&mast)
             .and_then(|rig| rig.with_flange_mut(|mut f| f.place_block(mast, cell, floor_elev, atom)))
             .flatten();
-        if let Some(new_mast) = relocated {
-            if let Some(rig) = self.rigs.remove(&mast) {
-                self.rigs.insert(new_mast, rig);
-            }
-        }
+        self.relocate(mast, relocated);
     }
 
     pub fn place_module_on_rig(&mut self, mast: (i32, i32), cell: (i32, i32), floor_elev: f32, spec: ModuleSpec) -> bool {
@@ -118,11 +119,7 @@ impl RigRegistry {
         else {
             return false;
         };
-        if let Some(new_mast) = relocated {
-            if let Some(rig) = self.rigs.remove(&mast) {
-                self.rigs.insert(new_mast, rig);
-            }
-        }
+        self.relocate(mast, relocated);
         ok
     }
 
@@ -160,6 +157,11 @@ impl RigRegistry {
     }
     pub(crate) fn visit_bodies(&self, mut f: impl FnMut(&GridBody)) {
         for rig in self.rigs.values() {
+            f(rig);
+        }
+    }
+    pub(crate) fn visit_bodies_mut(&mut self, mut f: impl FnMut(&mut GridBody)) {
+        for rig in self.rigs.values_mut() {
             f(rig);
         }
     }

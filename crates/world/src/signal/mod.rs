@@ -1,5 +1,3 @@
-mod hatch_motion;
-
 #[cfg(test)]
 mod tests;
 
@@ -10,5 +8,3 @@ pub enum SignalCommand {
     Switch(bool),
     HatchStage(u8),
 }
-
-pub use self::hatch_motion::{AirlockDrive, HatchMotion};

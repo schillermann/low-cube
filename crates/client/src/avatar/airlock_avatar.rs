@@ -1,29 +1,23 @@
 use glam::{Mat4, Vec3};
-use world::{AirlockDrive, MeshTarget, PlanetaryWorld, SightCone};
+use world::{AimedFace, BlockMedium, MeshTarget, PlanetaryWorld, SightCone, SignalCommand};
 use crate::attire::{EvaAttire, PhotoShutter, SightMode};
 use crate::black_box::{IncidentMedium, PresenceSink};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
 use crate::multi_tool::GripManifest;
 use super::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
 
-/// Pure-OOP `Avatar` decorator actuating Expanse airlock jamb panels via `AirlockDrive` (`2` fields).
+/// Pure-OOP `Avatar` decorator routing empty-palm clicks on `CockpitHatch` panels to world actuation (`1` field).
 pub struct AirlockAvatar {
     origin: Box<dyn Avatar>,
-    drive: AirlockDrive,
 }
 
 impl AirlockAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(origin: Box<dyn Avatar>, drive: AirlockDrive) -> Self {
-        Self { origin, drive }
-    }
-
-    /// Secondary constructor decorating an `Avatar` with an idle `AirlockDrive`.
     pub fn wrapping(origin: Box<dyn Avatar>) -> Self {
-        Self::new(origin, AirlockDrive::empty())
+        Self { origin }
     }
 
-    fn aimed_face(&self, world: &dyn PlanetaryWorld) -> Option<world::AimedFace> {
+    fn aimed_face(&self, world: &dyn PlanetaryWorld) -> Option<AimedFace> {
         self.origin
             .sight_cone()
             .gaze(|eye, dir| world.aimed_surface_face(eye, dir))
@@ -134,8 +128,13 @@ impl AvatarMotor for AirlockAvatar {
             && GripManifest::new(self.origin.snapshot_manifest()).palm_free_on_side(side)
         {
             if let Some(face) = self.aimed_face(world) {
-                if self.drive.cycle_at(face, world) {
-                    return true;
+                if face.medium() == BlockMedium::CockpitHatch {
+                    let target = face.transfer(|center, normal, _, _| {
+                        center - normal * AimedFace::HALF_SPAN
+                    });
+                    if world.apply_signal_at(target, SignalCommand::Toggle).is_some() {
+                        return true;
+                    }
                 }
             }
         }
@@ -145,8 +144,7 @@ impl AvatarMotor for AirlockAvatar {
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool { self.origin.release_hand(world) }
 
     fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        let hatch_moved = self.drive.step_world(world);
-        self.origin.step_digging(world) || hatch_moved
+        self.origin.step_digging(world)
     }
 
     fn adjust_aimed_rig(&mut self, trigger: InputTrigger, world: &mut dyn PlanetaryWorld) -> bool {
@@ -158,7 +156,6 @@ impl AvatarMotor for AirlockAvatar {
     }
 
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
-        self.drive.advance(dt);
         self.origin.step_motion(dt, controls, world);
     }
 
@@ -184,7 +181,6 @@ impl Avatar for AirlockAvatar {
         self.origin.install_blueprint_archive(archive);
     }
     fn land_on_world(&mut self, world: &mut dyn PlanetaryWorld) {
-        self.drive = AirlockDrive::empty();
         self.origin.land_on_world(world);
     }
     fn flush_world_notes(&mut self, world: &mut dyn PlanetaryWorld) { self.origin.flush_world_notes(world); }

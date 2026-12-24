@@ -133,9 +133,10 @@ impl<F> ZeroGFlight<F> {
                 }
                 self.boots = MagBootLatch::Latched(hull_normal);
                 let tangent_stride = stride - hull_normal * stride.dot(hull_normal);
-                let pull = if (standoff_target - position).length_squared() > 1e-4 { Vec3::ZERO } else { -hull_normal * (0.45 * dt) };
-                let base_pos = if (standoff_target - position).length_squared() > 1e-4 { standoff_target } else { position };
-                let (next_pos, _) = EvaHullGuard::new(hull_normal, world).step_clear(base_pos, tangent_stride + pull + surface_vel * dt, surface_vel);
+                let fresh_latch = (standoff_target - position).length_squared() > 1e-4;
+                let pull = if fresh_latch { Vec3::ZERO } else { -hull_normal * (0.45 * dt) };
+                let base_pos = if fresh_latch { standoff_target } else { position + surface_vel * dt };
+                let (next_pos, _) = EvaHullGuard::new(hull_normal, world).step_clear(base_pos, tangent_stride + pull, surface_vel);
                 (next_pos, surface_vel)
             }
             EvaContact::Handhold { away_normal, surface_vel } => {

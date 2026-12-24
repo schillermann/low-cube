@@ -244,11 +244,15 @@ impl AvatarMotor for EmbodiedAvatar {
         }
         let landable = world.surface_contact(pos, 1.0).landable();
         let deck_or_hull_up = self.body.active_deck_up(world).or_else(|| self.body.latched_hull_up());
-        self.sight_line.align_motion_horizon(deck_or_hull_up, landable, terrain_up, pos, dt, world);
+        let airlock_pos = self.sight_line.align_motion_horizon(deck_or_hull_up, landable, terrain_up, pos, dt, world);
+        if let Some(clear_pos) = airlock_pos {
+            self.body.nudge_position(clear_pos);
+        }
+        let pos = self.body.position();
         let mut order = LocomotionOrder::idle();
         self.sight_line.drive_order(controls, &mut order);
-        if deck_or_hull_up.is_none() && !landable && rig.jetpack_equipped() {
-            self.sight_line.step_eva_collar_attitude(order.eva_roll(), dt);
+        if deck_or_hull_up.is_none() && !landable && airlock_pos.is_none() && rig.jetpack_equipped() {
+            self.sight_line.step_eva_collar_attitude(order.eva_roll(), pos, dt, world);
         }
         let order = self.gear.encumber_order(order);
         if let Some((deck_pos, deck_up)) = self.body.step_ship_deck(&order, g_vest, dt, world) {

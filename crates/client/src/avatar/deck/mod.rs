@@ -79,9 +79,10 @@ impl ShipDeckFrame {
         let carried_world = self.pose.world_point_at(local_pos);
         let hull_up_world = self.pose.normal().normalize_or_zero();
 
-        let on_hull_deck = world
+        let deck_clearance = world
             .constrain_on_craft(self.craft, carried_world, player_height)
-            .is_some_and(|sup| (-0.45..=0.09).contains(&(carried_world - sup).dot(hull_up_world)));
+            .map(|sup| (carried_world - sup).dot(hull_up_world));
+        let on_hull_deck = deck_clearance.is_some_and(|h| (-0.45..=0.09).contains(&h));
 
         let on_crust = world.surface_contact(self.pose.origin(), 4.5).landable();
         let crust_pull_local = if on_crust && self.dynamics.local_proper_accel().length_squared() < 0.04 {
@@ -92,7 +93,13 @@ impl ShipDeckFrame {
         let force_field = CrustGravity::new(DeckDynamicsField::new(self.dynamics), crust_pull_local);
         let static_accel_sq = world::InertialForce::acceleration_at(&force_field, local_pos, Vec3::ZERO).length_squared();
         let grip = if mag_boots_armed {
-            MagBootGrip::evaluate(on_hull_deck, Vec3::Y, order.jump_active(), static_accel_sq)
+            MagBootGrip::evaluate_with_clearance(
+                deck_clearance,
+                Vec3::Y,
+                order.jump_active(),
+                static_accel_sq,
+                local_vel.y,
+            )
         } else {
             MagBootGrip::Disengaged
         };
@@ -100,12 +107,13 @@ impl ShipDeckFrame {
         let world_stride = order.surface_stride(hull_up_world, pace * dt);
         let deck_order = DeckOrder::new(inv_rot * world_stride, order.vertical_thrust(), on_hull_deck, g_vest);
         let deck_motion = InertialBootDeck::propelled(&force_field, grip, deck_order);
-        let motion = HullDeckFloor::new(
-            HullCabinWalls::new(deck_motion, self.craft, player_height, world),
+        let floor_motion = HullDeckFloor::new(
+            deck_motion,
             self.craft,
             (self.pose, player_height, grip.latched()),
             world,
         );
+        let motion = HullCabinWalls::new(floor_motion, self.pose, player_height, world);
         let next = motion.advance(CabinState::new(local_pos, local_vel, Vec3::Y), dt);
         let (next_local, next_vel, local_up) = next.transfer(|p, v, u| (p, v, u));
         let final_world = self.pose.world_point_at(next_local);

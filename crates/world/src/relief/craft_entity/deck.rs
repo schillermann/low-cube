@@ -177,4 +177,9 @@ impl<'a> HullVolume<'a> {
             .iter()
             .any(|part| part.open_hatch_approach((u, v), local_point.y, lift))
     }
+
+    /// Resolves ship-local capsule `(a, b, radius)` against all solid blocks and hatch frames, returning push-out vector.
+    pub fn resolve_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        super::capsule::HullCapsule::new(a, b, radius).resolve_blueprint(self.blueprint)
+    }
 }

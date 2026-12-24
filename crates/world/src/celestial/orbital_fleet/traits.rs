@@ -120,6 +120,11 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
             .or_else(|| self.inner().open_hatch_up_near(world_point))
     }
 
+    fn resolve_hull_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        let push = self.fleet().orbital_survey().resolve_hull_capsule(a, b, radius);
+        push + self.inner().resolve_hull_capsule(a + push, b + push, radius)
+    }
+
     fn helm_revoked(&mut self, craft: CraftIdentity) -> bool { self.inner_mut().helm_revoked(craft) }
 
     fn emit_active_crafts(&self, target: &mut dyn MeshTarget) {

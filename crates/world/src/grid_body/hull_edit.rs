@@ -203,6 +203,14 @@ impl<'a> HullMason<'a> {
         None
     }
 
+    pub fn step_hatches(&mut self, dt: f32) -> bool {
+        if !self.grid.step_hatches(dt, |_| {}) {
+            return false;
+        }
+        self.sync_blueprint();
+        true
+    }
+
     pub fn sync_blueprint(&mut self) {
         let parts = self.parts_from_structure();
         let id = if self.blueprint.identity().assigned() {

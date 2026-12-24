@@ -1,3 +1,4 @@
+use glam::Vec3;
 use crate::block::{GridCell, WedgeHeading};
 use super::super::super::craft_cluster::CraftCluster;
 use super::super::super::natural_strata::NaturalStrata;
@@ -41,5 +42,30 @@ impl VehiclePart {
     pub(in crate::relief) fn open_hatch_approach(&self, planar: (f32, f32), elev: f32, lift: f32) -> bool {
         crate::block::PlacedHatch::from_atom(self.offset, self.floor_offset + lift, self.atom)
             .is_some_and(|hatch| hatch.in_approach_corridor(planar.0, planar.1, elev))
+    }
+
+    /// Visits exact ship-local solid AABBs (`min, max`) representing this part for continuous capsule collision.
+    pub(in crate::relief) fn visit_solid_boxes(&self, lift: f32, visit: &mut impl FnMut(Vec3, Vec3)) {
+        if let Some(hatch) = crate::block::PlacedHatch::from_atom(self.offset, self.floor_offset + lift, self.atom) {
+            hatch.visit_solid_boxes(visit);
+            return;
+        }
+        if self.atom.passable_doorway() {
+            return;
+        }
+        let (du, dv, dh) = crate::ModuleSpec::from_medium_turn(
+            self.atom.medium(),
+            crate::CardinalTurn::from_code(self.atom.heading().code()),
+        )
+        .map_or((1u8, 1u8, 1u8), |spec| spec.span().dimensions());
+        let span = GridCell::SPAN;
+        let half = span * 0.5;
+        let min = Vec3::new(
+            (self.offset.0 as f32) * span - half,
+            self.floor_offset + lift,
+            (self.offset.1 as f32) * span - half,
+        );
+        let max = min + Vec3::new(f32::from(du) * span, f32::from(dh) * span, f32::from(dv) * span);
+        visit(min, max);
     }
 }

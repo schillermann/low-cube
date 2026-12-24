@@ -12,7 +12,7 @@ pub(super) struct HatchFrame;
 
 impl HatchAssembly for HatchFrame {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        aperture.emit_frame(frame, target);
+        aperture.sculpture().emit_frame(frame, target);
     }
 }
 
@@ -28,7 +28,7 @@ impl RecessedBay {
 
 impl HatchAssembly for RecessedBay {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        aperture.emit_recess_collar(frame, target);
+        aperture.sculpture().emit_recess_collar(frame, target);
     }
 }
 
@@ -44,7 +44,7 @@ impl FloorPocketSlot {
 
 impl HatchAssembly for FloorPocketSlot {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        aperture.emit_floor_pocket_slot(frame, target);
+        aperture.sculpture().emit_floor_pocket_slot(frame, target);
     }
 }
 
@@ -103,7 +103,7 @@ impl HatchAssembly for PlugPocketLeaf {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let phase = PlugPhase::new(self.progress);
         let (inward, travel) = phase.retract_and_travel();
-        aperture.emit_recessed_panel(inward, travel * LEAF_SLIDE_SPAN, 0.0, phase.stripe_tone(), frame, target);
+        aperture.sculpture().emit_recessed_panel(inward, travel * LEAF_SLIDE_SPAN, 0.0, phase.stripe_tone(), frame, target);
     }
 }
 
@@ -123,7 +123,7 @@ impl HatchAssembly for FloorPocketLeaf {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let phase = PlugPhase::new(self.progress);
         let (inward, travel) = phase.retract_and_travel();
-        aperture.emit_recessed_panel(inward, 0.0, travel * LEAF_DROP_SPAN, phase.stripe_tone(), frame, target);
+        aperture.sculpture().emit_recessed_panel(inward, 0.0, travel * LEAF_DROP_SPAN, phase.stripe_tone(), frame, target);
     }
 }
 
@@ -142,7 +142,7 @@ impl SealBeacon {
 impl HatchAssembly for SealBeacon {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         if self.progress <= 0.001 {
-            aperture.emit_seal_led(frame, target);
+            aperture.sculpture().emit_seal_led(frame, target);
         }
     }
 }

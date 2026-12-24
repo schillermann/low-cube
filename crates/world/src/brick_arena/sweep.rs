@@ -6,6 +6,7 @@ use super::arena::BrickArena;
 use super::atom::RawAtom;
 use super::brick::BrickCell;
 use super::coord::CellCoord;
+use super::hatch_motion::ActiveHatches;
 use super::inertia::{BrickVolume, InertialBricks};
 use super::module_spec::ModuleSpec;
 use super::structure::BrickStructure;
@@ -29,7 +30,7 @@ impl<'a> BrickSweep<'a> {
             _ => {}
         });
         let datum = self.structure.datum();
-        let mut rebuilt = BrickStructure::new(InertialBricks::wrapping(BrickArena::untouched()), datum);
+        let mut rebuilt = BrickStructure::new(InertialBricks::wrapping(BrickArena::untouched()), datum, ActiveHatches::empty());
         for (coord, atom) in atoms {
             let (cu, cv, cw) = coord.components();
             let (du, dv) = (cu - piv_u, cv - piv_v);
@@ -56,7 +57,7 @@ impl<'a> BrickSweep<'a> {
         let next_datum = self.structure.datum() + dz;
         let dw = (next_datum / GridCell::SPAN).round() as i32;
         let rem_datum = next_datum - (dw as f32) * GridCell::SPAN;
-        let mut rebuilt = BrickStructure::new(InertialBricks::wrapping(BrickArena::untouched()), rem_datum);
+        let mut rebuilt = BrickStructure::new(InertialBricks::wrapping(BrickArena::untouched()), rem_datum, ActiveHatches::empty());
         let mut moved = Vec::new();
         for (coord, atom) in atoms {
             let dest = coord.shifted(du, dv, dw);

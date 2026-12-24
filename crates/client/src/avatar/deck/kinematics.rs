@@ -177,16 +177,31 @@ impl<M> MagBootDeck<M> {
     }
 }
 
+const MAG_CAPTURE_ACCEL: f32 = 4.8;
+const MAG_CAPTURE_MAX_SPEED: f32 = 2.2;
+
 impl<M: DeckMotion> DeckMotion for MagBootDeck<M> {
     fn advance(&self, state: CabinState, dt: f32) -> CabinState {
-        if !self.grip.latched() {
-            return self.inner.advance(state, dt);
+        match self.grip {
+            MagBootGrip::Disengaged => self.inner.advance(state, dt),
+            MagBootGrip::Capturing { hull_up } => {
+                let (pos, vel, up) = self.inner.advance(state, dt).transfer(|p, v, u| (p, v, u));
+                let normal_v = vel.dot(hull_up);
+                let pull = if normal_v > -MAG_CAPTURE_MAX_SPEED {
+                    (MAG_CAPTURE_ACCEL * dt).min(normal_v + MAG_CAPTURE_MAX_SPEED)
+                } else {
+                    0.0
+                };
+                let next_vel = vel - hull_up * pull;
+                CabinState::new(pos - hull_up * (pull * dt), next_vel, up)
+            }
+            MagBootGrip::Latched { hull_up } => {
+                let (local_pos, _, _) = state.transfer(|p, v, u| (p, v, u));
+                let (local_stride, _, _) = self.order.transfer(|s, j, d| (s, j, d));
+                let tangent_stride = local_stride - hull_up * local_stride.dot(hull_up);
+                CabinState::new(local_pos + tangent_stride, Vec3::ZERO, hull_up)
+            }
         }
-        let (local_pos, _, state_up) = state.transfer(|p, v, u| (p, v, u));
-        let (local_stride, _, _) = self.order.transfer(|s, j, d| (s, j, d));
-        let hull_up = self.grip.up_or(state_up);
-        let tangent_stride = local_stride - hull_up * local_stride.dot(hull_up);
-        CabinState::new(local_pos + tangent_stride, Vec3::ZERO, hull_up)
     }
 }
 

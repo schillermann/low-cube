@@ -1,3 +1,4 @@
+use glam::Vec3;
 use crate::brick_arena::RawAtom;
 use super::super::cell::GridCell;
 use super::{HatchAperture, HatchPose};
@@ -39,10 +40,15 @@ impl PlacedHatch {
     }
 
     pub(crate) fn in_approach_corridor(self, u: f32, v: f32, elev: f32) -> bool {
-        self.aperture.in_approach_corridor(u, v, elev, self.pose.passable())
+        self.aperture.in_approach_corridor(u, v, elev, self.pose.unsealed())
     }
 
     pub(crate) fn panel_cell(self, cell: (i32, i32), elev: f32) -> bool {
         self.aperture.panel_cell(self.anchor, cell, elev)
+    }
+
+    /// Visits exact ship-local solid AABBs (`min, max`) for the sealed door or the 3 open-doorway frame bars.
+    pub(crate) fn visit_solid_boxes(self, visit: &mut impl FnMut(Vec3, Vec3)) {
+        self.aperture.visit_solid_boxes(self.anchor, self.pose.passable(), visit);
     }
 }

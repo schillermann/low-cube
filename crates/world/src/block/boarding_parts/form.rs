@@ -77,6 +77,11 @@ impl HatchPose {
         self.stage >= 5
     }
 
+    /// Returns whether the hatch has been commanded open (`stage >= 1`), even while the leaf is still retracting.
+    pub const fn unsealed(self) -> bool {
+        self.stage >= 1
+    }
+
     pub fn progress(self) -> f32 {
         match self.form {
             HatchForm::LateralPocket => match self.stage {

@@ -8,6 +8,24 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.3] - 2026-12-24
+
+### Added
+- Added unified ship-local continuous capsule-vs-AABB spacecraft collision (`SolidBox` and `HullCapsule` in `crates/world/src/relief/craft_entity/capsule.rs`, `HatchAperture::visit_solid_boxes`, `VehiclePart::visit_solid_boxes`, and `VesselDeck::resolve_hull_capsule`) with shared substepped sliding (`CapsuleSweep` in `crates/client/src/eva_hull/mod.rs`) used identically by EVA flight and cabin walls.
+- Added local-`CellCoord` Expanse airlock hatch actuation (`ActuatedHatch` and `ActiveHatches` in `crates/world/src/brick_arena/hatch_motion.rs`) owned directly by `BrickStructure` and stepped via `step_surface` across orbital ships, parked fleet vessels, crane-mounted rockets, and planetary buildings with zero terrain rebuilds for vessels.
+- Added polymorphic `MagBootGrip::Capturing` (`crates/world/src/grid_body/forces.rs`) handled inside the `MagBootDeck` `DeckMotion` decorator (`crates/client/src/avatar/deck/kinematics.rs`) for short-range (`0.09..=0.85 m`) downward magnetic deck capture in `0 g` cockpits.
+- Added regression tests covering embedded bulkhead escape, collar-roll hull guard, gaze-preserving airlock auto-alignment, `0 g` cockpit mag-boot capture, and fast-moving + rapidly spinning orbital hatch actuation with mid-motion reversal (`crates/world/src/brick_arena/hatch_motion.rs`, `crates/client/src/eva_boarding_tests.rs`, `crates/client/src/avatar/deck/confinement_tests.rs`).
+
+### Changed
+- Removed client-side `AirlockDrive` / `HatchMotion` world-space trackers (`crates/world/src/signal/hatch_motion.rs`) and simplified `AirlockAvatar` (`crates/client/src/avatar/airlock_avatar.rs`) to a 1-field Tell-Don't-Ask decorator dispatching `SignalCommand::Toggle`.
+- Split `crates/client/src/eva_hull.rs` into `crates/client/src/eva_hull/{mod.rs,survey.rs}` and extracted `ApertureSculpture` (`crates/world/src/block/boarding_parts/aperture_mesh.rs`) to eliminate field getters and keep every modified source file within the 300-line OOP budget.
+- Replaced discrete 54-point EVA probes and `OverlapEscape` heuristics with continuous capsule depenetration, and kept world gaze fixed on the doorway during airlock auto-alignment (`AvatarSight::reorient_airlock_clear` and `ViewOrientation::orient_angles`).
+
+### Fixed
+- Fixed astronauts getting trapped inside tilted spacecraft bulkheads by unifying EVA and `HullCabinWalls` collision around continuous capsule-vs-AABB resolution, extracting overlapping deep-space checkpoints cleanly on load (`CheckpointLanding::land`), and guarding `Alt+A/D` collar roll against swinging into walls.
+- Fixed Expanse airlock hatches stalling around 2/3 open (`stage 6`) on drifting or spinning orbital spacecraft by storing and stepping hatch progress in ship-local `CellCoord` inside `BrickStructure`.
+- Fixed armed Mag-Boots (`B`) leaving hovering astronauts stranded in `0 g` cockpits and fixed exterior `MagLatched` rigid carry on moving spacecraft (`ZeroGFlight::step_vacuum`).
+
 ## [0.220.2] - 2026-12-24
 
 ### Added

@@ -116,6 +116,7 @@ pub trait VesselDeck {
     fn craft_local_solid(&self, _craft: CraftIdentity, _local_point: Vec3) -> bool { false }
     fn hull_velocity_at(&self, _world_point: Vec3) -> Option<Vec3> { None }
     fn open_hatch_up_near(&self, _world_point: Vec3) -> Option<Vec3> { None }
+    fn resolve_hull_capsule(&self, _a: Vec3, _b: Vec3, _radius: f32) -> Vec3 { Vec3::ZERO }
     fn helm_revoked(&mut self, _craft: CraftIdentity) -> bool { false }
     fn emit_active_crafts(&self, _target: &mut dyn MeshTarget) {}
     fn present_vessels(&self, _sink: &mut dyn VesselSink) {}

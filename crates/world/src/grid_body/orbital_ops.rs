@@ -98,6 +98,24 @@ impl<'a> OrbitalFleetSurvey<'a> {
         }
         None
     }
+
+    /// Resolves world-space body capsule `(a, b, radius)` against all nearby orbital hulls, returning push-out vector.
+    pub fn resolve_hull_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
+        let mut total = Vec3::ZERO;
+        for body in self.bodies {
+            let pose = body.pose();
+            let la = pose.local_point_of(a + total);
+            let lb = pose.local_point_of(b + total);
+            if la.length_squared() > 4_096.0 && lb.length_squared() > 4_096.0 {
+                continue;
+            }
+            let local_push = HullVolume::new(body.blueprint()).resolve_capsule(la, lb, radius);
+            if local_push.length_squared() > 1e-10 {
+                total += pose.hull_rotation() * local_push;
+            }
+        }
+        total
+    }
 }
 
 /// Mutable orbital hull editing, coating, and hatch/beacon signal mason over `GridBody`s (`1` field).

@@ -80,7 +80,7 @@ pub use block::{
     SpawnPlinthMesh, StairCorner, StairFlight, StrutMount, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
     VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile,
 };
-pub use signal::{AirlockDrive, HatchMotion, SignalCommand};
+pub use signal::SignalCommand;
 pub use brick_arena::{
     AnchorOffset, AtomKind, AtomSurface, Brick8, BrickArena, BrickCell, BrickCoord, BrickStructure,
     BrickVolume, CellCoord, DismantledSpan, GranularFlag, InertialBricks, LocalSlot, MachineKind,

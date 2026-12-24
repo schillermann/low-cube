@@ -8,6 +8,7 @@ use super::atom::RawAtom;
 use super::brick::BrickCell;
 use super::colonize::{BrickColumnView, TurfColonization};
 use super::coord::CellCoord;
+use super::hatch_motion::ActiveHatches;
 use super::inertia::{BrickVolume, DismantledSpan, InertialBricks};
 use super::module_spec::ModuleSpec;
 use super::sweep::{BrickSweep, MediumSiteScan};
@@ -15,21 +16,22 @@ use super::sweep::{BrickSweep, MediumSiteScan};
 const LAYER_FLOOR_MARGIN: f32 = 0.05;
 const LAYER_CEILING_MARGIN: f32 = 0.48;
 
-/// Unified 3D structure backed by `InertialBricks<BrickArena>` (`2` fields, `0` per-cell heap allocations).
+/// Unified 3D structure backed by `InertialBricks<BrickArena>` (`3` fields, `0` per-cell heap allocations).
 #[derive(Clone)]
 pub struct BrickStructure {
     bricks: InertialBricks<BrickArena>,
     datum: f32,
+    hatches: ActiveHatches,
 }
 
 impl BrickStructure {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(bricks: InertialBricks<BrickArena>, datum: f32) -> Self {
-        Self { bricks, datum }
+    pub const fn new(bricks: InertialBricks<BrickArena>, datum: f32, hatches: ActiveHatches) -> Self {
+        Self { bricks, datum, hatches }
     }
 
     pub fn untouched() -> Self {
-        Self::new(InertialBricks::wrapping(BrickArena::untouched()), 0.0)
+        Self::new(InertialBricks::wrapping(BrickArena::untouched()), 0.0, ActiveHatches::empty())
     }
 
     pub const fn bricks(&self) -> &InertialBricks<BrickArena> { &self.bricks }
@@ -45,6 +47,7 @@ impl BrickStructure {
     }
 
     pub(super) fn dismantle_coord(&mut self, coord: CellCoord) -> DismantledSpan {
+        self.hatches.cancel(coord);
         self.bricks.dismantle_at(coord)
     }
 
@@ -95,6 +98,7 @@ impl BrickStructure {
 
     pub fn remove_at(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<(DismantledSpan, bool)> {
         let coord = self.hit_coord_in_column(u, v, layer_elev)?;
+        self.hatches.cancel(coord);
         let dismantled = self.bricks.dismantle_at(coord);
         if matches!(dismantled, DismantledSpan::Vacant) {
             return None;
@@ -163,9 +167,22 @@ impl BrickStructure {
                     .panel_anchor_at_layer(u, v, layer_elev)
             })?;
         let BrickCell::RawAtom(mut atom) = self.bricks.cell_at(coord) else { return None };
-        let active = super::atom_signal::AtomSignal::new(&mut atom).apply(command)?;
+        let active = if command == crate::SignalCommand::Toggle && atom.medium() == BlockMedium::CockpitHatch {
+            self.hatches.toggle(coord, &mut atom)?
+        } else {
+            self.hatches.cancel(coord);
+            super::atom_signal::AtomSignal::new(&mut atom).apply(command)?
+        };
         let _ = self.bricks.place_atom(coord, atom);
         Some(active)
+    }
+
+    pub fn hatches_active(&self) -> bool {
+        self.hatches.active()
+    }
+
+    pub fn step_hatches(&mut self, dt: f32, on_changed: impl FnMut(CellCoord)) -> bool {
+        self.hatches.step(dt, &mut self.bricks, on_changed)
     }
 }
 

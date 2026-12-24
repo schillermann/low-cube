@@ -49,6 +49,7 @@ pub trait ViewOrientation {
     fn constrain_shoulders(&mut self, wedged: bool, play: f32);
     fn anchor_heading(&mut self, yaw: f32, play: f32);
     fn shift_anchor(&mut self, dx: f32);
+    fn orient_angles(&mut self, yaw: f32, pitch: f32);
     fn combine_with_surface(&self, surface_rot: Quat) -> Quat;
 }
 
@@ -89,6 +90,11 @@ impl ViewOrientation for MouseLook {
 
     fn shift_anchor(&mut self, dx: f32) {
         self.yaw -= dx;
+    }
+
+    fn orient_angles(&mut self, yaw: f32, pitch: f32) {
+        self.yaw = yaw;
+        self.pitch = pitch.clamp(-1.54, 1.54);
     }
 
     fn combine_with_surface(&self, surface_rot: Quat) -> Quat {
@@ -153,6 +159,14 @@ impl ViewOrientation for ShaftLook {
         self.yaw = next_yaw;
     }
 
+    fn orient_angles(&mut self, yaw: f32, pitch: f32) {
+        let clamped_yaw = self.arc.clamp_yaw(yaw);
+        let clamped_pitch = self.arc.clamp_pitch(pitch);
+        self.look.orient_angles(clamped_yaw, clamped_pitch);
+        self.yaw = clamped_yaw;
+        self.pitch = clamped_pitch;
+    }
+
     fn combine_with_surface(&self, surface_rot: Quat) -> Quat {
         self.look.combine_with_surface(surface_rot)
     }
@@ -195,6 +209,10 @@ impl ViewOrientation for SensitivityLook {
 
     fn shift_anchor(&mut self, dx: f32) {
         self.look.shift_anchor(dx * self.sensitivity);
+    }
+
+    fn orient_angles(&mut self, yaw: f32, pitch: f32) {
+        self.look.orient_angles(yaw, pitch);
     }
 
     fn combine_with_surface(&self, surface_rot: Quat) -> Quat {

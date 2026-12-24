@@ -1,4 +1,5 @@
 mod blueprint;
+mod capsule;
 mod deck;
 mod identity;
 mod perch;

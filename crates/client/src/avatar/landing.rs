@@ -85,12 +85,19 @@ impl<L: WorldLanding> WorldLanding for CheckpointLanding<L> {
         };
         let pos = record.position();
         world.anchor_to_frame(record.frame(), pos);
-        let raw_up = match record.frame() {
-            CosmicFrame::DeepSpace(_) => Vec3::Y,
-            CosmicFrame::Body(_) | CosmicFrame::BeltAsteroid { .. } => world.surface_up_at(pos),
+        let (spawn_pos, raw_up) = match record.frame() {
+            CosmicFrame::DeepSpace(_) => {
+                if let Some(deck) = world.sample_deck_frame(pos, 1.0) {
+                    (pos, deck.pose().normal())
+                } else {
+                    let clear = crate::eva_hull::EvaHullGuard::new(Vec3::Y, world).extract_clear(pos);
+                    (clear, Vec3::Y)
+                }
+            }
+            CosmicFrame::Body(_) | CosmicFrame::BeltAsteroid { .. } => (pos, world.surface_up_at(pos)),
         };
         let up = if raw_up.length_squared() > 0.25 { raw_up.normalize() } else { Vec3::Y };
-        state.place_upright(pos, up);
+        state.place_upright(spawn_pos, up);
     }
 }
 

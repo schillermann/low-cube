@@ -86,10 +86,11 @@ impl<F: InertialForce> InertialForce for CoriolisDeflection<F> {
     }
 }
 
-/// Polymorphic `0 g` magnetic boot latch holding astronauts onto a `GridBody` hull until they kick off (`Space`).
+/// Polymorphic `0 g` magnetic boot state (`Disengaged`, short-range `Capturing`, or deck-locked `Latched`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MagBootGrip {
     Disengaged,
+    Capturing { hull_up: Vec3 },
     Latched { hull_up: Vec3 },
 }
 
@@ -107,13 +108,36 @@ impl MagBootGrip {
         }
     }
 
+    /// Evaluates full `0 g` magnetic boot state including short-range deck capture (`0.09 < h <= 0.85 m`).
+    pub fn evaluate_with_clearance(
+        clearance: Option<f32>,
+        hull_up: Vec3,
+        jump_kick: bool,
+        fictitious_accel_sq: f32,
+        normal_vel: f32,
+    ) -> Self {
+        if jump_kick || fictitious_accel_sq >= 0.09 {
+            return Self::Disengaged;
+        }
+        let Some(h) = clearance else {
+            return Self::Disengaged;
+        };
+        if (-0.45..=0.09).contains(&h) {
+            Self::Latched { hull_up }
+        } else if h > 0.09 && h <= 0.85 && fictitious_accel_sq < 0.04 && normal_vel <= 0.45 {
+            Self::Capturing { hull_up }
+        } else {
+            Self::Disengaged
+        }
+    }
+
     pub const fn latched(self) -> bool {
         matches!(self, Self::Latched { .. })
     }
 
     pub const fn up_or(self, fallback: Vec3) -> Vec3 {
         match self {
-            Self::Latched { hull_up } => hull_up,
+            Self::Latched { hull_up } | Self::Capturing { hull_up } => hull_up,
             Self::Disengaged => fallback,
         }
     }

@@ -259,10 +259,7 @@ fn mcrn_dart_mounts_floor_pocket_cockpit_hatch() {
 
     let mut snaps = Vec::new();
     world.collect_sector_snapshots(&mut snaps);
-    let hatch_stamp = snaps
-        .iter()
-        .flat_map(|s| s.columns().rigs().iter())
-        .flat_map(|rig| rig.craft_cells().iter())
+    let hatch_stamp = snaps.iter().flat_map(|s| s.columns().rigs().iter()).flat_map(|rig| rig.craft_cells().iter())
         .find(|(_, _, _, stamp)| BlockMedium::from_code(stamp[2]) == BlockMedium::CockpitHatch)
         .map(|(_, _, _, stamp)| *stamp)
         .expect("McrnDartBlueprint must include a CockpitHatch");
