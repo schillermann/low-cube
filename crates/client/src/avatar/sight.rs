@@ -86,6 +86,15 @@ impl AvatarSight {
         self.align_horizon(target_up, HorizonPacing::cockpit(), dt);
     }
 
+    /// Rotates body and camera horizon smoothly in free `0 g` space via `±65°` collar pitch and `Alt + A/D` roll.
+    pub fn step_eva_collar_attitude(&mut self, roll_input: f32, dt: f32) {
+        let local_view = self.look.combine_with_surface(Quat::IDENTITY);
+        let next = crate::eva_jetpack::EvaCollarAttitude::pressurized()
+            .rotate_body(self.surface_rot, local_view, roll_input, dt);
+        self.surface_rot = next;
+        self.camera_rot = next;
+    }
+
     pub fn drive_order(&self, controls: &dyn KeyboardControls, order: &mut LocomotionOrder) {
         SurfaceHeading::aligned(self.surface_rot, &self.look).drive_locomotion(controls, order);
     }

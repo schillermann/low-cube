@@ -5,9 +5,10 @@ use winit::keyboard::KeyCode;
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, CosmicFrame, HeliosphereWorld,
     MeshTarget, MoldArchetype, OrbitalFleetWorld, PlanetaryWorld, Quad, SatchelManifest,
-    SolarEphemeris, SolarProportions, WorldEarthworks, EVA_JETPACK_CODE, MAG_BOOTS_CODE,
+    SolarEphemeris, SolarProportions, SuitRig, SuitSlot, WorldEarthworks, EVA_JETPACK_CODE,
+    G_VEST_CODE, MAG_BOOTS_CODE,
 };
-use crate::attire::{EvaAttire, HeldRelic};
+use crate::attire::{BodyPose, CrewPhysique, EvaAttire, HeldRelic, SightMode, StrideRhythm, Wardrobe};
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar, SatchelPort};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls, LocomotionTarget};
 use crate::flight::SurfaceFlight;
@@ -54,8 +55,9 @@ fn suit_foundry_crafts_gear_inventory_equips_onto_3d_avatar_and_unlocks_abilitie
     let mut starter = SatchelManifest::empty();
     starter.credit_code(HeldRelic::IronOre.code(), 2);
     starter.credit_code(HeldRelic::CopperOre.code(), 2);
-    starter.credit_code(HeldRelic::TitaniumHull.code(), 2);
+    starter.credit_code(HeldRelic::TitaniumHull.code(), 4);
     starter.credit_code(HeldRelic::GoldOre.code(), 2);
+    starter.credit_code(HeldRelic::CarbonSilicate.code(), 2);
     avatar.commit_manifest(starter);
 
     // Baseline player starts without Mag-Boots: KeyB must remain locked
@@ -73,7 +75,9 @@ fn suit_foundry_crafts_gear_inventory_equips_onto_3d_avatar_and_unlocks_abilitie
     assert!(modal.interact_hand(-1.0, &surface, &mut avatar, &world), "Clicking SuitFoundry must open modal");
     assert!(modal.open());
 
-    // Craft Mag-Lock Boots (row 0), then Cold-Gas Jetpack (row 1)
+    // Craft Mag-Lock Boots (row 0), Cold-Gas Jetpack (row 1), and High-G Vest (row 2)
+    modal.handle_key(KeyCode::Enter, false, &surface, &mut avatar);
+    modal.handle_key(KeyCode::KeyS, false, &surface, &mut avatar);
     modal.handle_key(KeyCode::Enter, false, &surface, &mut avatar);
     modal.handle_key(KeyCode::KeyS, false, &surface, &mut avatar);
     modal.handle_key(KeyCode::Enter, false, &surface, &mut avatar);
@@ -83,6 +87,7 @@ fn suit_foundry_crafts_gear_inventory_equips_onto_3d_avatar_and_unlocks_abilitie
     let crafted = avatar.snapshot_manifest();
     assert_eq!(crafted.count_of(MAG_BOOTS_CODE), 1, "Crafted Mag-Boots must land in inventory");
     assert_eq!(crafted.count_of(EVA_JETPACK_CODE), 1, "Crafted Jetpack must land in inventory");
+    assert_eq!(crafted.count_of(G_VEST_CODE), 1, "Crafted High-G Vest must land in inventory");
     assert!(!crafted.suit_rig().any_equipped(), "Crafted gear must stay unequipped until worn in inventory");
 
     // Open inventory (Tab); KeyR must NOT switch tabs; Tab switches Cargo <-> EVA SUIT
@@ -98,27 +103,30 @@ fn suit_foundry_crafts_gear_inventory_equips_onto_3d_avatar_and_unlocks_abilitie
     assert_ne!(cargo_tab.0, bare_tab.0, "Cargo tab and EVA Suit tab must render distinct views");
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)), "Tab must switch back to EVA Suit tab");
 
-    // Equip BOOTS (default slot cursor = 3) via Enter, then step up twice to BACK (slot 1) and equip Jetpack
+    // Equip BOOTS (slot 3), step up to TORSO (slot 2) to equip G-Vest, step up to BACK (slot 1) to equip Jetpack
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyW)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyW)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
 
     let mut geared_tab = QuadTally(0);
     avatar.emit_inspection(&mut geared_tab);
     assert!(
-        geared_tab.0 > bare_tab.0 + 40,
-        "Equipping Mag-Boots + Jetpack must visibly add 3D gear geometry onto the inventory avatar (bare={}, geared={})",
+        geared_tab.0 > bare_tab.0 + 70,
+        "Equipping Mag-Boots + G-Vest + Jetpack must visibly add 3D gear geometry onto the inventory avatar (bare={}, geared={})",
         bare_tab.0,
         geared_tab.0
     );
 
-    // Close inventory and verify both abilities are now unlocked!
+    // Close inventory and verify all three equipped pieces persist cleanly!
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Escape)));
     let worn = avatar.snapshot_manifest();
     assert!(worn.suit_rig().mag_boots_equipped());
+    assert!(worn.suit_rig().g_vest_equipped());
     assert!(worn.suit_rig().jetpack_equipped());
     assert_eq!(worn.count_of(MAG_BOOTS_CODE), 0);
+    assert_eq!(worn.count_of(G_VEST_CODE), 0);
     assert_eq!(worn.count_of(EVA_JETPACK_CODE), 0);
     assert!(
         avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)),
@@ -149,8 +157,39 @@ fn suit_foundry_crafts_gear_inventory_equips_onto_3d_avatar_and_unlocks_abilitie
     }
     let after = eva.sight_cone().gaze(|e, _| e);
     assert!(
-        (after - before).length() > 0.60,
-        "Equipped Cold-Gas Jetpack must propel astronaut in 0g space (moved {:.3} m)",
+        (after - before).length() > 0.45 && (after - before).length() < 1.00,
+        "Equipped Cold-Gas Jetpack must smoothly propel astronaut in 0g space without runaway Space burst (moved {:.3} m)",
         (after - before).length()
     );
+}
+
+#[test]
+fn multiplayer_attire_wire_preserves_worn_eva_rig_and_live_cold_gas_plumes() {
+    let rig = SuitRig::empty()
+        .with_slot(SuitSlot::Boots, MAG_BOOTS_CODE)
+        .with_slot(SuitSlot::Torso, G_VEST_CODE)
+        .with_slot(SuitSlot::Back, EVA_JETPACK_CODE);
+    let baseline = EvaAttire::astronaut();
+    let geared = baseline.with_suit_rig(rig);
+    let firing = geared.with_jetpack_firing(true);
+
+    let decoded_geared = EvaAttire::from_multiplayer_bytes(geared.multiplayer_bytes());
+    let decoded_firing = EvaAttire::from_multiplayer_bytes(firing.multiplayer_bytes());
+    assert_eq!(decoded_geared, geared, "Multiplayer wire bytes must preserve Mag-Boots, G-Vest, and Jetpack");
+    assert_eq!(decoded_firing, firing, "Multiplayer wire bytes must preserve active jetpack plume bit");
+
+    let pose = BodyPose::new(
+        Vec3::ZERO,
+        glam::Quat::IDENTITY,
+        glam::Quat::IDENTITY,
+        1.0,
+        StrideRhythm::idle(),
+        CrewPhysique::OrbitalCadet,
+    );
+    let (mut base_q, mut gear_q, mut fire_q) = (QuadTally(0), QuadTally(0), QuadTally(0));
+    baseline.emit(&pose, SightMode::LookingGlassSight, &mut base_q);
+    decoded_geared.emit(&pose, SightMode::LookingGlassSight, &mut gear_q);
+    decoded_firing.emit(&pose, SightMode::LookingGlassSight, &mut fire_q);
+    assert!(gear_q.0 > base_q.0 + 70, "Decoded companion EVA rig must emit 3D boots, vest, and jetpack");
+    assert_eq!(fire_q.0, gear_q.0 + 24, "Active cold-gas jetpack plumes must emit 24 glowing twin-cone quads");
 }

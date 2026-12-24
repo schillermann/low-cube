@@ -125,6 +125,7 @@ impl<'a> CockpitSeating<'a> {
         &mut self,
         dt: f32,
         cargo_mass: f32,
+        g_vest: bool,
         controls: &dyn KeyboardControls,
         span: BodySpan,
         posture: AvatarPosture,
@@ -156,7 +157,8 @@ impl<'a> CockpitSeating<'a> {
                 sight_line.steer_vehicle(steer_px);
             }
             sight_line.reorient_cockpit(seat_up, dt);
-            let (g_load, onset_g) = (self.pilot.proper_g_load(world), self.pilot.high_g_onset());
+            let g_load = self.pilot.proper_g_load(world);
+            let onset_g = self.pilot.high_g_onset() + if g_vest { 3.5 } else { 0.0 };
             (posture.crouch_down(dt).sustain_high_g(g_load, onset_g, dt), false)
         };
         Some((next_span, next_posture, ground_flight))

@@ -2,39 +2,55 @@ use glam::Vec3;
 use world::PlanetaryWorld;
 use crate::envelope::BodyEnvelope;
 use crate::eva_hull::{EvaContact, EvaHullGuard, EvaHullSurvey, HandholdStride};
+use crate::eva_jetpack::{EvaJetpackDrive, EvaPilotCue};
 use crate::flight::GravitationalFlight;
 use crate::gait::LocomotionGait;
 
 const EVA_PUSH_OFF_SPEED: f32 = 2.6;
+const JETPACK_PUSH_OFF_SPEED: f32 = 1.5;
 const PUSH_OFF_CLEAR_SPEED: f32 = 0.45;
 const HANDHOLD_GRIP_GAIN: f32 = 10.0;
-const JETPACK_ACCEL: f32 = 6.5;
-const JETPACK_ASCEND_BURST: f32 = 2.4;
-const JETPACK_MAX_SPEED: f32 = 8.5;
 
-/// Polymorphic EVA velocity regime (`Inertial` local `0 g` drift vs. `FreeFall` inherited ship velocity).
+/// Polymorphic EVA velocity regime preserving ship reference velocity (`anchor`) for Galilean jetpack flight.
 #[derive(Clone, Copy, Debug)]
 enum EvaTrajectory {
-    Inertial(Vec3),
-    FreeFall(Vec3),
+    Inertial { velocity: Vec3, anchor: Vec3 },
+    FreeFall { velocity: Vec3, anchor: Vec3 },
 }
 
 impl EvaTrajectory {
+    const fn resting() -> Self {
+        Self::Inertial { velocity: Vec3::ZERO, anchor: Vec3::ZERO }
+    }
+
     const fn velocity(self) -> Vec3 {
         match self {
-            Self::Inertial(v) | Self::FreeFall(v) => v,
+            Self::Inertial { velocity, .. } | Self::FreeFall { velocity, .. } => velocity,
         }
     }
 
-    const fn with_velocity(self, vel: Vec3) -> Self {
+    const fn anchor(self) -> Vec3 {
         match self {
-            Self::Inertial(_) => Self::Inertial(vel),
-            Self::FreeFall(_) => Self::FreeFall(vel),
+            Self::Inertial { anchor, .. } | Self::FreeFall { anchor, .. } => anchor,
+        }
+    }
+
+    const fn with_velocity(self, velocity: Vec3) -> Self {
+        match self {
+            Self::Inertial { anchor, .. } => Self::Inertial { velocity, anchor },
+            Self::FreeFall { anchor, .. } => Self::FreeFall { velocity, anchor },
+        }
+    }
+
+    const fn with_anchor(self, anchor: Vec3) -> Self {
+        match self {
+            Self::Inertial { velocity, .. } => Self::Inertial { velocity, anchor },
+            Self::FreeFall { velocity, .. } => Self::FreeFall { velocity, anchor },
         }
     }
 
     const fn free_fall(self) -> bool {
-        matches!(self, Self::FreeFall(_))
+        matches!(self, Self::FreeFall { .. })
     }
 }
 
@@ -84,29 +100,6 @@ impl MagBootLatch {
     }
 }
 
-/// Queued push-off impulse, 3D gaze direction, and worn jetpack availability (`3` fields).
-#[derive(Clone, Copy, Debug)]
-struct EvaPilotCue {
-    ascend_queued: bool,
-    gaze: Vec3,
-    jetpack_equipped: bool,
-}
-
-impl EvaPilotCue {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(ascend_queued: bool, gaze: Vec3, jetpack_equipped: bool) -> Self {
-        Self { ascend_queued, gaze, jetpack_equipped }
-    }
-
-    const fn calm() -> Self {
-        Self::new(false, Vec3::NEG_Z, false)
-    }
-
-    fn take_kick(&mut self) -> bool {
-        std::mem::take(&mut self.ascend_queued)
-    }
-}
-
 /// `GravitationalFlight` decorator enabling realistic `0 g` EVA drift, hull handholds, push-off, and Mag-Boots (`4` fields).
 pub struct ZeroGFlight<F> {
     origin: F,
@@ -122,7 +115,7 @@ impl<F> ZeroGFlight<F> {
     }
 
     pub const fn wrapping(origin: F) -> Self {
-        Self::with_state(origin, EvaTrajectory::Inertial(Vec3::ZERO), MagBootLatch::Disengaged, EvaPilotCue::calm())
+        Self::with_state(origin, EvaTrajectory::resting(), MagBootLatch::Disengaged, EvaPilotCue::calm())
     }
 
     fn step_vacuum(
@@ -131,6 +124,8 @@ impl<F> ZeroGFlight<F> {
         position: Vec3,
         stride: Vec3,
         up_kick: bool,
+        vertical: f32,
+        boosted: bool,
         on_crust: bool,
         surface_up: Vec3,
         world: &dyn PlanetaryWorld,
@@ -139,12 +134,14 @@ impl<F> ZeroGFlight<F> {
         let active_up = self.boots.active_up(surface_up);
         let contact = EvaHullSurvey::new(active_up, world).contact(position, self.boots.armed());
         let g_dv = if on_crust { Vec3::ZERO } else { world.apply_pull(position, dt) };
+        let push_speed = if self.cue.jetpack_equipped() { JETPACK_PUSH_OFF_SPEED } else { EVA_PUSH_OFF_SPEED };
         match contact {
             EvaContact::MagLatched { hull_normal, surface_vel, standoff_target } => {
+                self.trajectory = self.trajectory.with_anchor(surface_vel);
                 let rel_v = velocity - surface_vel;
                 if up_kick {
                     self.boots = self.boots.released_to_armed();
-                    let next_v = surface_vel + hull_normal * EVA_PUSH_OFF_SPEED + g_dv;
+                    let next_v = surface_vel + hull_normal * push_speed + g_dv;
                     let delta = (velocity + next_v) * (0.5 * dt);
                     return EvaHullGuard::new(hull_normal, world).step_clear(position, delta, next_v);
                 }
@@ -154,22 +151,22 @@ impl<F> ZeroGFlight<F> {
                     let delta = (velocity + next_v) * (0.5 * dt);
                     return EvaHullGuard::new(hull_normal, world).step_clear(position, delta, next_v);
                 }
+                if !self.boots.latched() {
+                    acoustics::AcousticWave::thump(&acoustics::MagBootClack::engage());
+                }
                 self.boots = MagBootLatch::Latched(hull_normal);
                 let tangent_stride = stride - hull_normal * stride.dot(hull_normal);
-                let (base_pos, pull) = if (standoff_target - position).length_squared() > 1e-4 {
-                    (standoff_target, Vec3::ZERO)
-                } else {
-                    (position, -hull_normal * (0.45 * dt))
-                };
-                let delta = tangent_stride + pull + surface_vel * dt;
-                let (next_pos, _) = EvaHullGuard::new(hull_normal, world).step_clear(base_pos, delta, surface_vel);
+                let pull = if (standoff_target - position).length_squared() > 1e-4 { Vec3::ZERO } else { -hull_normal * (0.45 * dt) };
+                let base_pos = if (standoff_target - position).length_squared() > 1e-4 { standoff_target } else { position };
+                let (next_pos, _) = EvaHullGuard::new(hull_normal, world).step_clear(base_pos, tangent_stride + pull + surface_vel * dt, surface_vel);
                 (next_pos, surface_vel)
             }
             EvaContact::Handhold { away_normal, surface_vel } => {
+                self.trajectory = self.trajectory.with_anchor(surface_vel);
                 self.boots = self.boots.released_to_armed();
                 let rel_v = velocity - surface_vel;
                 if up_kick {
-                    let push = HandholdStride::new(active_up, self.cue.gaze).push_off(away_normal, EVA_PUSH_OFF_SPEED);
+                    let push = HandholdStride::new(active_up, self.cue.gaze()).push_off(away_normal, push_speed);
                     let next_v = surface_vel + push + g_dv;
                     let delta = (velocity + next_v) * (0.5 * dt);
                     return EvaHullGuard::new(active_up, world).step_clear(position, delta, next_v);
@@ -179,7 +176,7 @@ impl<F> ZeroGFlight<F> {
                     let delta = (velocity + next_v) * (0.5 * dt);
                     return EvaHullGuard::new(active_up, world).step_clear(position, delta, next_v);
                 }
-                let crawl = HandholdStride::new(active_up, self.cue.gaze).crawl_along(stride, away_normal, dt);
+                let crawl = HandholdStride::new(active_up, self.cue.gaze()).crawl_along(stride, away_normal, dt);
                 let blend = (HANDHOLD_GRIP_GAIN * dt).clamp(0.0, 1.0);
                 let next_v = surface_vel + rel_v.lerp(crawl, blend) + g_dv;
                 let delta = (velocity + next_v) * (0.5 * dt);
@@ -187,19 +184,18 @@ impl<F> ZeroGFlight<F> {
             }
             EvaContact::FreeDrift => {
                 self.boots = self.boots.released_to_armed();
-                let mut jet_dv = Vec3::ZERO;
-                if self.cue.jetpack_equipped {
-                    if stride.length_squared() > 1e-6 {
-                        jet_dv += stride.normalize() * (JETPACK_ACCEL * dt);
+                let next_v = if self.cue.jetpack_equipped() {
+                    let drive = if boosted { EvaJetpackDrive::cold_gas_boost() } else { EvaJetpackDrive::cold_gas() };
+                    let (vel, firing) = drive.step_free_drift(
+                        dt, velocity, self.trajectory.anchor(), g_dv, stride, vertical, self.cue.gaze(), active_up,
+                    );
+                    if firing {
+                        self.cue.fire_jetpack();
                     }
-                    if up_kick {
-                        jet_dv += active_up * JETPACK_ASCEND_BURST;
-                    }
-                }
-                let mut next_v = velocity + g_dv + jet_dv;
-                if self.cue.jetpack_equipped && jet_dv.length_squared() > 0.0 && next_v.length() > JETPACK_MAX_SPEED {
-                    next_v = next_v.normalize() * JETPACK_MAX_SPEED;
-                }
+                    vel
+                } else {
+                    velocity + g_dv
+                };
                 let delta = (velocity + next_v) * (0.5 * dt);
                 EvaHullGuard::new(active_up, world).step_clear(position, delta, next_v)
             }
@@ -209,58 +205,51 @@ impl<F> ZeroGFlight<F> {
 
 impl<F: GravitationalFlight> GravitationalFlight for ZeroGFlight<F> {
     fn jump(&mut self) {
-        self.cue.ascend_queued = true;
+        self.cue.queue_ascend();
         self.origin.jump();
     }
 
     fn ground(&mut self) {
-        self.trajectory = EvaTrajectory::Inertial(Vec3::ZERO);
+        self.trajectory = EvaTrajectory::resting();
         self.boots = self.boots.released_to_armed();
-        self.cue.ascend_queued = false;
+        self.cue.clear_ascend();
         self.origin.ground();
     }
 
-    fn inherit_velocity(&mut self, velocity: Vec3) {
-        self.trajectory = EvaTrajectory::FreeFall(velocity);
+    fn inherit_velocity(&mut self, velocity: Vec3, reference_velocity: Vec3) {
+        self.trajectory = EvaTrajectory::FreeFall { velocity, anchor: reference_velocity };
         self.boots = self.boots.released_to_armed();
-        self.cue.ascend_queued = false;
+        self.cue.clear_ascend();
     }
 
-    fn apply_envelope(&mut self, envelope: BodyEnvelope) {
-        self.origin.apply_envelope(envelope);
-    }
+    fn apply_envelope(&mut self, envelope: BodyEnvelope) { self.origin.apply_envelope(envelope); }
 
     fn toggle_mag_boots(&mut self) -> bool {
         self.boots = self.boots.toggled();
+        let clack = if self.boots.armed() { acoustics::MagBootClack::engage() } else { acoustics::MagBootClack::release() };
+        acoustics::AcousticWave::thump(&clack);
         true
     }
 
-    fn disarm_mag_boots(&mut self) {
-        self.boots = MagBootLatch::Disengaged;
-    }
+    fn disarm_mag_boots(&mut self) { self.boots = MagBootLatch::Disengaged; }
 
     fn sync_jetpack(&mut self, equipped: bool) {
-        self.cue.jetpack_equipped = equipped;
+        self.cue.set_jetpack(equipped);
         self.origin.sync_jetpack(equipped);
     }
 
-    fn mag_boots_armed(&self) -> bool {
-        self.boots.armed()
+    fn command_vertical_thrust(&mut self, vertical: f32) {
+        self.cue.set_vertical(vertical);
     }
 
-    fn mag_boots_latched(&self) -> bool {
-        self.boots.latched()
+    fn jetpack_firing(&self) -> bool {
+        self.cue.jetpack_firing() || self.origin.jetpack_firing()
     }
 
-    fn latched_hull_up(&self) -> Option<Vec3> {
-        self.boots.latched_up()
-    }
-
-    fn orient_gaze(&mut self, facing: Vec3) {
-        if facing.length_squared() > 1e-4 {
-            self.cue.gaze = facing.normalize();
-        }
-    }
+    fn mag_boots_armed(&self) -> bool { self.boots.armed() }
+    fn mag_boots_latched(&self) -> bool { self.boots.latched() }
+    fn latched_hull_up(&self) -> Option<Vec3> { self.boots.latched_up() }
+    fn orient_gaze(&mut self, facing: Vec3) { self.cue.set_gaze(facing); }
 
     fn advance(
         &mut self,
@@ -271,18 +260,22 @@ impl<F: GravitationalFlight> GravitationalFlight for ZeroGFlight<F> {
         surface_up: Vec3,
         world: &dyn PlanetaryWorld,
     ) -> Vec3 {
+        self.cue.decay_plume(dt);
         let up_kick = self.cue.take_kick();
+        let vertical = self.cue.take_vertical();
         let on_crust = world.surface_contact(position, 1.0).landable();
         if !self.trajectory.free_fall() && on_crust && world.apply_pull(position, 1.0).length_squared() > 1e-4 {
-            self.trajectory = EvaTrajectory::Inertial(Vec3::ZERO);
+            self.trajectory = EvaTrajectory::resting();
             self.boots = self.boots.released_to_armed();
             return self.origin.advance(dt, position, stride, gait, surface_up, world);
         }
-        let (next_pos, guarded_v) = self.step_vacuum(dt, position, stride, up_kick, on_crust, surface_up, world);
+        let (next_pos, guarded_v) = self.step_vacuum(
+            dt, position, stride, up_kick, vertical, gait.boosted(), on_crust, surface_up, world,
+        );
         if self.trajectory.free_fall() {
             let toward_crust = guarded_v.dot(surface_up) <= 0.0;
             if toward_crust && world.surface_contact(next_pos, 1.0).landable() {
-                self.trajectory = EvaTrajectory::Inertial(Vec3::ZERO);
+                self.trajectory = EvaTrajectory::resting();
                 self.boots = self.boots.released_to_armed();
                 return self.origin.advance(dt, next_pos, stride, gait, surface_up, world);
             }

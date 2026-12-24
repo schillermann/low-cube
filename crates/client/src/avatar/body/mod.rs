@@ -102,6 +102,7 @@ impl AvatarBody {
         self.berth.emit_controls_tablet(view_frame, canvas, bindings, target);
     }
     pub fn toggle_mag_boots(&mut self) -> bool { self.flight.toggle_mag_boots() }
+    pub fn jetpack_firing(&self) -> bool { self.flight.jetpack_firing() }
     pub fn sync_suit_rig(&mut self, rig: world::SuitRig) {
         self.flight.sync_jetpack(rig.jetpack_equipped());
         if !rig.mag_boots_equipped() {
@@ -113,17 +114,12 @@ impl AvatarBody {
     }
     pub fn latched_hull_up(&self) -> Option<Vec3> { self.flight.latched_hull_up() }
     pub fn emit_hud(
-        &self,
-        sight: &AvatarSight,
-        suit_gear: (bool, crate::attire::ToolNozzle, world::SuitRig),
-        bindings: &ActionBindings,
-        vp: Mat4,
-        frame: crate::surface::DisplayFrame,
-        target: &mut dyn MeshTarget,
+        &self, sight: &AvatarSight, suit_gear: (bool, crate::attire::ToolNozzle, world::SuitRig),
+        bindings: &ActionBindings, vp: Mat4, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget,
     ) {
         let (lamp, nozzle, rig) = suit_gear;
         let boots = crate::menu::SuitBootsState::from_rig(rig.mag_boots_equipped(), self.flight.mag_boots_armed(), self.mag_boots_latched());
-        let suit = crate::menu::SuitTelemetry::with_jetpack(boots, lamp, nozzle, rig.jetpack_equipped());
+        let suit = crate::menu::SuitTelemetry::from_rig(boots, lamp, nozzle, rig);
         self.berth.emit_hud(self.posture, suit, sight, bindings, vp, frame, target);
     }
     pub fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
@@ -212,10 +208,10 @@ impl AvatarBody {
     }
 
     pub fn step_driving(
-        &mut self, dt: f32, cargo_mass: f32, controls: &dyn KeyboardControls, sight_line: &mut AvatarSight, world: &dyn PlanetaryWorld,
+        &mut self, dt: f32, cargo_mass: f32, g_vest: bool, controls: &dyn KeyboardControls, sight_line: &mut AvatarSight, world: &dyn PlanetaryWorld,
     ) -> bool {
         let Some((next_span, next_posture, ground_flight)) =
-            self.berth.step_driving(dt, cargo_mass, controls, self.span, self.posture, sight_line, world)
+            self.berth.step_driving(dt, cargo_mass, g_vest, controls, self.span, self.posture, sight_line, world)
         else {
             return false;
         };
@@ -258,20 +254,21 @@ impl AvatarBody {
     pub fn step_ship_deck(
         &mut self,
         order: &LocomotionOrder,
+        g_vest: bool,
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> Option<(Vec3, Vec3)> {
         let prev = self.span.current();
         let armed = self.flight.mag_boots_armed();
-        let (final_pos, deck_up, deck_g) = match self.berth.step_aboard(prev, order, 6.0, EYE_SUPPORT_HEIGHT, armed, dt, world) {
+        let (final_pos, deck_up, deck_g) = match self.berth.step_aboard(prev, order, 6.0, EYE_SUPPORT_HEIGHT, (armed, g_vest), dt, world) {
             DeckStep::Aboard { position, deck_up, proper_g } => (position, deck_up, Some(proper_g)),
-            DeckStep::Disembarked { position, deck_up, world_vel } => {
-                self.flight.inherit_velocity(world_vel);
+            DeckStep::Disembarked { position, deck_up, world_vel, ship_vel } => {
+                self.flight.inherit_velocity(world_vel, ship_vel);
                 (position, deck_up, None)
             }
             DeckStep::Planetary => return None,
         };
-        self.posture = DeckPosture::new(world).advance(self.posture, order, prev, final_pos, deck_up, deck_g, dt);
+        self.posture = DeckPosture::new(world).advance(self.posture, order, prev, final_pos, deck_up, deck_g, g_vest, dt);
         Some((final_pos, deck_up))
     }
 

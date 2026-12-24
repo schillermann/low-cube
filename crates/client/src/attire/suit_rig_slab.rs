@@ -65,7 +65,7 @@ pub(super) struct SuitRigSlab {
     contour: SlabContour,
     attire: EvaAttire,
     view: RigView,
-    stowed_gear: (u32, u32),
+    stowed_gear: (u32, u32, u32),
 }
 
 impl SuitRigSlab {
@@ -74,7 +74,7 @@ impl SuitRigSlab {
         contour: SlabContour,
         attire: EvaAttire,
         view: RigView,
-        stowed_gear: (u32, u32),
+        stowed_gear: (u32, u32, u32),
     ) -> Self {
         Self { contour, attire, view, stowed_gear }
     }
@@ -83,6 +83,7 @@ impl SuitRigSlab {
         match slot {
             SuitSlot::Boots if self.stowed_gear.0 > 0 => Some((HeldRelic::MagBoots, self.stowed_gear.0)),
             SuitSlot::Back if self.stowed_gear.1 > 0 => Some((HeldRelic::EvaJetpack, self.stowed_gear.1)),
+            SuitSlot::Torso if self.stowed_gear.2 > 0 => Some((HeldRelic::GCompressionVest, self.stowed_gear.2)),
             _ => None,
         }
     }
@@ -159,13 +160,17 @@ impl SuitRigSlab {
         let (sy0, sy1) = (-ry + 0.044, -ry + 0.072);
         GlassTile::new((x0, sy0, x1, sy1), 0.0146, Vec3::new(0.02, 0.06, 0.11), STATUS_WELL_GLOW)
             .emit(frame, normal, target);
-        let boots_txt = if rig.mag_boots_equipped() { "MAG-BOOTS: ON" } else { "MAG-BOOTS: NONE" };
-        let pack_txt = if rig.jetpack_equipped() { "JETPACK: ON" } else { "JETPACK: NONE" };
+        let boots_txt = if rig.mag_boots_equipped() { "BOOTS: ON" } else { "BOOTS: OFF" };
+        let vest_txt = if rig.g_vest_equipped() { "G-VEST: ON" } else { "G-VEST: OFF" };
+        let pack_txt = if rig.jetpack_equipped() { "JET: ON" } else { "JET: OFF" };
         let mid_y = (sy0 + sy1) * 0.5;
-        DaylightInk::new(SlabInk::meta(if rig.mag_boots_equipped() { EMERALD } else { Vec3::new(0.48, 0.66, 0.78) }))
-            .left(boots_txt, x0 + 0.010, mid_y, frame, target);
-        DaylightInk::new(SlabInk::meta(if rig.jetpack_equipped() { CYAN } else { Vec3::new(0.48, 0.66, 0.78) }))
-            .right(pack_txt, x1 - 0.010, mid_y, frame, target);
+        let dim = Vec3::new(0.48, 0.66, 0.78);
+        DaylightInk::new(SlabInk::meta(if rig.mag_boots_equipped() { EMERALD } else { dim }))
+            .left(boots_txt, x0 + 0.008, mid_y, frame, target);
+        DaylightInk::new(SlabInk::meta(if rig.g_vest_equipped() { AMBER } else { dim }))
+            .center(vest_txt, (x0 + x1) * 0.5, mid_y, frame, target);
+        DaylightInk::new(SlabInk::meta(if rig.jetpack_equipped() { CYAN } else { dim }))
+            .right(pack_txt, x1 - 0.008, mid_y, frame, target);
     }
 }
 
@@ -224,6 +229,7 @@ impl SuitRigOps {
         let candidate = match slot {
             SuitSlot::Boots if stowed[HeldRelic::MagBoots.code() as usize] > 0 => Some(HeldRelic::MagBoots),
             SuitSlot::Back if stowed[HeldRelic::EvaJetpack.code() as usize] > 0 => Some(HeldRelic::EvaJetpack),
+            SuitSlot::Torso if stowed[HeldRelic::GCompressionVest.code() as usize] > 0 => Some(HeldRelic::GCompressionVest),
             _ => None,
         };
         match candidate {

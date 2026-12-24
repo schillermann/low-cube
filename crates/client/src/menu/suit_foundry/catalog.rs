@@ -22,7 +22,7 @@ impl FoundryRecipe {
     }
 
     /// Complete catalog of craftable EVA suit equipment available at the `SuitFoundry`.
-    pub const CATALOG: [Self; 2] = [
+    pub const CATALOG: [Self; 3] = [
         Self::new(
             48,
             HeldRelic::MagBoots,
@@ -34,6 +34,12 @@ impl FoundryRecipe {
             HeldRelic::EvaJetpack,
             "BACK",
             [(HeldRelic::TitaniumHull, 2), (HeldRelic::GoldOre, 2)],
+        ),
+        Self::new(
+            50,
+            HeldRelic::GCompressionVest,
+            "TORSO",
+            [(HeldRelic::TitaniumHull, 2), (HeldRelic::CarbonSilicate, 2)],
         ),
     ];
 

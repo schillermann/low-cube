@@ -244,9 +244,33 @@ fn test_qe_roll_strafe_and_h_controls_slate_toggle() {
     for _ in 0..60 {
         pilot.step_motion(1.0 / 120.0, &idle, world.as_ref());
     }
+    let before_alt_roll = ship_pose(&pilot);
+    let mut alt_roll_right = KeyMotion::idle();
+    alt_roll_right.register_key(KeyCode::AltLeft, true);
+    alt_roll_right.register_key(KeyCode::KeyD, true);
+    for _ in 0..45 {
+        pilot.step_motion(1.0 / 120.0, &alt_roll_right, world.as_ref());
+    }
+    let after_alt_roll = ship_pose(&pilot);
+    assert!(
+        before_alt_roll.normal().dot(after_alt_roll.normal()) < 0.97
+            && before_alt_roll.heading().dot(after_alt_roll.heading()) > 0.98,
+        "Alt + D must roll spacecraft clockwise around heading without yawing"
+    );
+
+    let mut alt_roll_left = KeyMotion::idle();
+    alt_roll_left.register_key(KeyCode::AltLeft, true);
+    alt_roll_left.register_key(KeyCode::KeyA, true);
+    for _ in 0..45 {
+        pilot.step_motion(1.0 / 120.0, &alt_roll_left, world.as_ref());
+    }
+    assert!(
+        ship_pose(&pilot).normal().dot(before_alt_roll.normal()) > 0.97,
+        "Alt + A must roll spacecraft back counter-clockwise"
+    );
+
     let before_strafe = ship_pose(&pilot);
     let mut strafe = KeyMotion::idle();
-    strafe.register_key(KeyCode::AltLeft, true);
     strafe.register_key(KeyCode::KeyD, true);
     for _ in 0..60 {
         pilot.step_motion(1.0 / 120.0, &strafe, world.as_ref());
@@ -255,6 +279,6 @@ fn test_qe_roll_strafe_and_h_controls_slate_toggle() {
     assert!(
         (after_strafe.origin() - before_strafe.origin()).length() > 1.2
             && before_strafe.heading().dot(after_strafe.heading()) > 0.995,
-        "Holding RcsTranslate (LALT) + D must translate laterally without yawing heading"
+        "Pressing D without Alt must translate laterally without yawing heading"
     );
 }

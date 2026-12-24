@@ -19,7 +19,7 @@ use self::kinematics::{
 #[derive(Clone, Copy, Debug)]
 pub(in crate::avatar) enum DeckStep {
     Aboard { position: Vec3, deck_up: Vec3, proper_g: f32 },
-    Disembarked { position: Vec3, deck_up: Vec3, world_vel: Vec3 },
+    Disembarked { position: Vec3, deck_up: Vec3, world_vel: Vec3, ship_vel: Vec3 },
     Planetary,
 }
 
@@ -68,10 +68,11 @@ impl ShipDeckFrame {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
-        mag_boots_armed: bool,
+        suit_flags: (bool, bool),
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> (DeckFooting, DeckStep) {
+        let (mag_boots_armed, g_vest) = suit_flags;
         let (local_pos, local_vel, linear_vel) = self.kinematics;
         let hull_rot = self.pose.hull_rotation();
         let inv_rot = hull_rot.inverse();
@@ -97,7 +98,7 @@ impl ShipDeckFrame {
         };
 
         let world_stride = order.surface_stride(hull_up_world, pace * dt);
-        let deck_order = DeckOrder::new(inv_rot * world_stride, order.vertical_thrust(), on_hull_deck);
+        let deck_order = DeckOrder::new(inv_rot * world_stride, order.vertical_thrust(), on_hull_deck, g_vest);
         let deck_motion = InertialBootDeck::propelled(&force_field, grip, deck_order);
         let motion = HullDeckFloor::new(
             HullCabinWalls::new(deck_motion, self.craft, player_height, world),
@@ -127,10 +128,11 @@ impl ShipDeckFrame {
         } else {
             let world_omega = hull_rot * self.dynamics.local_omega();
             let arm = final_world - self.pose.origin();
-            let world_vel = linear_vel + world_omega.cross(arm) + hull_rot * next_vel;
+            let ship_vel = linear_vel + world_omega.cross(arm);
+            let world_vel = ship_vel + hull_rot * next_vel;
             (
                 DeckFooting::Planetary,
-                DeckStep::Disembarked { position: final_world, deck_up: world_up, world_vel },
+                DeckStep::Disembarked { position: final_world, deck_up: world_up, world_vel, ship_vel },
             )
         }
     }
@@ -246,14 +248,14 @@ impl DeckFooting {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
-        mag_boots_armed: bool,
+        suit_flags: (bool, bool),
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> DeckStep {
         let Some(frame) = self.resolve_deck(pos, player_height, world) else {
             return DeckStep::Planetary;
         };
-        let (next_footing, outcome) = frame.advance(order, pace, player_height, mag_boots_armed, dt, world);
+        let (next_footing, outcome) = frame.advance(order, pace, player_height, suit_flags, dt, world);
         *self = next_footing;
         outcome
     }

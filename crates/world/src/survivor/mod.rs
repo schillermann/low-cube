@@ -7,7 +7,7 @@ mod stance;
 use crate::{BlockMedium, CompanionPresence, CraftBlueprint, SurfaceFind};
 pub use self::catalog::{RelicCatalog, RELIC_SLOT_COUNT};
 pub use self::record::{SurvivorRecord, SurvivorWelcome};
-pub use self::rig::{SuitRig, SuitSlot, EVA_JETPACK_CODE, MAG_BOOTS_CODE};
+pub use self::rig::{SuitRig, SuitSlot, EVA_JETPACK_CODE, G_VEST_CODE, MAG_BOOTS_CODE};
 pub use self::stance::{StancePort, SurvivorLocus, SurvivorStance};
 
 /// Authoritative per-survivor Space-Age inventory totals, equipped `(right, left)` palms, and worn `SuitRig` (`3` fields).

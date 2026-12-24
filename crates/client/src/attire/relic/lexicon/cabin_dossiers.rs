@@ -67,6 +67,11 @@ impl CabinDossierCatalog {
                 "Twin-nozzle cold-gas EVA thruster backpack (MMU).",
                 "Equip in Inventory [EVA SUIT] for 0g flight boost.",
             )),
+            HeldRelic::GCompressionVest => Some(RelicDossier::new(
+                "EVA GEAR",
+                "Pneumatic high-G torso compression rig.",
+                "Equip in [EVA SUIT] to resist hard-burn G-forces.",
+            )),
             HeldRelic::BlackPigment
             | HeldRelic::WhitePigment
             | HeldRelic::RedPigment

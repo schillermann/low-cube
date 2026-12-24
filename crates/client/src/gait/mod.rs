@@ -22,6 +22,7 @@ pub trait LocomotionGait: Send + Sync {
     fn shape_posture(&self, posture: AvatarPosture, dt: f32) -> AvatarPosture;
     fn shape_lens(&self, lens: PerspectiveLens, dt: f32) -> PerspectiveLens;
     fn permits_seam_fold(&self) -> bool;
+    fn boosted(&self) -> bool { false }
     fn resolve_precipice(
         &self,
         ctx: &FlightContext,
@@ -184,6 +185,10 @@ impl<G: LocomotionGait> LocomotionGait for SprintGait<G> {
 
     fn permits_seam_fold(&self) -> bool {
         self.origin.permits_seam_fold()
+    }
+
+    fn boosted(&self) -> bool {
+        true
     }
 
     fn resolve_precipice(

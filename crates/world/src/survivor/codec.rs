@@ -87,7 +87,7 @@ impl SatchelManifest {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{SatchelManifest, SuitSlot, EVA_JETPACK_CODE, MAG_BOOTS_CODE};
+    use super::super::{SatchelManifest, SuitSlot, EVA_JETPACK_CODE, G_VEST_CODE, MAG_BOOTS_CODE};
 
     #[test]
     fn manifest_equips_unequips_and_roundtrips_suit_rig_sparse() {
@@ -102,11 +102,15 @@ mod tests {
         assert_eq!(manifest.count_of(MAG_BOOTS_CODE), 0, "Equipped boots must move out of stowed inventory");
         assert!(manifest.suit_rig().mag_boots_equipped());
 
-        manifest.credit_code(24, 2);
+        manifest.credit_code(24, 4);
         manifest.credit_code(18, 2);
+        manifest.credit_code(25, 2);
         assert!(manifest.apply_recipe(49), "SuitFoundry recipe 49 must craft EvaJetpack");
         assert!(manifest.equip_suit_code(EVA_JETPACK_CODE));
         assert!(manifest.suit_rig().jetpack_equipped());
+        assert!(manifest.apply_recipe(50), "SuitFoundry recipe 50 must craft GCompressionVest");
+        assert!(manifest.equip_suit_code(G_VEST_CODE));
+        assert!(manifest.suit_rig().g_vest_equipped());
 
         let mut bytes = Vec::new();
         manifest.inscribe_sparse(&mut bytes);

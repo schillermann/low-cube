@@ -155,11 +155,11 @@ impl CockpitBerth {
         order: &LocomotionOrder,
         pace: f32,
         player_height: f32,
-        mag_boots_armed: bool,
+        suit_flags: (bool, bool),
         dt: f32,
         world: &dyn PlanetaryWorld,
     ) -> DeckStep {
-        self.footing.step_aboard(pos, order, pace, player_height, mag_boots_armed, dt, world)
+        self.footing.step_aboard(pos, order, pace, player_height, suit_flags, dt, world)
     }
 
     pub(super) fn interact_seated(
@@ -200,6 +200,7 @@ impl CockpitBerth {
         &mut self,
         dt: f32,
         cargo_mass: f32,
+        g_vest: bool,
         controls: &dyn KeyboardControls,
         span: BodySpan,
         posture: AvatarPosture,
@@ -207,7 +208,7 @@ impl CockpitBerth {
         world: &dyn PlanetaryWorld,
     ) -> Option<(BodySpan, AvatarPosture, bool)> {
         CockpitSeating::new(&mut self.pilot, &mut self.footing, &mut self.console)
-            .step_driving(dt, cargo_mass, controls, span, posture, sight_line, world)
+            .step_driving(dt, cargo_mass, g_vest, controls, span, posture, sight_line, world)
     }
 
     pub(super) fn board_restored(

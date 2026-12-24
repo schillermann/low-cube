@@ -66,6 +66,7 @@ impl RelicTokenLexicon for RelicLexicon {
             "suitfoundry" | "suitpress" | "evafoundry" | "anzugmaschine" => Some(HeldRelic::SuitFoundry),
             "magboots" | "maglockboots" | "magnetstiefel" | "boots" => Some(HeldRelic::MagBoots),
             "evajetpack" | "jetpack" | "mmu" | "raketenrucksack" => Some(HeldRelic::EvaJetpack),
+            "gvest" | "compressionvest" | "highgvest" | "gsuit" | "druckweste" => Some(HeldRelic::GCompressionVest),
             "blackpigment" | "schwarzfarbe" | "matteblack" => Some(HeldRelic::BlackPigment),
             "whitepigment" | "weissfarbe" | "ceramicwhite" => Some(HeldRelic::WhitePigment),
             "redpigment" | "rotfarbe" | "signalred" => Some(HeldRelic::RedPigment),

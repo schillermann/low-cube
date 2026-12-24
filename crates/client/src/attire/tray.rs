@@ -233,7 +233,11 @@ impl SatchelTray {
         let logo = CubeLogoSlab::top_right(contour);
         let footer = InventoryFooterSlab::with_tab(contour, tab);
         if tab.eva_suit() {
-            let stowed_gear = (self.count(HeldRelic::MagBoots), self.count(HeldRelic::EvaJetpack));
+            let stowed_gear = (
+                self.count(HeldRelic::MagBoots),
+                self.count(HeldRelic::EvaJetpack),
+                self.count(HeldRelic::GCompressionVest),
+            );
             let rig_slab = SuitRigSlab::new(contour, attire, view, stowed_gear);
             let layers: [&dyn GlassSlab; 5] = [&glass, &header, &logo, &footer, &rig_slab];
             let slab = SlabLayers::new(&layers);

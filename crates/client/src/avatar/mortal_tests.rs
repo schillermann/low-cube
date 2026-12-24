@@ -286,7 +286,7 @@ fn passenger_and_standing_deck_crew_suffer_high_g_strain_during_burn() {
     let deck_pos = origin + Vec3::Y * 6.0;
     let mut crew = AvatarBody::new(deck_pos, Box::new(SurfaceFlight::terrestrial(1.0)), AvatarPosture::standing());
     for _ in 0..80 {
-        let _ = crew.step_ship_deck(&LocomotionOrder::idle(), 0.05, world.as_ref());
+        let _ = crew.step_ship_deck(&LocomotionOrder::idle(), false, 0.05, world.as_ref());
     }
     assert!(crew.perished(), "Standing crew on a 10 G burning ship must collapse from high-G strain");
 }

@@ -157,8 +157,8 @@ impl SlateContext {
                 ("MAIN THRUST", b.label_for(ControlAction::Jump).to_string()),
                 ("PITCH", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
                 ("YAW", format!("{} / {}", b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
-                ("ROLL", format!("{} / {}", b.label_for(ControlAction::RollLeft), b.label_for(ControlAction::RollRight))),
-                ("RCS STRAFE", format!("{} + WASD", b.label_for(ControlAction::RcsTranslate))),
+                ("ROLL", format!("{} + {}/{}", b.label_for(ControlAction::RcsTranslate), b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
+                ("RCS STRAFE", format!("{} / {}", b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
                 ("FLIGHT COMP.", b.label_for(ControlAction::FlightGuidance).to_string()),
                 ("LANDING GEAR", b.label_for(ControlAction::LandingGear).to_string()),
                 ("FLIP + BURN", b.label_for(ControlAction::RetroFlip).to_string()),
@@ -184,6 +184,7 @@ impl SlateContext {
                 ("CYCLE SHAPE", format!("{} / {}", b.label_for(ControlAction::MoldLeft), b.label_for(ControlAction::MoldRight))),
                 ("SYSTEM MAP", b.label_for(ControlAction::SystemMap).to_string()),
                 ("SIT / BOOTS", format!("{} / {}", b.label_for(ControlAction::Sit), b.label_for(ControlAction::MagBoots))),
+                ("EVA ROLL", format!("{} + {}/{}", b.label_for(ControlAction::RcsTranslate), b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),
             ],
         }
     }

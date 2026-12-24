@@ -30,6 +30,7 @@ pub enum SurfaceFind {
     PigmentCanister(SurfaceCoat),
     MagBoots,
     EvaJetpack,
+    GCompressionVest,
     LooseBlock(BlockMedium),
 }
 
@@ -54,6 +55,7 @@ impl SurfaceFind {
             Self::LooseBlock(medium) => 16 + medium.code(),
             Self::MagBoots => 64,
             Self::EvaJetpack => 65,
+            Self::GCompressionVest => 66,
         }
     }
 
@@ -70,6 +72,7 @@ impl SurfaceFind {
             16..=63 => Self::LooseBlock(BlockMedium::from_code(code - 16)),
             64 => Self::MagBoots,
             65 => Self::EvaJetpack,
+            66 => Self::GCompressionVest,
             _ => Self::EmptyHanded,
         }
     }

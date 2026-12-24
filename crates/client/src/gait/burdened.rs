@@ -49,6 +49,10 @@ impl<G: LocomotionGait> LocomotionGait for BurdenedGait<G> {
         self.origin.permits_seam_fold()
     }
 
+    fn boosted(&self) -> bool {
+        self.origin.boosted()
+    }
+
     fn resolve_precipice(
         &self,
         ctx: &FlightContext,

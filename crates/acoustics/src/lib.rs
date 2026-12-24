@@ -1,6 +1,7 @@
 mod attitude_hiss;
 mod deck;
 mod dig_decorators;
+mod eva_gear;
 mod fusion_hum;
 mod hull_chorus;
 mod knuckle_wince;
@@ -25,6 +26,7 @@ pub use self::dig_decorators::{
     BrightenedWave, CadencedWave, CrumbledWave, DigWaveTrace, InflectedWave, PalmBed, SuctionBed,
     SuctionChute,
 };
+pub use self::eva_gear::{ColdGasPuff, MagBootClack};
 pub use self::fusion_hum::FusionHum;
 pub use self::hull_chorus::{HullChorus, HullWaveTrace, PropulsionCue};
 pub use self::knuckle_wince::KnuckleWince;

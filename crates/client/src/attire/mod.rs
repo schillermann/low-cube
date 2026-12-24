@@ -23,6 +23,7 @@ mod proportion;
 mod relic;
 mod rhythm;
 mod sight;
+mod suit_rig_gear;
 mod suit_rig_slab;
 mod tray;
 mod tray_lattice;
@@ -57,26 +58,31 @@ pub use relic::{HeldRelic, MartialStyle, ToolHologram, ToolNozzle};
 pub use relic::ToolCondition;
 pub use rhythm::StrideRhythm;
 pub use sight::{CameraMount, PhotoShutter, SightMode};
+pub use suit_rig_gear::RigOverlays;
 pub use wardrobe::{MoldedWardrobe, Wardrobe};
 
-/// Immutable Space-Age EVA crew appearance combining pressure suit, crew identity, dual hands, and helmet lamp (`4` fields).
+/// Immutable Space-Age EVA crew appearance combining pressure suit, crew identity, dual hands, and rig overlays (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EvaAttire {
     suit: SuitEnsemble,
     identity: CrewIdentity,
     hands: HeldHands,
-    lamp: LampBeam,
+    overlays: RigOverlays,
 }
 
 impl EvaAttire {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_lamp(
+    pub const fn with_overlays(
         suit: SuitEnsemble,
         identity: CrewIdentity,
         hands: HeldHands,
-        lamp: LampBeam,
+        overlays: RigOverlays,
     ) -> Self {
-        Self { suit, identity, hands, lamp }
+        Self { suit, identity, hands, overlays }
+    }
+
+    pub const fn with_lamp(suit: SuitEnsemble, identity: CrewIdentity, hands: HeldHands, lamp: LampBeam) -> Self {
+        Self::with_overlays(suit, identity, hands, RigOverlays::from_lamp(lamp))
     }
 
     pub const fn new(suit: SuitEnsemble, identity: CrewIdentity, hands: HeldHands) -> Self {
@@ -105,7 +111,17 @@ impl EvaAttire {
 
     /// Returns a copy of this attire visually reflecting worn EVA equipment (`SuitRig`).
     pub const fn with_suit_rig(self, rig: world::SuitRig) -> Self {
-        Self::with_lamp(self.suit.with_suit_rig(rig), self.identity, self.hands, self.lamp)
+        Self::with_overlays(
+            self.suit.with_suit_rig(rig),
+            self.identity,
+            self.hands,
+            self.overlays.with_g_vest(rig.g_vest_equipped()),
+        )
+    }
+
+    /// Returns a copy of this attire with active cold-gas jetpack exhaust plume visibility updated.
+    pub const fn with_jetpack_firing(self, firing: bool) -> Self {
+        Self::with_overlays(self.suit, self.identity, self.hands, self.overlays.with_jetpack_firing(firing))
     }
 
     /// Full EVA mission kit from second 1: pressure suit + illuminated helmet lamp + right-hand `RigWrench`.
@@ -113,28 +129,8 @@ impl EvaAttire {
         Self::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm)
     }
 
-    pub fn from_multiplayer_bytes(bytes: [u8; 9]) -> Self {
-        let (r_code, l_code) = world::PresenceAttire::unpack_hands(bytes[4], bytes[5]);
-        Self::with_lamp(
-            SuitEnsemble::new(
-                SuitShell::from_code(bytes[0]),
-                SuitGauntlet::from_code(bytes[1]),
-                PlssHarness::from_code(bytes[2]),
-                MagBootStyle::from_code(bytes[3]),
-            ),
-            CrewIdentity::new(
-                HelmStyle::from_code(bytes[4] & 0x0F),
-                PigmentSwatch::from_code(bytes[6]),
-                ComplexionSwatch::from_code(bytes[7]),
-                CrewPhysique::from_code(bytes[8]),
-            ),
-            HeldHands::new(HeldRelic::from_code(r_code), HeldRelic::from_code(l_code)),
-            LampBeam::from_wire_byte(bytes[0]),
-        )
-    }
-
-    pub const fn lamp_illuminated(&self) -> bool { self.lamp.illuminated() }
-    pub const fn with_toggled_lamp(mut self) -> Self { self.lamp = self.lamp.toggled(); self }
+    pub const fn lamp_illuminated(&self) -> bool { self.overlays.lamp_illuminated() }
+    pub const fn with_toggled_lamp(mut self) -> Self { self.overlays = self.overlays.with_toggled_lamp(); self }
     pub fn with_next_shell(mut self) -> Self { self.suit = self.suit.next_shell(); self }
     pub fn with_next_gauntlet(mut self) -> Self { self.suit = self.suit.next_gauntlet(); self }
     pub fn with_next_harness(mut self) -> Self { self.suit = self.suit.next_harness(); self }
@@ -220,8 +216,8 @@ impl EvaAttire {
             l.code(),
         );
         [
-            self.suit.shell().code() | self.lamp.wire_bit(),
-            self.suit.gauntlet().code(),
+            self.suit.shell().code() | self.overlays.lamp_wire_bit(),
+            self.suit.gauntlet().code() | self.overlays.rig_wire_bits(),
             self.suit.harness().code(),
             self.suit.boots().code(),
             b4,
@@ -260,34 +256,22 @@ impl EvaAttire {
         use self::crown::HeadSculpture;
         let scaled = self.scaled_pose(pose);
         self.suit.shell().emit(&scaled, self.identity.pigment(), target);
-        let helm = self.identity.helm().sculpture(self.identity.complexion(), self.identity.pigment(), self.lamp);
+        let helm = self.identity.helm().sculpture(self.identity.complexion(), self.identity.pigment(), self.overlays.lamp());
         intercom::HeadsetHead::aviation(helm).emit(&scaled, target);
         scaled
     }
 
     pub(super) fn emit_suit(
-        &self,
-        pose: &BodyPose,
-        sight: SightMode,
-        molds: PalmMolds,
-        tablet: TabletPresentation,
-        nozzle_spin: f32,
-        target: &mut dyn MeshTarget,
+        &self, pose: &BodyPose, sight: SightMode, molds: PalmMolds, tablet: TabletPresentation, nozzle_spin: f32, target: &mut dyn MeshTarget,
     ) {
         let scaled_pose = self.scaled_pose(pose);
-        let pigment = self.identity.pigment();
-        let complexion = self.identity.complexion();
+        let (pigment, complexion) = (self.identity.pigment(), self.identity.complexion());
         self.suit.shell().emit(&scaled_pose, pigment, target);
         self.suit.harness().emit(&scaled_pose, target);
+        self.overlays.emit_active(&scaled_pose, pigment, matches!(self.suit.harness(), PlssHarness::JetpackHarness), target);
         self.suit.boots().emit(&scaled_pose, pigment, target);
-        self.suit.gauntlet().emit(
-            &scaled_pose,
-            sight,
-            (complexion, pigment),
-            HeldPalms::with_nozzle_spin(self.held_pair(), molds, tablet, nozzle_spin),
-            target,
-        );
-        sight.emit_helm(self.identity.helm(), &scaled_pose, (complexion, pigment), self.lamp, target);
+        self.suit.gauntlet().emit(&scaled_pose, sight, (complexion, pigment), HeldPalms::with_nozzle_spin(self.held_pair(), molds, tablet, nozzle_spin), target);
+        sight.emit_helm(self.identity.helm(), &scaled_pose, (complexion, pigment), self.overlays.lamp(), target);
     }
 }
 

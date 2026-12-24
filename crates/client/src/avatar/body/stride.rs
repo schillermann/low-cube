@@ -33,6 +33,7 @@ impl<'a> PedestrianStride<'a> {
         let pos = span.current();
         let on_crust = self.world.surface_contact(pos, EYE_SUPPORT_HEIGHT).landable();
         order.dispatch_jump(flight);
+        flight.command_vertical_thrust(order.vertical_thrust());
         flight.orient_gaze(facing);
         *posture = if !on_crust {
             posture.stand_up_recovering(dt)
@@ -99,6 +100,7 @@ impl<'a> DeckPosture<'a> {
         final_pos: Vec3,
         deck_up: Vec3,
         deck_g: Option<f32>,
+        g_vest: bool,
         dt: f32,
     ) -> AvatarPosture {
         let on_crust = self.world.surface_contact(final_pos, EYE_SUPPORT_HEIGHT).landable();
@@ -107,8 +109,10 @@ impl<'a> DeckPosture<'a> {
         let next = base.advance_leap(prev_pos, final_pos, deck_up, dt);
         match deck_g {
             Some(proper_g) => {
-                let weighted = if proper_g >= 2.5 { next.crouch_down(dt) } else { next };
-                weighted.sustain_high_g(proper_g, 4.0, dt)
+                let crouch_g = if g_vest { 4.0 } else { 2.5 };
+                let onset_g = if g_vest { 7.5 } else { 4.0 };
+                let weighted = if proper_g >= crouch_g { next.crouch_down(dt) } else { next };
+                weighted.sustain_high_g(proper_g, onset_g, dt)
             }
             None => next.step_vital_recovery(dt),
         }

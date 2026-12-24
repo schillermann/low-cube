@@ -108,6 +108,9 @@ impl AvatarGear {
 
     pub const fn lamp_illuminated(&self) -> bool { self.attire.lamp_illuminated() }
     pub const fn suit_rig(&self) -> world::SuitRig { self.earthworks.suit_rig() }
+    pub fn sync_jetpack_plume(&mut self, firing: bool) {
+        self.attire = self.attire.with_jetpack_firing(firing);
+    }
 
     pub fn apply_bindings(&mut self, bindings: ActionBindings) { self.bindings = bindings; }
     pub fn provision_satchel(&mut self, provider: &dyn StartingSatchel) {

@@ -65,6 +65,7 @@ impl HeldRelic {
             60 => Self::SuitFoundry,
             61 => Self::MagBoots,
             62 => Self::EvaJetpack,
+            63 => Self::GCompressionVest,
             _ => Self::EmptyPalm,
         }
     }
@@ -133,6 +134,7 @@ impl HeldRelic {
             Self::SuitFoundry => 60,
             Self::MagBoots => 61,
             Self::EvaJetpack => 62,
+            Self::GCompressionVest => 63,
         }
     }
 }

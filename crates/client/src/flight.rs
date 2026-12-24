@@ -12,11 +12,13 @@ use crate::threshold::StepThreshold;
 pub trait GravitationalFlight: Send + Sync {
     fn jump(&mut self);
     fn ground(&mut self) {}
-    fn inherit_velocity(&mut self, _velocity: Vec3) {}
+    fn inherit_velocity(&mut self, _velocity: Vec3, _reference_velocity: Vec3) {}
     fn apply_envelope(&mut self, _envelope: BodyEnvelope) {}
     fn toggle_mag_boots(&mut self) -> bool { false }
     fn disarm_mag_boots(&mut self) {}
     fn sync_jetpack(&mut self, _equipped: bool) {}
+    fn command_vertical_thrust(&mut self, _vertical: f32) {}
+    fn jetpack_firing(&self) -> bool { false }
     fn mag_boots_armed(&self) -> bool { false }
     fn mag_boots_latched(&self) -> bool { false }
     fn latched_hull_up(&self) -> Option<Vec3> { None }
@@ -43,7 +45,7 @@ struct FlightAerodynamics {
     gravity: AsymmetricGravity,
     canopy: CanopyBraking,
     envelope: BodyEnvelope,
-    jetpack: (bool, bool),
+    jetpack: (bool, bool, f32),
 }
 
 struct SlopeKinematics {
@@ -84,7 +86,7 @@ impl SurfaceFlight {
                 gravity,
                 canopy,
                 envelope,
-                jetpack: (false, true),
+                jetpack: (false, true, 0.0),
             },
             slope: SlopeKinematics {
                 surfing,
@@ -149,10 +151,15 @@ impl GravitationalFlight for SurfaceFlight {
         self.state.phase = FlightPhase::Grounded(GroundedFlight::human());
         self.state.jump_queued = false;
         self.aero.jetpack.1 = true;
+        self.aero.jetpack.2 = 0.0;
     }
 
     fn sync_jetpack(&mut self, equipped: bool) {
         self.aero.jetpack.0 = equipped;
+    }
+
+    fn jetpack_firing(&self) -> bool {
+        self.aero.jetpack.0 && self.aero.jetpack.2 > 0.0
     }
 
     fn apply_envelope(&mut self, envelope: BodyEnvelope) {
@@ -170,6 +177,7 @@ impl GravitationalFlight for SurfaceFlight {
     ) -> Vec3 {
         let crust = self.aero.envelope.crust(world);
         let in_shaft = crust.in_deep_shaft(position, surface_up, self.state.eye_height);
+        self.aero.jetpack.2 = (self.aero.jetpack.2 - dt).max(0.0);
         if matches!(self.state.phase, FlightPhase::Grounded(_)) {
             self.aero.jetpack.1 = true;
         }
@@ -178,6 +186,8 @@ impl GravitationalFlight for SurfaceFlight {
             if matches!(self.state.phase, FlightPhase::Airborne(_)) {
                 if self.aero.jetpack.0 && self.aero.jetpack.1 {
                     self.aero.jetpack.1 = false;
+                    self.aero.jetpack.2 = 0.24;
+                    acoustics::AcousticWave::thump(&acoustics::ColdGasPuff::studio());
                     self.state.phase = FlightPhase::Airborne(AirborneFlight::new(
                         leap_speed * 1.18,
                         StepThreshold::human_stride(),

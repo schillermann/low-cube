@@ -92,7 +92,7 @@ impl SuitGauntlet {
     }
 
     pub fn from_code(code: u8) -> Self {
-        match code % 6 {
+        match (code & 0x0F) % 6 {
             0 => Self::SealCuffs,
             1 => Self::TactileGloves,
             2 => Self::InsulatedWraps,

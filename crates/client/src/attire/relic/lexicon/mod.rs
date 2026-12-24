@@ -16,6 +16,7 @@ impl RelicLexicon {
     pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 2] = [
         HeldRelic::MagBoots,
         HeldRelic::EvaJetpack,
+        HeldRelic::GCompressionVest,
         HeldRelic::RigWrench,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
@@ -102,6 +103,7 @@ impl RelicLexicon {
                 | HeldRelic::TitaniumBillet
                 | HeldRelic::MagBoots
                 | HeldRelic::EvaJetpack
+                | HeldRelic::GCompressionVest
         )
     }
 
@@ -119,6 +121,7 @@ impl RelicLexicon {
                 | HeldRelic::CantileverCrane
                 | HeldRelic::MagBoots
                 | HeldRelic::EvaJetpack
+                | HeldRelic::GCompressionVest
         )
     }
 
@@ -186,6 +189,7 @@ impl RelicLexicon {
             HeldRelic::SuitFoundry => "SUIT FOUNDRY",
             HeldRelic::MagBoots => "MAG-LOCK BOOTS",
             HeldRelic::EvaJetpack => "COLD-GAS JETPACK",
+            HeldRelic::GCompressionVest => "HIGH-G VEST",
         }
     }
 

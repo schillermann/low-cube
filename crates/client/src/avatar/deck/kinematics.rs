@@ -65,18 +65,23 @@ impl CabinState {
     }
 }
 
-/// Ship-local astronaut locomotion intent (`3` private fields).
+/// Ship-local astronaut locomotion intent (`4` private fields).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct DeckOrder {
     local_stride: Vec3,
     vertical_thrust: f32,
     on_hull_deck: bool,
+    g_vest: bool,
 }
 
 impl DeckOrder {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(local_stride: Vec3, vertical_thrust: f32, on_hull_deck: bool) -> Self {
-        Self { local_stride, vertical_thrust, on_hull_deck }
+    pub(super) const fn new(local_stride: Vec3, vertical_thrust: f32, on_hull_deck: bool, g_vest: bool) -> Self {
+        Self { local_stride, vertical_thrust, on_hull_deck, g_vest }
+    }
+
+    pub(super) const fn g_vest_worn(self) -> bool {
+        self.g_vest
     }
 
     pub(super) fn transfer<R>(self, f: impl FnOnce(Vec3, f32, bool) -> R) -> R {
@@ -140,7 +145,7 @@ impl<M: DeckMotion> DeckMotion for InertialDeck<'_, M> {
         }
         let g_mag = accel_sq.sqrt();
         let apparent_up = -static_accel / g_mag;
-        let burden = HighGBurden::from_accel(g_mag);
+        let burden = HighGBurden::from_accel(g_mag, self.order.g_vest_worn());
         let (local_stride, vertical_thrust, on_hull_deck) = self.order.transfer(|s, v, d| (s, v, d));
         let raw_tangent = local_stride - apparent_up * local_stride.dot(apparent_up);
         let tangent_stride = burden.burden_stride(raw_tangent);

@@ -74,6 +74,10 @@ impl LocomotionGait for ActiveGait {
         }
     }
 
+    fn boosted(&self) -> bool {
+        matches!(self, Self::Sprint(_))
+    }
+
     fn resolve_precipice(
         &self,
         ctx: &FlightContext,
@@ -88,11 +92,12 @@ impl LocomotionGait for ActiveGait {
     }
 }
 
-/// Encapsulated navigational order commanded by input controls for a single simulation step.
+/// Encapsulated navigational order commanded by input controls for a single simulation step (`4` fields).
 pub struct LocomotionOrder {
     direction: Vec3,
     leap: LeapIntent,
     gait: BurdenedGait<ActiveGait>,
+    eva_roll: (f32, bool),
 }
 
 impl LocomotionOrder {
@@ -102,6 +107,7 @@ impl LocomotionOrder {
             direction,
             leap,
             gait,
+            eva_roll: (0.0, false),
         }
     }
 
@@ -116,7 +122,17 @@ impl LocomotionOrder {
 
     /// Decorates this order's gait with the given carried satchel burden.
     pub fn with_burden(self, burden: SatchelBurden) -> Self {
-        Self::new(self.direction, self.leap, self.gait.with_burden(burden))
+        Self {
+            direction: self.direction,
+            leap: self.leap,
+            gait: self.gait.with_burden(burden),
+            eva_roll: self.eva_roll,
+        }
+    }
+
+    /// Returns active `Alt + A/D` EVA roll command (`-1.0` left, `+1.0` right), ignoring `Q/E` tool keys.
+    pub const fn eva_roll(&self) -> f32 {
+        if self.eva_roll.1 { self.eva_roll.0 } else { 0.0 }
     }
 
     /// Computes the horizontal stride aligned with a surface normal for a given distance scaled by gait pace.
@@ -189,5 +205,13 @@ impl LocomotionTarget for LocomotionOrder {
 
     fn sprint(&mut self) {
         self.gait = self.gait.with_origin(ActiveGait::Sprint(SprintGait::swift()));
+    }
+
+    fn roll(&mut self, roll_dir: f32) {
+        self.eva_roll.0 = roll_dir.clamp(-1.0, 1.0);
+    }
+
+    fn strafe_shift(&mut self) {
+        self.eva_roll.1 = true;
     }
 }

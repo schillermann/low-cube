@@ -4,6 +4,8 @@ use super::catalog::RelicCatalog;
 pub const MAG_BOOTS_CODE: u8 = 61;
 /// Authoritative relic code for craftable cold-gas EVA jetpack.
 pub const EVA_JETPACK_CODE: u8 = 62;
+/// Authoritative relic code for craftable high-G torso compression vest.
+pub const G_VEST_CODE: u8 = 63;
 
 /// Body hardpoint slot on an astronaut's EVA pressure suit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -53,6 +55,7 @@ impl SuitSlot {
         match code {
             MAG_BOOTS_CODE => Some(Self::Boots),
             EVA_JETPACK_CODE => Some(Self::Back),
+            G_VEST_CODE => Some(Self::Torso),
             _ => None,
         }
     }
@@ -106,6 +109,10 @@ impl SuitRig {
 
     pub const fn jetpack_equipped(self) -> bool {
         self.back == EVA_JETPACK_CODE
+    }
+
+    pub const fn g_vest_equipped(self) -> bool {
+        self.torso == G_VEST_CODE
     }
 
     pub const fn sanitized(self) -> Self {

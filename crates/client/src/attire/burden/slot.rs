@@ -97,7 +97,8 @@ impl SlotBurden {
             | HeldRelic::CargoPod
             | HeldRelic::CabinCabinet
             | HeldRelic::MagBoots
-            | HeldRelic::EvaJetpack => WeightGrade::Moderate,
+            | HeldRelic::EvaJetpack
+            | HeldRelic::GCompressionVest => WeightGrade::Moderate,
             HeldRelic::QuarriedStone
             | HeldRelic::VitrifiedBasalt
             | HeldRelic::CarWheel

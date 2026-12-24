@@ -136,6 +136,21 @@ impl RelicFigure {
         }
     }
 
+    fn emit_g_vest(cradle: &LimbFrame, target: &mut dyn MeshTarget) {
+        let (armor, titanium, amber, cyan) = (
+            Vec3::new(0.24, 0.28, 0.34),
+            Vec3::new(0.68, 0.74, 0.82),
+            Vec3::new(0.96, 0.66, 0.18),
+            Vec3::new(0.24, 0.90, 1.00),
+        );
+        SquarePlinth::new((Vec3::new(-0.036, 0.014, -0.022), Vec3::new(0.036, 0.072, 0.022)), (armor, titanium)).emit(cradle, true, target);
+        SquarePlinth::new((Vec3::new(-0.012, 0.034, 0.021), Vec3::new(0.012, 0.054, 0.027)), (cyan, titanium)).emit(cradle, true, target);
+        for side in [-1.0_f32, 1.0] {
+            let x = side * 0.026;
+            SquarePlinth::new((Vec3::new(x - 0.008, 0.072, -0.016), Vec3::new(x + 0.008, 0.088, 0.016)), (amber, armor)).emit(cradle, true, target);
+        }
+    }
+
     fn emit_miniature(self, showcase: &LimbFrame, tool_base: &LimbFrame, target: &mut dyn MeshTarget) {
         if self.relic == HeldRelic::CantileverCrane {
             Self::emit_cantilever(&showcase.shifted(0.0, -0.032, 0.0).scaled(0.44), target);
@@ -145,6 +160,8 @@ impl RelicFigure {
             Self::emit_mag_boots(&showcase.shifted(0.0, -0.026, 0.0).scaled(0.82), target);
         } else if self.relic == HeldRelic::EvaJetpack {
             Self::emit_eva_jetpack(&showcase.shifted(0.0, -0.028, 0.0).scaled(0.82), target);
+        } else if self.relic == HeldRelic::GCompressionVest {
+            Self::emit_g_vest(&showcase.shifted(0.0, -0.028, 0.0).scaled(0.82), target);
         } else if self.relic.placeable_block() {
             showcase.emit_upright_block(
                 Vec3::new(0.0, -0.025, 0.0),

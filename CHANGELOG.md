@@ -8,6 +8,21 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.0] - 2026-12-24
+
+### Added
+- Added craftable `TORSO`-slot High-G Compression Vest (`G_VEST_CODE = 63`, `RELIC_SLOT_COUNT = 64`, `SurfaceFind::GCompressionVest`, `SuitFoundry` recipe `50`) with sculpted non-generic 3D chest/rib armor (`CompressionVestSculpture` in `crates/client/src/attire/suit_rig_gear.rs`), raising seated and standing high-G blackout thresholds by `+3.5 G`, deck pinning from `4.5 G` to `6.5 G`, and deck jumping from `2.0 G` to `3.0 G` (`HighGBurden`, `DeckPosture`, `CockpitSeating`).
+- Added concrete EVA gear audio waves (`MagBootClack` engage/release and `ColdGasPuff` nitrogen burst in `crates/acoustics/src/eva_gear.rs`), luminous twin cold-gas exhaust cones (`JetpackPlumeSculpture`), and backwards-compatible multiplayer wire replication (`RigOverlays` in `bytes[1]`) so remote companions see worn Mag-Boots, High-G Vest, Jetpack, and active thruster plumes.
+- Added concrete, non-generic 6-way Galilean cold-gas MMU controller (`EvaJetpackDrive`) and pressurized-collar attitude controller (`EvaCollarAttitude`) in `crates/client/src/eva_jetpack.rs`: full 3D gaze-directed `W/S`, lateral `A/D`, smooth `Space`/`LShift` vertical thrust, `LCtrl` overdrive boost, idle MMU relative velocity stabilization, `±65°` free head-look deadzone with capped smooth collar follow-through past `±65°`, and `LAlt + A/D` roll.
+- Added atomic unit tests verifying `MagBootClack` / `ColdGasPuff` RIFF waves, High-G vest deck agility, multiplayer `SuitRig` + plume wire round-trips, Galilean ship-relative jetpack thrust, collar pitch deadzone/follow-through, and unified `LAlt + A/D` roll in both EVA and spacecraft (`crates/client/src/eva_jetpack.rs`, `crates/client/src/drive/rcs_guidance_tests.rs`).
+
+### Changed
+- Unified roll controls to `LAlt + A/D` across both free `0 g` EVA and rocket cockpits (`crates/client/src/controls/mod.rs`, `crates/client/src/order.rs`, `crates/client/src/menu/controls_slate.rs`), keeping `Q`/`E` conflict-free for Multi-Tool actions in EVA while preserving `A`/`D` lateral RCS strafe when `LAlt` is not held.
+- Updated `SuitTelemetry` and `SuitStatusPanel` (`crates/client/src/menu/suit_status/`) to reflect `EVA // G-RIG`, `EVA // JET`, and `EVA // FULL` rig states.
+
+### Fixed
+- Fixed pressing `Space` with an equipped Jetpack in `0 g` blasting the astronaut uncontrollably away from spacecraft due to unscaled per-tick `JETPACK_ASCEND_BURST`, missing downward vertical thrust, flat horizontal `WASD` projection, and an absolute world-speed clamp that stripped inherited moving-ship velocity (`EvaTrajectory::anchor` & `DeckStep::Disembarked::ship_vel`).
+
 ## [0.219.0] - 2026-12-24
 
 ### Added

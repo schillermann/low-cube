@@ -61,7 +61,7 @@ fn orbital_ship_assembly(origin: Vec3) -> VehicleAssembly {
 #[test]
 fn test_thrust_gravity_pulls_crew_down_onto_deck_during_1g_burn() {
     let field = DeckDynamicsField::new(DeckDynamics::thrust_only(9.81));
-    let order = DeckOrder::new(Vec3::ZERO, 0.0, false);
+    let order = DeckOrder::new(Vec3::ZERO, 0.0, false, false);
     let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
     let next = motion.advance(CabinState::new(Vec3::new(0.0, 2.0, 0.0), Vec3::ZERO, Vec3::Y), 0.1);
     let (pos, vel, up) = next.transfer(|p, v, u| (p, v, u));
@@ -73,7 +73,7 @@ fn test_thrust_gravity_pulls_crew_down_onto_deck_during_1g_burn() {
 fn test_centrifugal_ring_and_coriolis_deflect_jumping_crew_in_spinning_station() {
     let omega = Vec3::new(0.0, 0.0, 0.5);
     let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, omega, Vec3::ZERO));
-    let order = DeckOrder::new(Vec3::ZERO, 1.0, true);
+    let order = DeckOrder::new(Vec3::ZERO, 1.0, true, false);
     let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
     let start = CabinState::new(Vec3::new(20.0, 0.0, 0.0), Vec3::ZERO, Vec3::NEG_X);
     let next = motion.advance(start, 0.1);
@@ -88,7 +88,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
     let stride = Vec3::new(0.25, 0.0, 0.0);
 
-    let latched_order = DeckOrder::new(stride, 0.0, true);
+    let latched_order = DeckOrder::new(stride, 0.0, true, false);
     let latched_grip = MagBootGrip::evaluate(true, Vec3::Y, false, 0.0);
     let latched_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(latched_order, Vec3::Y), &field, latched_order),
@@ -100,7 +100,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
         .transfer(|p, v, u| (p, v, u));
     assert!((pos.x - 0.25).abs() < 1e-4 && vel.length() < 1e-5, "Latched mag-boots must walk without floating");
 
-    let kick_order = DeckOrder::new(Vec3::ZERO, 1.0, true);
+    let kick_order = DeckOrder::new(Vec3::ZERO, 1.0, true, false);
     let kick_grip = MagBootGrip::evaluate(true, Vec3::Y, true, 0.0);
     let kick_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(kick_order, Vec3::Y), &field, kick_order),
@@ -217,28 +217,34 @@ fn test_zero_g_cockpit_floats_weightlessly_when_engine_is_off() {
 
 #[test]
 fn test_higher_g_forces_progressively_slow_deck_movement_and_pin_crew_at_high_g() {
-    let step_under_g = |g_load: f32, jump: bool| -> (f32, f32) {
+    let step_under_g = |g_load: f32, jump: bool, g_vest: bool| -> (f32, f32) {
         let field = DeckDynamicsField::new(DeckDynamics::thrust_only(g_load * 9.81));
-        let order = DeckOrder::new(Vec3::new(0.6, 0.0, 0.0), if jump { 1.0 } else { 0.0 }, true);
+        let order = DeckOrder::new(Vec3::new(0.6, 0.0, 0.0), if jump { 1.0 } else { 0.0 }, true, g_vest);
         let motion = InertialDeck::new(BallisticFloat::new(order, Vec3::Y), &field, order);
         let (pos, vel, _) = motion
             .advance(CabinState::new(Vec3::ZERO, Vec3::ZERO, Vec3::Y), 0.1)
             .transfer(|p, v, u| (p, v, u));
         (pos.x, vel.y)
     };
-    let (d1, v1) = step_under_g(1.0, true);
-    let (d2, v2) = step_under_g(2.0, true);
-    let (d35, _) = step_under_g(3.5, false);
-    let (d45, _) = step_under_g(4.5, false);
+    let (d1, v1) = step_under_g(1.0, true, false);
+    let (d2, v2) = step_under_g(2.0, true, false);
+    let (d35, _) = step_under_g(3.5, false, false);
+    let (d45, _) = step_under_g(4.5, false, false);
+    let (d45_vest, _) = step_under_g(4.5, false, true);
+    let (_, v2_vest) = step_under_g(2.0, true, true);
     assert!(d1 > d2 && d2 > d35 && d35 > d45, "Higher G-loads must progressively slow stride ({d1:.3} > {d2:.3} > {d35:.3} > {d45:.3})");
     assert!(d45.abs() < 1e-5, "Crew must be pinned flat to the deck at >=4.5G (got d={d45:.4})");
     assert!(v1 > 1.0 && v2 <= 0.0, "Jumping must work at 1G ({v1:.2}) and be impossible at >=2G ({v2:.2})");
+    assert!(
+        d45_vest > 0.05 && v2_vest > v2 + 1.0,
+        "GCompressionVest must allow movement at 4.5G ({d45_vest:.3}) and upward leap impulse at 2G ({v2_vest:.2} vs bare {v2:.2})"
+    );
 }
 
 #[test]
 fn test_sneak_in_zero_g_cabin_descends_back_onto_deck_floor() {
     let field = DeckDynamicsField::new(DeckDynamics::new(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO));
-    let descend = DeckOrder::new(Vec3::ZERO, -1.0, false);
+    let descend = DeckOrder::new(Vec3::ZERO, -1.0, false, false);
     let motion = InertialDeck::new(BallisticFloat::new(descend, Vec3::Y), &field, descend);
     let (pos, vel, _) = motion
         .advance(CabinState::new(Vec3::new(0.0, 7.0, 0.0), Vec3::ZERO, Vec3::Y), 0.1)

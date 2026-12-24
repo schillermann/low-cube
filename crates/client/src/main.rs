@@ -60,6 +60,7 @@ mod threshold;
 mod toml_document;
 mod world_vault;
 mod eva_hull;
+mod eva_jetpack;
 mod zero_g_flight;
 
 #[cfg(test)]

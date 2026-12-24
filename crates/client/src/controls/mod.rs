@@ -104,6 +104,7 @@ impl KeyboardControls for KeyMotion {
         right: Vec3,
         target: &mut dyn LocomotionTarget,
     ) {
+        let alt_roll = self.held(ControlAction::RcsTranslate);
         let mut direction = Vec3::ZERO;
         if self.held(ControlAction::MoveForward) {
             direction += forward;
@@ -111,11 +112,21 @@ impl KeyboardControls for KeyMotion {
         if self.held(ControlAction::MoveBackward) {
             direction -= forward;
         }
-        if self.held(ControlAction::MoveRight) {
-            direction += right;
-        }
-        if self.held(ControlAction::MoveLeft) {
-            direction -= right;
+        let mut roll_dir = 0.0f32;
+        if alt_roll {
+            if self.held(ControlAction::MoveRight) {
+                roll_dir += 1.0;
+            }
+            if self.held(ControlAction::MoveLeft) {
+                roll_dir -= 1.0;
+            }
+        } else {
+            if self.held(ControlAction::MoveRight) {
+                direction += right;
+            }
+            if self.held(ControlAction::MoveLeft) {
+                direction -= right;
+            }
         }
 
         if direction.length_squared() > 1e-4 {
@@ -130,18 +141,18 @@ impl KeyboardControls for KeyMotion {
             target.sneak();
         }
 
-        let mut roll_dir = 0.0f32;
         if self.held(ControlAction::RollRight) {
             roll_dir += 1.0;
         }
         if self.held(ControlAction::RollLeft) {
             roll_dir -= 1.0;
         }
-        if roll_dir.abs() > 1e-4 {
-            target.roll(roll_dir);
+        let clamped_roll = roll_dir.clamp(-1.0, 1.0);
+        if clamped_roll.abs() > 1e-4 {
+            target.roll(clamped_roll);
         }
 
-        if self.held(ControlAction::RcsTranslate) {
+        if alt_roll {
             target.strafe_shift();
         }
     }

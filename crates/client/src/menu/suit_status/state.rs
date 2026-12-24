@@ -97,22 +97,32 @@ pub struct SuitTelemetry {
     boots: SuitBootsState,
     lamp_lit: bool,
     nozzle: ToolNozzle,
-    jetpack: bool,
+    rig_tag: &'static str,
 }
 
 impl SuitTelemetry {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_jetpack(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle, jetpack: bool) -> Self {
-        Self { boots, lamp_lit, nozzle, jetpack }
+    pub const fn with_tag(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle, rig_tag: &'static str) -> Self {
+        Self { boots, lamp_lit, nozzle, rig_tag }
+    }
+
+    pub const fn from_rig(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle, rig: world::SuitRig) -> Self {
+        let tag = match (rig.jetpack_equipped(), rig.g_vest_equipped()) {
+            (true, true) => "EVA // FULL",
+            (true, false) => "EVA // JET",
+            (false, true) => "EVA // G-RIG",
+            (false, false) => "EVA SUIT",
+        };
+        Self::with_tag(boots, lamp_lit, nozzle, tag)
     }
 
     #[cfg(test)]
     pub const fn new(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle) -> Self {
-        Self::with_jetpack(boots, lamp_lit, nozzle, false)
+        Self::with_tag(boots, lamp_lit, nozzle, "EVA SUIT")
     }
 
-    pub const fn jetpack_equipped(self) -> bool {
-        self.jetpack
+    pub const fn suit_tag(self) -> &'static str {
+        self.rig_tag
     }
 
     /// Transfers encapsulated toggle states to a consumer without exposing raw getters.
