@@ -45,7 +45,7 @@ mod watertight_tests;
 #[cfg(test)]
 mod wedge_seam_tests;
 
-pub(crate) use cantilever_rig::{BlueprintHoist, RigArm};
+pub(crate) use cantilever_rig::{BlueprintHoist, RigArm, RigJoystick};
 pub(crate) use corner::NaturalCrown;
 pub(crate) use craft_cluster::CraftCluster;
 pub(crate) use craft_entity::PosedHull;

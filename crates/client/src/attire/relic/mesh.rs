@@ -42,28 +42,37 @@ impl RelicFigure {
     }
 
     fn emit_cantilever(cradle: &LimbFrame, target: &mut dyn MeshTarget) {
-        let (stone, iron_dark, iron_steel, beam_alloy, beam_trim, cyan_bolt, amber) = (
-            Vec3::new(0.52, 0.54, 0.58),
-            Vec3::new(0.24, 0.27, 0.32),
-            Vec3::new(0.42, 0.46, 0.52),
-            Vec3::new(0.66, 0.72, 0.80),
-            Vec3::new(0.44, 0.50, 0.58),
-            Vec3::new(0.28, 0.84, 0.96),
-            Vec3::new(0.98, 0.68, 0.18),
+        let (plinth, truss_dark, truss_alloy, hazard, cyan, amber) = (
+            Vec3::new(0.20, 0.23, 0.28),
+            Vec3::new(0.26, 0.30, 0.36),
+            Vec3::new(0.54, 0.60, 0.68),
+            Vec3::new(0.94, 0.58, 0.12),
+            Vec3::new(0.22, 0.90, 1.00),
+            Vec3::new(0.98, 0.70, 0.16),
         );
-        SquarePlinth::new((Vec3::new(-0.037, 0.0, -0.027), Vec3::new(0.017, 0.009, 0.027)), (stone, stone)).emit(cradle, true, target);
-        SquarePlinth::new((Vec3::new(-0.037, 0.009, -0.015), Vec3::new(-0.007, 0.020, 0.015)), (iron_dark, iron_steel)).emit(cradle, false, target);
-        AxialLimb::new(Vec3::new(-0.022, 0.017, 0.0), Vec3::new(-0.022, 0.165, 0.0), 0.012, 0.011, beam_alloy).emit(cradle, true, target);
-        TaperedPrism::new(6, Vec3::new(-0.022, 0.105, 0.0), Vec3::new(-0.022, 0.136, 0.0), 0.016, 0.016, 0.016, 0.016, iron_dark).emit(cradle, true, target);
-        AxialLimb::new(Vec3::new(-0.022, 0.120, -0.020), Vec3::new(-0.022, 0.120, 0.020), 0.007, 0.007, cyan_bolt).emit(cradle, true, target);
-        AxialLimb::new(Vec3::new(-0.026, 0.122, 0.0), Vec3::new(0.056, 0.122, 0.0), 0.010, 0.010, beam_alloy).emit(cradle, true, target);
-        SquarePlinth::new((Vec3::new(-0.0355, 0.062, -0.0135), Vec3::new(-0.0085, 0.075, 0.0135)), (iron_dark, iron_steel)).emit(cradle, true, target);
-        SquarePlinth::new((Vec3::new(0.015, 0.110, -0.0115), Vec3::new(0.029, 0.134, 0.0115)), (iron_dark, iron_steel)).emit(cradle, true, target);
-        let brace_ends = (Vec3::new(-0.020, 0.069, 0.0), Vec3::new(0.022, 0.120, 0.0));
-        SlopedBeam::new(brace_ends, (0.0052, 0.0056), (beam_trim, beam_alloy)).emit(cradle, false, target);
-        SlopedBeam::new(brace_ends, (0.0025, 0.0066), (iron_dark, iron_steel)).emit(cradle, false, target);
-        TaperedPrism::new(6, Vec3::new(0.054, 0.102, 0.0), Vec3::new(0.054, 0.142, 0.0), 0.012, 0.022, 0.012, 0.022, iron_dark).emit(cradle, true, target);
-        TaperedPrism::new(6, Vec3::new(0.062, 0.108, 0.0), Vec3::new(0.062, 0.136, 0.0), 0.010, 0.016, 0.010, 0.016, amber).emit(cradle, true, target);
+        SquarePlinth::new((Vec3::new(-0.044, 0.0, -0.028), Vec3::new(0.014, 0.009, 0.028)), (plinth, truss_dark)).emit(cradle, true, target);
+        SquarePlinth::new((Vec3::new(-0.044, 0.009, -0.028), Vec3::new(-0.032, 0.013, -0.016)), (hazard, hazard)).emit(cradle, false, target);
+        SquarePlinth::new((Vec3::new(0.002, 0.009, 0.016), Vec3::new(0.014, 0.013, 0.028)), (hazard, hazard)).emit(cradle, false, target);
+        // Open-frame vertical lattice mast posts & cyan top beacon.
+        for dx in [-0.009_f32, 0.009] {
+            for dz in [-0.009_f32, 0.009] {
+                let (x, z) = (-0.022 + dx, dz);
+                SquarePlinth::new((Vec3::new(x - 0.0025, 0.010, z - 0.0025), Vec3::new(x + 0.0025, 0.162, z + 0.0025)), (truss_alloy, truss_dark)).emit(cradle, true, target);
+            }
+        }
+        SquarePlinth::new((Vec3::new(-0.027, 0.162, -0.005), Vec3::new(-0.017, 0.172, 0.005)), (cyan, cyan)).emit(cradle, false, target);
+        // Yellow-orange sliding hoist carriage collar & rear motorized winch.
+        SquarePlinth::new((Vec3::new(-0.036, 0.104, -0.014), Vec3::new(-0.008, 0.136, 0.014)), (hazard, truss_dark)).emit(cradle, true, target);
+        SquarePlinth::new((Vec3::new(-0.048, 0.112, -0.010), Vec3::new(-0.035, 0.129, 0.010)), (hazard, truss_alloy)).emit(cradle, true, target);
+        // Horizontal lattice boom rails, twin diagonal knee brace & flush docking flange (no claw).
+        for dy in [-0.008_f32, 0.008] {
+            SquarePlinth::new((Vec3::new(-0.010, 0.120 + dy - 0.0025, -0.008), Vec3::new(0.052, 0.120 + dy + 0.0025, 0.008)), (truss_alloy, truss_dark)).emit(cradle, true, target);
+        }
+        let brace_ends = (Vec3::new(-0.014, 0.068, 0.0), Vec3::new(0.024, 0.114, 0.0));
+        SlopedBeam::new(brace_ends, (0.0045, 0.0045), (truss_alloy, truss_dark)).emit(cradle, false, target);
+        SquarePlinth::new((Vec3::new(0.050, 0.108, -0.012), Vec3::new(0.058, 0.132, 0.012)), (truss_dark, truss_alloy)).emit(cradle, true, target);
+        SquarePlinth::new((Vec3::new(0.058, 0.104, -0.015), Vec3::new(0.064, 0.136, 0.015)), (truss_alloy, cyan)).emit(cradle, true, target);
+        SquarePlinth::new((Vec3::new(0.051, 0.132, -0.004), Vec3::new(0.057, 0.139, 0.004)), (amber, amber)).emit(cradle, false, target);
     }
 
     fn emit_camera(cradle: &LimbFrame, target: &mut dyn MeshTarget) {

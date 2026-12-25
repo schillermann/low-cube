@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.222.0] - 2026-12-25
+
+### Added
+- Redesigned the cantilever crane into a 3×-wide Space-Age shipyard lattice docking crane (`Gittermast-Werft`) with a walkable `4×4`-block (`2.0 m × 2.0 m`) bolted `LaunchPlinth`, stationary open-frame `LatticeMast` + `HoistCarriage`, 360° rotatable `SlewJoint` (`Drehgelenk`) at the boom interface, twin diagonal knee braces, and a claw-free flush `DockingFlange` with glowing cyan docking seal (`crates/world/src/relief/cantilever_rig/mesh/`).
+- Added a stationary 3-joystick `ControlDesk` bolted to the plinth with animated, spring-returning 3D levers (`DeskLevers`, `RigJoystick::{Hoist, Reach, Slew}`) for raising/lowering, extending/retracting, and smoothly slewing the boom + mounted rocket in `±90°` snapping increments (`1.2 s` smooth animation with console lock and amber locked display).
+- Added `DockProbe` (`crates/world/src/relief/craft_cluster/dock_probe.rs`) and `CraneHeading` (`crates/world/src/relief/cantilever_rig/heading.rs`) to enforce a minimum 2-block clearance (`RigArm::MIN_CLEARANCE_STEP = 3`) between the entire rocket and the vertical mast, auto-retracting the boom when attaching blocks on the crane side or translating the rocket outward and extending the boom when clearance is undercut.
+
+### Fixed
+- Fixed blueprint mounting (`BlueprintHoist::mount_into`) so vertical rockets like `McrnDartBlueprint` dock the crane arm flush against a solid upper fuselage wall across lower delta wings (`MAX_HOIST_STEPS = 16`).
+- Fixed rocket slew rotation handedness (`RigArm::slew_pose` using `frame.tangent().cross(frame.bitangent())`) and made logical quarter-turn commitment atomic with visual lag interpolation (`CraneHeading::commit_slew`) so snapshots and WAL replays stay synchronized with the docked rocket mid-slew.
+
+### Changed
+- Refactored `cantilever_rig` to Pure-OOP (`RigPart` trait across all crane sub-assemblies, `CellAnchorPad`/`LaunchPlinth` split, `LeverAxis::{ForeAft, Lateral}` replacing boolean flags, private `rigs` encapsulation in `registry/mod.rs` + `registry/molded.rs`, Tell-Don't-Ask `RigArm`/`RigMotion` methods, and sub-300-line modules).
+
 ## [0.221.0] - 2026-12-25
 
 ### Changed

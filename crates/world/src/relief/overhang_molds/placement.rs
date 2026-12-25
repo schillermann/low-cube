@@ -146,3 +146,17 @@ impl<'a> MoldStack<'a> {
         })
     }
 }
+
+impl super::OverhangMolds {
+    pub fn adjust_rig_joystick(
+        &mut self,
+        strata: &NaturalStrata,
+        shafts: &ShaftExcavation,
+        frame: &crate::frame::SurfaceFrame,
+        eye: glam::Vec3,
+        dir: glam::Vec3,
+        delta_steps: i32,
+    ) -> Option<(i32, i32)> {
+        self.rigs.adjust_joystick(strata, shafts, frame, eye, dir, delta_steps)
+    }
+}

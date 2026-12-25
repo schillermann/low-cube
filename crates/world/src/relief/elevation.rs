@@ -155,6 +155,9 @@ pub trait ReliefElevation: Send + Sync {
     /// Raises, lowers, or rotates a polyhedral cantilever rig at or holding (u, v).
     fn adjust_rig_at(&mut self, _u: i32, _v: i32, _delta_steps: i32, _rotate_quarter: bool) -> (bool, (i32, i32)) { (false, (0, 0)) }
 
+    /// Operates the ground-level Hoist or Reach joystick of a cantilever crane hit by `(eye, dir)`.
+    fn adjust_rig_joystick(&mut self, _frame: &SurfaceFrame, _eye: Vec3, _dir: Vec3, _delta_steps: i32) -> Option<(i32, i32)> { None }
+
     /// Tripod hub position, base forward axis, and up axis of a placed field camera, if present.
     fn placed_camera_tripod(&self, _frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> { None }
 

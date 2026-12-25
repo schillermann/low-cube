@@ -1,7 +1,8 @@
+mod molded;
+
 use std::collections::HashMap;
 use glam::Vec3;
-use crate::MeshTarget;
-use crate::block::{BlockMedium, GridCell};
+use crate::block::BlockMedium;
 use crate::brick_arena::{ModuleSpec, RawAtom};
 use crate::frame::SurfaceFrame;
 use crate::grid_body::{GridBody, GridFleet};
@@ -9,8 +10,9 @@ use super::super::{
     CraftBlueprint, MoldedStructure, NaturalStrata, ShaftExcavation, SurfaceSightRay, TurfScars,
     VehicleAssembly,
 };
-use super::blueprint_mount::{FlangeRelease, RigBlueprintQuery, SeatedCarMount};
+use super::blueprint_mount::{FlangeRelease, RigBlueprintQuery};
 use super::MAX_HOIST_STEPS;
+use self::molded::SeatedCarMount;
 
 /// Placement routing decision resolved across active magnetic flanges & assembly rigs.
 pub enum RigPlacement {
@@ -20,7 +22,7 @@ pub enum RigPlacement {
     WorldCube,
 }
 
-/// Collection of active `MagneticFlange` `GridBody` assembly sites (`1` field).
+/// Collection of active `MagneticFlange` `GridBody` assembly sites (`1` strictly private field).
 pub struct RigRegistry {
     rigs: HashMap<(i32, i32), GridBody>,
 }
@@ -155,15 +157,27 @@ impl RigRegistry {
     pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
         self.rigs.values_mut().find_map(|rig| rig.apply_signal_at(u, v, layer_elev, command))
     }
-    pub(crate) fn visit_bodies(&self, mut f: impl FnMut(&GridBody)) {
-        for rig in self.rigs.values() {
-            f(rig);
+    pub(crate) fn visit_entries(&self, mut f: impl FnMut((i32, i32), &GridBody)) {
+        for (&mast, rig) in &self.rigs {
+            f(mast, rig);
         }
     }
     pub(crate) fn visit_bodies_mut(&mut self, mut f: impl FnMut(&mut GridBody)) {
         for rig in self.rigs.values_mut() {
             f(rig);
         }
+    }
+    pub fn step_slews(&mut self, dt: f32) -> (Vec<(i32, i32)>, bool) {
+        let mut dirty = Vec::new();
+        let mut active = false;
+        for (&mast, rig) in &mut self.rigs {
+            let (changed, still) = rig.with_flange_mut(|mut f| f.step_slew(dt)).unwrap_or((false, false));
+            if changed {
+                dirty.push(mast);
+            }
+            active |= still;
+        }
+        (dirty, active)
     }
 
     pub fn lower_mast_at(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32) -> bool {
@@ -244,57 +258,16 @@ impl RigRegistry {
     ) -> Option<(i32, i32)> {
         FlangeRelease::new(&mut self.rigs).mount_blueprint(mast, blueprint, strata, shafts, frame)
     }
-}
 
-impl MoldedStructure for RigRegistry {
-    fn vacant(&self) -> bool { self.rigs.is_empty() }
-    fn present_at(&self, u: i32, v: i32) -> bool {
-        self.rigs.contains_key(&(u, v)) || self.rigs.values().any(|r| r.structure().present_at(u, v))
-    }
-    fn top_steps_at(&self, u: i32, v: i32, floor_steps: i32) -> i32 {
-        self.rigs.values().fold(floor_steps, |acc, r| r.structure().top_steps_at(u, v, acc))
-    }
-    fn constrain_support(&self, cell: GridCell, planar: (f32, f32), h: f32, span: (f32, f32)) -> f32 {
-        self.rigs.iter().fold(h, |acc, (&(mu, mv), r)| {
-            r.flange().map_or(acc, |f| f.constrain_at(mu, mv, cell, planar, acc, span))
-        })
-    }
-    fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
-        self.rigs.iter().any(|(&(mu, mv), r)| r.flange().is_some_and(|f| f.layer_occupied_at(mu, mv, u, v, layer_elev)))
-    }
-    fn locked_at(&self, _u: i32, _v: i32, _layer_elev: f32) -> bool { false }
-    fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {
-        if let Some(med) = self.rigs.values().find_map(|r| r.structure().medium_at(u, v, layer_elev)) {
-            return Some(med);
-        }
-        self.rigs
-            .get(&(u, v))
-            .and_then(GridBody::flange)
-            .is_some_and(|f| f.occupies_mast_layer(layer_elev))
-            .then_some(BlockMedium::CantileverRig)
-    }
-    fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> {
-        self.rigs.values().find_map(|r| r.structure().surface_coat_at(u, v, layer_elev))
-    }
-    fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
-        self.rigs.iter().find_map(|(&(mu, mv), rig)| rig.flange()?.hit_boom_or_craft(mu, mv, (cu, cv), (u, v), ray_elev))
-    }
-    fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        use crate::relief::{HelmOrientedPerch, SurfacePerch as _};
-        self.rigs
-            .values()
-            .find_map(|r| HelmOrientedPerch::new(r.structure(), frame).resolve(u, v, layer_elev, (eu, ev)))
-    }
-    fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
-        self.rigs.values().find_map(|r| r.structure().tripod_hub(frame))
-    }
-    fn emit_at(&self, cell: GridCell, frame: &SurfaceFrame, _colors: (Vec3, Vec3), _scars: &TurfScars, target: &mut dyn MeshTarget) -> bool {
-        let mut emitted = false;
-        for (&(mu, mv), rig) in &self.rigs {
-            if rig.flange().is_some_and(|f| f.emit_mast(mu, mv, cell, frame, target)) {
-                emitted = true;
-            }
-        }
-        emitted
+    pub fn adjust_joystick(
+        &mut self,
+        strata: &NaturalStrata,
+        shafts: &ShaftExcavation,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+        delta_steps: i32,
+    ) -> Option<(i32, i32)> {
+        FlangeRelease::new(&mut self.rigs).adjust_joystick(strata, shafts, frame, eye, dir, delta_steps)
     }
 }

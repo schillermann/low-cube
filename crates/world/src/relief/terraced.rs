@@ -196,19 +196,18 @@ impl ReliefElevation for TerracedRelief {
     fn adjust_rig_at(&mut self, u: i32, v: i32, delta_steps: i32, rotate_quarter: bool) -> (bool, (i32, i32)) {
         self.molds.adjust_rig(&self.strata, &self.shafts, u, v, delta_steps, rotate_quarter)
     }
-
+    fn adjust_rig_joystick(&mut self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3, delta_steps: i32) -> Option<(i32, i32)> {
+        self.molds.adjust_rig_joystick(&self.strata, &self.shafts, frame, eye, dir, delta_steps)
+    }
     fn placed_camera_tripod(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
         self.molds.placed_camera_tripod(frame)
     }
-
     fn collect_medium_sites(&self, medium: BlockMedium, frame: &SurfaceFrame, out: &mut Vec<(Vec3, Vec3)>) {
         self.molds.collect_medium_sites(medium, frame, out);
     }
-
     fn lower_rig_at(&mut self, u: i32, v: i32) -> bool {
         self.molds.lower_rig(&self.strata, &self.shafts, u, v)
     }
-
     fn board_vehicle_on_face(
         &mut self, frame: &SurfaceFrame, u: i32, v: i32, layer_elev: f32, ray: SurfaceSightRay, engage_engine: bool,
     ) -> (Option<VehicleAssembly>, bool) {

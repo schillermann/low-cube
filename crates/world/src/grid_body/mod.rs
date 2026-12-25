@@ -185,13 +185,10 @@ impl GridBody {
         Some(out)
     }
 
-    /// Presents a crane-hoisted `MagneticFlange` vessel to `VesselSink` aligned to `frame` with zero terrain meshing.
-    pub fn present_hoisted_vessel(&self, frame: &SurfaceFrame, sink: &mut dyn crate::VesselSink) {
-        if self.blueprint.part_count() == 0 {
-            return;
+    pub fn present_hoisted_vessel(&self, mast: (i32, i32), frame: &SurfaceFrame, sink: &mut dyn crate::VesselSink) {
+        if let Some(flange) = self.flange() {
+            flange.present_vessel(mast, &self.blueprint, frame, sink);
         }
-        let origin = frame.point_at(0.25, 0.25, -self.blueprint.wheel_ground_lift());
-        sink.receive_vessel(&self.blueprint, CraftPose::parked(origin, frame.orientation(), frame.bitangent()));
     }
 
     pub fn into_face_cluster(self, strata: &NaturalStrata, shafts: &ShaftExcavation) -> CraftCluster {

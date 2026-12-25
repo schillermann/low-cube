@@ -1,0 +1,132 @@
+use glam::Vec3;
+use crate::MeshTarget;
+use super::rig_frame::{
+    AMBER_GLOW, CYAN_GLOW, EMERALD_GLOW, EMERALD_GRIP, HAZARD_AMBER, HAZARD_SHADE, PLINTH_STEEL,
+    RigFrame, RigPart, TRUSS_ALLOY, TRUSS_BRIGHT, TRUSS_DARK,
+};
+
+const MAX_DESK_REACH: f32 = 6.0;
+const MAX_STICK_TILT_RAD: f32 = 0.48;
+
+/// Selected control joystick on the crane's ground-level operator desk.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RigJoystick {
+    /// Left Amber joystick: raises (`+`) or lowers (`-`) the crane carriage & rocket.
+    Hoist,
+    /// Center Cyan joystick: extends (`+`) or retracts (`-`) the horizontal crane arm.
+    Reach,
+    /// Right Emerald joystick: slews the crane boom & rocket in exact `90°` snap steps (`±90°`).
+    Slew,
+}
+
+/// Tilt axis of a physical control stick without boolean mode flags.
+#[derive(Clone, Copy)]
+enum LeverAxis {
+    ForeAft,
+    Lateral,
+}
+
+impl LeverAxis {
+    fn direction(self, tilt: f32) -> (f32, f32, f32) {
+        let (sin_a, cos_a) = (tilt.clamp(-1.0, 1.0) * MAX_STICK_TILT_RAD).sin_cos();
+        match self {
+            Self::ForeAft => (0.0, sin_a, cos_a),
+            Self::Lateral => (sin_a, 0.0, cos_a),
+        }
+    }
+}
+
+/// Stationary ground-level shipyard operator control desk with three animated 3D joysticks (`3` fields).
+pub(super) struct ControlDesk {
+    ground_top: f32,
+    locked: bool,
+    tilts: [f32; 3],
+}
+
+impl ControlDesk {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(ground_top: f32, locked: bool, tilts: [f32; 3]) -> Self {
+        Self { ground_top, locked, tilts }
+    }
+
+    fn emit_joystick(
+        &self,
+        rig: &RigFrame<'_>,
+        fwd_c: f32,
+        tilt: f32,
+        axis: LeverAxis,
+        tones: (Vec3, Vec3),
+        target: &mut dyn MeshTarget,
+    ) {
+        let z0 = self.ground_top;
+        let lat_c = -0.855_f32;
+        let pivot_z = z0 + 0.985;
+        let (df, dl, dz) = axis.direction(tilt);
+        let at_len = |r: f32| (fwd_c + df * r, lat_c + dl * r, pivot_z + dz * r);
+
+        rig.emit_prism((fwd_c - 0.062, fwd_c + 0.062), (lat_c - 0.062, lat_c + 0.062), (z0 + 0.96, z0 + 1.005), PLINTH_STEEL, PLINTH_STEEL, target);
+        rig.emit_glow_cube((fwd_c - 0.050, fwd_c + 0.050), (lat_c - 0.092, lat_c - 0.070), (z0 + 0.96, z0 + 0.976), tones.1, 0.92, target);
+        rig.emit_strut(at_len(0.0), at_len(0.175), 0.017, (TRUSS_BRIGHT, TRUSS_ALLOY), target);
+        rig.emit_strut(at_len(0.165), at_len(0.235), 0.034, (tones.0, tones.0), target);
+        let cap = at_len(0.250);
+        rig.emit_glow_cube(
+            (cap.0 - 0.026, cap.0 + 0.026),
+            (cap.1 - 0.026, cap.1 + 0.026),
+            (cap.2 - 0.018, cap.2 + 0.018),
+            tones.1,
+            0.92,
+            target,
+        );
+    }
+
+    pub(super) fn hit_joystick(&self, rig: &RigFrame<'_>, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
+        let (orig, ray) = rig.to_local_ray(eye, dir);
+        let z0 = self.ground_top;
+        let candidates = [
+            (RigJoystick::Hoist, (-0.36, -0.105)),
+            (RigJoystick::Reach, (-0.095, 0.095)),
+            (RigJoystick::Slew, (0.105, 0.36)),
+        ];
+        candidates
+            .into_iter()
+            .filter_map(|(stick, fx)| self.ray_box(orig, ray, fx, (-1.02, -0.64), (z0 + 0.72, z0 + 1.38)).map(|t| (t, stick)))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, stick)| stick)
+    }
+
+    fn ray_box(&self, o: (f32, f32, f32), d: (f32, f32, f32), bx: (f32, f32), by: (f32, f32), bz: (f32, f32)) -> Option<f32> {
+        let (mut t_min, mut t_max) = (0.0_f32, MAX_DESK_REACH);
+        for (org, dir, (lo, hi)) in [(o.0, d.0, bx), (o.1, d.1, by), (o.2, d.2, bz)] {
+            if dir.abs() < 1e-6 {
+                if org < lo || org > hi {
+                    return None;
+                }
+            } else {
+                let (t0, t1) = ((lo - org) / dir, (hi - org) / dir);
+                t_min = t_min.max(t0.min(t1));
+                t_max = t_max.min(t0.max(t1));
+                if t_min > t_max {
+                    return None;
+                }
+            }
+        }
+        (t_max >= 0.0 && t_min <= MAX_DESK_REACH).then_some(t_min)
+    }
+}
+
+impl RigPart for ControlDesk {
+    fn emit(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
+        let z0 = self.ground_top;
+        rig.emit_prism((-0.34, 0.34), (-0.98, -0.64), (z0 + 0.14, z0 + 0.22), PLINTH_STEEL, PLINTH_STEEL, target);
+        rig.emit_prism((-0.30, 0.30), (-0.93, -0.68), (z0 + 0.22, z0 + 0.84), TRUSS_DARK, TRUSS_DARK, target);
+        rig.emit_prism((-0.315, -0.295), (-0.91, -0.70), (z0 + 0.62, z0 + 0.72), HAZARD_AMBER, HAZARD_SHADE, target);
+        rig.emit_prism((0.295, 0.315), (-0.91, -0.70), (z0 + 0.62, z0 + 0.72), HAZARD_AMBER, HAZARD_SHADE, target);
+        rig.emit_prism((-0.35, 0.35), (-0.99, -0.66), (z0 + 0.84, z0 + 0.96), TRUSS_ALLOY, TRUSS_DARK, target);
+        rig.emit_prism((-0.33, 0.33), (-0.73, -0.66), (z0 + 0.96, z0 + 1.14), TRUSS_DARK, TRUSS_ALLOY, target);
+        let screen_tone = if self.locked { AMBER_GLOW } else { CYAN_GLOW };
+        rig.emit_glow_cube((-0.26, 0.26), (-0.742, -0.728), (z0 + 1.00, z0 + 1.10), screen_tone, 0.90, target);
+        self.emit_joystick(rig, -0.20, self.tilts[0], LeverAxis::ForeAft, (HAZARD_AMBER, AMBER_GLOW), target);
+        self.emit_joystick(rig, 0.00, self.tilts[1], LeverAxis::ForeAft, (TRUSS_BRIGHT, CYAN_GLOW), target);
+        self.emit_joystick(rig, 0.20, self.tilts[2], LeverAxis::Lateral, (EMERALD_GRIP, EMERALD_GLOW), target);
+    }
+}

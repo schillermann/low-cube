@@ -276,10 +276,12 @@ impl OverhangMolds {
         let plinth = self.crust_body.sanctuary_plinth();
         let (sod_cells, blocks_active) = self.crust_body.crust_mut().regrow_sod(plinth, strata, shafts, &self.scars, dt);
         let (hatch_cells, hatches_active) = super::DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body).step_hatches(dt);
-        let still_active = !settled_cells.is_empty() || scars_active || blocks_active || hatches_active;
+        let (slew_cells, slew_active) = self.rigs.step_slews(dt);
+        let still_active = !settled_cells.is_empty() || scars_active || blocks_active || hatches_active || slew_active;
         regrown.extend(sod_cells);
         regrown.extend(settled_cells);
         regrown.extend(hatch_cells);
+        regrown.extend(slew_cells);
         (regrown, still_active)
     }
 

@@ -31,8 +31,11 @@ impl MediumPalette {
             BlockMedium::TurfEarth => (Vec3::new(0.44, 0.31, 0.19), Vec3::new(0.32, 0.22, 0.13)),
             BlockMedium::CrustRock => (Vec3::new(0.35, 0.31, 0.28), Vec3::new(0.25, 0.21, 0.20)),
             BlockMedium::QuarriedStone => (Vec3::new(0.62, 0.64, 0.66), Vec3::new(0.46, 0.48, 0.50)),
-            BlockMedium::RawTimber | BlockMedium::PlanedPlanks | BlockMedium::CantileverRig => {
+            BlockMedium::RawTimber | BlockMedium::PlanedPlanks => {
                 (Vec3::new(0.82, 0.66, 0.42), Vec3::new(0.58, 0.42, 0.24))
+            }
+            BlockMedium::CantileverRig => {
+                (Vec3::new(0.94, 0.58, 0.12), Vec3::new(0.26, 0.30, 0.36))
             }
             BlockMedium::Sand => (Vec3::new(0.88, 0.78, 0.52), Vec3::new(0.74, 0.64, 0.40)),
             BlockMedium::SteeringWheel | BlockMedium::FieldCamera => {

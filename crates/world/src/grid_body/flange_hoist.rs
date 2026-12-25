@@ -41,17 +41,20 @@ impl<'a> FlangeHoist<'a> {
         self.arm.reset();
         let (gu, gv) = self.arm.gripped_cell(mast.0, mast.1);
         let hoist_z = self.arm.hoist_elevation();
-        let Some((moved_floors, origin, heading)) = parked.relocate_to_claw((gu, gv, hoist_z), eu, ev, frame) else {
+        let Some((_moved_floors, origin, heading)) = parked.relocate_to_claw((gu, gv, hoist_z), eu, ev, frame) else {
             return Err(parked);
         };
-        let (mut cur_u, mut cur_v, mut relocated) = (mast.0, mast.1, None);
-        for (ncu, ncv, nf) in moved_floors {
-            if let Some(next_mast) = self.arm.retract_for_placed_block(cur_u, cur_v, ncu, ncv, nf) {
-                (cur_u, cur_v) = next_mast;
-                relocated = Some(next_mast);
+        let step = self.arm.step_vectors();
+        if let Some(min_s) = parked.min_craft_step(mast.0, mast.1, step) {
+            if min_s < RigArm::MIN_CLEARANCE_STEP {
+                let push = RigArm::MIN_CLEARANCE_STEP - min_s;
+                parked.translate_by(push * step.0, push * step.1, 0.0);
             }
         }
+        if let Some(dock_s) = parked.contact_step_at(mast.0, mast.1, step, hoist_z) {
+            self.arm.dock_to_step(dock_s);
+        }
         *self.grid = parked.into_structure();
-        Ok((relocated, origin, heading))
+        Ok((None, origin, heading))
     }
 }

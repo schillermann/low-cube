@@ -1,8 +1,9 @@
+use glam::Vec3;
 use crate::MeshTarget;
 use crate::block::GridCell;
 use crate::brick_arena::BrickStructure;
 use crate::frame::SurfaceFrame;
-use crate::relief::{CraftBlueprint, CraftCluster, MoldedStructure, RigArm};
+use crate::relief::{CraftBlueprint, CraftCluster, MoldedStructure, RigArm, RigJoystick};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
@@ -111,14 +112,29 @@ impl<'a> FlangeSurvey<'a> {
         mast_v: i32,
         cell: GridCell,
         planar: (f32, f32),
-        mut h: f32,
+        h: f32,
         span: (f32, f32),
     ) -> f32 {
-        let (cu, cv) = cell.feed_coordinates(|gu, gv| (gu, gv));
-        if (cu, cv) == (mast_u, mast_v) {
-            h = self.arm.constrain_mast_support(h, span.0);
+        let next_h = self.arm.constrain_footprint((mast_u, mast_v), cell, planar, h, span.0);
+        self.grid.constrain_support(cell, planar, next_h, span)
+    }
+
+    pub fn occupies_desk_at(&self, mast_u: i32, mast_v: i32, u: i32, v: i32, layer_elev: f32) -> bool {
+        self.arm.occupies_desk_at((mast_u, mast_v), u, v, layer_elev)
+    }
+
+    pub fn hit_joystick(
+        &self,
+        mast_u: i32,
+        mast_v: i32,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+    ) -> Option<RigJoystick> {
+        if self.arm.reach_steps() <= 0 {
+            return None;
         }
-        self.grid.constrain_support(cell, planar, h, span)
+        self.arm.geometry().hit_joystick(GridCell::new(mast_u, mast_v), frame, eye, dir)
     }
 
     pub fn layer_occupied_at(&self, mast_u: i32, mast_v: i32, u: i32, v: i32, layer_elev: f32) -> bool {
@@ -139,6 +155,9 @@ impl<'a> FlangeSurvey<'a> {
         }
         if (cu, cv) == (mast_u, mast_v) && self.arm.occupies_mast_layer(ray_elev) {
             return Some(self.arm.mast_ceiling());
+        }
+        if self.occupies_desk_at(mast_u, mast_v, cu, cv, ray_elev) {
+            return Some(self.arm.desk_ceiling());
         }
         self.boom_slot_at(mast_u, mast_v, cu, cv, ray_elev)
             .then_some(self.arm.hoist_elevation() + BLOCK_STEP)
@@ -164,5 +183,20 @@ impl<'a> FlangeSurvey<'a> {
 
     pub fn capture_blueprint(&self, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<CraftBlueprint> {
         CraftCluster::new(self.grid.clone()).capture_blueprint(eu, ev, frame)
+    }
+
+    /// Presents the hoisted blueprint to `VesselSink` with smooth slew rotation around `mast`.
+    pub fn present_vessel(
+        &self,
+        mast: (i32, i32),
+        blueprint: &CraftBlueprint,
+        frame: &SurfaceFrame,
+        sink: &mut dyn crate::VesselSink,
+    ) {
+        if blueprint.part_count() == 0 {
+            return;
+        }
+        let origin = frame.point_at(0.25, 0.25, -blueprint.wheel_ground_lift());
+        sink.receive_vessel(blueprint, self.arm.slew_pose(mast, origin, frame));
     }
 }

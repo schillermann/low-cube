@@ -49,7 +49,7 @@ impl<'a, R> RiggedVessels<'a, R> {
 impl<R: VesselRoster> VesselRoster for RiggedVessels<'_, R> {
     fn present_vessels(&self, frame: &SurfaceFrame, sink: &mut dyn VesselSink) {
         self.origin.present_vessels(frame, sink);
-        self.rigs.visit_bodies(|rig| rig.present_hoisted_vessel(frame, sink));
+        self.rigs.visit_entries(|mast, rig| rig.present_hoisted_vessel(mast, frame, sink));
     }
 }
 

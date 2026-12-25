@@ -95,12 +95,12 @@ fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
     ));
     assert!(host_world.adjust_rig(Vec3::new(0.25, g0 + 1.5, 1.25), crane_dir, -1, false));
     for (eye, dir, mold) in [
-        (Vec3::new(1.25, g0 + 2.40, 0.25), Vec3::NEG_Y, BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel)),
-        (Vec3::new(1.25, g0 + 1.25, 0.75), Vec3::NEG_Z, wheel_mold),
-        (Vec3::new(1.25, g0 + 1.75, 1.25), Vec3::NEG_Z, seat_mold),
-        (Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, wheel_mold),
-        (Vec3::new(0.25, g0 + 1.75, 0.75), Vec3::X, wheel_mold.next_form()),
-        (Vec3::new(1.25, g0 + 2.35, 0.75), Vec3::NEG_Y, seat_mold),
+        (Vec3::new(1.75, g0 + 2.40, 0.25), Vec3::NEG_Y, BlockMold::cube().turn_clockwise().in_medium(BlockMedium::SteeringWheel)),
+        (Vec3::new(1.75, g0 + 1.25, 0.75), Vec3::NEG_Z, wheel_mold),
+        (Vec3::new(1.75, g0 + 1.75, 1.25), Vec3::NEG_Z, seat_mold),
+        (Vec3::new(2.75, g0 + 1.75, 0.75), Vec3::NEG_X, wheel_mold),
+        (Vec3::new(2.75, g0 + 1.75, 0.75), Vec3::NEG_X, wheel_mold.next_form()),
+        (Vec3::new(1.75, g0 + 2.35, 0.75), Vec3::NEG_Y, seat_mold),
     ] {
         assert!(host_world.place_molded_surface_block(eye, dir, av_pos, mold));
     }
@@ -110,8 +110,8 @@ fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
         let _ = guest_b.step_surface(0.03);
     }
 
-    let seat_pos = Vec3::new(1.25, g0 + 2.2, 1.25);
-    let steer_dir = (Vec3::new(1.25, g0 + 1.75, 0.25) - seat_pos).normalize();
+    let seat_pos = Vec3::new(1.75, g0 + 2.2, 1.25);
+    let steer_dir = (Vec3::new(1.75, g0 + 1.75, 0.25) - seat_pos).normalize();
     let pres = CompanionPresence::new(
         0,
         PresenceKinematics::new(seat_pos, Quat::IDENTITY, Quat::IDENTITY, (0.6, 0.0)),

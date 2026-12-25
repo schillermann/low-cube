@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use crate::block::GridCell;
 use crate::brick_arena::{BrickStructure, CellCoord, ModuleSpec};
 use crate::frame::SurfaceFrame;
-use crate::grid_body::{BodyMooring, BodyMotion, GridBody, GridFleet};
+use crate::grid_body::{BodyMooring, BodyMotion, GridBody};
 use super::super::craft_cluster::CraftCluster;
 use super::super::craft_entity::{CraftBlueprint, CraftIdentity};
 use super::super::molded_structure::MoldedStructure;
@@ -50,19 +50,30 @@ impl<'a> BlueprintHoist<'a> {
         }
 
         let step = arm.step_vectors();
-        let min_s = cluster.min_boom_step(mast.0, mast.1, step, arm.reach_steps());
-        let relocated = if min_s <= 0 {
-            let next_mast = (mast.0 + (min_s - 1) * step.0, mast.1 + (min_s - 1) * step.1);
-            arm.reposition_mast(ground_fn(next_mast.0, next_mast.1), 1);
-            Some(next_mast)
-        } else if min_s == 1 {
-            arm.reposition_mast(ground_fn(mast.0, mast.1), 1);
-            None
-        } else {
-            None
-        };
+        if let Some(min_s) = cluster.min_craft_step(mast.0, mast.1, step) {
+            if min_s < super::MIN_ROCKET_STEP {
+                let push = super::MIN_ROCKET_STEP - min_s;
+                cluster.translate_by(push * step.0, push * step.1, 0.0);
+            }
+        }
+        let post_up = cluster.clamped_vertical_delta(0.0, &ground_fn);
+        if post_up > 1e-4 {
+            let needed = (post_up / BLOCK_STEP).ceil() as i32;
+            let dz = arm.clamped_step_delta(needed);
+            arm.apply_vertical_shift(dz);
+            cluster.shift_elevation(dz.max(post_up));
+        }
+        let mast_ground = ground_fn(mast.0, mast.1);
+        let z_bounds = (
+            mast_ground + BLOCK_STEP,
+            mast_ground + (super::MAX_HOIST_STEPS as f32) * BLOCK_STEP,
+        );
+        let (dock_z, dock_reach) = cluster
+            .docking_posture(mast.0, mast.1, step, arm.hoist_elevation(), z_bounds)
+            .unwrap_or((arm.hoist_elevation(), super::MIN_ROCKET_STEP));
+        arm.dock_mast(mast_ground, dock_z, dock_reach);
         *craft = cluster;
-        Some(relocated)
+        Some(None)
     }
 }
 
@@ -225,44 +236,27 @@ impl<'a> FlangeRelease<'a> {
         self.rigs.insert(final_mast.unwrap_or(mast), rig);
         final_mast
     }
-}
 
-/// Collaborator reconnecting a nearby settled `GridBody` onto a vacant magnetic flange (`2` fields).
-pub(super) struct SeatedCarMount<'a> {
-    rigs: &'a mut HashMap<(i32, i32), GridBody>,
-    fleet: &'a mut GridFleet,
-}
-
-impl<'a> SeatedCarMount<'a> {
-    pub(super) fn new(rigs: &'a mut HashMap<(i32, i32), GridBody>, fleet: &'a mut GridFleet) -> Self {
-        Self { rigs, fleet }
-    }
-
-    pub(super) fn reconnect(
+    pub(super) fn adjust_joystick(
         self,
         strata: &NaturalStrata,
         shafts: &ShaftExcavation,
-        mast: (i32, i32),
-        ray: SurfaceSightRay,
         frame: &SurfaceFrame,
-    ) -> Option<VehicleAssembly> {
-        if !self.rigs.get(&mast).is_some_and(|r| r.structure().vacant()) {
-            return None;
-        }
-        let eye_world = ray.sample_point(0.0);
-        let (eu, ev) = frame.decompose(eye_world);
-        let parked = self.fleet.take_cluster_near(strata, shafts, eye_world, 5.0)?;
-        let mut rig = self.rigs.remove(&mast)?;
-        let res = rig.with_flange_hoist(|h| h.mount_parked(mast, parked, (eu, ev), frame))?;
-        match res {
-            Ok((relocated, origin, heading)) => {
-                self.rigs.insert(relocated.unwrap_or(mast), rig);
-                Some(VehicleAssembly::new(origin, frame.orientation(), heading, Vec::new()))
-            }
-            Err(_) => {
-                self.rigs.insert(mast, rig);
-                None
-            }
-        }
+        eye: glam::Vec3,
+        dir: glam::Vec3,
+        delta_steps: i32,
+    ) -> Option<(i32, i32)> {
+        let (mast, stick) = self.rigs.iter().find_map(|(&(mu, mv), rig)| {
+            rig.flange()?.hit_joystick(mu, mv, frame, eye, dir).map(|j| ((mu, mv), j))
+        })?;
+        let rig = self.rigs.get_mut(&mast)?;
+        let changed = rig
+            .with_flange_mut(|mut f| {
+                f.adjust_joystick(mast, stick, delta_steps, |cu, cv| {
+                    (shafts.elevation_at(strata, cu, cv) as f32) * BLOCK_STEP
+                })
+            })
+            .unwrap_or(false);
+        changed.then_some(mast)
     }
 }

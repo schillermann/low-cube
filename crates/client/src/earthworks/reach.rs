@@ -243,8 +243,15 @@ impl<S: PalmStrike> PalmStrike for FreePalmStrike<S> {
                 return (ns, na, dig.with_grip(DigGrip::idle()), rhythm, true);
             }
         }
-        if dig.untouched() && !dig.grip().any_held() && world.lower_rig(reach.eye, reach.view_dir) {
-            return (satchel, attire, dig.with_grip(DigGrip::idle()), SurfaceReach::swing_rhythm(attire, rhythm, side), true);
+        if dig.untouched() && !dig.grip().any_held() {
+            if world.lower_rig(reach.eye, reach.view_dir) {
+                return (satchel, attire, dig.with_grip(DigGrip::idle()), SurfaceReach::swing_rhythm(attire, rhythm, side), true);
+            }
+            if world.aimed_surface_medium(reach.eye, reach.view_dir) == Some(world::BlockMedium::CantileverRig)
+                && world.adjust_rig(reach.eye, reach.view_dir, if side > 0.0 { 1 } else { -1 }, false)
+            {
+                return (satchel, attire, dig.with_grip(DigGrip::idle()), SurfaceReach::swing_rhythm(attire, rhythm, side), true);
+            }
         }
         (satchel, attire, dig.with_grip(DigGrip::idle()), rhythm, false)
     }

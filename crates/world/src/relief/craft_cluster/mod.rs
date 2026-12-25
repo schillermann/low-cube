@@ -1,4 +1,5 @@
 mod commission;
+mod dock_probe;
 mod helm;
 
 use glam::Vec3;
@@ -103,7 +104,7 @@ impl CraftCluster {
 
     pub fn shift_elevation(&mut self, dz: f32) { self.grid.shift_elevation(dz); }
     pub fn rotate_around(&mut self, piv_u: i32, piv_v: i32) { self.grid.rotate_around(piv_u, piv_v); }
-    pub(in crate::relief) fn translate_by(&mut self, du: i32, dv: i32, dz: f32) { let _ = self.grid.translate_by(du, dv, dz); }
+    pub(crate) fn translate_by(&mut self, du: i32, dv: i32, dz: f32) { let _ = self.grid.translate_by(du, dv, dz); }
 
     pub(in crate::relief) fn claw_anchor(&self) -> Option<(i32, i32, f32)> {
         if let Some((u, v, z, _)) = self.steering_unit() {
@@ -121,19 +122,23 @@ impl CraftCluster {
         fallback
     }
 
-    pub(in crate::relief) fn min_boom_step(&self, mast_u: i32, mast_v: i32, step: (i32, i32), reach_steps: i32) -> i32 {
-        let mut min_s = reach_steps;
-        self.grid.bricks().inner().visit_occupied_cells(|coord, _| {
-            let (cu, cv) = coord.planar();
-            let (du, dv) = (cu - mast_u, cv - mast_v);
-            if du * step.1 == dv * step.0 {
-                let s = du * step.0 + dv * step.1;
-                if s <= reach_steps {
-                    min_s = min_s.min(s);
-                }
-            }
-        });
-        min_s
+    pub(crate) fn min_craft_step(&self, mast_u: i32, mast_v: i32, step: (i32, i32)) -> Option<i32> {
+        dock_probe::DockProbe::new(&self.grid).min_craft_step(mast_u, mast_v, step)
+    }
+
+    pub(crate) fn contact_step_at(&self, mast_u: i32, mast_v: i32, step: (i32, i32), target_z: f32) -> Option<i32> {
+        dock_probe::DockProbe::new(&self.grid).contact_step_at(mast_u, mast_v, step, target_z)
+    }
+
+    pub(in crate::relief) fn docking_posture(
+        &self,
+        mast_u: i32,
+        mast_v: i32,
+        step: (i32, i32),
+        preferred_z: f32,
+        z_bounds: (f32, f32),
+    ) -> Option<(f32, i32)> {
+        dock_probe::DockProbe::new(&self.grid).docking_posture(mast_u, mast_v, step, preferred_z, z_bounds)
     }
 
     pub fn dismantle_into(self, strata: &NaturalStrata, shafts: &ShaftExcavation, crust_body: &mut GridBody, scars: &mut TurfScars) {

@@ -79,6 +79,12 @@ impl ReliefDomain {
     }
 
     pub(super) fn adjust_rig(&mut self, half: i32, eye: Vec3, direction: Vec3, delta: i32, rot: bool) -> Option<(i32, i32)> {
+        if !rot && delta != 0 {
+            if let Some(mast) = self.relief.adjust_rig_joystick(&self.frame, eye, direction, delta) {
+                self.awake = true;
+                return Some(mast);
+            }
+        }
         let half_size = self.frame.step_elevation(half);
         let (cu, cv) = SurfaceSightRay::new(eye, direction)
             .target_layer(&self.frame, self.relief.as_ref(), half, half_size)
