@@ -131,8 +131,8 @@ pub use relief::{
     LaunchReadiness, LaunchTriptych, LivingVeins, McrnDartBlueprint, MeadowRing, MeadowStamp,
     MountBearing, MountDomain, MountSite, OpticMount, PerchedOptic, PilotOrder, PlanetHeightClipmap, PlannedMount, ReliefElevation,
     ReliefFacet, ReliefPalette, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
-    TerracedRelief, VehicleAssembly, VehiclePart, VesselSink, MAX_EXHAUST_JETS,
-    MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
+    TerracedRelief, UnnAscentPodBlueprint, UnnVanguardBlueprint, VehicleAssembly, VehiclePart,
+    VesselSink, MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
 };
 pub use topology::{
     BevelTransition, BeveledBoundary, ClimateZone, CoordinateFold, CubicBoundary, FacePerimeter,

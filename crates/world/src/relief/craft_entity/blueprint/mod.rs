@@ -5,6 +5,7 @@ mod optics;
 mod readiness;
 mod screen;
 mod silhouette;
+mod unn_fleet;
 mod wire_primitives;
 mod wireframe;
 use glam::Vec3;
@@ -12,9 +13,7 @@ use crate::block::{BlockMedium, ConsoleOrrery};
 use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use super::super::craft_cluster::CraftCluster;
-use super::super::vehicle_assembly::{
-    CockpitAxes, CraftPropulsion, PilotOrder, RigidImpulse, VehiclePart,
-};
+use super::super::vehicle_assembly::{CockpitAxes, CraftPropulsion, PilotOrder, RigidImpulse, VehiclePart};
 use super::identity::CraftIdentity;
 use super::pose::CraftPose;
 use self::digest::HullDigest;
@@ -24,6 +23,7 @@ use self::optics::BlueprintOptics;
 pub(in crate::relief::craft_entity) use self::optics::ShiftedMeshTarget;
 pub use self::readiness::{LaunchReadiness, LaunchTriptych};
 pub use self::screen::{BlueprintScreen, CockpitScreen};
+pub use self::unn_fleet::{UnnAscentPodBlueprint, UnnVanguardBlueprint};
 pub use self::wire_primitives::{
     CellRole, ExhaustJet, JetTone, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS, MAX_WIRE_EDGES,
 };

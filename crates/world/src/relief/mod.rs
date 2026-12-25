@@ -63,8 +63,8 @@ pub(crate) use vessel_roster::{AlteredDomain, DomainAlteration, FleetVessels, Ri
 pub use craft_entity::{
     BlueprintCatalog, BlueprintScreen, CellRole, CockpitScreen, CraftBlueprint, CraftIdentity,
     CraftPose, DeckFrame, HelmLocks, HullOptic, HullVolume, HullWireframe, JetTone, LaunchReadiness,
-    LaunchTriptych, McrnDartBlueprint, OpticMount, SeatOccupancy, VesselSink, MAX_EXHAUST_JETS,
-    MAX_WIRE_EDGES,
+    LaunchTriptych, McrnDartBlueprint, OpticMount, SeatOccupancy, UnnAscentPodBlueprint,
+    UnnVanguardBlueprint, VesselSink, MAX_EXHAUST_JETS, MAX_WIRE_EDGES,
 };
 pub use crust_vault::CrustVault;
 pub use clipmap::{ClipmapLod, PlanetHeightClipmap};

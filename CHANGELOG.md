@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.223.0] - 2026-12-25
+
+### Added
+- Added two Earth-launchable Tier-1 UNN chemical spacecraft blueprints inspired by *The Expanse* (`crates/world/src/relief/craft_entity/blueprint/unn_fleet/`), built without vacuum `TitaniumHull` or `FusionTorch` using lightweight coated `CarbonSilicate` composite hulls, 9-bell `RocketNozzle` clusters (`TWR >= 1.59`, `>= 24 t` Earth cargo margin), 8 corner RCS pods, diagonal `LandingLeg`s, `ArmoredViewport` bridge visors, `RocketCamera`s, and walkable `3×3` cockpits:
+  - `UnnVanguardBlueprint` (`UNN VANGUARD`, Variant D — ~9.5 m armored UNN lander in Ceramic White, UN Cobalt Blue, Alloy Slate, and Charcoal nose cap).
+  - `UnnAscentPodBlueprint` (`UNN ASCENT POD`, Variant A — ~10.8 m cylindrical-octagonal UNN orbital pod with pinched Charcoal interstage waist and cobalt stripe).
+- Bundled `UNN VANGUARD` and `UNN ASCENT POD` alongside `MCRN DART` in `BundledBlueprints` (`crates/client/src/blueprint/bundled.rs`, splitting tests into `bundled_tests.rs`).
+- Added the UNN Earth rocket concept comparison sheet (`unn_earth_rocket_variants.jpg`) and mounted both UNN rockets on separate crane towers near spawn in `worlds/tes_world`.
+
 ## [0.222.1] - 2026-12-25
 
 ### Fixed
