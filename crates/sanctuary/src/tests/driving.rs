@@ -203,3 +203,54 @@ fn test_multiplayer_vehicle_ownership_lock_passenger_seat_and_smooth_glide() {
     assert!(host_world.constrain_to_surface(probe_above, 0.0).y > final_pos.y + 0.5);
     assert!(guest_b.constrain_to_surface(probe_above, 0.0).y > final_pos.y + 0.5);
 }
+
+#[test]
+fn wal_replay_settles_crane_slew_without_ghost_animation_or_dropped_clicks() {
+    let wal_path = std::env::temp_dir().join(format!("low_cube_crane_slew_wal_{}.wal", std::process::id()));
+    let _ = std::fs::remove_file(&wal_path);
+
+    let mut live_world = BiomedCubeWorld::barren(16);
+    let spot = live_world.constrain_to_surface(Vec3::new(0.25, 16.0, 0.25), 0.0);
+    let eye = spot + Vec3::Y * 1.62;
+    let op_eye = Vec3::new(0.25, spot.y + 1.12, -1.65);
+    let slew_dir = (Vec3::new(0.25 + 0.20, spot.y + 1.12, 0.25 - 0.855) - op_eye).normalize();
+    {
+        use crate::ChronicleStore as _;
+        let mut disk = crate::DiskVaultChronicle::replay_and_open(
+            &wal_path,
+            crate::ChronicleLog::empty(),
+            &mut live_world,
+        )
+        .expect("open fresh crane WAL");
+        let rig_mold = BlockMold::cube().in_medium(BlockMedium::CantileverRig);
+        let hull_mold = BlockMold::cube().in_medium(BlockMedium::TitaniumHull);
+        let av = spot - Vec3::X * 2.0;
+        disk.record(world::WorldFact::MoldPlaced { eye, direction: Vec3::NEG_Y, avatar_pos: av, mold: rig_mold });
+        disk.record(world::WorldFact::MoldPlaced { eye, direction: Vec3::NEG_Y, avatar_pos: av, mold: hull_mold });
+        disk.record(world::WorldFact::RigAdjusted { eye: op_eye, direction: slew_dir, delta_steps: 1, rotate_quarter: false });
+        disk.record(world::WorldFact::RigAdjusted { eye: op_eye, direction: slew_dir, delta_steps: 1, rotate_quarter: false });
+    }
+
+    let mut reloaded = BiomedCubeWorld::barren(16);
+    let _reopened = crate::DiskVaultChronicle::replay_and_open(
+        &wal_path,
+        crate::ChronicleLog::empty(),
+        &mut reloaded,
+    )
+    .expect("replay crane WAL");
+    let _ = std::fs::remove_file(&wal_path);
+
+    let mut snaps = Vec::new();
+    reloaded.collect_sector_snapshots(&mut snaps);
+    let rig = snaps
+        .iter()
+        .flat_map(|s| s.columns().rigs().iter())
+        .next()
+        .expect("Replayed crane must exist");
+    assert_eq!(rig.arm().3, 2, "Both 90-degree slews must replay without lock-out");
+    assert_eq!((rig.craft_cells()[0].0, rig.craft_cells()[0].1), (-3, 0));
+    assert!(
+        !reloaded.step_surface(0.1),
+        "Replayed crane must rest immediately after world load without re-playing slew animation"
+    );
+}

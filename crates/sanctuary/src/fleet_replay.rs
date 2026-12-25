@@ -85,7 +85,15 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
     }
 
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
-        self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter)
+        let ok = self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter);
+        if ok {
+            self.origin.settle_rigs();
+        }
+        ok
+    }
+
+    fn settle_rigs(&mut self) {
+        self.origin.settle_rigs();
     }
 
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
@@ -165,7 +173,13 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
                 let shifted = state.translated_by(center);
                 self.fleet.park_motion_by_id(shifted.identity(), shifted.motion(), self.origin)
             }
-            _ => self.origin.enact_offworld(body, fact),
+            _ => {
+                let ok = self.origin.enact_offworld(body, fact);
+                if ok && matches!(fact, WorldFact::RigAdjusted { .. }) {
+                    self.origin.settle_rigs();
+                }
+                ok
+            }
         }
     }
 

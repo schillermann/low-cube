@@ -291,4 +291,10 @@ impl VicinityCache {
         }
         changed | self.vault.step_warm_bodies(dt, active)
     }
+
+    pub fn settle_rigs(&mut self) {
+        for b in self.slots.iter_mut().filter_map(|s| s.body_mut()) {
+            crate::WorldEarthworks::settle_rigs(b.planet_mut());
+        }
+    }
 }

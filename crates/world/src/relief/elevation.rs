@@ -158,6 +158,9 @@ pub trait ReliefElevation: Send + Sync {
     /// Operates the ground-level Hoist or Reach joystick of a cantilever crane hit by `(eye, dir)`.
     fn adjust_rig_joystick(&mut self, _frame: &SurfaceFrame, _eye: Vec3, _dir: Vec3, _delta_steps: i32) -> Option<(i32, i32)> { None }
 
+    /// Immediately finishes any pending cantilever-crane slew animation or lever spring return.
+    fn settle_rigs(&mut self) -> Vec<(i32, i32)> { Vec::new() }
+
     /// Tripod hub position, base forward axis, and up axis of a placed field camera, if present.
     fn placed_camera_tripod(&self, _frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> { None }
 

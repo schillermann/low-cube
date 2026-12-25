@@ -102,6 +102,16 @@ impl WorldEarthworks for CubePlanet {
         .is_some()
     }
 
+    fn settle_rigs(&mut self) {
+        let len = self.faces.len();
+        for (idx, face) in self.faces.iter_mut().enumerate() {
+            if face.settle_rigs() {
+                self.slices.record(idx);
+                self.slices.record(len + idx);
+            }
+        }
+    }
+
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
         self.try_aimed_faces(eye, direction, false, |f| f.lower_rig(eye, direction).then_some(())).is_some()
     }

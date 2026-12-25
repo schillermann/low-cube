@@ -134,4 +134,13 @@ impl CraneHeading {
         }
         (changed, self.active() || self.levers.active())
     }
+
+    /// Immediately finishes any pending slew visual lag and re-centers all desk joysticks (for WAL replay).
+    pub(super) fn settle(&mut self) -> bool {
+        let was_active = self.active() || self.levers.active();
+        self.lag_dir = 0;
+        self.slew_progress = 0.0;
+        self.levers = DeskLevers::centered();
+        was_active
+    }
 }

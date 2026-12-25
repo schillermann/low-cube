@@ -180,6 +180,13 @@ impl RigRegistry {
         (dirty, active)
     }
 
+    pub fn settle_slews(&mut self) -> Vec<(i32, i32)> {
+        self.rigs
+            .iter_mut()
+            .filter_map(|(&mast, rig)| rig.with_flange_mut(|mut f| f.settle_slew()).unwrap_or(false).then_some(mast))
+            .collect()
+    }
+
     pub fn lower_mast_at(&mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, u: i32, v: i32) -> bool {
         self.rigs.contains_key(&(u, v)) && self.adjust_at(strata, shafts, u, v, -MAX_HOIST_STEPS, false)
     }

@@ -264,10 +264,15 @@ impl LinkSync {
                     return false;
                 }
                 let skip = (self.cursors.0 - base_seq) as usize;
+                let catch_up = facts.len().saturating_sub(skip) > 1;
                 let mut changed = false;
                 for fact in facts.into_iter().skip(skip) {
                     self.cursors.0 += 1;
+                    let rig_adjusted = matches!(fact, WorldFact::RigAdjusted { .. } | WorldFact::OffWorld { .. });
                     if self.apply_chronicle_fact(fact, world, fleet, predicted) {
+                        if catch_up && rig_adjusted {
+                            world.settle_rigs();
+                        }
                         changed = true;
                     }
                 }

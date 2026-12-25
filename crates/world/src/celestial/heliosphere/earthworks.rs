@@ -166,6 +166,11 @@ impl WorldEarthworks for HeliosphereWorld {
         self.earth.adjust_rig(eye, direction, delta_steps, rotate_quarter)
     }
 
+    fn settle_rigs(&mut self) {
+        self.earth.settle_rigs();
+        self.vicinity.borrow_mut().settle_rigs();
+    }
+
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
         let mut vic = self.vicinity.borrow_mut();
         if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {

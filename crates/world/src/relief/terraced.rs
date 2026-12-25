@@ -199,6 +199,7 @@ impl ReliefElevation for TerracedRelief {
     fn adjust_rig_joystick(&mut self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3, delta_steps: i32) -> Option<(i32, i32)> {
         self.molds.adjust_rig_joystick(&self.strata, &self.shafts, frame, eye, dir, delta_steps)
     }
+    fn settle_rigs(&mut self) -> Vec<(i32, i32)> { self.molds.settle_rigs() }
     fn placed_camera_tripod(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {
         self.molds.placed_camera_tripod(frame)
     }

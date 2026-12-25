@@ -89,6 +89,10 @@ impl RigArm {
         self.heading.advance(dt)
     }
 
+    pub fn settle_motion(&mut self) -> bool {
+        self.heading.settle()
+    }
+
     pub fn dock_mast(&mut self, next_ground_top: f32, target_hoist: f32, next_reach: i32) {
         self.ground_top = next_ground_top;
         self.reach_steps = next_reach.clamp(MIN_ROCKET_STEP, MAX_REACH_STEPS);

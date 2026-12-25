@@ -94,8 +94,12 @@ impl OffworldVault {
         }
         let (mut cube, half) = AlienWorld::build_body(id, proportions, self.authoritative);
         if let Some(facts) = self.chronicles.get(&id) {
+            use crate::WorldEarthworks as _;
             for fact in facts {
                 let _ = fact.clone().enact_on(&mut cube);
+                if matches!(fact, WorldFact::RigAdjusted { .. }) {
+                    cube.settle_rigs();
+                }
             }
             let mut sink = DrainSink;
             while cube.drain_modified_patch(&mut sink).is_some() {}

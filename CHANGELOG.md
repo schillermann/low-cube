@@ -8,6 +8,11 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.222.1] - 2026-12-25
+
+### Fixed
+- Fixed ghost crane slew animations on world load and prevented consecutive saved `WorldFact::RigAdjusted` commands from being rejected by the console slew lock during cold-boot WAL replay (`FleetReplayWorld`), off-world body materialization (`BodyVault::checkout`), and multiplayer catch-up batches (`LinkSync::absorb_envelope`) by introducing `WorldEarthworks::settle_rigs` (`CraneHeading::settle`).
+
 ## [0.222.0] - 2026-12-25
 
 ### Added

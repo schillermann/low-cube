@@ -219,6 +219,7 @@ pub trait Face: Send + Sync {
     fn coat_surface(&mut self, _eye: Vec3, _direction: Vec3, _coat: SurfaceCoat) -> bool { false }
     fn apply_signal_at(&mut self, _world_pos: Vec3, _command: SignalCommand) -> Option<bool> { None }
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
+    fn settle_rigs(&mut self) -> bool { false }
     fn lower_rig(&mut self, _eye: Vec3, _direction: Vec3) -> bool { false }
     fn board_vehicle(&mut self, _eye: Vec3, _direction: Vec3, _holding_block: bool) -> Option<VehicleAssembly> { None }
     fn board_craft_by_id(&mut self, _craft: CraftIdentity) -> Option<VehicleAssembly> { None }

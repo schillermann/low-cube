@@ -284,16 +284,16 @@ impl OverhangMolds {
         regrown.extend(slew_cells);
         (regrown, still_active)
     }
-
+    pub fn settle_rigs(&mut self) -> Vec<(i32, i32)> {
+        self.rigs.settle_slews()
+    }
     pub fn capture_sector(&self, gsu: i32, gsv: i32) -> (u64, Vec<crate::SnapshotBlock>, Vec<crate::RigSnapshot>) {
         SectorMoldsView::new(&self.crust_body, &self.rigs, &self.scars).capture(gsu, gsv)
     }
-
     pub fn apply_sector(&mut self, strata: &NaturalStrata, gsu: i32, gsv: i32, bare_mask: u64, cols: &crate::SectorColumnState) {
         SectorMoldsTarget::new(&mut self.crust_body, &mut self.rigs, &mut self.scars)
             .apply(strata, gsu, gsv, bare_mask, cols);
     }
-
     pub fn collect_modified_sectors(&self, out: &mut Vec<(i32, i32)>) {
         SectorMoldsView::new(&self.crust_body, &self.rigs, &self.scars).collect_modified_sectors(out);
     }

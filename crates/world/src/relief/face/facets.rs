@@ -147,6 +147,15 @@ impl Face for FacetedReliefFace {
         true
     }
 
+    fn settle_rigs(&mut self) -> bool {
+        let half = self.cache.half_blocks();
+        let cells = self.domain.relief.settle_rigs();
+        for &(cu, cv) in &cells {
+            self.refresh_neighborhood(cu, cv, half, 0);
+        }
+        !cells.is_empty()
+    }
+
     fn placed_camera_tripod(&self) -> Option<(Vec3, Vec3, Vec3)> {
         self.domain.relief.placed_camera_tripod(&self.domain.frame)
     }

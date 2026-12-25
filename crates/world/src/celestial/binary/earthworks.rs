@@ -110,6 +110,11 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn settle_rigs(&mut self) {
+        self.home.settle_rigs();
+        self.moon.settle_rigs();
+    }
+
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
         if self.near_moon(eye) {
             self.moon.lower_rig(eye, direction)

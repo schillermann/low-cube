@@ -189,6 +189,11 @@ impl<'a> FlangeMason<'a> {
         self.arm.advance_motion(dt)
     }
 
+    /// Immediately completes any pending slew lag and lever deflection so replayed rigs rest cleanly.
+    pub fn settle_slew(&mut self) -> bool {
+        self.arm.settle_motion()
+    }
+
     fn adjust_reach(&mut self, mast: (i32, i32), delta: i32, ground_fn: impl Fn(i32, i32) -> f32) -> bool {
         if self.grid.vacant() {
             return self.arm.shift_reach(delta) != 0;

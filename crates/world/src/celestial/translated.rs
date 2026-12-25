@@ -112,6 +112,7 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.origin.adjust_rig(eye - self.center, direction, delta_steps, rotate_quarter)
     }
+    fn settle_rigs(&mut self) { self.origin.settle_rigs(); }
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool { self.origin.lower_rig(eye - self.center, direction) }
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         self.origin.build_rig_blueprint(eye - self.center, direction, blueprint)

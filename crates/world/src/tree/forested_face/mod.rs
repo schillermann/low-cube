@@ -218,6 +218,7 @@ impl Face for ForestedFace {
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
         self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter)
     }
+    fn settle_rigs(&mut self) -> bool { self.origin.settle_rigs() }
 
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool { self.origin.lower_rig(eye, direction) }
 
