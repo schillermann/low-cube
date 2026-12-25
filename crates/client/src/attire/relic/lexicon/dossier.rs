@@ -51,7 +51,7 @@ impl RelicDossier {
             ),
             HeldRelic::PigmentNozzle => Self::new(
                 "NOZZLE MOD", "Matte pigment spray nozzle for the Multi-Tool.",
-                "Paints/strips blocks (Q mode, Wheel color, MMB pick).",
+                "Paints/strips blocks (Wheel color, MMB pick/strip).",
             ),
             HeldRelic::SuitRadio => Self::new(
                 "COMMS",

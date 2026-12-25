@@ -147,10 +147,10 @@ impl AvatarSight {
         posture.body_pose(position, self.camera_rot, view_rot, rhythm)
     }
 
-    pub fn project_view(&self, aspect: f32, tilt_radians: f32, sight: SightMode, posture: AvatarPosture, position: Vec3, pose: &BodyPose) -> Mat4 {
+    pub fn project_view(&self, aspect: f32, tilt_radians: f32, posture: AvatarPosture, position: Vec3) -> Mat4 {
         let horizon = CameraHorizon::aligned(self.camera_rot, &self.look);
         let frame = HorizonTilt::new(&horizon, tilt_radians);
-        self.lens.projection_matrix(aspect) * sight.view_matrix(&frame, posture, position, pose)
+        self.lens.projection_matrix(aspect) * posture.view_matrix(&frame, position)
     }
 
     pub fn project_lens_view(&self, aspect: f32, eye: Vec3, forward: Vec3, up: Vec3) -> Mat4 {
@@ -161,21 +161,18 @@ impl AvatarSight {
         self.lens.magnified(zoom).projection_matrix(aspect) * Mat4::look_to_rh(eye, forward, up)
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub fn project_placed_or_sight(
         &self,
         aspect: f32,
         tilt_radians: f32,
-        sight: SightMode,
         posture: AvatarPosture,
         position: Vec3,
-        pose: &BodyPose,
         placed_lens: Option<(Vec3, Vec3, Vec3, f32)>,
     ) -> Mat4 {
         if let Some(zoomed) = placed_lens {
             return self.project_zoomed_lens(aspect, zoomed);
         }
-        self.project_view(aspect, tilt_radians, sight, posture, position, pose)
+        self.project_view(aspect, tilt_radians, posture, position)
     }
 
     pub fn sight_cone_at(

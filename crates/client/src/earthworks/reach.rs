@@ -234,7 +234,9 @@ impl<S: PalmStrike> PalmStrike for FreePalmStrike<S> {
         }
         if dig.untouched()
             && !dig.grip().any_held()
-            && world.aimed_surface_medium(reach.eye, reach.view_dir).is_some_and(world::BlockMedium::instant_pickup)
+            && world
+                .aimed_surface_medium(reach.eye, reach.view_dir)
+                .is_some_and(|m| m.instant_pickup() && m != world::BlockMedium::FieldCamera)
         {
             if let Some(med) = world.harvest_surface(reach.eye, reach.view_dir) {
                 let (ns, na) = satchel.collect_excavated_block(side, HeldRelic::from_medium(med), attire);

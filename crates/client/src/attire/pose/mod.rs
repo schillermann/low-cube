@@ -173,22 +173,6 @@ impl BodyPose {
             .yawed(rhythm.stance_twist() * (1.0 - seated))
     }
 
-    pub fn camera_orbit_frame(&self) -> LimbFrame {
-        if !self.piloting_rocket() {
-            return self.stance_frame();
-        }
-        let up = (self.stance.surface_rot * Vec3::Y).normalize();
-        let fallback = self.stance.surface_rot * Vec3::NEG_Z;
-        let raw_fwd = self.stance.view_rot * Vec3::NEG_Z;
-        let flat_fwd = raw_fwd - up * raw_fwd.dot(up);
-        let forward = if flat_fwd.length_squared() > 1e-4 {
-            flat_fwd.normalize()
-        } else {
-            (fallback - up * fallback.dot(up)).normalize()
-        };
-        LimbFrame::new(self.foot_origin(), forward.cross(up).normalize(), up, forward)
-    }
-
     pub fn torso_frame(&self) -> LimbFrame {
         let (hip_y, crouch, seated) = (self.hip_elevation(), self.crouch_compression(), self.seated_factor());
         self.stance_frame()
@@ -248,13 +232,6 @@ impl BodyPose {
 
     pub fn crouch_compression(&self) -> f32 {
         (0.8 - (self.stance.eye_height + self.motion.leap)).clamp(0.0, 0.55)
-    }
-
-    pub fn held_camera_elevation(&self) -> (f32, f32) {
-        let (up, view_fwd, _) = self.view_axes();
-        let hand_pitch = view_fwd.dot(up).clamp(-0.90, 0.90);
-        let crouch_shift = (self.stance.eye_height + self.motion.leap) - 0.80;
-        (hand_pitch, crouch_shift)
     }
 
     pub fn running_factor(&self) -> f32 {

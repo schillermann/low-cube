@@ -234,10 +234,11 @@ impl AvatarMotor for MultiToolAvatar {
             && !self.origin.helm_occupied()
             && self.origin.tool_muzzle().is_some()
             && self.origin.mounted_nozzle().coating_nozzle()
-            && trigger == InputTrigger::WheelClick
+            && (self.bindings.matches(ControlAction::ToolMode, trigger) || trigger == InputTrigger::WheelClick)
         {
-            self.deck = self.deck.try_pipette(self.origin.as_ref(), world);
-            return true;
+            let (next_deck, aimed) = self.deck.try_pipette(self.origin.as_ref(), world);
+            self.deck = next_deck;
+            return aimed;
         }
         self.origin.adjust_aimed_rig(trigger, world)
     }

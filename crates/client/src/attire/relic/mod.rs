@@ -124,7 +124,6 @@ impl HeldRelic {
     pub const fn handheld_tool(self) -> bool {
         self.right_hand_tool() || self.offhand_defense()
     }
-    pub const fn field_camera(self) -> bool { matches!(self, Self::FieldCamera) }
     pub const fn scalable_module(self) -> bool {
         matches!(self, Self::PropulsionBell | Self::PropellantTank | Self::ThermalFin)
     }
@@ -142,9 +141,8 @@ impl HeldRelic {
     pub const fn endurance_span(self) -> u16 { ToolTemper::new(self).endurance_span() }
     pub const fn harvest_strain(medium: BlockMedium) -> u16 { ToolTemper::harvest_strain(medium) }
     pub const fn rotatable_in_palm(self) -> bool {
-        (self.placeable_block()
-            && !matches!(self, Self::VehicleBlueprint | Self::BlackBoxPod | Self::LaserBeacon))
-            || self.field_camera()
+        self.placeable_block()
+            && !matches!(self, Self::VehicleBlueprint | Self::BlackBoxPod | Self::LaserBeacon)
     }
     pub const fn turnable_in_palm(self) -> bool {
         self.placeable_block() && self.block_medium().mechanical_part()

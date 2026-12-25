@@ -245,11 +245,11 @@ impl CockpitConsole {
             }
             return toggled;
         }
-        if self.optics.active() && bindings.matches(ControlAction::MoldForm, trigger) {
+        if self.optics.active() && bindings.matches(ControlAction::ToolMode, trigger) {
             self.optics.cycle_zoom();
             return true;
         }
-        if (self.optics.cockpit_view() && bindings.matches(ControlAction::MoldForm, trigger))
+        if (self.optics.cockpit_view() && bindings.matches(ControlAction::ToolMode, trigger))
             || bindings.matches(ControlAction::RetroFlip, trigger)
         {
             return pilot.toggle_retro_flip();

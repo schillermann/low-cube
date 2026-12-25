@@ -1,5 +1,4 @@
 use world::{BlockMold, PalmMolds};
-use super::super::sight::{CameraMount, SightMode};
 use super::super::EvaAttire;
 
 /// Dual-hand block count and mold orientation state for the right and left gloved palms (`3` fields).
@@ -32,17 +31,6 @@ impl PalmStack {
         self.right_blocks == 0 && self.left_blocks == 0
     }
 
-    pub(super) const fn camera_mount(&self, attire: EvaAttire) -> CameraMount {
-        let (r, l) = attire.held_pair();
-        if r.field_camera() {
-            CameraMount::Handheld(SightMode::from_camera_turn(self.molds.on_side(1.0).camera_turn()))
-        } else if l.field_camera() {
-            CameraMount::Handheld(SightMode::from_camera_turn(self.molds.on_side(-1.0).camera_turn()))
-        } else {
-            CameraMount::Unmounted
-        }
-    }
-
     pub(super) fn assign_blocks(&mut self, side: f32, blocks: u32) {
         if side > 0.0 { self.right_blocks = blocks; } else { self.left_blocks = blocks; }
     }
@@ -59,11 +47,24 @@ impl PalmStack {
         self.molds = self.molds.synced_from_opposite(side);
     }
 
-    pub(super) fn map_sides(&mut self, attire: EvaAttire, mr: bool, ml: bool, op: fn(BlockMold) -> BlockMold) {
+    pub(super) fn map_sides(
+        &mut self,
+        attire: EvaAttire,
+        mr: bool,
+        ml: bool,
+        tool_medium: Option<world::BlockMedium>,
+        op: fn(BlockMold) -> BlockMold,
+    ) {
         let (r, l) = attire.held_pair();
         if mr {
             let cur = self.molds.on_side(1.0);
-            let m = if r.placeable_block() { cur.in_medium(r.block_medium()) } else { cur };
+            let m = if r.placeable_block() {
+                cur.in_medium(r.block_medium())
+            } else if let Some(med) = tool_medium {
+                cur.in_medium(med)
+            } else {
+                cur
+            };
             self.molds = self.molds.with_side(1.0, op(m));
         }
         if ml {

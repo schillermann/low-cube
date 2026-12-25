@@ -76,7 +76,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     );
 
     // Switching to Construct mode projects the dirt holo block atop the emitter deck
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     let mut in_construct = HoloQuadTally::empty();
     avatar.emit_figure(&mut in_construct);
     assert!(
@@ -98,7 +98,7 @@ fn test_excavated_dirt_appears_as_holo_block_atop_multi_tool_without_duplicating
     );
 
     // Returning to Excavate mode replaces even the armed blueprint hologram with the 2D pickaxe sign
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     let mut back_in_excavate = HoloQuadTally::empty();
     avatar.emit_figure(&mut back_in_excavate);
     assert_eq!(
@@ -129,7 +129,7 @@ fn test_tool_hologram_stays_anchored_to_holo_pad_across_custom_physiques() {
     let mut manifest = avatar.snapshot_manifest();
     manifest.credit_code(HeldRelic::ExcavatedEarth.code(), 2);
     avatar.commit_manifest(manifest);
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
 
     struct AlignmentProbe {
         gun_prongs: Vec<Vec3>,
@@ -204,7 +204,7 @@ fn test_selected_block_form_persists_on_multi_tool_hologram_after_building() {
     avatar.commit_manifest(manifest);
 
     // Switch to Construct mode and pick a non-cube block form
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
     let (relic_before, mold_before) = avatar
         .selected_satchel_block()
@@ -257,7 +257,7 @@ fn test_inventory_enter_projects_selected_item_as_multi_tool_hologram_without_ha
     // Open inventory: legacy Q/E hand-equip keys must be ignored and never equip into hands
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
     assert!(avatar.satchel_open());
-    assert!(!avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(!avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert!(!avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
     assert_eq!(
         avatar.snapshot_manifest().held_codes(),

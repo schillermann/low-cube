@@ -68,7 +68,7 @@ impl TossCadence {
     ) -> (BeltSatchel, Self, StrideRhythm, bool) {
         let side = if bindings.matches(ControlAction::MultiTool, trigger) {
             1.0
-        } else if bindings.matches(ControlAction::ToolMode, trigger) {
+        } else if trigger == InputTrigger::Key(winit::keyboard::KeyCode::KeyQ) {
             -1.0
         } else {
             return (satchel, self, rhythm, false);

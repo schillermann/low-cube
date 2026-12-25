@@ -167,13 +167,13 @@ impl ToolDeck {
             .map(|p| Self::with_spin(p, self.stream.cease(), self.notice, self.nozzle_spin))
     }
 
-    pub fn try_pipette(self, origin: &dyn crate::avatar::Avatar, world: &dyn world::PlanetaryWorld) -> Self {
+    pub fn try_pipette(self, origin: &dyn crate::avatar::Avatar, world: &dyn world::PlanetaryWorld) -> (Self, bool) {
         let (eye, forward, _, _, _) = crate::holo_slate::SightCapture::from_avatar(origin).aim_ray();
         let manifest = origin.snapshot_manifest();
-        world
-            .aimed_surface_coat(eye, forward)
-            .and_then(|sampled| self.pick_coat(sampled, &manifest))
-            .unwrap_or(self)
+        match world.aimed_surface_coat(eye, forward) {
+            Some(sampled) => (self.pick_coat(sampled, &manifest).unwrap_or(self), true),
+            None => (self, false),
+        }
     }
 
     pub const fn active_face(self) -> Option<(AimedFace, f32)> {

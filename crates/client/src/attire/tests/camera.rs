@@ -1,14 +1,17 @@
 use glam::Vec3;
-use world::PlanetaryWorld;
+use winit::keyboard::KeyCode;
+use world::{BlockMold, PlanetaryWorld, WorldEarthworks};
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, PhotoShutter, SightMode};
 use crate::avatar::{
     Avatar as _, AvatarMotor as _, AvatarOptics as _, AvatarPresence as _, PhotoPort as _,
     PlanetaryAvatar, SatchelPort as _,
 };
 use acoustics::{AcousticWave, ShutterClick};
-use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
+use crate::controls::{ActionBindings, InputTrigger, KeyMotion, KeyboardControls};
+use crate::holo_slate::HoloSlateAvatar;
+use crate::multi_tool::MultiToolAvatar;
 use crate::photo_plate::PhotoPlate;
-use crate::server_satchel::{ArgumentSatchel, EvaKitSatchel, FileSatchel, ParsedSatchel, ServerSatchel, StartingSatchel};
+use crate::server_satchel::{ArgumentSatchel, EvaKitSatchel, FileSatchel, ParsedSatchel, StartingSatchel};
 use super::QuadLedger;
 
 #[test]
@@ -70,75 +73,86 @@ fn test_server_satchel_parses_cli_and_custom_inventory_specs() {
     assert_eq!(synced_satchel.resource_tally(HeldRelic::CantileverCrane, synced_attire), 1);
 }
 
+fn multi_tool_avatar_with_camera(spawn: Vec3) -> MultiToolAvatar {
+    let bindings = ActionBindings::seeded();
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+    let mut inner = PlanetaryAvatar::with_attire_and_bindings(
+        spawn,
+        Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
+        attire,
+        bindings,
+    );
+    let mut manifest = inner.snapshot_manifest();
+    manifest.credit_code(HeldRelic::FieldCamera.code(), 1);
+    inner.commit_manifest(manifest);
+    let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
+    MultiToolAvatar::wrapping(Box::new(slated), bindings)
+}
+
+fn place_camera_with_multi_tool(avatar: &mut MultiToolAvatar, world: &mut dyn PlanetaryWorld) {
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
+    assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::FieldCamera));
+    assert!(!avatar.use_right_hand(world));
+    let mut placed = false;
+    for _ in 0..60 {
+        if avatar.step_digging(world) {
+            placed = true;
+            break;
+        }
+    }
+    let _ = avatar.release_hand(world);
+    assert!(placed, "Multi-Tool Construct mode must place FieldCamera tripod into the world");
+}
+
 #[test]
-fn test_handheld_camera_rotates_through_four_angles_and_snaps_immediately_without_countdown() {
+fn test_field_camera_cannot_be_held_or_used_for_selfies_and_develops_png_plate() {
     let shutter_sound = ShutterClick::mechanical();
     let open_peak = (1..15).map(|ms| shutter_sound.amplitude_at((ms as f32) * 0.001).abs()).fold(0.0f32, f32::max);
     let close_peak = (64..85).map(|ms| shutter_sound.amplitude_at((ms as f32) * 0.001).abs()).fold(0.0f32, f32::max);
     assert!(open_peak > 0.25 && close_peak > 0.20 && shutter_sound.riff_wave().starts_with(b"RIFF"));
 
-    let world = world::BiomedCubeWorld::beveled(16, 1.0);
+    assert!(!HeldRelic::FieldCamera.fits_hand(1.0));
+    assert!(!HeldRelic::FieldCamera.fits_hand(-1.0));
+
+    let mut world = world::BiomedCubeWorld::beveled(16, 1.0);
     let spawn = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 1.0);
-    let mut avatar = PlanetaryAvatar::at(spawn).with_starting_satchel(&ServerSatchel::assembled());
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
+    let bare = PlanetaryAvatar::at(spawn);
+    let mut bare_mesh = QuadLedger::empty();
+    bare.emit_appearance(&mut bare_mesh);
 
-    let mut base_reticle = QuadLedger::empty();
-    avatar.emit_reticle(&mut base_reticle);
-    let mut mesh_fwd = QuadLedger::empty();
-    avatar.emit_appearance(&mut mesh_fwd);
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
-    assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Triggered(SightMode::FirstPersonSight));
-    assert_eq!(SightMode::FirstPersonSight.photo_label(), "landscape");
-    let tilt_shot_0 = avatar.polaroid_tilt();
-    assert!(tilt_shot_0.abs() > 0.05);
-    let mut polaroid_reticle = QuadLedger::empty();
-    avatar.emit_reticle(&mut polaroid_reticle);
-    assert!(polaroid_reticle.quads.len() > base_reticle.quads.len() + 300);
-    let mut landscape_avatar = QuadLedger::empty();
-    avatar.emit_appearance_for_sight(SightMode::FirstPersonSight, &mut landscape_avatar);
-    assert!(!landscape_avatar.populated());
+    let mut forced = PlanetaryAvatar::at(spawn);
+    forced.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
+    let mut forced_mesh = QuadLedger::empty();
+    forced.emit_appearance(&mut forced_mesh);
+    assert_eq!(forced_mesh.quads.len(), bare_mesh.quads.len(), "FieldCamera must never render in hand");
+    assert!(!forced.dispatch_trigger(InputTrigger::WheelClick), "No handheld/selfie shutter may fire");
+    assert_eq!(forced.take_photo_shutter(), PhotoShutter::Idle);
+    forced.rotate_degrees(0.0, 58.0);
+    assert!(!forced.use_right_hand(&mut world) && !forced.release_hand(&mut world));
+    assert!(world.placed_camera_tripod().is_none(), "Direct hand placement must reject FieldCamera");
 
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
-    let mut mesh_diag_fwd = QuadLedger::empty();
-    avatar.emit_appearance(&mut mesh_diag_fwd);
-    let v0_list = |l: &QuadLedger| -> Vec<Vec3> { l.quads.iter().map(|q| q.transfer(|v0, _, _, _, _, _| v0)).collect() };
-    assert_ne!(v0_list(&mesh_fwd), v0_list(&mesh_diag_fwd));
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
-    assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Triggered(SightMode::ForwardAngledSight));
-
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
-    let mut mesh_side = QuadLedger::empty();
-    avatar.emit_appearance(&mut mesh_side);
-    assert_ne!(v0_list(&mesh_diag_fwd), v0_list(&mesh_side));
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
-    assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Triggered(SightMode::ProfileSight));
-    assert_ne!(tilt_shot_0, avatar.polaroid_tilt());
-
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
-    let mut mesh_diag_back = QuadLedger::empty();
-    avatar.emit_appearance(&mut mesh_diag_back);
-    assert_ne!(v0_list(&mesh_side), v0_list(&mesh_diag_back));
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
-    assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Triggered(SightMode::AngledSight));
-
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
-    assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Triggered(SightMode::LookingGlassSight));
+    let temp_dir = std::env::temp_dir().join("lowcube_test_screenshots");
+    let path = PhotoPlate::new(4, 3, vec![180u8; 4 * 3 * 4]).develop_into(temp_dir.to_str().unwrap(), "front");
+    let bytes = std::fs::read(&path).expect("PNG screenshot must exist on disk");
+    assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes.ends_with(b"IEND\xaeB`\x82"));
+    let _ = std::fs::remove_dir_all(&temp_dir);
 }
 
 #[test]
 fn test_placed_camera_runs_six_second_white_self_timer_countdown() {
     let mut world = world::BiomedCubeWorld::beveled(16, 1.0);
     let spawn = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 1.0);
-    let mut avatar = PlanetaryAvatar::at(spawn);
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
+    let mut avatar = multi_tool_avatar_with_camera(spawn);
 
     let mut base_reticle = QuadLedger::empty();
     avatar.emit_reticle(&mut base_reticle);
     avatar.rotate_degrees(0.0, 58.0);
-    assert!(!avatar.use_right_hand(&mut world) && avatar.release_hand(&mut world));
+    place_camera_with_multi_tool(&mut avatar, &mut world);
 
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
+    // Must holster Multi-Tool before clicking the placed camera to trigger its self-timer
+    assert!(!avatar.use_left_hand(&mut world));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    assert!(avatar.use_right_hand(&mut world));
     assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Idle);
     let (mut cd_large, mut cd_small) = (QuadLedger::empty(), QuadLedger::empty());
     avatar.emit_reticle(&mut cd_large);
@@ -155,62 +169,31 @@ fn test_placed_camera_runs_six_second_white_self_timer_countdown() {
     assert_eq!(cd_large.quads.last().unwrap().transfer(|_, _, _, _, _, col| col), Vec3::ONE);
     avatar.step_motion(5.3, &KeyMotion::idle(), &world);
     assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Triggered(SightMode::LookingGlassSight));
-}
-
-#[test]
-fn test_selfie_camera_tracks_held_elevation_and_develops_png_plate() {
-    let world = world::BiomedCubeWorld::beveled(16, 1.0);
-    let spawn = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 1.0);
-    let mut avatar = PlanetaryAvatar::at(spawn);
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
-
-    let vp_front_level = avatar.view_projection_for_sight(16.0 / 9.0, SightMode::LookingGlassSight);
-    avatar.rotate_degrees(0.0, -35.0);
-    let vp_front_high = avatar.view_projection_for_sight(16.0 / 9.0, SightMode::LookingGlassSight);
-    avatar.rotate_degrees(0.0, 70.0);
-    let vp_front_low = avatar.view_projection_for_sight(16.0 / 9.0, SightMode::LookingGlassSight);
-    let cam_y_high = vp_front_high.inverse().project_point3(Vec3::ZERO).y;
-    let cam_y_level = vp_front_level.inverse().project_point3(Vec3::ZERO).y;
-    let cam_y_low = vp_front_low.inverse().project_point3(Vec3::ZERO).y;
-    assert!(cam_y_high > cam_y_level + 0.25 && cam_y_level > cam_y_low + 0.25);
-
-    let mut high_selfie = QuadLedger::empty();
-    avatar.emit_appearance_for_sight(SightMode::LookingGlassSight, &mut high_selfie);
-    let max_ndc_y = high_selfie
-        .quads
-        .iter()
-        .map(|q| vp_front_high.project_point3(q.transfer(|v0, _, _, _, _, _| v0)).y)
-        .fold(-1.0f32, f32::max);
-    assert!(max_ndc_y < 0.96, "High selfie camera angle must keep the crew helmet inside the top of the frame");
-
-    let temp_dir = std::env::temp_dir().join("lowcube_test_screenshots");
-    let path = PhotoPlate::new(4, 3, vec![180u8; 4 * 3 * 4]).develop_into(temp_dir.to_str().unwrap(), "front");
-    let bytes = std::fs::read(&path).expect("PNG screenshot must exist on disk");
-    assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes.ends_with(b"IEND\xaeB`\x82"));
-    let _ = std::fs::remove_dir_all(&temp_dir);
+    assert!(avatar.polaroid_tilt().abs() > 0.05);
 }
 
 #[test]
 fn test_camera_on_three_dirt_blocks_photographs_from_tripod_lens_and_picks_up_in_one_click() {
     let mut world = world::BiomedCubeWorld::beveled(16, 1.0);
     let spawn = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 1.0);
-    let mut avatar = PlanetaryAvatar::at(spawn)
-        .with_starting_satchel(&ParsedSatchel::parse("excavated_earth:3", "test"));
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::FieldCamera));
-    avatar.rotate_degrees(0.0, 55.0);
-    for pitch_up in [-12.0, -16.0, -16.0] {
-        assert!(!avatar.use_right_hand(&mut world) && avatar.release_hand(&mut world));
-        avatar.rotate_degrees(0.0, pitch_up);
+    let mut avatar = multi_tool_avatar_with_camera(spawn);
+    let g0 = world.constrain_to_surface(Vec3::new(0.25, 22.0, -0.75), 0.0).y;
+    for step in 0..3 {
+        let eye = Vec3::new(0.25, g0 + 0.75 + (step as f32) * 0.5, -0.75);
+        assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spawn, BlockMold::cube().in_medium(HeldRelic::ExcavatedEarth.block_medium())));
     }
-    assert!(!avatar.use_left_hand(&mut world) && avatar.release_hand(&mut world));
+    avatar.rotate_degrees(0.0, 18.0);
+    place_camera_with_multi_tool(&mut avatar, &mut world);
     let (tripod_hub, _, _) = world.placed_camera_tripod().expect("World must report placed camera tripod hub");
     assert!(tripod_hub.y > spawn.y + 0.7);
 
     assert!(!avatar.adjust_aimed_rig(InputTrigger::WheelClick, &mut world));
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    avatar.rotate_degrees(0.0, -24.0);
+    assert!(avatar.use_right_hand(&mut world));
     let mut walked = KeyMotion::idle();
-    walked.register_key(winit::keyboard::KeyCode::KeyS, true);
-    walked.register_key(winit::keyboard::KeyCode::KeyD, true);
+    walked.register_key(KeyCode::KeyS, true);
+    walked.register_key(KeyCode::KeyD, true);
     for _ in 0..20 {
         avatar.step_motion(0.05, &walked, &world);
     }
@@ -226,55 +209,41 @@ fn test_camera_on_three_dirt_blocks_photographs_from_tripod_lens_and_picks_up_in
     assert!((live_eye - shot_eye).length() > 1.5);
 
     let mut pickup_avatar = PlanetaryAvatar::at(spawn);
+    pickup_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
     pickup_avatar.rotate_degrees(0.0, -6.0);
-    assert!(pickup_avatar.use_right_hand(&mut world));
+    assert!(pickup_avatar.use_right_hand(&mut world), "Multi-Tool Excavate must dismantle placed FieldCamera in one click");
     assert!(world.placed_camera_tripod().is_none());
     assert_eq!(pickup_avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()), 1);
-    assert_eq!(pickup_avatar.snapshot_manifest().held_codes(), (0, 0));
+    assert_eq!(pickup_avatar.snapshot_manifest().held_codes(), (HeldRelic::RigWrench.code(), 0));
 }
 
 #[test]
-fn test_multiplayer_companion_handheld_camera_rotation_visible_to_peer() {
-    use crate::black_box::PresenceProbe;
-    use crate::companion::CompanionFigure;
-    use world::CompanionPresence;
+fn test_glass_slate_prints_field_camera_directly_into_world_via_multi_tool() {
+    let mut world = world::BiomedCubeWorld::barren_beveled(16, 1.0);
+    let spawn = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 1.0);
+    let bindings = ActionBindings::seeded();
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+    let mut inner = PlanetaryAvatar::with_attire_and_bindings(
+        spawn,
+        Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
+        attire,
+        bindings,
+    );
+    let mut manifest = inner.snapshot_manifest();
+    manifest.credit_code(HeldRelic::CopperOre.code(), 2);
+    manifest.credit_code(HeldRelic::GoldOre.code(), 1);
+    inner.commit_manifest(manifest);
+    inner.rotate_degrees(0.0, 52.0);
+    let mut avatar = MultiToolAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
 
-    let peer_vertices = |avatar: &PlanetaryAvatar| -> Vec<Vec3> {
-        let mut probe = PresenceProbe::at_origin();
-        avatar.report_presence(&mut probe);
-        let mut wire = Vec::new();
-        probe.presence().inscribe(&mut wire);
-        let (decoded, used) = CompanionPresence::decode(&wire).expect("decode companion presence");
-        assert_eq!(used, wire.len());
-        let mut ledger = QuadLedger::empty();
-        CompanionFigure::new(decoded).emit(&mut ledger);
-        ledger.quads.iter().map(|q| q.transfer(|v0, _, _, _, _, _| v0)).collect()
-    };
-
-    let world = world::BiomedCubeWorld::barren_beveled(16, 1.0);
-    let spawn = world.constrain_to_surface(Vec3::new(0.25, 16.0, 0.25), 1.0);
-    let mut companion = PlanetaryAvatar::at(spawn);
-
-    for hands in [
-        (HeldRelic::FieldCamera, HeldRelic::EmptyPalm),
-        (HeldRelic::EmptyPalm, HeldRelic::FieldCamera),
-    ] {
-        companion.apply_attire(EvaAttire::astronaut().with_relics(hands.0, hands.1));
-        let v_fwd = peer_vertices(&companion);
-        assert!(companion.dispatch_trigger(InputTrigger::WheelDown));
-        let v_diag_fwd = peer_vertices(&companion);
-        assert_ne!(v_fwd, v_diag_fwd);
-
-        assert!(companion.dispatch_trigger(InputTrigger::WheelDown));
-        let v_side = peer_vertices(&companion);
-        assert_ne!(v_diag_fwd, v_side);
-
-        assert!(companion.dispatch_trigger(InputTrigger::WheelDown));
-        let v_diag_back = peer_vertices(&companion);
-        assert_ne!(v_side, v_diag_back);
-
-        assert!(companion.dispatch_trigger(InputTrigger::WheelDown));
-        let v_selfie = peer_vertices(&companion);
-        assert_ne!(v_diag_back, v_selfie);
-    }
+    // Open Glass Slate (C -> HullParts), switch left to EvaTools (A), move down to FieldCamera (S), arm with Enter
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyS)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()), 0);
+    assert!(avatar.print_armed_blueprint(&mut world), "FieldCamera blueprint must print directly into world");
+    assert!(world.placed_camera_tripod().is_some());
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    assert!(avatar.use_right_hand(&mut world), "Holstered click on printed FieldCamera must arm self-timer shutter");
 }

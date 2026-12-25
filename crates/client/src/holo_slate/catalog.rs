@@ -101,7 +101,7 @@ impl BlueprintEntry {
     }
 
     pub const fn world_printable(self) -> bool {
-        self.product.placeable_block() && !matches!(self.product, HeldRelic::FieldCamera)
+        self.product.placeable_block()
     }
 
     pub fn print_mold(self, shape: BlockMold) -> BlockMold {

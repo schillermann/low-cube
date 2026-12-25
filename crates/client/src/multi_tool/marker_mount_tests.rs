@@ -1,5 +1,4 @@
 use glam::Vec3;
-use winit::keyboard::KeyCode;
 use world::{BiomedCubeWorld, BlockMedium, PlanetaryWorld, WorldEarthworks};
 use crate::attire::{EvaAttire, HeldRelic, ToolNozzle};
 use crate::avatar::{Avatar, AvatarMotor, AvatarPresence, PlanetaryAvatar, SatchelPort};
@@ -32,7 +31,7 @@ fn construct_avatar(
     inner.rotate_degrees(0.0, 48.0);
     let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
     let mut tooled = MultiToolAvatar::wrapping(Box::new(slated), bindings);
-    assert!(tooled.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(tooled.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(tooled.stance(), ToolStance::Equipped(ToolMode::Construct));
     tooled
 }
@@ -160,7 +159,7 @@ fn test_building_multiple_dirt_blocks_keeps_dirt_selected_instead_of_jumping_to_
         &[(HeldRelic::CarWheel, 4)],
     );
     // Switch to Excavate and dig two dirt blocks so ExcavatedEarth becomes the active satchel selection
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     for _ in 0..2 {
         assert!(!avatar.use_right_hand(&mut world));
         for _ in 0..144 {
@@ -172,7 +171,7 @@ fn test_building_multiple_dirt_blocks_keeps_dirt_selected_instead_of_jumping_to_
     assert!(earth_start >= 2, "Expected at least 2 excavated dirt blocks, got {earth_start}");
 
     // Switch back to Construct and place 2 dirt blocks consecutively
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     for placed_idx in 0..2 {
         let marker = avatar
             .planned_mount(&world)

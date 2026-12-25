@@ -91,12 +91,7 @@ impl RelicFigure {
         if self.relic.free_palm() {
             return;
         }
-        if self.relic == HeldRelic::FieldCamera {
-            let cradle = frame
-                .palm_cradle(side, Vec3::new(-side * 0.015, 0.002, 0.048))
-                .yawed(self.mold.palm_camera_yaw(side));
-            Self::emit_camera(&cradle, target);
-        } else if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {
+        if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {
             ToolSculpture::with_spin(self.relic, self.condition, ToolNozzle::from_mold(self.mold), spin)
                 .emit_in_palm(gx, gz, frame, target);
         }

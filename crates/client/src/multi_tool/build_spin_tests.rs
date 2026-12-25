@@ -1,5 +1,4 @@
 use glam::Vec3;
-use winit::keyboard::KeyCode;
 use world::{BiomedCubeWorld, BlockMedium, MeshTarget, PlanetaryWorld, Quad, WorldEarthworks};
 use crate::attire::{EvaAttire, HeldRelic, ToolNozzle};
 use crate::avatar::{Avatar, AvatarMotor, AvatarPresence, PlanetaryAvatar, SatchelPort};
@@ -114,7 +113,7 @@ fn test_nozzle_spins_in_opposite_directions_for_excavate_and_construct_and_rotat
     let _ = avatar.release_hand(&mut world);
 
     // Switch to Construct mode via Q: building spins the nozzle in the opposite (negative) direction
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
     let spin_before_build = avatar.nozzle_spin();
     assert!(!avatar.use_right_hand(&mut world));
@@ -133,7 +132,7 @@ fn test_nozzle_spins_in_opposite_directions_for_excavate_and_construct_and_rotat
 fn test_construct_hologram_grows_bottom_to_top_then_commits_real_block_at_full_height() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = build_ready_avatar(&world, &[(HeldRelic::QuarriedStone, 2)]);
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
 
     let planned = avatar.planned_mount(&world).expect("Construct aim must resolve a PlannedMount");
     let (floor, up) = planned.floor_plane();
@@ -203,7 +202,7 @@ fn test_construct_hologram_grows_bottom_to_top_then_commits_real_block_at_full_h
 fn test_releasing_before_full_height_cancels_build_without_placing_block() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = build_ready_avatar(&world, &[(HeldRelic::QuarriedStone, 2)]);
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
 
     assert!(!avatar.use_right_hand(&mut world));
     for _ in 0..15 {
@@ -230,7 +229,7 @@ fn test_construct_mode_projects_3d_holoblock_and_materializes_on_hold() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = build_ready_avatar(&world, &[(HeldRelic::ExcavatedEarth, 3)]);
 
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
     assert!(avatar.planned_mount(&world).is_some(), "Construct mode must resolve a 3D PlannedMount");
 
@@ -255,7 +254,7 @@ fn test_construct_mode_projects_3d_holoblock_and_materializes_on_hold() {
 fn test_construct_hologram_reveals_layer_by_layer_without_gaps_or_squashing() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = build_ready_avatar(&world, &[(HeldRelic::ExcavatedEarth, 2)]);
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     let (floor, up) = avatar.planned_mount(&world).expect("PlannedMount").floor_plane();
 
     // Begin construction at 0% height: no geometry is revealed yet

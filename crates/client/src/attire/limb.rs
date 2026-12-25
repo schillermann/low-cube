@@ -66,13 +66,6 @@ impl LimbFrame {
         Self::new(self.origin, next_right, next_up, self.forward)
     }
 
-    /// Constructs a local coordinate frame resting atop the upturned hollow of the palm (`up` pointing out of the palm).
-    pub fn palm_cradle(&self, side: f32, local_origin: Vec3) -> Self {
-        let center = self.point(local_origin.x, local_origin.y, local_origin.z);
-        let (s, c, r, u) = ((side * 0.198).sin(), (side * 0.198).cos(), self.up * side, -self.right * side);
-        Self::new(center, r * c - self.forward * s, u, self.forward * c + r * s)
-    }
-
     /// Emits a 3D molded block aligned directly with this frame's right, up, and forward axes.
     pub fn emit_upright_block(
         &self,

@@ -40,7 +40,7 @@ fn test_right_hand_multi_tool_with_empty_left_hand_picks_up_with_free_hand_only(
         HeldRelic::EmptyPalm,
         &[(HeldRelic::ExcavatedEarth, 2)],
     );
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
 
     // Place a salvageable BlackBoxPod in view: free left hand picks it up, occupied right hand builds instead
@@ -117,20 +117,23 @@ fn test_holster_and_draw_keep_multi_tool_in_right_hand_and_left_hand_clear() {
 }
 
 #[test]
-fn test_wheel_click_turns_mechanical_multi_tool_block_and_places_field_camera_tripod() {
+fn test_wheel_scroll_turns_directional_multi_tool_block_and_holstered_click_triggers_placed_camera() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = handed_avatar(
         &world,
         HeldRelic::RigWrench,
         HeldRelic::EmptyPalm,
-        &[(HeldRelic::RocketNozzle, 1), (HeldRelic::FieldCamera, 1)],
+        &[(HeldRelic::FlightConsole, 1), (HeldRelic::FieldCamera, 1)],
     );
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
-    let (relic_before, mold_before) = avatar.selected_satchel_block().expect("Selected mechanical block");
-    assert_eq!(relic_before, HeldRelic::RocketNozzle);
     assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
-    let (_, mold_after) = avatar.selected_satchel_block().expect("Turned mechanical block");
-    assert_ne!(mold_after, mold_before, "Wheel click must turn mechanical Multi-Tool hologram clockwise");
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
+    assert!(!avatar.use_left_hand(&mut world));
+    let (relic_before, mold_before) = avatar.selected_satchel_block().expect("Selected directional block");
+    assert_eq!(relic_before, HeldRelic::FlightConsole);
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
+    let (_, mold_after) = avatar.selected_satchel_block().expect("Turned directional block");
+    assert_ne!(mold_after, mold_before, "Mouse wheel scroll must turn directional Multi-Tool hologram clockwise");
 
     // Select FieldCamera from inventory and place it with the Multi-Tool; tripod must sync into avatar
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
@@ -148,7 +151,11 @@ fn test_wheel_click_turns_mechanical_multi_tool_block_and_places_field_camera_tr
     let _ = avatar.release_hand(&mut world);
     assert!(placed, "Multi-Tool Construct mode must place FieldCamera into the world");
     assert!(world.placed_camera_tripod().is_some(), "Placed FieldCamera must register tripod in world");
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick), "TripodSyncedMount must activate placed tripod shutter");
+
+    // While Multi-Tool is drawn, left-clicking camera does not trigger shutter; holstering (E) lets click trigger it
+    assert!(!avatar.use_left_hand(&mut world), "Must holster Multi-Tool before clicking placed camera");
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    assert!(avatar.use_right_hand(&mut world), "Holstered click on placed FieldCamera must arm self-timer");
 }
 
 #[test]
@@ -160,7 +167,7 @@ fn test_open_glass_slate_in_construct_mode_bypasses_world_block_placement() {
         HeldRelic::EmptyPalm,
         &[(HeldRelic::ExcavatedEarth, 2)],
     );
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
 
     assert!(!avatar.use_right_hand(&mut world));
@@ -195,7 +202,7 @@ fn test_construct_mode_hologram_matches_excavate_marker_color() {
     assert!(!excavate_colors.0.is_empty());
     let marker_chroma = excavate_colors.0[0];
 
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
     let mut construct_colors = ChromaLedger(Vec::new());
     avatar.emit_placement_preview(&world, &mut construct_colors);

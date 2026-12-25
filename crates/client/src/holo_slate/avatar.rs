@@ -71,6 +71,9 @@ impl HoloSlateAvatar {
         if !planned.mount_into(world) {
             return false;
         }
+        if entry.product() == crate::attire::HeldRelic::FieldCamera {
+            self.origin.sync_placed_tripod(world);
+        }
         self.origin.commit_manifest(remaining);
         true
     }

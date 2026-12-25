@@ -52,6 +52,25 @@ impl BlockMold {
     /// Secondary constructor initializing a forward-facing full cube mold.
     pub const fn cube() -> Self { Self::new(MoldArchetype::FullCube, CardinalTurn::Forward) }
 
+    const fn directional_part(medium: BlockMedium) -> bool {
+        matches!(
+            medium,
+            BlockMedium::BoardingLadder
+                | BlockMedium::CrashCouch
+                | BlockMedium::SteeringWheel
+                | BlockMedium::FlightConsole
+                | BlockMedium::AircraftEngine
+                | BlockMedium::FusionTorch
+                | BlockMedium::PedalCluster
+                | BlockMedium::ArmoredViewport
+                | BlockMedium::CabinLight
+                | BlockMedium::CabinPanel
+                | BlockMedium::CargoPod
+                | BlockMedium::CabinCabinet
+                | BlockMedium::SuitFoundry
+        )
+    }
+
     pub const fn in_medium(self, medium: BlockMedium) -> Self {
         let archetype = if matches!(medium, BlockMedium::FieldCamera) {
             MoldArchetype::from_code(self.archetype.code() % 8)
@@ -71,7 +90,7 @@ impl BlockMold {
                 MoldArchetype::VerticalChamfer => MoldArchetype::VerticalChamfer,
                 _ => MoldArchetype::FullCube,
             }
-        } else if matches!(medium, BlockMedium::BoardingLadder | BlockMedium::CrashCouch) {
+        } else if Self::directional_part(medium) {
             MoldArchetype::FullCube
         } else if matches!(medium, BlockMedium::RocketCamera) {
             MoldArchetype::from_code(self.archetype.code() % 6)
@@ -82,6 +101,9 @@ impl BlockMold {
     }
 
     pub const fn next_form(self) -> Self {
+        if Self::directional_part(self.medium) {
+            return Self::with_medium(MoldArchetype::FullCube, self.turn.turn_clockwise(), self.medium);
+        }
         let next = if matches!(self.medium, BlockMedium::FieldCamera) {
             self.archetype.next_camera_turn()
         } else if matches!(self.medium, BlockMedium::RocketNozzle) {
@@ -90,8 +112,6 @@ impl BlockMold {
             HatchForm::from_code(self.archetype.code()).next().sealed_archetype()
         } else if matches!(self.medium, BlockMedium::LandingLeg) {
             self.archetype.next_strut_mount()
-        } else if matches!(self.medium, BlockMedium::BoardingLadder | BlockMedium::CrashCouch) {
-            MoldArchetype::FullCube
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
             self.archetype.next_pod_axis()
         } else {
@@ -101,6 +121,9 @@ impl BlockMold {
     }
 
     pub const fn prev_form(self) -> Self {
+        if Self::directional_part(self.medium) {
+            return Self::with_medium(MoldArchetype::FullCube, self.turn.turn_counter_clockwise(), self.medium);
+        }
         let prev = if matches!(self.medium, BlockMedium::FieldCamera) {
             self.archetype.prev_camera_turn()
         } else if matches!(self.medium, BlockMedium::RocketNozzle) {
@@ -109,8 +132,6 @@ impl BlockMold {
             HatchForm::from_code(self.archetype.code()).prev().sealed_archetype()
         } else if matches!(self.medium, BlockMedium::LandingLeg) {
             self.archetype.next_strut_mount()
-        } else if matches!(self.medium, BlockMedium::BoardingLadder | BlockMedium::CrashCouch) {
-            MoldArchetype::FullCube
         } else if matches!(self.medium, BlockMedium::RocketCamera) {
             self.archetype.prev_pod_axis()
         } else {
@@ -149,16 +170,6 @@ impl BlockMold {
         )
     }
     pub const fn camera_turn(self) -> u8 { self.archetype.code() % 8 }
-
-    pub fn palm_camera_yaw(self, side: f32) -> f32 {
-        side * match self.camera_turn() {
-            0 => 0.15,
-            1 | 7 => 0.80,
-            2 | 6 => 1.45,
-            3 | 5 => 2.10,
-            _ => 2.75,
-        }
-    }
 
     pub const fn quarter_turns(self) -> u8 {
         let turn_step = match self.turn {

@@ -41,7 +41,7 @@ impl AvionicsShortcuts {
             bindings.badge_for(ControlAction::FlightGuidance),
             bindings.badge_for(ControlAction::EnginePower),
             bindings.badge_for(ControlAction::LandingGear),
-            bindings.badge_for(ControlAction::MoldForm),
+            bindings.badge_for(ControlAction::ToolMode),
         )
     }
 

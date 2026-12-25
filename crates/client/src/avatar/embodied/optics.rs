@@ -25,11 +25,11 @@ impl AvatarOptics for EmbodiedAvatar {
     }
 
     fn view_projection_matrix(&self, aspect: f32) -> Mat4 {
-        self.project_at_sight(aspect, self.bearing.sight(), self.body.hull_camera_lens())
+        self.project_at_sight(aspect, self.body.hull_camera_lens())
     }
 
-    fn view_projection_for_sight(&self, aspect: f32, sight: SightMode) -> Mat4 {
-        self.project_at_sight(aspect, sight, self.active_camera_lens())
+    fn view_projection_for_sight(&self, aspect: f32, _sight: SightMode) -> Mat4 {
+        self.project_at_sight(aspect, self.active_camera_lens())
     }
 
     fn collect_camera_previews(&self, aspect: f32, out: &mut Vec<Mat4>) -> u8 {
@@ -81,7 +81,7 @@ impl AvatarOptics for EmbodiedAvatar {
         if !self.emit_active_inspection(&pose, frame.dialog_canvas(), target) {
             return None;
         }
-        let vp = self.project_at_sight(frame.aspect(), SightMode::FirstPersonSight, None);
+        let vp = self.project_at_sight(frame.aspect(), None);
         Some((vp, pose.inspection_light()))
     }
 }
@@ -224,7 +224,7 @@ impl Avatar for EmbodiedAvatar {
             if !self.gear.satchel_open() {
                 if self.body.hull_camera_lens().is_some()
                     && trigger == InputTrigger::WheelClick
-                    && self.bearing.press_shutter(CameraMount::Handheld(SightMode::FirstPersonSight))
+                    && self.bearing.press_shutter(CameraMount::HullLens(SightMode::FirstPersonSight))
                 {
                     return true;
                 }

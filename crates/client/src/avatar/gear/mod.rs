@@ -1,4 +1,5 @@
 mod projection;
+mod tripod_shutter;
 
 use glam::Vec3;
 use world::{PlanetaryWorld, PresenceAttire};
@@ -68,7 +69,7 @@ impl AvatarGear {
         if self.folio.open() {
             CameraMount::Unmounted
         } else {
-            self.earthworks.camera_mount(self.attire)
+            self.earthworks.camera_mount()
         }
     }
 
@@ -76,7 +77,7 @@ impl AvatarGear {
         if self.folio.open() {
             None
         } else {
-            self.earthworks.placed_camera_lens(self.attire)
+            self.earthworks.placed_camera_lens()
         }
     }
 
@@ -168,9 +169,6 @@ impl AvatarGear {
                 bearing.trigger_log_sheet(1800, 1);
                 return true;
             }
-            if bearing.press_shutter(self.active_camera_mount()) {
-                return true;
-            }
         }
         let (ew, attire, handled) = self.earthworks.handle_trigger(trigger, &self.bindings, self.attire);
         if handled {
@@ -251,6 +249,9 @@ impl AvatarGear {
                 bearing.reconcile_mount(self.active_camera_mount());
                 return false;
             }
+        }
+        if tripod_shutter::TripodShutterClick::new(reach).trigger_if_aimed(self.attire, &mut self.earthworks, bearing, world) {
+            return true;
         }
         let (next_ew, next_attire, next_rhythm, changed) =
             self.earthworks.act_with_hand(side, reach, self.attire, bearing.rhythm(), world);

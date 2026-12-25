@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.221.0] - 2026-12-25
+
+### Changed
+- Rebound `ControlAction::ToolMode` (`tool_mode`) from `Q` to middle-mouse click (`MMB` / `WheelClick`) so `Q` stays free on foot for the future off-hand shield (`RollLeft` in spaceflight unchanged).
+- Made directional mechanical blocks (`FlightConsole`, `SteeringWheel`, `BoardingLadder`, `CrashCouch`, `PedalCluster`, `AircraftEngine`, `FusionTorch`, `ArmoredViewport`, `CabinLight`, `CabinPanel`, `CargoPod`, `CabinCabinet`, `SuitFoundry`) rotate in 90-degree steps directly via mouse-wheel scrolling (`BlockMold::next_form`/`prev_form`, `BeltSatchel::map_mold`), with `ControlAction::MoldForm` rebound to `R`.
+- Unified `COAT NOZZLE` (`PigmentNozzle`) mouse-wheel controls so scrolling cycles owned pigments while `MMB` pipettes the aimed block's coat (`Apply`/`Strip`) or toggles `Apply <-> Strip` when aiming into air.
+- Required holstering the Multi-Tool (`E`, empty hands) and clicking directly on a placed `FieldCamera` tripod to start its 6-second self-timer (`TripodShutterClick`), removing the global `MMB` tripod shutter trigger while keeping one-click Multi-Tool excavation pickup.
+- Enabled direct Multi-Tool world printing of `FieldCamera` from the Glass Slate (`BlueprintEntry::world_printable`) with immediate tripod sync (`HoloSlateAvatar::try_holo_print`).
+
+### Removed
+- Removed handheld `FieldCamera` carrying and selfie camera orbit mode (`CameraMount::Handheld` replaced by `CameraMount::HullLens`, removed `SightMode::from_camera_turn`, `SightMode::view_matrix`, `BodyPose::camera_orbit_frame`, `BodyPose::held_camera_elevation`, `LimbFrame::palm_cradle`, `BlockMold::palm_camera_yaw`, and palm camera rendering).
+
 ## [0.220.9] - 2026-12-25
 
 ### Fixed

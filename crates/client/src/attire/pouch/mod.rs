@@ -119,20 +119,15 @@ impl BeltSatchel {
         None
     }
 
-    pub const fn camera_mount(&self, attire: EvaAttire) -> CameraMount {
-        let mount = self.palms.camera_mount(attire);
-        if matches!(mount, CameraMount::Handheld(_)) {
-            mount
-        } else if let Some(sight) = self.tripod.placed_sight() {
-            CameraMount::Placed(sight)
-        } else {
-            mount
+    pub const fn camera_mount(&self) -> CameraMount {
+        match self.tripod.placed_sight() {
+            Some(sight) => CameraMount::Placed(sight),
+            None => CameraMount::Unmounted,
         }
     }
 
-    pub fn placed_camera_lens(&self, attire: EvaAttire) -> Option<(Vec3, Vec3, Vec3)> {
-        let (r, l) = attire.held_pair();
-        if r.field_camera() || l.field_camera() { None } else { self.tripod.lens_ray() }
+    pub fn placed_camera_lens(&self) -> Option<(Vec3, Vec3, Vec3)> {
+        self.tripod.lens_ray()
     }
 
     pub fn resource_tally(&self, relic: HeldRelic, attire: EvaAttire) -> u32 {
@@ -147,24 +142,25 @@ impl BeltSatchel {
 
     pub fn map_mold(mut self, attire: EvaAttire, op: fn(BlockMold) -> BlockMold) -> Self {
         let (r, l) = attire.held_pair();
-        let (mr, ml) = if r.field_camera() || l.field_camera() {
-            (r.field_camera(), l.field_camera())
-        } else if r.rotatable_in_palm() || l.rotatable_in_palm() {
+        let tool_medium = (r == HeldRelic::RigWrench)
+            .then(|| self.selected_construct_block(attire).map(|(relic, _)| relic.block_medium()))
+            .flatten();
+        let (mr, ml) = if r.rotatable_in_palm() || l.rotatable_in_palm() {
             (
                 r.rotatable_in_palm() || r == HeldRelic::RigWrench,
                 l.rotatable_in_palm() || l == HeldRelic::RigWrench,
             )
+        } else if r == HeldRelic::RigWrench || l == HeldRelic::RigWrench {
+            (r == HeldRelic::RigWrench, l == HeldRelic::RigWrench)
         } else if self.tripod.placed_sight().is_some() {
             self.tripod = self.tripod.map_mold(op);
             (false, false)
-        } else if r == HeldRelic::RigWrench || l == HeldRelic::RigWrench {
-            (r == HeldRelic::RigWrench, l == HeldRelic::RigWrench)
         } else if self.palms.empty_hands() && !self.tray.any_stowed_blocks() {
             (true, true)
         } else {
             self.tray.focused_sides()
         };
-        self.palms.map_sides(attire, mr, ml, op);
+        self.palms.map_sides(attire, mr, ml, tool_medium, op);
         self
     }
 
@@ -217,9 +213,9 @@ impl BeltSatchel {
     pub fn place_from_hand(
         self, side: f32, attire: EvaAttire, eye: Vec3, view_dir: Vec3, avatar_pos: Vec3, world: &mut dyn PlanetaryWorld,
     ) -> (Self, EvaAttire, bool) {
-        let (p, t, tr, tm, na, ok) = SatchelTransfer::new(self.palms, self.tray, self.temper)
-            .place_from_hand(side, attire, eye, view_dir, avatar_pos, self.tripod, world);
-        (Self::new(p, t, tr, tm), na, ok)
+        let (p, t, tm, na, ok) = SatchelTransfer::new(self.palms, self.tray, self.temper)
+            .place_from_hand(side, attire, eye, view_dir, avatar_pos, world);
+        (Self::new(p, t, self.tripod, tm), na, ok)
     }
 
     #[allow(clippy::too_many_arguments)]

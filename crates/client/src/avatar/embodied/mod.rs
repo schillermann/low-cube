@@ -129,12 +129,11 @@ impl EmbodiedAvatar {
     fn project_at_sight(
         &self,
         aspect: f32,
-        sight: SightMode,
         placed: Option<(Vec3, Vec3, Vec3, f32)>,
     ) -> Mat4 {
         let vpos = self.body.visual_position();
         let tilt = self.bearing.tilt_radians();
-        self.sight_line.project_placed_or_sight(aspect, tilt, sight, self.body.posture(), vpos, &self.pose_at(vpos), placed)
+        self.sight_line.project_placed_or_sight(aspect, tilt, self.body.posture(), vpos, placed)
     }
 
     fn active_camera_lens(&self) -> Option<(Vec3, Vec3, Vec3, f32)> {
@@ -292,7 +291,7 @@ impl AvatarMotor for EmbodiedAvatar {
 
     fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
         let aspect = frame.aspect();
-        let vp = self.project_at_sight(aspect, self.bearing.sight(), self.body.hull_camera_lens());
+        let vp = self.project_at_sight(aspect, self.body.hull_camera_lens());
         let suit_gear = (self.gear.lamp_illuminated(), self.gear.mounted_nozzle(), self.gear.suit_rig());
         self.body.emit_hud(&self.sight_line, suit_gear, self.gear.bindings(), vp, frame, target);
         self.bearing.emit_polaroid(aspect, target);

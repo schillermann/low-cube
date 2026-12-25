@@ -177,7 +177,7 @@ impl CameraExposure {
     pub fn press_shutter(&mut self, mount: CameraMount) -> bool {
         match mount {
             CameraMount::Unmounted => false,
-            CameraMount::Handheld(sight) => {
+            CameraMount::HullLens(sight) => {
                 self.trigger(sight);
                 use acoustics::{AcousticWave, ShutterClick};
                 ShutterClick::mechanical().thump();
@@ -192,7 +192,7 @@ impl CameraExposure {
 
     pub fn reconcile_mount(&mut self, mount: CameraMount) {
         match mount {
-            CameraMount::Unmounted | CameraMount::Handheld(_) => self.cancel_countdown(),
+            CameraMount::Unmounted | CameraMount::HullLens(_) => self.cancel_countdown(),
             CameraMount::Placed(sight) => self.sync_countdown(sight),
         }
     }

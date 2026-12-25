@@ -94,7 +94,7 @@ fn test_origin_manifest_holster_immediately_reflects_in_derived_stance() {
     let world = BiomedCubeWorld::barren(16);
     let mut avatar = started_avatar(&world, HeldRelic::RigWrench, HeldRelic::EmptyPalm);
     avatar.rotate_view(0.0, 48.0_f32.to_radians() / 0.0025);
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
 
     // Unequipping in origin via manifest immediately yields HandsFree remembering Construct mode

@@ -152,6 +152,9 @@ impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
             }
             return true;
         }
+        if trigger == InputTrigger::Key(KeyCode::KeyQ) {
+            return false;
+        }
         self.origin.dispatch(trigger, bindings, origin, deck)
     }
 }
@@ -181,6 +184,7 @@ impl<T: ToolTrigger> ToolTrigger for SatchelHoloTrigger<T> {
         }
         if bindings.matches(ControlAction::ToolMode, trigger)
             || bindings.matches(ControlAction::MultiTool, trigger)
+            || trigger == InputTrigger::Key(KeyCode::KeyQ)
         {
             return false;
         }

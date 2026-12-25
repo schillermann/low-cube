@@ -10,7 +10,7 @@ use crate::avatar::{
     PlanetaryAvatar,
 };
 use acoustics::{AcousticWave, EngineRumble, PalmScrape, RigStrike};
-use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
+use crate::controls::{KeyMotion, KeyboardControls};
 use crate::posture::AvatarPosture;
 
 struct VertLog(Vec<Vec3>);
@@ -75,11 +75,10 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     );
     assert!(world.place_molded_surface_block(Vec3::new(2.25, g0 + 1.5, 1.25), Vec3::new(0.0, -0.8, -0.6).normalize(), av_pos, seat_mold.next_form()));
     let mut world_sitter = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(2.25, 22.0, 1.25), 1.0));
-    world_sitter.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
     world_sitter.rotate_degrees(0.0, 58.0);
     assert!(HandGesture::Sit.perform(&mut world_sitter, &mut world));
     let sit_eye = cam_pos(&world_sitter);
-    assert!(world_sitter.dispatch_trigger(InputTrigger::WheelClick) && (cam_pos(&world_sitter) - sit_eye).length() < 1e-4);
+    assert!((cam_pos(&world_sitter) - sit_eye).length() < 1e-4);
     let (mut step_d, mut step_a) = (KeyMotion::idle(), KeyMotion::idle());
     step_d.register_key(KeyCode::KeyD, true);
     step_a.register_key(KeyCode::KeyA, true);
@@ -138,9 +137,6 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
     let mut driver = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0));
     driver.rotate_degrees(-90.0, 12.0);
     assert!(HandGesture::Sit.perform(&mut driver, &mut world));
-    driver.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::FieldCamera, HeldRelic::EmptyPalm));
-    assert!(driver.dispatch_trigger(InputTrigger::WheelClick));
-    driver.apply_attire(EvaAttire::astronaut());
     assert!(driver.use_left_hand(&mut world), "Free left hand must grab steering wheel");
     let (mut gas, mut hold_s) = (KeyMotion::idle(), KeyMotion::idle());
     gas.register_key(KeyCode::KeyW, true);

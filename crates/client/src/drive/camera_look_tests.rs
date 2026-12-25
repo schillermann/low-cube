@@ -4,7 +4,7 @@ use world::{
     BlockMedium, BlockMold, CelestialSystem, CraftBlueprint, CraftPose, MeshTarget, PlanetaryWorld,
     Quad, VesselSink,
 };
-use crate::attire::{EvaAttire, HeldRelic, SightMode};
+use crate::attire::EvaAttire;
 use crate::avatar::{
     Avatar as _, AvatarMotor as _, AvatarOptics as _, AvatarPresence as _, HandGesture,
     PlanetaryAvatar,
@@ -163,7 +163,7 @@ fn test_side_rocket_camera_stays_in_small_radius_while_cockpit_and_handheld_orbi
         let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
             spawn,
             Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
-            EvaAttire::astronaut().with_relics(HeldRelic::EmptyPalm, HeldRelic::FieldCamera),
+            EvaAttire::astronaut(),
             ActionBindings::seeded(),
         );
         struct BustVerts(Vec<Vec3>);
@@ -200,20 +200,18 @@ fn test_side_rocket_camera_stays_in_small_radius_while_cockpit_and_handheld_orbi
         let cockpit_hud = reticle_probe(&pilot, 16.0 / 9.0).1;
         assert!(cockpit_hud.len() >= 25 && cockpit_hud != side_hud);
         pilot.rotate_degrees(yaw_deg, pitch_deg);
-        let inv = pilot.view_projection_for_sight(1.0, SightMode::AngledSight).inverse();
-        let shot_eye = inv.project_point3(Vec3::ZERO);
-        let shot_dir = (inv.project_point3(Vec3::new(0.0, 0.0, 0.5)) - shot_eye).normalize();
+        let cockpit_ray = camera_ray(&pilot);
 
         let mut burn = KeyMotion::idle();
         burn.register_key(KeyCode::KeyW, true);
         for _ in 0..180 {
             pilot.step_motion(1.0 / 120.0, &burn, world.as_ref());
         }
-        (avatar_pos(&pilot), side_ray, (shot_eye, shot_dir))
+        (avatar_pos(&pilot), side_ray, cockpit_ray)
     };
 
-    let (pos_a, (_, side_dir_a), (shot_eye_a, shot_dir_a)) = run_flight(0.0, 0.0);
-    let (pos_b, (_, side_dir_b), (shot_eye_b, shot_dir_b)) = run_flight(90.0, -25.0);
+    let (pos_a, (_, side_dir_a), (_, cockpit_dir_a)) = run_flight(0.0, 0.0);
+    let (pos_b, (_, side_dir_b), (_, cockpit_dir_b)) = run_flight(90.0, -25.0);
     assert!(
         (pos_a - pos_b).length() < 1e-5,
         "Mouse movement on static launchpad without burn must keep craft anchored ({pos_a:?} vs {pos_b:?})"
@@ -223,8 +221,8 @@ fn test_side_rocket_camera_stays_in_small_radius_while_cockpit_and_handheld_orbi
         "SideFairing rocket camera must stay boresight-locked without free gimbal swivel ({side_dir_a:?} -> {side_dir_b:?})"
     );
     assert!(
-        (shot_eye_a - shot_eye_b).length() > 0.8 && shot_dir_a.dot(shot_dir_b) < 0.5,
-        "Mouse movement in cockpit channel must still orbit handheld FieldCamera view around the flying rocket"
+        cockpit_dir_a.dot(cockpit_dir_b) < 0.5,
+        "Mouse movement in cockpit channel must rotate first-person cockpit gaze ({cockpit_dir_a:?} -> {cockpit_dir_b:?})"
     );
 }
 

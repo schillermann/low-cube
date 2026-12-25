@@ -1,7 +1,5 @@
-use glam::{Mat4, Quat, Vec3};
+use glam::{Quat, Vec3};
 use world::{MeshTarget, MoldArchetype};
-use crate::horizon::ViewFrame;
-use crate::posture::AvatarPosture;
 use super::crown::HelmStyle;
 use super::headgear::LampBeam;
 use super::limb::LimbFrame;
@@ -54,11 +52,11 @@ pub enum PhotoShutter {
     Triggered(SightMode),
 }
 
-/// Polymorphic field-camera mount state: unmounted (Null Object), handheld (instant shutter), or placed on a block (6s self-timer).
+/// Polymorphic camera mount state: unmounted (Null Object), hull telemetry lens (instant shutter), or placed field tripod (6s self-timer).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CameraMount {
     Unmounted,
-    Handheld(SightMode),
+    HullLens(SightMode),
     Placed(SightMode),
 }
 
@@ -115,19 +113,6 @@ impl TripodMount {
 }
 
 impl SightMode {
-    pub const fn from_camera_turn(camera_turn: u8) -> Self {
-        match camera_turn % 8 {
-            0 => Self::FirstPersonSight,
-            1 => Self::ForwardAngledSight,
-            2 => Self::ProfileSight,
-            3 => Self::AngledSight,
-            4 => Self::LookingGlassSight,
-            5 => Self::LeftAngledSight,
-            6 => Self::LeftProfileSight,
-            _ => Self::LeftForwardAngledSight,
-        }
-    }
-
     pub const fn from_placed_camera_turn(camera_turn: u8) -> Self {
         match camera_turn % 8 {
             0 | 4 => Self::LookingGlassSight,
@@ -185,38 +170,6 @@ impl SightMode {
     ) {
         if !matches!(self, Self::FirstPersonSight) {
             helm.emit(pose, swatches, lamp, target);
-        }
-    }
-
-    pub fn view_matrix(
-        self,
-        frame: &dyn ViewFrame,
-        posture: AvatarPosture,
-        position: Vec3,
-        pose: &BodyPose,
-    ) -> Mat4 {
-        match self {
-            Self::FirstPersonSight => posture.view_matrix(frame, position),
-            _ => {
-                let torso = pose.camera_orbit_frame();
-                let up = (torso.point(0.0, 1.0, 0.0) - torso.point(0.0, 0.0, 0.0)).normalize();
-                let (hand_pitch, crouch_shift) = pose.held_camera_elevation();
-                let eye_y = (1.35 + hand_pitch * 0.90 + crouch_shift * 0.80).clamp(0.35, 2.30);
-                let target_y = (1.26 + hand_pitch * 0.30 + crouch_shift * 0.75).clamp(0.80, 1.65);
-                let dist = 1.85;
-                let diag = dist * 0.72;
-                let eye = match self {
-                    Self::LookingGlassSight => torso.point(0.0, eye_y, dist),
-                    Self::ForwardAngledSight => torso.point(diag, eye_y, -diag),
-                    Self::ProfileSight => torso.point(dist, eye_y, 0.0),
-                    Self::AngledSight => torso.point(diag, eye_y, diag),
-                    Self::LeftAngledSight => torso.point(-diag, eye_y, diag),
-                    Self::LeftProfileSight => torso.point(-dist, eye_y, 0.0),
-                    _ => torso.point(-diag, eye_y, -diag),
-                };
-                let target = torso.point(0.0, target_y, 0.0);
-                Mat4::look_at_rh(eye, target, up)
-            }
         }
     }
 }

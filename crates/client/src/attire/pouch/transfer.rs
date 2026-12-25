@@ -114,6 +114,7 @@ impl SatchelTransfer {
             attire,
             r.turnable_in_palm() || tool_turn,
             l.turnable_in_palm(),
+            None,
             world::BlockMold::turn_clockwise,
         );
         self.palms
@@ -162,33 +163,25 @@ impl SatchelTransfer {
         eye: Vec3,
         view_dir: Vec3,
         avatar_pos: Vec3,
-        mut tripod: super::super::sight::TripodMount,
         world: &mut dyn PlanetaryWorld,
-    ) -> (PalmStack, SatchelTray, super::super::sight::TripodMount, SatchelTemper, EvaAttire, bool) {
+    ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire, bool) {
         let (hand, _) = attire.hand_pair(side);
+        if hand == HeldRelic::FieldCamera {
+            return (self.palms, self.tray, self.temper, attire, false);
+        }
         let placed_mold = self.palms.mold_on(side).in_medium(hand.block_medium());
         let Some(planned) = world.plan_molded_block(eye, view_dir, avatar_pos, placed_mold) else {
-            return (self.palms, self.tray, tripod, self.temper, attire, false);
+            return (self.palms, self.tray, self.temper, attire, false);
         };
         if !planned.mount_into(world) {
-            return (self.palms, self.tray, tripod, self.temper, attire, false);
+            return (self.palms, self.tray, self.temper, attire, false);
         }
-        if hand.field_camera() {
-            tripod = world.placed_camera_tripod().map_or(
-                super::super::sight::TripodMount::Unmounted,
-                |(hub, base_fwd, up)| super::super::sight::TripodMount::Mounted {
-                    hub, base_fwd, up, turn: placed_mold.camera_turn(),
-                },
-            );
-            self.palms.reset_mold(side);
-        } else {
-            self.palms.assign_mold(side, placed_mold);
-        }
+        self.palms.assign_mold(side, placed_mold);
         let focused = self.tray.closed().focused_on(side);
-        let (next_tray, refilled) = if hand.field_camera() { (focused, false) } else { focused.taken_stowed(hand) };
+        let (next_tray, refilled) = focused.taken_stowed(hand);
         let next_hand = if refilled { hand } else { HeldRelic::EmptyPalm };
         self.palms.assign_blocks(side, u32::from(refilled));
-        (self.palms, next_tray, tripod, self.temper, attire.with_hand_relic(side, next_hand), true)
+        (self.palms, next_tray, self.temper, attire.with_hand_relic(side, next_hand), true)
     }
 
     pub(super) fn transfer_hand(

@@ -76,25 +76,28 @@ fn coat_placard_renders_black_swatch_and_strip_slash_on_holo_glass() {
 }
 
 #[test]
-fn key_q_toggles_apply_and_strip_while_wheel_cycles_owned_pigments() {
+fn mmb_toggles_apply_and_strip_while_wheel_cycles_owned_pigments_and_q_stays_free() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = coat_nozzle_avatar(&mut world);
     let mut initial = CoatDeckProbe::empty();
     avatar.emit_figure(&mut initial);
     assert!(initial.matte_black_swatch(), "PigmentNozzle must default to owned matte black");
 
-    // Q toggles from Apply to Strip without ever entering Construct mode
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    // Q stays free on foot for the future off-hand shield
+    assert!(!avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+
+    // MMB toggles from Apply to Strip without ever entering Construct mode
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert!(avatar.stance().excavating_mode(), "COAT NOZZLE must stay locked out of Construct mode");
     let mut stripped = CoatDeckProbe::empty();
     avatar.emit_figure(&mut stripped);
-    assert!(stripped.strip_slash(), "Pressing Q must switch COAT NOZZLE to strip-coat mode");
+    assert!(stripped.strip_slash(), "Pressing MMB must switch COAT NOZZLE to strip-coat mode");
 
-    // Q again returns to Apply matte black
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    // MMB again returns to Apply matte black
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     let mut back = CoatDeckProbe::empty();
     avatar.emit_figure(&mut back);
-    assert!(back.matte_black_swatch(), "Pressing Q again must return to apply mode");
+    assert!(back.matte_black_swatch(), "Pressing MMB again must return to apply mode");
 
     // Mouse wheel cycles directly to next owned pigment canister (Signal Red)
     assert!(avatar.dispatch_trigger(InputTrigger::WheelDown));
@@ -125,8 +128,8 @@ fn coat_nozzle_consumes_pigment_on_paint_strips_free_and_pipettes_with_mmb() {
     avatar.emit_figure(&mut picked);
     assert!(picked.signal_red_swatch(), "MMB pipette must adopt the aimed block's Signal Red coat");
 
-    // Press Q to strip paint -> removes coat without consuming any canister
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    // Press MMB (mode toggle) to strip paint -> removes coat without consuming any canister
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert!(avatar.act_hand(1.0, &mut world));
     assert_eq!(world.aimed_surface_coat(eye, dir), Some(SurfaceCoat::Bare));
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::RedPigment.code()), 1);
@@ -155,7 +158,7 @@ fn selecting_attachment_in_inventory_mounts_nozzle_and_enters_tool_mode() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = coat_nozzle_avatar(&mut world);
     avatar.mount_nozzle(ToolNozzle::RegolithNozzle);
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert!(avatar.stance().constructing_mode());
 
     // Open inventory (Tab), move cursor from RedPigment (slot 2) to PigmentNozzle (slot 0), and confirm

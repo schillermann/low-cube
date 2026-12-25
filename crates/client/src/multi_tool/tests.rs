@@ -83,8 +83,10 @@ fn test_holster_and_mode_transitions_remember_last_active_mode() {
     let mut avatar = equipped_multi_tool_avatar(&world, &[(HeldRelic::ExcavatedEarth, 2)]);
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Excavate));
 
-    // Q switches Excavate -> Construct while drawn
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    // Q stays free on foot (reserved for off-hand shield); MMB switches Excavate -> Construct while drawn
+    assert!(!avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Excavate));
+    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
 
     // E holsters to HandsFree, remembering Construct mode and emptying both hands
@@ -92,8 +94,8 @@ fn test_holster_and_mode_transitions_remember_last_active_mode() {
     assert_eq!(avatar.stance(), ToolStance::HandsFree { last_mode: ToolMode::Construct });
     assert_eq!(avatar.snapshot_manifest().held_codes(), (0, 0));
 
-    // Q is a no-op while HandsFree
-    assert!(!avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyQ)));
+    // MMB is a no-op while HandsFree
+    assert!(!avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::HandsFree { last_mode: ToolMode::Construct });
 
     // HandsFree suppresses all holo previews

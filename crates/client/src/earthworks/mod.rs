@@ -62,11 +62,11 @@ impl PalmEarthworks {
     pub const fn tablet_visible(&self) -> bool { self.satchel.tablet_visible() }
     pub const fn arm_presentation(&self) -> TabletPresentation { self.satchel.arm_presentation() }
     pub fn with_external_tablet(self, tablet: TabletPresentation) -> Self { self.with_satchel(self.satchel.with_external_tablet(tablet)) }
-    pub const fn camera_mount(&self, attire: EvaAttire) -> CameraMount {
-        self.satchel.camera_mount(attire)
+    pub const fn camera_mount(&self) -> CameraMount {
+        self.satchel.camera_mount()
     }
-    pub fn placed_camera_lens(&self, attire: EvaAttire) -> Option<(Vec3, Vec3, Vec3)> {
-        self.satchel.placed_camera_lens(attire)
+    pub fn placed_camera_lens(&self) -> Option<(Vec3, Vec3, Vec3)> {
+        self.satchel.placed_camera_lens()
     }
     pub fn encumber_order(&self, attire: EvaAttire, order: LocomotionOrder) -> LocomotionOrder {
         order.with_burden(self.satchel.carried_burden(attire))
@@ -143,7 +143,8 @@ impl PalmEarthworks {
             let (next_satchel, next_attire, ok) = self.satchel.reconcile_attire(attire).toggle_or_confirm(confirm_satchel, attire);
             return (Self::with_dig(next_satchel, self.dig.with_grip(DigGrip::idle())), next_attire, ok);
         }
-        if bindings.matches(ControlAction::MultiTool, trigger) || bindings.matches(ControlAction::ToolMode, trigger) {
+        let left_hand_key = trigger == InputTrigger::Key(winit::keyboard::KeyCode::KeyQ);
+        if bindings.matches(ControlAction::MultiTool, trigger) || left_hand_key {
             let side = if bindings.matches(ControlAction::MultiTool, trigger) { 1.0 } else { -1.0 };
             let (hand, _) = attire.hand_pair(side);
             let next_toss = if !self.satchel.open() && hand.gripped() {
@@ -182,7 +183,6 @@ impl PalmEarthworks {
         if self.satchel.open()
             || r.rotatable_in_palm()
             || l.rotatable_in_palm()
-            || matches!(self.camera_mount(attire), CameraMount::Handheld(_))
         {
             return false;
         }
@@ -192,7 +192,10 @@ impl PalmEarthworks {
         if bindings.matches(ControlAction::MoldLeft, trigger) {
             return world.adjust_rig(eye, view_dir, -1, false);
         }
-        if bindings.matches(ControlAction::MoldForm, trigger) && matches!(self.camera_mount(attire), CameraMount::Unmounted) {
+        if (bindings.matches(ControlAction::MoldForm, trigger)
+            || (!attire.armed() && bindings.matches(ControlAction::ToolMode, trigger)))
+            && matches!(self.camera_mount(), CameraMount::Unmounted)
+        {
             return world.adjust_rig(eye, view_dir, 0, true);
         }
         false
