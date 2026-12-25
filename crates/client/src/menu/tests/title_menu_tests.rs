@@ -6,7 +6,7 @@ use crate::avatar::{AvatarOptics as _, PlanetaryAvatar};
 use crate::command_flags::CommandFlags;
 use crate::menu::{
     EscapeMenu, LobbyGateModal, MainMenuTablet, MenuPosture, ModalDirective, PausePanel,
-    ScreenPoint, SessionModal, WorldLayout, WorldStudio,
+    ModalFrame, ModalKeyboard, ModalPointer, ModalStage, ScreenPoint, WorldLayout, WorldStudio,
 };
 use crate::portal_config::PortalConfig;
 use crate::session::MountedRealm;

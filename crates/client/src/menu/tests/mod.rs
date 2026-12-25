@@ -25,7 +25,8 @@ use crate::posture::AvatarPosture;
 use crate::surface::PlatformSurface;
 use super::{
     AvatarArchetype, ControlLayout, EscapeMenu, ModalDirective, PausePanel, ScreenPoint,
-    SessionModal, SettingsPanel, StudioAnimation, TurntableStage, VersionStamp, WardrobePanel,
+    ModalFrame, ModalKeyboard, ModalPointer, ModalStage, SessionModal, SettingsPanel,
+    StudioAnimation, TurntableStage, VersionStamp, WardrobePanel,
     WardrobeStudio,
 };
 

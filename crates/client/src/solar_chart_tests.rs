@@ -19,8 +19,7 @@ use crate::drive::{
 };
 use crate::flight::SurfaceFlight;
 use crate::menu::{
-    ChartSelection, ChartViewport, EscapeMenu, InspectionModal, PortalInvite, SessionModal,
-    SolarChartModal, SystemClipboard,
+    ChartSelection, ChartViewport, OverlayGate, OverlayInput, OverlayStream, SolarChartOverlay,
 };
 use crate::posture::AvatarPosture;
 use crate::session::{HeadlessSession, HeadlessSurface};
@@ -95,37 +94,34 @@ fn test_system_map_key_m_opens_clicks_mars_and_jupiter_and_plots_curved_slingsho
 
     let ui_quads = Rc::new(RefCell::new(Vec::new()));
     let surface = HeadlessSurface::hd(Rc::clone(&ui_quads));
-    let mut modal = SolarChartModal::wrapping(InspectionModal::new(EscapeMenu::with_clipboard(
-        PortalInvite::empty(),
-        SystemClipboard::new().detached(),
-    )));
+    let mut modal = SolarChartOverlay::seeded();
 
     assert!(!modal.open());
-    assert!(modal.toggle_gameplay_trigger(InputTrigger::Key(KeyCode::KeyM), &surface, &mut pilot, world.as_ref()));
-    assert!(modal.open() && !surface.cursor_captured(), "Pressing KeyM must open SolarChartModal and release cursor");
+    assert!(modal.toggle_trigger(InputTrigger::Key(KeyCode::KeyM), &surface, &mut pilot, world.as_ref()));
+    assert!(modal.open() && !surface.cursor_captured(), "Pressing KeyM must open SolarChartOverlay and release cursor");
 
     assert!(modal.handle_trigger(InputTrigger::WheelDown, &mut pilot));
     let mars_pt = modal.body_screen_point(BodyId::MARS, 16.0 / 9.0).expect("Mars projected on chart");
     modal.move_cursor(mars_pt);
-    let _ = modal.press_mouse(&surface, &mut pilot);
+    modal.press_mouse(&surface, &mut pilot);
 
     let (snap_mars, _, _) = pilot.solar_chart_snapshot(world.as_ref());
     snap_mars.transfer(|atlas, _, _, course| {
         let vp = ChartViewport::calibrated(atlas, Vec3::ZERO, mars_pt);
         assert_eq!(ChartSelection::Locked(BodyId::MARS), ChartSelection::Locked(vp.pick_body(atlas, 9.0 / 16.0).unwrap_or(BodyId::MARS)));
         match course {
-            NavigationCourse::Uncharted => panic!("Clicking Mars on SolarChartModal must plot a course in HelmChart"),
+            NavigationCourse::Uncharted => panic!("Clicking Mars on SolarChartOverlay must plot a course in HelmChart"),
             NavigationCourse::Charted(arc) => assert!(arc.flip_marker().is_some(), "FusionTorch ship must default to Brachistochrone 50% flip course"),
         }
     });
 
-    let _ = modal.handle_key(KeyCode::Tab, false, &surface, &mut pilot);
+    modal.handle_key(KeyCode::Tab, &surface, &mut pilot);
     for _ in 0..4 {
         let _ = modal.handle_trigger(InputTrigger::WheelDown, &mut pilot);
     }
     let jup_pt = modal.body_screen_point(BodyId::JUPITER, 16.0 / 9.0).expect("Jupiter projected on chart");
     modal.move_cursor(jup_pt);
-    let _ = modal.press_mouse(&surface, &mut pilot);
+    modal.press_mouse(&surface, &mut pilot);
     let (snap_jup, _, _) = pilot.solar_chart_snapshot(world.as_ref());
     snap_jup.transfer(|_, _, _, course| match course {
         NavigationCourse::Uncharted => panic!("Clicking Jupiter must plot ballistic intercept"),

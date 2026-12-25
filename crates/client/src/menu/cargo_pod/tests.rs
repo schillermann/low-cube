@@ -10,9 +10,9 @@ use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar, SatchelPort};
 use crate::controls::ActionBindings;
 use crate::flight::SurfaceFlight;
-use crate::menu::{EscapeMenu, SessionModal};
+use crate::menu::{EscapeMenu, ModalFrame, ModalGameplay, ModalKeyboard, OverlayDeck};
 use crate::session::HeadlessSurface;
-use super::{CargoPodModal, StorageKind};
+use super::{CargoPodOverlay, StorageKind};
 
 fn avatar_looking_north_in_cockpit(pose: CraftPose, lift: f32, manifest: SatchelManifest) -> PlanetaryAvatar {
     // Stand on cockpit floor (layer 9 top = 5.0 + lift) facing North (+Z) toward the North-bulkhead CabinCabinet
@@ -62,7 +62,7 @@ fn mcrn_dart_north_bulkhead_cabinet_opens_enforces_four_slots_and_travels_with_s
     }
     let mut avatar = avatar_looking_north_in_cockpit(earth_pose, lift, stock);
     let surface = HeadlessSurface::hd(Rc::new(RefCell::new(Vec::new())));
-    let mut modal = CargoPodModal::at_path(EscapeMenu::closed(), dir.join("cargo.toml"));
+    let mut modal = OverlayDeck::single(Box::new(EscapeMenu::closed()), Box::new(CargoPodOverlay::at_path(dir.join("cargo.toml"))));
 
     let (eye, gaze_dir) = avatar.sight_cone().gaze(|e, d| (e, d));
     let hit = world.aimed_surface_face(eye, gaze_dir);
@@ -94,7 +94,7 @@ fn mcrn_dart_north_bulkhead_cabinet_opens_enforces_four_slots_and_travels_with_s
 
     let mut empty_avatar = avatar_looking_north_in_cockpit(deep_pose, lift, SatchelManifest::empty());
     let empty_before = StorageKind::occupied_slots(&empty_avatar.snapshot_manifest());
-    let mut reloaded = CargoPodModal::at_path(EscapeMenu::closed(), dir.join("cargo.toml"));
+    let mut reloaded = OverlayDeck::single(Box::new(EscapeMenu::closed()), Box::new(CargoPodOverlay::at_path(dir.join("cargo.toml"))));
     assert!(
         reloaded.interact_hand(-1.0, &surface, &mut empty_avatar, &world),
         "Relocated MCRN Dart CabinCabinet must open the same vessel locker"

@@ -94,8 +94,8 @@ impl WorldSessionLink for SavedWorldStudio {
         self.inner.clear_active_world();
     }
 
-    fn disarm_delete(&mut self) {
-        self.inner.disarm_delete();
+    fn disarm_delete(&mut self) -> bool {
+        self.inner.disarm_delete()
     }
 
     fn enter_recent(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {

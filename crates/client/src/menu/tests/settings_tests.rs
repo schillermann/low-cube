@@ -5,7 +5,8 @@ use crate::avatar::{Avatar, PlanetaryAvatar};
 use crate::controls::{ActionBindings, BindingProfile, ControlAction, FileBindings, InputTrigger};
 use crate::menu::{
     AspectCanvas, BlackBoxLayout, ControlLayout, ControlPanel, ControlStudio, EscapeMenu, MenuView,
-    ModalDirective, PausePanel, SavedControls, SavedWardrobe, ScreenPoint, SessionModal,
+    ModalDirective, ModalFrame, ModalKeyboard, ModalPointer, ModalStage, PausePanel, SavedControls,
+    SavedWardrobe, ScreenPoint,
     SettingsPanel, ShortcutDockHud, VersionedView, WardrobePanel, WardrobeStudio,
 };
 use crate::surface::PlatformSurface;

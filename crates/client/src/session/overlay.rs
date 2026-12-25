@@ -125,12 +125,8 @@ impl StageOverlay {
         opened
     }
 
-    pub(super) fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn PlanetaryWorld) {
-        self.modal.sync_world_chart(avatar, world);
-    }
-
-    pub(super) fn sync_portal_chat(&mut self, world: &mut dyn PlanetaryWorld) {
-        self.modal.sync_portal_chat(world);
+    pub(super) fn sync_world(&mut self, avatar: &dyn Avatar, world: &mut dyn PlanetaryWorld) {
+        self.modal.sync_world(avatar, world);
     }
 
     #[cfg(test)]

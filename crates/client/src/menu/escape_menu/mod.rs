@@ -21,7 +21,10 @@ use crate::world_vault::{DiskWorldVault, WorldSlug};
 use super::clipboard::TextClipboard;
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
-use super::{ModalDirective, SessionModal};
+use super::{
+    ModalDirective, ModalFrame, ModalGameplay, ModalKeyboard, ModalPointer, ModalPortalLink,
+    ModalStage,
+};
 use hover_latch::HoverLatch;
 use panels::StudioPanels;
 use phase::ModalPhase;
@@ -95,52 +98,9 @@ impl EscapeMenu {
     }
 }
 
-impl SessionModal for EscapeMenu {
+impl ModalFrame for EscapeMenu {
     fn open(&self) -> bool {
         !matches!(self.phase, ModalPhase::Gameplay)
-    }
-
-    #[cfg(test)]
-    fn dialing_active(&self) -> bool {
-        self.panels.dialing_active()
-    }
-
-    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
-        let habitation = self.panels.habitation();
-        let next = match self.phase {
-            ModalPhase::Gameplay => {
-                self.panels.open_pause();
-                ModalPhase::EscapePause
-            }
-            ModalPhase::EscapePause => habitation.escape_from_pause(),
-            ModalPhase::WorldCreation => {
-                if self.panels.empty_worlds() {
-                    ModalPhase::EscapePause
-                } else {
-                    ModalPhase::WorldRoster
-                }
-            }
-            ModalPhase::WorldRoster | ModalPhase::CharacterWardrobe | ModalPhase::SettingsHub | ModalPhase::MultiplayerHub => {
-                ModalPhase::EscapePause
-            }
-            ModalPhase::PortalJoin => habitation.escape_from_portal_join(self.panels.dialing_active()),
-            ModalPhase::ControlSettings => {
-                self.panels.cancel_rebind_focus();
-                ModalPhase::SettingsHub
-            }
-            ModalPhase::FlightBlackBox => ModalPhase::SettingsHub,
-        };
-        if matches!(next, ModalPhase::Gameplay) {
-            self.panels.stow_pause();
-            surface.capture_cursor();
-        } else {
-            if matches!(next, ModalPhase::EscapePause) && !matches!(self.phase, ModalPhase::Gameplay | ModalPhase::EscapePause) {
-                self.panels.return_to_pause();
-            }
-            surface.release_cursor();
-        }
-        self.advance_phase(next);
-        ModalDirective::ContinueSession
     }
 
     fn accepts_text(&self) -> bool {
@@ -157,6 +117,17 @@ impl SessionModal for EscapeMenu {
         self.resync_subpanel_pointer();
     }
 
+    fn step(&mut self, dt: f32) {
+        self.panels.step_overlays(self.phase, dt);
+    }
+
+    #[cfg(test)]
+    fn dialing_active(&self) -> bool {
+        self.panels.dialing_active()
+    }
+}
+
+impl ModalPointer for EscapeMenu {
     fn move_cursor(&mut self, point: ScreenPoint) {
         let (next, deliberate_hover) = self.pointer.advance(point);
         self.pointer = next;
@@ -185,6 +156,51 @@ impl SessionModal for EscapeMenu {
         self.panels.release_grip();
     }
 
+    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
+        matches!(self.phase, ModalPhase::ControlSettings) && self.panels.handle_trigger(trigger, avatar)
+    }
+}
+
+impl ModalKeyboard for EscapeMenu {
+    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
+        let habitation = self.panels.habitation();
+        let next = match self.phase {
+            ModalPhase::Gameplay => {
+                self.panels.open_pause();
+                ModalPhase::EscapePause
+            }
+            ModalPhase::EscapePause => habitation.escape_from_pause(),
+            ModalPhase::WorldCreation => {
+                if self.panels.empty_worlds() {
+                    ModalPhase::EscapePause
+                } else {
+                    ModalPhase::WorldRoster
+                }
+            }
+            ModalPhase::WorldRoster if self.panels.disarm_world_delete() => ModalPhase::WorldRoster,
+            ModalPhase::WorldRoster | ModalPhase::CharacterWardrobe | ModalPhase::SettingsHub | ModalPhase::MultiplayerHub => {
+                ModalPhase::EscapePause
+            }
+            ModalPhase::PortalJoin => habitation.escape_from_portal_join(self.panels.dialing_active()),
+            ModalPhase::ControlSettings => {
+                self.panels.cancel_rebind_focus();
+                ModalPhase::SettingsHub
+            }
+            ModalPhase::FlightBlackBox => ModalPhase::SettingsHub,
+        };
+        if matches!(next, ModalPhase::Gameplay) {
+            self.panels.stow_pause();
+            surface.capture_cursor();
+        } else {
+            if matches!(next, ModalPhase::EscapePause) && !matches!(self.phase, ModalPhase::Gameplay | ModalPhase::EscapePause) {
+                self.panels.return_to_pause();
+            }
+            surface.release_cursor();
+        }
+        self.advance_phase(next);
+        ModalDirective::ContinueSession
+    }
+
     fn handle_key(
         &mut self,
         code: KeyCode,
@@ -209,21 +225,16 @@ impl SessionModal for EscapeMenu {
         self.panels.append_text(self.phase, text);
     }
 
-    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
-        matches!(self.phase, ModalPhase::ControlSettings) && self.panels.handle_trigger(trigger, avatar)
-    }
-
-    fn sync_controls(&self, controls: &mut dyn KeyboardControls) {
+    fn sync_controls(&mut self, controls: &mut dyn KeyboardControls) {
         self.panels.sync_controls(controls);
     }
+}
 
-    fn announce_portal(&mut self, invite: PortalInvite) {
-        self.panels.announce_portal(invite);
-    }
+impl ModalGameplay for EscapeMenu {}
 
-    fn announce_auto_punch(&mut self) {
-        self.panels.announce_auto_punch();
-    }
+impl ModalPortalLink for EscapeMenu {
+    fn announce_portal(&mut self, invite: PortalInvite) { self.panels.announce_portal(invite); }
+    fn announce_auto_punch(&mut self) { self.panels.announce_auto_punch(); }
 
     fn announce_punch_code(&mut self, punch_code: String) {
         self.panels.announce_punch_code(punch_code);
@@ -243,11 +254,9 @@ impl SessionModal for EscapeMenu {
         self.panels.report_join_failure();
         self.advance_phase(ModalPhase::PortalJoin);
     }
+}
 
-    fn step(&mut self, dt: f32) {
-        self.panels.step_overlays(self.phase, dt);
-    }
-
+impl ModalStage for EscapeMenu {
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
         let mapped = self.mapped_pointer();

@@ -6,7 +6,7 @@ use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar as _, PlanetaryAvatar};
 use crate::menu::{
     EscapeMenu, LobbyGateModal, ModalDirective, PausePanel, SavedWorldStudio, ScreenPoint,
-    SessionModal, WorldLayout, WorldStudio,
+    ModalFrame, ModalKeyboard, ModalPointer, ModalStage, WorldLayout, WorldStudio,
 };
 use crate::session::HeadlessSession;
 use crate::surface::PlatformSurface as _;
@@ -226,4 +226,40 @@ fn test_headless_session_mounts_world_through_lobby_gate_without_shared_refcell(
 
     assert!(!session.modal_open(), "Pressing Enter on Create World must mount the world and open LobbyGateModal");
     session.advance_ticks(4);
+}
+
+#[test]
+fn test_enter_confirms_armed_delete_and_escape_disarms_without_loading_world() {
+    let dir = temp_worlds_dir("delete_enter_confirm");
+    let mut vault = DiskWorldVault::at_path(&dir, world::SatchelManifest::starter_kit());
+    let _alpha = vault.persist_world(&sample_spec("ALPHA", 1, "111"));
+    let _beta = vault.persist_world(&sample_spec("BETA", 2, "222"));
+    let _gamma = vault.persist_world(&sample_spec("GAMMA", 1, "333"));
+
+    let surface = FakeSurface::active();
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
+    let mut menu = EscapeMenu::opened_on_worlds(Box::new(SavedWorldStudio::live(vault.clone())));
+    let del_btn = WorldLayout::new().delete_button();
+
+    // Click DELETE WORLD to arm, then press Enter -> must erase world instead of emitting ActivateWorld
+    menu.move_cursor(ScreenPoint::new(del_btn.center_x(), del_btn.center_y()));
+    assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(
+        menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar),
+        ModalDirective::ContinueSession,
+        "Enter while CONFIRM DELETE? is armed must confirm deletion instead of loading the world"
+    );
+    assert_eq!(vault.load_roster().len(), 2, "Armed delete + Enter must erase the selected world");
+
+    // Delete key arms and Escape disarms in place without leaving MY WORLDS
+    assert_eq!(menu.handle_key(KeyCode::Delete, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(vault.load_roster().len(), 2, "First Delete press must only arm confirmation");
+    assert_eq!(menu.toggle_escape(&surface), ModalDirective::ContinueSession);
+    assert_eq!(vault.load_roster().len(), 2, "Escape while armed must disarm without deleting");
+
+    // Two consecutive Delete presses erase the next world cleanly
+    assert_eq!(menu.handle_key(KeyCode::Delete, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(menu.handle_key(KeyCode::Delete, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    assert_eq!(vault.load_roster().len(), 1, "Second Delete press must confirm deletion");
+    let _ = std::fs::remove_dir_all(&dir);
 }

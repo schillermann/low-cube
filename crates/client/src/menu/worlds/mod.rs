@@ -192,8 +192,10 @@ impl WorldSessionLink for WorldStudio {
         self.active_slug = WorldSlug::absent();
     }
 
-    fn disarm_delete(&mut self) {
-        self.focus = self.focus.disarmed();
+    fn disarm_delete(&mut self) -> bool {
+        let (next, was_armed) = self.focus.disarm(self.entries.len());
+        self.focus = next;
+        was_armed
     }
 
     fn enter_recent(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective {
@@ -227,7 +229,8 @@ impl WorldControls for WorldStudio {
                 self.focus = self.focus.stepped(1, total);
                 WorldPanelDirective::Stay
             }
-            KeyCode::Enter | KeyCode::NumpadEnter => self.play_selected(sink),
+            KeyCode::Delete => self.delete_selected(sink),
+            KeyCode::Enter | KeyCode::NumpadEnter => self.activate_roster(self.focus.enter_choice(total), sink),
             other => KeypadDigit::from_key(other)
                 .map(RosterChoice::from_digit)
                 .map_or(WorldPanelDirective::Stay, |choice| self.activate_roster(choice, sink)),

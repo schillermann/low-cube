@@ -5,7 +5,8 @@ use winit::keyboard::KeyCode;
 use crate::avatar::PlanetaryAvatar;
 use crate::menu::{
     EscapeMenu, MemoryClipboard, ModalDirective, PausePanel, PortalBounds, PortalInvite,
-    PortalNotice, PortalStudio, ScratchClipboard, ScreenPoint, SessionModal,
+    ModalFrame, ModalKeyboard, ModalPointer, ModalPortalLink, ModalStage, PortalNotice,
+    PortalStudio, ScratchClipboard, ScreenPoint,
 };
 use super::{FakeSurface, QuadCapture};
 

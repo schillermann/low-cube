@@ -50,6 +50,7 @@ impl StudioPanels {
     pub(super) fn dialing_active(&self) -> bool { self.realm.dialing_active() }
     pub(super) fn mark_active_world(&mut self, slug: WorldSlug) { self.realm.mark_active_world(slug); }
     pub(super) fn clear_active_world(&mut self) { self.realm.clear_active_world(); }
+    pub(super) fn disarm_world_delete(&mut self) -> bool { self.realm.disarm_world_delete() }
     pub(super) fn cancel_join_dial(&mut self) { self.realm.cancel_join_dial(); }
     pub(super) fn cancel_rebind_focus(&mut self) { self.personal.cancel_rebind(); }
     pub(super) fn sync_display(&mut self, fullscreen: bool, ui_scale: UiScale) { self.personal.sync_display(fullscreen, ui_scale); }

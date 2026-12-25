@@ -2,7 +2,10 @@ use glam::{Mat4, Vec3, Vec4};
 use engine::{BlendPassMode, BufferSlot, FirmamentUniform, FramePass, ModuleInstance, QuadBatch, ScissorMask};
 use world::{MeshTarget, Quad};
 use crate::avatar::PlanetaryAvatar;
-use crate::menu::{EscapeMenu, PausePanel, ScreenPoint, SessionModal, WorldStudio};
+use crate::menu::{
+    EscapeMenu, ModalFrame, ModalKeyboard, ModalPointer, ModalStage, PausePanel, ScreenPoint,
+    WorldStudio,
+};
 use crate::surface::DisplayFrame;
 use crate::world_vault::{ScaleTier, SeedPhrase, WorldSpec, WorldTitle};
 use super::FakeSurface;

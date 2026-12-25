@@ -50,6 +50,7 @@ impl RealmPanels {
     pub(super) fn beacon(&self) -> &PunchBeacon { self.portal.beacon() }
     pub(super) fn mark_active_world(&mut self, slug: WorldSlug) { self.worlds.mark_active_world(slug); }
     pub(super) fn clear_active_world(&mut self) { self.worlds.clear_active_world(); }
+    pub(super) fn disarm_world_delete(&mut self) -> bool { self.worlds.disarm_delete() }
     pub(super) fn cancel_join_dial(&mut self) { self.portal.clear_dial_state(); }
     pub(super) fn refresh_startup_copy(&mut self) { self.portal.refresh_startup_copy(); }
     pub(super) fn announce_portal(&mut self, invite: PortalInvite) { self.portal.announce_hosted(invite); }
@@ -63,7 +64,7 @@ impl RealmPanels {
 
     pub(super) fn transition_phase(&mut self, from: ModalPhase, to: ModalPhase) {
         if matches!(from, ModalPhase::WorldRoster) && !matches!(to, ModalPhase::WorldRoster) {
-            self.worlds.disarm_delete();
+            let _ = self.worlds.disarm_delete();
         }
         match to {
             ModalPhase::MultiplayerHub => self.portal_focus.enter_hub(),

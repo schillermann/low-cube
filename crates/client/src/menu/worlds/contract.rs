@@ -29,7 +29,7 @@ pub trait WorldCatalog {
 pub trait WorldSessionLink {
     fn mark_active_world(&mut self, slug: WorldSlug);
     fn clear_active_world(&mut self);
-    fn disarm_delete(&mut self);
+    fn disarm_delete(&mut self) -> bool;
     fn enter_recent(&mut self, sink: &mut dyn WorldDirectiveSink) -> WorldPanelDirective;
 }
 

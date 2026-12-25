@@ -6,7 +6,10 @@ use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::widget::ScreenPoint;
-use crate::menu::{ModalDirective, SessionModal};
+use crate::menu::{
+    ModalDirective, ModalFrame, ModalGameplay, ModalKeyboard, ModalPointer, ModalPortalLink,
+    ModalStage, SessionModal,
+};
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::invite::PortalInvite;
 
@@ -52,16 +55,64 @@ impl<M: SessionModal> AutoPunchModal<M> {
     }
 }
 
-impl<M: SessionModal> SessionModal for AutoPunchModal<M> {
-    fn open(&self) -> bool {
-        self.origin.open()
+impl<M: SessionModal> ModalFrame for AutoPunchModal<M> {
+    fn open(&self) -> bool { self.origin.open() }
+    fn accepts_text(&self) -> bool { self.origin.accepts_text() }
+
+    fn focus_regained(&mut self) -> ModalDirective {
+        if let Some(peer) = self.sense_clipboard_punch() {
+            return ModalDirective::PunchGuest(peer);
+        }
+        self.origin.focus_regained()
     }
+
+    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
+        self.origin.sync_viewport(frame, fullscreen, ui_scale);
+    }
+
+    fn step(&mut self, dt: f32) { self.origin.step(dt); }
 
     #[cfg(test)]
-    fn dialing_active(&self) -> bool {
-        self.origin.dialing_active()
+    fn dialing_active(&self) -> bool { self.origin.dialing_active() }
+}
+
+impl<M: SessionModal> ModalPointer for AutoPunchModal<M> {
+    fn move_cursor(&mut self, point: ScreenPoint) { self.origin.move_cursor(point); }
+    fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
+        self.origin.press_mouse(surface, avatar)
+    }
+    fn release_mouse(&mut self) { self.origin.release_mouse(); }
+    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
+        self.origin.handle_trigger(trigger, avatar)
+    }
+}
+
+impl<M: SessionModal> ModalKeyboard for AutoPunchModal<M> {
+    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
+        let directive = self.origin.toggle_escape(surface);
+        if matches!(directive, ModalDirective::ContinueSession) {
+            if let Some(peer) = self.sense_clipboard_punch() {
+                return ModalDirective::PunchGuest(peer);
+            }
+        }
+        directive
     }
 
+    fn handle_key(
+        &mut self,
+        code: KeyCode,
+        ctrl_held: bool,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+    ) -> ModalDirective {
+        self.origin.handle_key(code, ctrl_held, surface, avatar)
+    }
+
+    fn handle_text(&mut self, text: &str) { self.origin.handle_text(text); }
+    fn sync_controls(&mut self, controls: &mut dyn KeyboardControls) { self.origin.sync_controls(controls); }
+}
+
+impl<M: SessionModal> ModalGameplay for AutoPunchModal<M> {
     fn toggle_gameplay_trigger(
         &mut self,
         trigger: InputTrigger,
@@ -82,104 +133,27 @@ impl<M: SessionModal> SessionModal for AutoPunchModal<M> {
         self.origin.interact_hand(side, surface, avatar, world)
     }
 
-    fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn world::PlanetaryWorld) {
-        self.origin.sync_world_chart(avatar, world);
+    fn sync_world(&mut self, avatar: &dyn Avatar, world: &mut dyn world::PlanetaryWorld) {
+        self.origin.sync_world(avatar, world);
     }
+}
 
-    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
-        let directive = self.origin.toggle_escape(surface);
-        if matches!(directive, ModalDirective::ContinueSession) {
-            if let Some(peer) = self.sense_clipboard_punch() {
-                return ModalDirective::PunchGuest(peer);
-            }
-        }
-        directive
-    }
-
-    fn focus_regained(&mut self) -> ModalDirective {
-        if let Some(peer) = self.sense_clipboard_punch() {
-            return ModalDirective::PunchGuest(peer);
-        }
-        self.origin.focus_regained()
-    }
-
-    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
-        self.origin.sync_viewport(frame, fullscreen, ui_scale);
-    }
-
-    fn move_cursor(&mut self, point: ScreenPoint) {
-        self.origin.move_cursor(point);
-    }
-
-    fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
-        self.origin.press_mouse(surface, avatar)
-    }
-
-    fn release_mouse(&mut self) {
-        self.origin.release_mouse();
-    }
-
-    fn accepts_text(&self) -> bool {
-        self.origin.accepts_text()
-    }
-
-    fn handle_key(
-        &mut self,
-        code: KeyCode,
-        ctrl_held: bool,
-        surface: &dyn PlatformSurface,
-        avatar: &mut dyn Avatar,
-    ) -> ModalDirective {
-        self.origin.handle_key(code, ctrl_held, surface, avatar)
-    }
-
-    fn handle_text(&mut self, text: &str) {
-        self.origin.handle_text(text);
-    }
-
-    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
-        self.origin.handle_trigger(trigger, avatar)
-    }
-
-    fn sync_controls(&self, controls: &mut dyn KeyboardControls) {
-        self.origin.sync_controls(controls);
-    }
-
+impl<M: SessionModal> ModalPortalLink for AutoPunchModal<M> {
     fn announce_portal(&mut self, invite: PortalInvite) {
         self.invite = invite.clone();
         self.last_sensed.clear();
         self.origin.announce_portal(invite);
     }
+    fn announce_auto_punch(&mut self) { self.origin.announce_auto_punch(); }
+    fn announce_punch_code(&mut self, punch_code: String) { self.origin.announce_punch_code(punch_code); }
+    fn complete_join(&mut self, surface: &dyn PlatformSurface) { self.origin.complete_join(surface); }
+    fn report_join_failure(&mut self) { self.origin.report_join_failure(); }
+}
 
-    fn announce_auto_punch(&mut self) {
-        self.origin.announce_auto_punch();
-    }
-
-    fn announce_punch_code(&mut self, punch_code: String) {
-        self.origin.announce_punch_code(punch_code);
-    }
-
-    fn complete_join(&mut self, surface: &dyn PlatformSurface) {
-        self.origin.complete_join(surface);
-    }
-
-    fn report_join_failure(&mut self) {
-        self.origin.report_join_failure();
-    }
-
-    fn step(&mut self, dt: f32) {
-        self.origin.step(dt);
-    }
-
+impl<M: SessionModal> ModalStage for AutoPunchModal<M> {
     #[cfg(test)]
-    fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
-        self.origin.emit_ui(avatar, target);
-    }
-
-    fn emit_studio(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit_studio(target);
-    }
-
+    fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) { self.origin.emit_ui(avatar, target); }
+    fn emit_studio(&self, target: &mut dyn MeshTarget) { self.origin.emit_studio(target); }
     fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
         self.origin.draw_layer(pass, avatar, frame);
     }

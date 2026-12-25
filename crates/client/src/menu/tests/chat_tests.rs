@@ -8,8 +8,9 @@ use world::{
 use crate::avatar::PlanetaryAvatar;
 use crate::controls::InputTrigger;
 use crate::menu::{
-    EscapeMenu, InspectionModal, ModalDirective, PortalInvite, ProximityChatModal, SessionModal,
-    SystemClipboard,
+    CargoPodOverlay, EscapeMenu, InspectionModal, ModalDirective, ModalFrame, ModalGameplay,
+    ModalKeyboard, ModalStage, OverlayDeck, PortalInvite, ProximityChatOverlay, SolarChartOverlay,
+    SuitFoundryOverlay, SystemClipboard,
 };
 use super::FakeSurface;
 
@@ -53,7 +54,15 @@ fn test_proximity_chat_modal_decorator_composes_submits_and_fades_feed() {
         PortalInvite::empty(),
         SystemClipboard::new().detached(),
     ));
-    let mut modal = ProximityChatModal::wrapping(base);
+    let mut modal = OverlayDeck::new(
+        Box::new(base),
+        vec![
+            Box::new(SuitFoundryOverlay::closed()),
+            Box::new(CargoPodOverlay::at_path(std::env::temp_dir().join("lc_chat_deck_cargo.toml"))),
+            Box::new(ProximityChatOverlay::idle()),
+            Box::new(SolarChartOverlay::seeded()),
+        ],
+    );
     let surface = FakeSurface::active();
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     let incoming = ProximityUtterance::named(4, Callsign::sanitized("Tom"), Vec3::ZERO, "Hi there")
@@ -75,7 +84,7 @@ fn test_proximity_chat_modal_decorator_composes_submits_and_fades_feed() {
     assert_eq!(modal.handle_key(KeyCode::Enter, false, &surface, &mut avatar), ModalDirective::ContinueSession);
     assert!(!modal.open(), "Submitting with Enter must return to gameplay");
 
-    modal.sync_portal_chat(&mut world);
+    modal.sync_world(&avatar, &mut world);
     assert_eq!(world.spoken, vec!["Glück auf!"]);
 
     let mut ui_batch = QuadBatch::empty();
@@ -98,7 +107,15 @@ fn test_proximity_chat_ignores_enter_while_glass_slate_or_satchel_is_open() {
         PortalInvite::empty(),
         SystemClipboard::new().detached(),
     ));
-    let mut modal = ProximityChatModal::wrapping(base);
+    let mut modal = OverlayDeck::new(
+        Box::new(base),
+        vec![
+            Box::new(SuitFoundryOverlay::closed()),
+            Box::new(CargoPodOverlay::at_path(std::env::temp_dir().join("lc_chat_deck_cargo.toml"))),
+            Box::new(ProximityChatOverlay::idle()),
+            Box::new(SolarChartOverlay::seeded()),
+        ],
+    );
     let world = world::BiomedCubeWorld::barren(16);
     let bindings = crate::controls::ActionBindings::seeded();
     let attire = crate::attire::EvaAttire::astronaut()

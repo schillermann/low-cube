@@ -12,10 +12,10 @@ use crate::attire::{BodyPose, CrewPhysique, EvaAttire, HeldRelic, SightMode, Str
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar, SatchelPort};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls, LocomotionTarget};
 use crate::flight::SurfaceFlight;
-use crate::menu::{EscapeMenu, SessionModal};
+use crate::menu::{EscapeMenu, ModalFrame, ModalGameplay, ModalKeyboard, OverlayDeck};
 use crate::session::HeadlessSurface;
 use crate::zero_g_flight::ZeroGFlight;
-use super::SuitFoundryModal;
+use super::SuitFoundryOverlay;
 
 struct IdleControls;
 impl KeyboardControls for IdleControls {
@@ -71,7 +71,7 @@ fn suit_foundry_crafts_gear_inventory_equips_onto_3d_avatar_and_unlocks_abilitie
     avatar.rotate_degrees(yaw_deg, pitch_deg);
 
     let surface = HeadlessSurface::hd(Rc::new(RefCell::new(Vec::new())));
-    let mut modal = SuitFoundryModal::wrapping(EscapeMenu::closed());
+    let mut modal = OverlayDeck::single(Box::new(EscapeMenu::closed()), Box::new(SuitFoundryOverlay::closed()));
     assert!(modal.interact_hand(-1.0, &surface, &mut avatar, &world), "Clicking SuitFoundry must open modal");
     assert!(modal.open());
 

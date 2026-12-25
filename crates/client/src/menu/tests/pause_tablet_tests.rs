@@ -3,7 +3,9 @@ use engine::SDF_GLOW_BASE;
 use world::{MeshTarget, Quad};
 use crate::attire::TabletPresentation;
 use crate::avatar::PlanetaryAvatar;
-use crate::menu::{EscapeMenu, MainMenuTablet, PausePanel, ScreenPoint, SessionModal};
+use crate::menu::{
+    EscapeMenu, MainMenuTablet, ModalFrame, ModalKeyboard, ModalStage, PausePanel, ScreenPoint,
+};
 use super::FakeSurface;
 
 struct PauseTabletProbe {

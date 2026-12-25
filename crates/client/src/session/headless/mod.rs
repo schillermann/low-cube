@@ -160,13 +160,18 @@ impl HeadlessSession {
     }
 
     pub fn closed_modal() -> Box<dyn SessionModal> {
-        Box::new(crate::menu::ProximityChatModal::wrapping(
-            crate::menu::SolarChartModal::wrapping(InspectionModal::new(
-                EscapeMenu::with_clipboard(
-                    crate::menu::PortalInvite::empty(),
-                    crate::menu::SystemClipboard::new().detached(),
-                ),
-            )),
+        let primary: Box<dyn SessionModal> = Box::new(InspectionModal::new(
+            EscapeMenu::with_clipboard(
+                crate::menu::PortalInvite::empty(),
+                crate::menu::SystemClipboard::new().detached(),
+            ),
+        ));
+        Box::new(crate::menu::OverlayDeck::new(
+            primary,
+            vec![
+                Box::new(crate::menu::ProximityChatOverlay::idle()),
+                Box::new(crate::menu::SolarChartOverlay::seeded()),
+            ],
         ))
     }
 }

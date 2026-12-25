@@ -11,8 +11,8 @@ use crate::celestial::CelestialCadence;
 use crate::controls::{BindingProfile, FileBindings, SprintControls};
 use crate::host_env::{HostEnvironment, WgpuHostEnvironment};
 use crate::menu::{
-    AutoPunchModal, CargoPodModal, EscapeMenu, InspectionModal, LobbyGateModal, PortalInvite,
-    ProximityChatModal, SessionModal, SolarChartModal, SuitFoundryModal,
+    AutoPunchModal, CargoPodOverlay, EscapeMenu, InspectionModal, LobbyGateModal, OverlayDeck,
+    PortalInvite, ProximityChatOverlay, SessionModal, SolarChartOverlay, SuitFoundryOverlay,
 };
 use crate::physics::PlanetaryPhysics;
 use crate::portal_config::PortalConfig;
@@ -251,13 +251,20 @@ impl SessionAssembly for SessionLaunch {
 
         let controls = Box::new(SprintControls::with_bindings(bindings));
         let cargo_path = std::path::PathBuf::from("worlds/cargo.toml");
-        let (mut modal, realm) = entry.assemble_shell(vault, initial_invite.clone(), surface.as_ref());
-        modal = Box::new(InspectionModal::new(modal));
-        modal = Box::new(AutoPunchModal::wrapping(modal, initial_invite, surface.attach_clipboard()));
-        modal = Box::new(SolarChartModal::with_bindings(modal, bindings));
-        modal = Box::new(ProximityChatModal::wrapping(modal));
-        let modal: Box<dyn SessionModal> = Box::new(SuitFoundryModal::wrapping(
-            CargoPodModal::at_path(modal, cargo_path),
+        let (modal, realm) = entry.assemble_shell(vault, initial_invite.clone(), surface.as_ref());
+        let primary: Box<dyn SessionModal> = Box::new(AutoPunchModal::wrapping(
+            InspectionModal::new(modal),
+            initial_invite,
+            surface.attach_clipboard(),
+        ));
+        let modal: Box<dyn SessionModal> = Box::new(OverlayDeck::new(
+            primary,
+            vec![
+                Box::new(SuitFoundryOverlay::closed()),
+                Box::new(CargoPodOverlay::at_path(cargo_path)),
+                Box::new(ProximityChatOverlay::idle()),
+                Box::new(SolarChartOverlay::with_bindings(bindings)),
+            ],
         ));
         let shaded_pass = PolaroidScenePass::new(ShadedScenePass::new(
             primary_pipeline,

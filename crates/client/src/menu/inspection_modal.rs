@@ -8,7 +8,10 @@ use crate::lens::{PerspectiveLens, ProjectionLens};
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
 use super::portal::PortalInvite;
 use super::widget::ScreenPoint;
-use super::{ModalDirective, SessionModal};
+use super::{
+    ModalDirective, ModalFrame, ModalGameplay, ModalKeyboard, ModalPointer, ModalPortalLink,
+    ModalStage, SessionModal,
+};
 
 const TRANSLUCENT_BAND_CEILING: f32 = -7.5;
 
@@ -135,68 +138,33 @@ impl<M> InspectionModal<M> {
     }
 }
 
-impl<M: SessionModal> SessionModal for InspectionModal<M> {
-    fn open(&self) -> bool {
-        self.origin.open()
-    }
-
-    #[cfg(test)]
-    fn dialing_active(&self) -> bool {
-        self.origin.dialing_active()
-    }
-
-    fn toggle_gameplay_trigger(
-        &mut self,
-        trigger: InputTrigger,
-        surface: &dyn PlatformSurface,
-        avatar: &mut dyn Avatar,
-        world: &dyn world::PlanetaryWorld,
-    ) -> bool {
-        self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world)
-    }
-
-    fn interact_hand(
-        &mut self,
-        side: f32,
-        surface: &dyn PlatformSurface,
-        avatar: &mut dyn Avatar,
-        world: &dyn world::PlanetaryWorld,
-    ) -> bool {
-        self.origin.interact_hand(side, surface, avatar, world)
-    }
-
-    fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn world::PlanetaryWorld) {
-        self.origin.sync_world_chart(avatar, world);
-    }
-
-    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
-        self.origin.toggle_escape(surface)
-    }
-
-    fn focus_regained(&mut self) -> ModalDirective {
-        self.origin.focus_regained()
-    }
-
+impl<M: SessionModal> ModalFrame for InspectionModal<M> {
+    fn open(&self) -> bool { self.origin.open() }
+    fn accepts_text(&self) -> bool { self.origin.accepts_text() }
+    fn focus_regained(&mut self) -> ModalDirective { self.origin.focus_regained() }
     fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
         self.origin.sync_viewport(frame, fullscreen, ui_scale);
     }
+    fn step(&mut self, dt: f32) { self.origin.step(dt); }
+    #[cfg(test)]
+    fn dialing_active(&self) -> bool { self.origin.dialing_active() }
+}
 
-    fn move_cursor(&mut self, point: ScreenPoint) {
-        self.origin.move_cursor(point)
-    }
-
+impl<M: SessionModal> ModalPointer for InspectionModal<M> {
+    fn move_cursor(&mut self, point: ScreenPoint) { self.origin.move_cursor(point); }
     fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
         self.origin.press_mouse(surface, avatar)
     }
-
-    fn release_mouse(&mut self) {
-        self.origin.release_mouse()
+    fn release_mouse(&mut self) { self.origin.release_mouse(); }
+    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
+        self.origin.handle_trigger(trigger, avatar)
     }
+}
 
-    fn accepts_text(&self) -> bool {
-        self.origin.accepts_text()
+impl<M: SessionModal> ModalKeyboard for InspectionModal<M> {
+    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
+        self.origin.toggle_escape(surface)
     }
-
     fn handle_key(
         &mut self,
         code: KeyCode,
@@ -206,43 +174,43 @@ impl<M: SessionModal> SessionModal for InspectionModal<M> {
     ) -> ModalDirective {
         self.origin.handle_key(code, ctrl_held, surface, avatar)
     }
+    fn handle_text(&mut self, text: &str) { self.origin.handle_text(text); }
+    fn sync_controls(&mut self, controls: &mut dyn KeyboardControls) { self.origin.sync_controls(controls); }
+}
 
-    fn handle_text(&mut self, text: &str) {
-        self.origin.handle_text(text);
+impl<M: SessionModal> ModalGameplay for InspectionModal<M> {
+    fn toggle_gameplay_trigger(
+        &mut self,
+        trigger: InputTrigger,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn world::PlanetaryWorld,
+    ) -> bool {
+        self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world)
     }
-
-    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
-        self.origin.handle_trigger(trigger, avatar)
+    fn interact_hand(
+        &mut self,
+        side: f32,
+        surface: &dyn PlatformSurface,
+        avatar: &mut dyn Avatar,
+        world: &dyn world::PlanetaryWorld,
+    ) -> bool {
+        self.origin.interact_hand(side, surface, avatar, world)
     }
-
-    fn sync_controls(&self, controls: &mut dyn KeyboardControls) {
-        self.origin.sync_controls(controls);
+    fn sync_world(&mut self, avatar: &dyn Avatar, world: &mut dyn world::PlanetaryWorld) {
+        self.origin.sync_world(avatar, world);
     }
+}
 
-    fn announce_portal(&mut self, invite: PortalInvite) {
-        self.origin.announce_portal(invite);
-    }
+impl<M: SessionModal> ModalPortalLink for InspectionModal<M> {
+    fn announce_portal(&mut self, invite: PortalInvite) { self.origin.announce_portal(invite); }
+    fn announce_auto_punch(&mut self) { self.origin.announce_auto_punch(); }
+    fn announce_punch_code(&mut self, punch_code: String) { self.origin.announce_punch_code(punch_code); }
+    fn complete_join(&mut self, surface: &dyn PlatformSurface) { self.origin.complete_join(surface); }
+    fn report_join_failure(&mut self) { self.origin.report_join_failure(); }
+}
 
-    fn announce_auto_punch(&mut self) {
-        self.origin.announce_auto_punch();
-    }
-
-    fn announce_punch_code(&mut self, punch_code: String) {
-        self.origin.announce_punch_code(punch_code);
-    }
-
-    fn complete_join(&mut self, surface: &dyn PlatformSurface) {
-        self.origin.complete_join(surface);
-    }
-
-    fn report_join_failure(&mut self) {
-        self.origin.report_join_failure();
-    }
-
-    fn step(&mut self, dt: f32) {
-        self.origin.step(dt);
-    }
-
+impl<M: SessionModal> ModalStage for InspectionModal<M> {
     #[cfg(test)]
     fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
         if !self.origin.open() {

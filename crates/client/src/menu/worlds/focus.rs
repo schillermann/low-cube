@@ -1,5 +1,5 @@
 use crate::world_vault::WorldSpec;
-use super::layout::WorldLayout;
+use super::layout::{RosterChoice, WorldLayout};
 
 /// Polymorphic two-step confirmation guard preventing accidental single-click world erasure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,12 +35,11 @@ impl RosterFocus {
             return Self::origin();
         }
         let idx = self.selected.min(total - 1);
-        let max_page = total.div_ceil(WorldLayout::PAGE_SIZE).saturating_sub(1);
         let gate = match self.delete_gate {
             DeleteGate::Armed(armed) if armed == idx => DeleteGate::Armed(armed),
             _ => DeleteGate::Idle,
         };
-        Self::new(idx, self.page.min(max_page), gate)
+        Self::new(idx, idx / WorldLayout::PAGE_SIZE, gate)
     }
 
     pub(super) fn select_slot(self, slot: usize, total: usize) -> Self {
@@ -90,6 +89,19 @@ impl RosterFocus {
 
     pub(super) fn selected_in<'a>(self, entries: &'a [WorldSpec]) -> Option<(usize, &'a WorldSpec)> {
         entries.get(self.selected).map(|spec| (self.selected, spec))
+    }
+
+    pub(super) fn disarm(self, total: usize) -> (Self, bool) {
+        let was_armed = self.delete_armed(total);
+        (self.disarmed(), was_armed)
+    }
+
+    pub(super) fn enter_choice(self, total: usize) -> RosterChoice {
+        if self.delete_armed(total) {
+            RosterChoice::Delete
+        } else {
+            RosterChoice::Play
+        }
     }
 
     pub(super) fn delete_armed(self, total: usize) -> bool {

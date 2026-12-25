@@ -5,7 +5,7 @@ use crate::avatar::{BlackBoxDeck as _, PlanetaryAvatar};
 use crate::black_box::{BlackBoxAvatar, SilentTape};
 use crate::menu::{
     BlackBoxPanel, EscapeMenu, LobbyGateModal, MemoryClipboard, ModalDirective, PausePanel,
-    ScreenPoint, SessionModal, WorldStudio,
+    ModalFrame, ModalKeyboard, ModalPointer, ModalPortalLink, ModalStage, ScreenPoint, WorldStudio,
 };
 use crate::surface::UiScale;
 use crate::world_vault::{ScaleTier, SeedPhrase, WorldSpec, WorldTitle};

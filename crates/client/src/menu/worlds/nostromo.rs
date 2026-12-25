@@ -72,7 +72,7 @@ impl<'a> WorldRosterNostromo<'a> {
             }
         }
 
-        let play_ready = total > 0 && selected_idx < total;
+        let play_ready = total > 0 && selected_idx < total && !delete_armed;
         let play_b = layout.play_button();
         let play_style = if play_ready { NostromoStyle::Hero } else { NostromoStyle::Command };
         NostromoButton::new("05", "PLAY WORLD", play_b, COBALT, play_style)

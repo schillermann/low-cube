@@ -3,7 +3,7 @@ use winit::keyboard::KeyCode;
 use world::{BiomedCubeWorld, BlockMedium, BlockMold, PlanetaryWorld, WorldEarthworks as _};
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar as _, AvatarOptics as _, AvatarPresence as _, PlanetaryAvatar};
-use crate::menu::{EscapeMenu, InspectionModal, SessionModal};
+use crate::menu::{EscapeMenu, InspectionModal, ModalKeyboard, ModalStage};
 use crate::session::HeadlessSession;
 use super::{FakeSurface, QuadCapture};
 

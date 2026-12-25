@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.220.9] - 2026-12-25
+
+### Fixed
+- Fixed `MY WORLDS` keyboard confirmation so pressing `Enter` while `CONFIRM DELETE?` is armed confirms world deletion instead of launching the selected world (`RosterFocus::enter_choice`, `WorldStudio::handle_roster_key`).
+- Added `Delete` key arm/confirm support, in-place `Escape` disarming while `CONFIRM DELETE?` is active, page-aligned post-delete focus clamping, and dimmed `05 PLAY WORLD` hero focus while deletion is armed.
+- Fixed silent loss of proximity-chat world sync when `SuitFoundry` and `CargoPod` sat ahead of `ProximityChat` in the modal stack.
+
+### Changed
+- Segregated the 25-method `SessionModal` trait into 6 focused sub-traits (`<= 5` methods each: `ModalFrame`, `ModalPointer`, `ModalKeyboard`, `ModalGameplay`, `ModalPortalLink`, `ModalStage`) in `crates/client/src/menu/contracts.rs`.
+- Replaced the 4-layer nested gameplay-modal decorator chain with a Pure-OOP `OverlayDeck` composite (`crates/client/src/menu/overlay_deck.rs`) over narrow `WorldOverlay` sub-traits (`crates/client/src/menu/overlay_contracts.rs`), eliminating `origin: M` forwarding across `SuitFoundryOverlay`, `CargoPodOverlay`, `ProximityChatOverlay`, and `SolarChartOverlay`.
+- Unified `sync_world_chart` and `sync_portal_chat` into a single polymorphic `sync_world` message, replaced `Cell<ActionBindings>` in `SolarChartOverlay` with `&mut self` binding sync, replaced `occludes_scene()` queries with Tell-Don't-Ask `draw_active`/`draw_passive` backdrop delegation, and replaced static helper functions in `ProximityChatOverlay` with `ChatBanner`.
+
 ## [0.220.8] - 2026-12-24
 
 ### Added

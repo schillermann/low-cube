@@ -5,44 +5,43 @@ mod tests;
 
 use winit::keyboard::KeyCode;
 use engine::FramePass;
-use world::{BlockMedium, MeshTarget, PlanetaryWorld};
+#[cfg(test)]
+use world::MeshTarget;
+use world::{BlockMedium, PlanetaryWorld};
 use crate::attire::TabletPresentation;
 use crate::avatar::Avatar;
-use crate::controls::{InputTrigger, KeyboardControls};
+use crate::controls::InputTrigger;
 use crate::menu::inspection_modal::TabletStage;
-use crate::menu::{ModalDirective, PortalInvite, ScreenPoint, SessionModal};
-use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
+use crate::menu::{
+    OverlayGate, OverlayInput, OverlayStage, OverlayStream, OverlayWorldSync, ScreenPoint,
+};
+use crate::surface::{DisplayFrame, PlatformSurface};
 pub use self::catalog::FoundryRecipe;
 use self::panel::{FoundryClick, SuitFoundryPanel};
 
 const FOUNDRY_LIFT_ORIGIN: f32 = 0.45;
 
-/// Polymorphic open/closed state of `SuitFoundryModal` (`0` Option fields).
+/// Polymorphic open/closed state of `SuitFoundryOverlay` (`0` Option fields).
 #[derive(Clone, Copy, Debug)]
 pub enum FoundryModalState {
     Closed(ScreenPoint),
     Open((usize, f32), ScreenPoint, TabletPresentation),
 }
 
-/// Pure-OOP `SessionModal` decorator opening the EVA `SuitFoundry` fabrication machine (`3` fields).
-pub struct SuitFoundryModal<M> {
-    origin: M,
+/// Pure-OOP `WorldOverlay` opening the EVA `SuitFoundry` fabrication machine (`2` fields).
+pub struct SuitFoundryOverlay {
     state: FoundryModalState,
     frame: DisplayFrame,
 }
 
-impl<M> SuitFoundryModal<M> {
+impl SuitFoundryOverlay {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: M, state: FoundryModalState, frame: DisplayFrame) -> Self {
-        Self { origin, state, frame }
+    pub const fn new(state: FoundryModalState, frame: DisplayFrame) -> Self {
+        Self { state, frame }
     }
 
-    pub const fn wrapping(origin: M) -> Self {
-        Self::new(origin, FoundryModalState::Closed(ScreenPoint::center()), DisplayFrame::hd())
-    }
-
-    fn foundry_open(&self) -> bool {
-        matches!(self.state, FoundryModalState::Open(_, _, _))
+    pub const fn closed() -> Self {
+        Self::new(FoundryModalState::Closed(ScreenPoint::center()), DisplayFrame::hd())
     }
 
     fn close_foundry(&mut self) {
@@ -62,20 +61,9 @@ impl<M> SuitFoundryModal<M> {
     }
 }
 
-impl<M: SessionModal> SessionModal for SuitFoundryModal<M> {
-    fn open(&self) -> bool { self.foundry_open() || self.origin.open() }
-
-    #[cfg(test)]
-    fn dialing_active(&self) -> bool { self.origin.dialing_active() }
-
-    fn toggle_gameplay_trigger(
-        &mut self,
-        trigger: InputTrigger,
-        surface: &dyn PlatformSurface,
-        avatar: &mut dyn Avatar,
-        world: &dyn PlanetaryWorld,
-    ) -> bool {
-        self.origin.toggle_gameplay_trigger(trigger, surface, avatar, world)
+impl OverlayGate for SuitFoundryOverlay {
+    fn open(&self) -> bool {
+        matches!(self.state, FoundryModalState::Open(_, _, _))
     }
 
     fn interact_hand(
@@ -85,20 +73,19 @@ impl<M: SessionModal> SessionModal for SuitFoundryModal<M> {
         avatar: &mut dyn Avatar,
         world: &dyn PlanetaryWorld,
     ) -> bool {
-        if self.origin.open()
-            || self.foundry_open()
+        if self.open()
             || avatar.satchel_open()
             || avatar.helm_occupied()
             || !crate::multi_tool::GripManifest::new(avatar.snapshot_manifest()).palm_free_on_side(side)
         {
-            return self.origin.interact_hand(side, surface, avatar, world);
+            return false;
         }
         let aimed = avatar
             .sight_cone()
             .gaze(|eye, dir| world.aimed_surface_face(eye, dir))
             .filter(|face| face.medium() == BlockMedium::SuitFoundry);
         if aimed.is_none() {
-            return self.origin.interact_hand(side, surface, avatar, world);
+            return false;
         }
         let pt = match self.state {
             FoundryModalState::Closed(p) | FoundryModalState::Open(_, p, _) => p,
@@ -107,25 +94,12 @@ impl<M: SessionModal> SessionModal for SuitFoundryModal<M> {
         surface.release_cursor();
         true
     }
+}
 
-    fn sync_world_chart(&mut self, avatar: &dyn Avatar, world: &dyn PlanetaryWorld) {
-        self.origin.sync_world_chart(avatar, world);
-    }
-
-    fn toggle_escape(&mut self, surface: &dyn PlatformSurface) -> ModalDirective {
-        if self.foundry_open() {
-            self.close_foundry();
-            surface.capture_cursor();
-            return ModalDirective::ContinueSession;
-        }
-        self.origin.toggle_escape(surface)
-    }
-
-    fn focus_regained(&mut self) -> ModalDirective { self.origin.focus_regained() }
-
-    fn sync_viewport(&mut self, frame: DisplayFrame, fullscreen: bool, ui_scale: UiScale) {
-        self.frame = frame;
-        self.origin.sync_viewport(frame, fullscreen, ui_scale);
+impl OverlayInput for SuitFoundryOverlay {
+    fn close_escape(&mut self, surface: &dyn PlatformSurface) {
+        self.close_foundry();
+        surface.capture_cursor();
     }
 
     fn move_cursor(&mut self, point: ScreenPoint) {
@@ -133,12 +107,11 @@ impl<M: SessionModal> SessionModal for SuitFoundryModal<M> {
             FoundryModalState::Closed(_) => FoundryModalState::Closed(point),
             FoundryModalState::Open(cs, _, lift) => FoundryModalState::Open(cs, point, lift),
         };
-        self.origin.move_cursor(point);
     }
 
-    fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) -> ModalDirective {
+    fn press_mouse(&mut self, surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) {
         let FoundryModalState::Open((idx, spin), cursor, lift) = self.state else {
-            return self.origin.press_mouse(surface, avatar);
+            return;
         };
         let panel = SuitFoundryPanel::new(
             avatar.snapshot_manifest(),
@@ -159,21 +132,11 @@ impl<M: SessionModal> SessionModal for SuitFoundryModal<M> {
             }
             FoundryClick::Idle => {}
         }
-        ModalDirective::ContinueSession
     }
 
-    fn release_mouse(&mut self) { self.origin.release_mouse(); }
-    fn accepts_text(&self) -> bool { !self.foundry_open() && self.origin.accepts_text() }
-
-    fn handle_key(
-        &mut self,
-        code: KeyCode,
-        ctrl_held: bool,
-        surface: &dyn PlatformSurface,
-        avatar: &mut dyn Avatar,
-    ) -> ModalDirective {
+    fn handle_key(&mut self, code: KeyCode, _surface: &dyn PlatformSurface, avatar: &mut dyn Avatar) {
         let FoundryModalState::Open((idx, spin), cursor, lift) = self.state else {
-            return self.origin.handle_key(code, ctrl_held, surface, avatar);
+            return;
         };
         let total = FoundryRecipe::CATALOG.len();
         match code {
@@ -190,52 +153,52 @@ impl<M: SessionModal> SessionModal for SuitFoundryModal<M> {
             }
             _ => {}
         }
-        ModalDirective::ContinueSession
+    }
+}
+
+impl OverlayStream for SuitFoundryOverlay {
+    fn handle_trigger(&mut self, _trigger: InputTrigger, _avatar: &mut dyn Avatar) -> bool {
+        self.open()
     }
 
-    fn handle_text(&mut self, text: &str) {
-        if !self.foundry_open() { self.origin.handle_text(text); }
+    fn sync_viewport(&mut self, frame: DisplayFrame) {
+        self.frame = frame;
     }
-
-    fn handle_trigger(&mut self, trigger: InputTrigger, avatar: &mut dyn Avatar) -> bool {
-        if self.foundry_open() { true } else { self.origin.handle_trigger(trigger, avatar) }
-    }
-
-    fn sync_controls(&self, controls: &mut dyn KeyboardControls) { self.origin.sync_controls(controls); }
-    fn announce_portal(&mut self, invite: PortalInvite) { self.origin.announce_portal(invite); }
-    fn announce_auto_punch(&mut self) { self.origin.announce_auto_punch(); }
-    fn announce_punch_code(&mut self, punch_code: String) { self.origin.announce_punch_code(punch_code); }
-    fn complete_join(&mut self, surface: &dyn PlatformSurface) { self.origin.complete_join(surface); }
-    fn report_join_failure(&mut self) { self.origin.report_join_failure(); }
 
     fn step(&mut self, dt: f32) {
         if let FoundryModalState::Open((idx, spin), cursor, lift) = self.state {
             let next_spin = (spin + dt * 0.72).rem_euclid(core::f32::consts::TAU);
             self.state = FoundryModalState::Open((idx, next_spin), cursor, lift.step_toward(true, dt));
         }
-        self.origin.step(dt);
     }
+}
 
-    #[cfg(test)]
-    fn emit_ui(&self, avatar: &dyn Avatar, target: &mut dyn MeshTarget) {
-        if let FoundryModalState::Open(cs, cursor, lift) = self.state {
-            SuitFoundryPanel::new(avatar.snapshot_manifest(), cs, cursor, self.frame.dialog_canvas())
-                .emit(lift, target);
-            return;
-        }
-        self.origin.emit_ui(avatar, target);
-    }
+impl OverlayWorldSync for SuitFoundryOverlay {}
 
-    fn emit_studio(&self, target: &mut dyn MeshTarget) {
-        if !self.foundry_open() { self.origin.emit_studio(target); }
-    }
-
-    fn draw_layer(&self, pass: &mut dyn FramePass, avatar: &dyn Avatar, frame: DisplayFrame) {
+impl OverlayStage for SuitFoundryOverlay {
+    fn draw_active(
+        &self,
+        pass: &mut dyn FramePass,
+        avatar: &dyn Avatar,
+        frame: DisplayFrame,
+        _backdrop: &mut dyn FnMut(&mut dyn FramePass),
+    ) {
         if let FoundryModalState::Open(cs, cursor, lift) = self.state {
             let panel = SuitFoundryPanel::new(avatar.snapshot_manifest(), cs, cursor, frame.dialog_canvas());
             TabletStage::human_eye(frame).render(pass, |split| panel.emit(lift, split));
-            return;
         }
-        self.origin.draw_layer(pass, avatar, frame);
+    }
+
+    #[cfg(test)]
+    fn emit_active_ui(
+        &self,
+        avatar: &dyn Avatar,
+        target: &mut dyn MeshTarget,
+        _backdrop: &mut dyn FnMut(&mut dyn MeshTarget),
+    ) {
+        if let FoundryModalState::Open(cs, cursor, lift) = self.state {
+            SuitFoundryPanel::new(avatar.snapshot_manifest(), cs, cursor, self.frame.dialog_canvas())
+                .emit(lift, target);
+        }
     }
 }

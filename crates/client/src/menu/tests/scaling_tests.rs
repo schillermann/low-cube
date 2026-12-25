@@ -6,8 +6,8 @@ use crate::controls::{ActionBindings, InputTrigger};
 use crate::holo_slate::SightCapture;
 use crate::lens::{PerspectiveLens, ProjectionLens};
 use crate::menu::{
-    CargoPodModal, ControlsTablet, EscapeMenu, MainMenuTablet, PausePanel, PunchBeacon,
-    ScreenPoint, SessionModal, SlateContext, VersionStamp,
+    CargoPodOverlay, ControlsTablet, EscapeMenu, MainMenuTablet, ModalFrame, ModalGameplay,
+    ModalPointer, OverlayDeck, PausePanel, PunchBeacon, ScreenPoint, SlateContext, VersionStamp,
 };
 use crate::surface::DisplayFrame;
 use super::FakeSurface;
@@ -133,7 +133,10 @@ fn test_cargo_pod_opens_on_free_hand_click_and_scales_clicks_on_fullscreen_ultra
     let dir = std::env::temp_dir().join("lc_option_a_cargo_test");
     let frame = DisplayFrame::new(3440, 1440, 1.0, 1.0);
     let surface = FakeSurface::with_frame(frame);
-    let mut modal = CargoPodModal::at_path(EscapeMenu::closed(), dir.join("cargo.toml"));
+    let mut modal = OverlayDeck::single(
+        Box::new(EscapeMenu::closed()),
+        Box::new(CargoPodOverlay::at_path(dir.join("cargo.toml"))),
+    );
     modal.sync_viewport(frame, true, crate::surface::UiScale::Nominal);
     assert!(!modal.toggle_gameplay_trigger(InputTrigger::Key(winit::keyboard::KeyCode::KeyF), &surface, &mut avatar, &world));
     assert!(!modal.interact_hand(1.0, &surface, &mut avatar, &world));
