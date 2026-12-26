@@ -169,12 +169,13 @@ const EVA_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(16, HeldRelic::LaserBeacon, 1, [(HeldRelic::GoldOre, 2), (HeldRelic::CopperOre, 1)]),
 ];
 
-const HULL_ENTRIES: [BlueprintEntry; 5] = [
+const HULL_ENTRIES: [BlueprintEntry; 6] = [
     BlueprintEntry::new(0, HeldRelic::PlankBlock, 4, [(HeldRelic::TimberBlock, 1), (HeldRelic::EmptyPalm, 0)]),
     BlueprintEntry::new(103, HeldRelic::TitaniumBillet, 2, [(HeldRelic::CrustBlock, 1), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(13, HeldRelic::TitaniumHull, 4, [(HeldRelic::TitaniumBillet, 2), (HeldRelic::IronOre, 1)]),
     BlueprintEntry::new(14, HeldRelic::CarbonSilicate, 4, [(HeldRelic::GoldOre, 1), (HeldRelic::QuarriedStone, 2)]),
     BlueprintEntry::new(1, HeldRelic::CantileverCrane, 1, [(HeldRelic::PlankBlock, 2), (HeldRelic::QuarriedStone, 1)]),
+    BlueprintEntry::new(51, HeldRelic::AlloyHull, 4, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 1)]),
 ];
 
 const MACHINE_ENTRIES: [BlueprintEntry; 8] = [

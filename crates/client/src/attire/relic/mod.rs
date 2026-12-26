@@ -47,6 +47,7 @@ pub enum HeldRelic {
     FusionTorch,
     SpawnStone,
     TitaniumHull,
+    AlloyHull,
     CarbonSilicate,
     VitrifiedBasalt,
     BlackBoxPod,
@@ -89,7 +90,7 @@ pub enum HeldRelic {
 
 impl HeldRelic {
     pub const COUNT: usize = 64;
-    pub const TRAY_ORDER: [Self; Self::COUNT - 2] = RelicLexicon::TRAY_ORDER;
+    pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
     pub fn next(self) -> Self {

@@ -255,6 +255,7 @@ impl RawAtom {
             BlockMedium::IronOre | BlockMedium::TitaniumHull => 260.0,
             BlockMedium::CopperOre | BlockMedium::VitrifiedBasalt => 220.0,
             BlockMedium::CrustRock | BlockMedium::QuarriedStone | BlockMedium::OriginStone | BlockMedium::SpawnStone => 190.0,
+            BlockMedium::AlloyHull => 150.0,
             BlockMedium::CarbonSilicate => 135.0,
             BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch => 160.0,
             BlockMedium::LandingLeg => 115.0,

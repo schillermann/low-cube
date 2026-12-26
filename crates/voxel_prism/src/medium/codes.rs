@@ -51,6 +51,7 @@ impl BlockMedium {
             Self::CargoPod => 45,
             Self::CabinCabinet => 46,
             Self::SuitFoundry => 47,
+            Self::AlloyHull => 48,
         }
     }
 
@@ -103,6 +104,7 @@ impl BlockMedium {
             45 => Self::CargoPod,
             46 => Self::CabinCabinet,
             47 => Self::SuitFoundry,
+            48 => Self::AlloyHull,
             _ => Self::TurfEarth,
         }
     }

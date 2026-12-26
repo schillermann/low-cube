@@ -227,6 +227,7 @@ impl<'a> GreedyBrickQuads<'a> {
             BlockMedium::Sand => (Vec3::new(0.84, 0.74, 0.46), 0),
             BlockMedium::CrustRock | BlockMedium::QuarriedStone => (Vec3::new(0.52, 0.53, 0.56), 0),
             BlockMedium::TitaniumHull => (Vec3::new(0.72, 0.77, 0.84), 0),
+            BlockMedium::AlloyHull => (Vec3::new(0.80, 0.83, 0.88), 0),
             BlockMedium::CarbonSilicate => (Vec3::new(0.24, 0.27, 0.33), 0),
             BlockMedium::VitrifiedBasalt => (Vec3::new(0.18, 0.19, 0.22), 0),
             BlockMedium::IronOre => (Vec3::new(0.58, 0.44, 0.38), 0),

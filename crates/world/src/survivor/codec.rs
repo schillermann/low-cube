@@ -122,4 +122,18 @@ mod tests {
         assert!(!manifest.suit_rig().mag_boots_equipped());
         assert_eq!(manifest.count_of(MAG_BOOTS_CODE), 1, "Unequipped boots must return to inventory");
     }
+
+    #[test]
+    fn earth_alloy_hull_crafts_from_iron_and_copper_and_roundtrips_sparse() {
+        let mut manifest = SatchelManifest::empty();
+        manifest.credit_code(17, 2);
+        manifest.credit_code(16, 1);
+        assert!(manifest.apply_recipe(51), "Recipe 51 must forge 4 AlloyHull from IronOre + CopperOre");
+        assert_eq!(manifest.count_of(34), 4);
+        let mut bytes = Vec::new();
+        manifest.inscribe_sparse(&mut bytes);
+        let (decoded, used) = SatchelManifest::decode_sparse(&bytes).expect("decode sparse with AlloyHull");
+        assert_eq!(used, bytes.len());
+        assert_eq!(decoded.count_of(34), 4);
+    }
 }

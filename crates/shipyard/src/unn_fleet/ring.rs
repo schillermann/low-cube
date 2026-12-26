@@ -26,7 +26,7 @@ impl UnnSection for UnnStages<'_> {
     }
 }
 
-/// Immutable single-layer UNN octagonal composite hull ring stencil using Earth-native `CarbonSilicate` (`2` fields).
+/// Immutable single-layer UNN octagonal hull ring stencil using Earth-native `AlloyHull` (`2` fields).
 #[derive(Clone, Copy)]
 pub(super) struct UnnHullRing {
     layer: i32,
@@ -62,7 +62,7 @@ impl UnnHullRing {
         let atom = BlockMold::atom_from_stamp([
             arch.code(),
             coat.pack_heading(heading),
-            BlockMedium::CarbonSilicate.code(),
+            BlockMedium::AlloyHull.code(),
         ]);
         VehiclePart::new((ox, oy), (layer as f32) * 0.5, atom)
     }

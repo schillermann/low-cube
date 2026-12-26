@@ -56,6 +56,7 @@ pub enum BlockMedium {
     CargoPod,
     CabinCabinet,
     SuitFoundry,
+    AlloyHull,
 }
 
 impl BlockMedium {
@@ -71,7 +72,7 @@ impl BlockMedium {
 
     /// Indicates whether this medium is an Expanse-grade aerospace hull alloy or composite armor plate.
     pub const fn aerospace_hull(self) -> bool {
-        matches!(self, Self::TitaniumHull | Self::CarbonSilicate)
+        matches!(self, Self::TitaniumHull | Self::AlloyHull | Self::CarbonSilicate)
     }
 
     /// Indicates whether this medium provides ceramic carbon-silicate thermal entry and impact shielding.
@@ -153,6 +154,7 @@ impl BlockMedium {
             Self::QuarriedStone
             | Self::CopperOre
             | Self::IronOre
+            | Self::AlloyHull
             | Self::CarbonSilicate => edge.pierces_stone(),
             Self::CrustRock
             | Self::GoldOre

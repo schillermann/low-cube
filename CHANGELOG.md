@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.225.0] - 2026-12-26
+
+### Added
+- Added Earth- and Belt-native smooth aerospace skin plating `BlockMedium::AlloyHull` (code `48`) / `HeldRelic::AlloyHull` (reclaiming vacant 6-bit wire slot `34`), crafted terrestrially via Recipe `#51` (`2 IronOre + 1 CopperOre -> 4 AlloyHull`) without lunar vacuum smelting.
+- Added Pure-OOP coplanar panel-seam cladding `AlloyPanelCladding` / `PanelSeamFacet` (`crates/world/src/block/alloy_panel.rs`) emitting crisp inset aerospace panels and non-overlapping border seams with zero honeycomb bloat or orbital z-fighting.
+- Introduced the polymorphic `HullCladding` trait and `TitaniumCladding` (`crates/world/src/block/aerospace_hull.rs`) with fail-fast dispatch across `TitaniumHull`, `AlloyHull`, and `CarbonSilicate` (`HexShieldCladding`), eliminating procedural branching and static tone getters.
+
+### Changed
+- Switched `UnnHullRing::coated` (`crates/shipyard/src/unn_fleet/ring.rs`) to `BlockMedium::AlloyHull` so `UnnVanguardBlueprint` and `UnnAscentPodBlueprint` render smooth white/cobalt/charcoal faceted panels matching the UNN reference sheet while keeping hexagonal `CarbonSilicate` strictly on their `3×3` belly heatshield bulkheads.
+- Removed the retired `PilotSeat` code `34` stub from `SatchelManifest::ROCKET_PARTS` (`crates/world/src/survivor/mod.rs`) and expanded `HeldRelic::TRAY_ORDER` to cover all 63 active non-empty items.
+
 ## [0.224.0] - 2026-12-26
 
 ### Added

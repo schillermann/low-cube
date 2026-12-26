@@ -13,7 +13,7 @@ pub struct RelicLexicon {
 }
 
 impl RelicLexicon {
-    pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 2] = [
+    pub const TRAY_ORDER: [HeldRelic; HeldRelic::COUNT - 1] = [
         HeldRelic::MagBoots,
         HeldRelic::EvaJetpack,
         HeldRelic::GCompressionVest,
@@ -53,6 +53,7 @@ impl RelicLexicon {
         HeldRelic::RocketNozzle,
         HeldRelic::RocketCamera,
         HeldRelic::TitaniumHull,
+        HeldRelic::AlloyHull,
         HeldRelic::CarbonSilicate,
         HeldRelic::ArmoredViewport,
         HeldRelic::LandingLeg,
@@ -162,6 +163,7 @@ impl RelicLexicon {
             HeldRelic::VehicleBlueprint => "BLUEPRINT BLOCK",
             HeldRelic::SpawnStone => "SPAWN STONE",
             HeldRelic::TitaniumHull => "TITANIUM HULL",
+            HeldRelic::AlloyHull => "ALLOY HULL",
             HeldRelic::CarbonSilicate => "CARBON LACE",
             HeldRelic::VitrifiedBasalt => "VITRIFIED BASALT",
             HeldRelic::BlackBoxPod => "BLACKBOX POD",

@@ -1,5 +1,6 @@
 mod aerospace_hull;
 mod airlock_panel;
+mod alloy_panel;
 mod blueprint_block;
 mod boarding_parts;
 mod cargo_pod;

@@ -68,6 +68,7 @@ impl SlotBurden {
             | HeldRelic::FieldCamera
             | HeldRelic::VehicleBlueprint
             | HeldRelic::TitaniumHull
+            | HeldRelic::AlloyHull
             | HeldRelic::CarbonSilicate
             | HeldRelic::CarbideBore
             | HeldRelic::PlasmaCutter

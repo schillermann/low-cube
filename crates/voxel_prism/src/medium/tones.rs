@@ -20,6 +20,7 @@ impl MediumPalette {
             BlockMedium::GoldOre => (Vec3::new(0.98, 0.80, 0.22), Vec3::new(0.25, 0.23, 0.27)),
             BlockMedium::Sand => (Vec3::new(0.88, 0.78, 0.52), Vec3::new(0.78, 0.68, 0.44)),
             BlockMedium::TitaniumHull => (Vec3::new(0.58, 0.63, 0.70), Vec3::new(0.42, 0.47, 0.54)),
+            BlockMedium::AlloyHull => (Vec3::new(0.84, 0.87, 0.91), Vec3::new(0.76, 0.79, 0.84)),
             BlockMedium::CarbonSilicate => (Vec3::new(0.16, 0.17, 0.19), Vec3::new(0.13, 0.14, 0.16)),
             _ => (Vec3::new(0.35, 0.31, 0.28), Vec3::new(0.31, 0.27, 0.25)),
         }
@@ -53,6 +54,7 @@ impl MediumPalette {
             BlockMedium::FusionTorch => (Vec3::new(0.28, 0.86, 1.00), Vec3::new(0.32, 0.36, 0.44)),
             BlockMedium::SpawnStone => (Vec3::new(0.22, 0.94, 0.98), Vec3::new(0.92, 0.76, 0.28)),
             BlockMedium::TitaniumHull => (Vec3::new(0.64, 0.70, 0.78), Vec3::new(0.34, 0.38, 0.45)),
+            BlockMedium::AlloyHull => (Vec3::new(0.80, 0.84, 0.89), Vec3::new(0.36, 0.39, 0.44)),
             BlockMedium::CarbonSilicate => (Vec3::new(0.44, 0.46, 0.50), Vec3::new(0.14, 0.15, 0.17)),
             BlockMedium::VitrifiedBasalt => (Vec3::new(0.14, 0.16, 0.22), Vec3::new(0.96, 0.34, 0.08)),
             BlockMedium::BlackBoxPod => (Vec3::new(0.98, 0.36, 0.05), Vec3::new(0.20, 0.23, 0.28)),

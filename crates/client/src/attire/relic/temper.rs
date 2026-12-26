@@ -109,6 +109,7 @@ impl ToolTemper {
             BlockMedium::QuarriedStone
             | BlockMedium::CopperOre
             | BlockMedium::IronOre
+            | BlockMedium::AlloyHull
             | BlockMedium::CarbonSilicate => 2,
             _ => 1,
         }

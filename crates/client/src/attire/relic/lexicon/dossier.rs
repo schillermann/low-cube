@@ -158,6 +158,11 @@ impl RelicDossier {
                 "Lightweight titanium-alloy aerospace plating.",
                 "Builds airtight ship hulls & orbital frames.",
             ),
+            HeldRelic::AlloyHull => Self::new(
+                "HULL ARMOR",
+                "Smooth riveted aerospace alloy skin plating.",
+                "Builds clean UNN & Belt hulls from terrestrial ore.",
+            ),
             HeldRelic::CarbonSilicate => Self::new(
                 "HULL ARMOR",
                 "Woven carbon-silicate thermal shield lattice.",

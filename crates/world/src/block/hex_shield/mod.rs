@@ -3,6 +3,7 @@ mod poly;
 use glam::{Vec2, Vec3};
 use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
+use super::aerospace_hull::HullCladding;
 use super::cell::GridCell;
 use super::shape::VoxelShape;
 use self::poly::ClippedPoly;
@@ -159,15 +160,13 @@ impl HexShieldCladding {
         Self { cross_grain }
     }
 
-    pub const fn matte_tones(self) -> (Vec3, Vec3) {
-        (Vec3::new(0.16, 0.17, 0.19), Vec3::new(0.13, 0.14, 0.16))
-    }
-
     fn surface(self) -> HexTileOverlay<SilicaSeamSurface> {
         HexTileOverlay::new(SilicaSeamSurface::new(), self.cross_grain)
     }
+}
 
-    pub fn emit_cube(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
+impl HullCladding for HexShieldCladding {
+    fn emit_cube(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let ((u0, u1), (v0, v1), top) = (cell.u_bounds(), cell.v_bounds(), floor_elev + 0.5);
         let (n, t, b) = (frame.normal(), frame.tangent(), frame.bitangent());
         let [b0, b1, b2, b3] = [
@@ -189,7 +188,7 @@ impl HexShieldCladding {
         }
     }
 
-    pub fn emit_shaped(
+    fn emit_shaped(
         &self,
         inner: &dyn VoxelShape,
         cell: GridCell,

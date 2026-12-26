@@ -23,8 +23,8 @@ impl SatchelManifest {
         (14, 1), (21, 1), (11, 1), (19, 6), (20, 4), (10, 1), (9, 1), (13, 8), (12, 2), (15, 2),
     ];
 
-    /// Space-Age rocket parts: `PilotSeat`, `PhosphorConsole`, `DockingRing`, `PropulsionBell`, `PropellantTank`, `ThermalFin`.
-    const ROCKET_PARTS: [(u8, u32); 6] = [(34, 1), (35, 1), (36, 2), (38, 1), (39, 2), (40, 4)];
+    /// Space-Age rocket parts: `PhosphorConsole`, `DockingRing`, `PropulsionBell`, `PropellantTank`, `ThermalFin`.
+    const ROCKET_PARTS: [(u8, u32); 5] = [(35, 1), (36, 2), (38, 1), (39, 2), (40, 4)];
 
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn with_rig(totals: [u32; RELIC_SLOT_COUNT], hands: (u8, u8), rig: SuitRig) -> Self {

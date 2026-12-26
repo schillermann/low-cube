@@ -34,6 +34,10 @@ mod tests {
         assert!(bp.part_count() <= 512, "{name} part count {} exceeds 512 limit", bp.part_count());
         let titanium = bp.parts().iter().filter(|p| p.block_medium() == BlockMedium::TitaniumHull).count();
         assert_eq!(titanium, 0, "{name} must not require vacuum TitaniumHull");
+        let alloy = bp.parts().iter().filter(|p| p.block_medium() == BlockMedium::AlloyHull).count();
+        assert!(alloy > 100, "{name} outer skin must use smooth Earth-native AlloyHull, got {alloy}");
+        let shield = bp.parts().iter().filter(|p| p.block_medium() == BlockMedium::CarbonSilicate).count();
+        assert_eq!(shield, 9, "{name} must confine hex CarbonSilicate strictly to its 3x3 belly heatshield");
         let pose = CraftPose::parked(Vec3::ZERO, Quat::IDENTITY, Vec3::Z);
         assert!(BlueprintScreen::new(bp).resolve(pose).is_some(), "{name} must expose cockpit flatscreen");
         assert!(LaunchTriptych::resolve(bp, pose).is_some(), "{name} must expose launch readiness triptych");

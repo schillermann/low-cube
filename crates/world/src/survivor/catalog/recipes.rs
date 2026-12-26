@@ -62,6 +62,7 @@ impl RecipeLedger {
             48 => Some((61, 1, [(17, 2), (16, 2)])),
             49 => Some((62, 1, [(24, 2), (18, 2)])),
             50 => Some((63, 1, [(24, 2), (25, 2)])),
+            51 => Some((34, 4, [(17, 2), (16, 1)])),
             103 => Some((29, 2, [(7, 1), (17, 1)])),
             _ => None,
         }
@@ -98,6 +99,7 @@ impl RecipeLedger {
             "fusiontorch" | "fusiondrive" | "epstein" | "fusionsantrieb" => Some(22),
             "spawnstone" | "spawnblock" | "spawnpoint" | "arrivalstone" => Some(23),
             "titaniumhull" | "titanium" | "titaniumalloy" | "titan" | "titanhuelle" => Some(24),
+            "alloyhull" | "earthhull" | "aluminumhull" | "aluminium" | "stahlhuelle" | "aluhuelle" => Some(34),
             "carbonsilicate" | "carbonlace" | "silicatelace" | "cermet" | "keramik" => Some(25),
             "vitrifiedbasalt" | "fusedbasalt" | "scorchbasalt" | "schmelzbasalt" => Some(26),
             "blackboxpod" | "blackbox" | "flightblackbox" | "flugschreiber" => Some(27),

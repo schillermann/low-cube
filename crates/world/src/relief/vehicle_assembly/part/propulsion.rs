@@ -21,6 +21,7 @@ const GOLD_ORE_MASS: f32 = 4.25;
 const LIGHT_FRAME_MASS: f32 = 0.22;
 const SCALABLE_BELL_CELL_MASS: f32 = 0.35;
 const TITANIUM_KEEL_MASS: f32 = 0.12;
+const ALLOY_SKIN_MASS: f32 = 0.08;
 const CARBON_LACE_MASS: f32 = 0.08;
 
 /// Spacecraft mass and nozzle reaction contributor for a single `VehiclePart`.
@@ -67,6 +68,7 @@ impl<'a> PartPropulsion<'a> {
             | BlockMedium::VitrifiedBasalt => DENSE_HULL_MASS,
             BlockMedium::TurfEarth | BlockMedium::Sand | BlockMedium::RawTimber => TIMBER_EARTH_MASS,
             BlockMedium::TitaniumHull => TITANIUM_KEEL_MASS,
+            BlockMedium::AlloyHull => ALLOY_SKIN_MASS,
             BlockMedium::CarbonSilicate => CARBON_LACE_MASS,
             BlockMedium::ArmoredViewport
             | BlockMedium::CabinLight

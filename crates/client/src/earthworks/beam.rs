@@ -95,6 +95,7 @@ impl<B: ExcavationBeam> ExcavationBeam for StratumHardnessBeam<B> {
             BlockMedium::QuarriedStone
             | BlockMedium::CopperOre
             | BlockMedium::IronOre
+            | BlockMedium::AlloyHull
             | BlockMedium::CarbonSilicate => soft.saturating_mul(3) / 2,
             _ => soft,
         }

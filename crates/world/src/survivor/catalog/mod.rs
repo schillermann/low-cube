@@ -25,7 +25,7 @@ impl RelicCatalog {
     pub const fn guest_permitted(self) -> bool {
         self.code > 0
             && (self.code as usize) < RELIC_SLOT_COUNT
-            && !matches!(self.code, 12 | 23 | 34)
+            && !matches!(self.code, 12 | 23)
     }
 
     /// Indicates whether a survivor may expend this item through wear or consumption.
@@ -67,6 +67,7 @@ impl RelicCatalog {
             31 => "assembly_bench",
             32 => "electrolysis_plant",
             33 => "airlock_chamber",
+            34 => "alloy_hull",
             35 => "phosphor_console",
             36 => "docking_ring",
             37 => "crew_berth",
@@ -147,6 +148,7 @@ impl RelicCatalog {
             BlockMedium::CargoPod => 58,
             BlockMedium::CabinCabinet => 59,
             BlockMedium::SuitFoundry => 60,
+            BlockMedium::AlloyHull => 34,
             BlockMedium::OriginStone => 0,
         }
     }
