@@ -18,6 +18,17 @@ const FOOT_SUPPORT_TOLERANCE: f32 = 0.08;
 const RAY_INTERCEPT_MARGIN: f32 = 0.02;
 const LOAM_WALL: Vec3 = Vec3::new(0.28, 0.19, 0.12);
 
+/// Pure-OOP extension contract binding a `voxel_prism::RawAtom` to its sculpted `world::AtomSurface`.
+pub trait AtomMolding: Sized {
+    fn at_floor(self, floor_elev: f32) -> AtomSurface;
+}
+
+impl AtomMolding for RawAtom {
+    fn at_floor(self, floor_elev: f32) -> AtomSurface {
+        AtomSurface::new(self, floor_elev)
+    }
+}
+
 /// Zero-allocation stack evaluator binding a `RawAtom` to its sculpted `VoxelShape` (`2` fields).
 #[derive(Clone, Copy)]
 pub struct AtomSurface {

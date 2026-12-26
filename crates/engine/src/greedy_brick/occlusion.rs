@@ -1,4 +1,4 @@
-use world::{Brick8, BrickArena, BrickCell, BrickCoord, LocalSlot, MoldArchetype, AtomKind};
+use voxel_prism::{Brick8, BrickArena, BrickCell, BrickCoord, LocalSlot, MoldArchetype, AtomKind};
 
 /// Polymorphic neighborhood view around a `Brick8` for seamless cross-brick face culling & corner AO.
 pub trait BrickNeighborhood {

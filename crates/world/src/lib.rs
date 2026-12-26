@@ -9,14 +9,15 @@ mod celestial;
 mod chronicle;
 mod contracts;
 mod cosmic_pos;
-mod frame;
+pub(crate) mod frame {
+    pub use voxel_prism::SurfaceFrame;
+}
 mod grid_body;
 mod mesh_target;
 mod noise;
 mod null_face;
 mod planet;
 mod presence;
-mod quad;
 mod relief;
 mod seed;
 mod sight_cone;
@@ -40,8 +41,6 @@ mod grid_body_tests;
 mod mesh_target_tests;
 #[cfg(test)]
 mod offworld_eviction_tests;
-#[cfg(test)]
-mod orbital_bugs_tests;
 #[cfg(test)]
 mod quad_tests;
 #[cfg(test)]
@@ -128,10 +127,10 @@ pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,
     CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CrustVault, DeckFrame, HullVolume,
     ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullOptic, HullWireframe, JetTone,
-    LaunchReadiness, LaunchTriptych, LivingVeins, McrnDartBlueprint, MeadowRing, MeadowStamp,
+    LaunchReadiness, LaunchTriptych, LivingVeins, MeadowRing, MeadowStamp,
     MountBearing, MountDomain, MountSite, OpticMount, PerchedOptic, PilotOrder, PlanetHeightClipmap, PlannedMount, ReliefElevation,
     ReliefFacet, ReliefPalette, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
-    TerracedRelief, UnnAscentPodBlueprint, UnnVanguardBlueprint, VehicleAssembly, VehiclePart,
+    TerracedRelief, VehicleAssembly, VehiclePart,
     VesselSink, MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
 };
 pub use topology::{
@@ -152,19 +151,8 @@ pub use weather::{
     LocalDownpour, MoistureField, PlanarNoise, PlanetaryWeather, SmoothScalarField, StratumBand,
     TroposphereDeck, TroposphereField, WeatherSample,
 };
-pub use quad::{HologramProjection, Quad};
-
-/// Interface for objects accepting generated mesh primitives.
-pub trait MeshTarget {
-    fn push_quad(&mut self, quad: Quad);
-}
-
-/// Borrowed targets forward primitives so owned `MeshTarget` decorators can wrap `&mut dyn MeshTarget`.
-impl<T: MeshTarget + ?Sized> MeshTarget for &mut T {
-    fn push_quad(&mut self, quad: Quad) {
-        (**self).push_quad(quad);
-    }
-}
+pub use brick_arena::AtomMolding;
+pub use voxel_prism::{HologramProjection, MeshTarget, Quad};
 
 /// Interface representing a planetary gravitational field.
 pub trait GravityField {

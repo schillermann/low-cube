@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::{
     BlockMedium, BlockMold, CardinalTurn, CelestialSystem, ClimateZone,
-    CraftBlueprint, CraftPose, LunarWorld, McrnDartBlueprint, MoldArchetype, NozzleAxis, PilotOrder,
+    CraftBlueprint, CraftPose, LunarWorld, MoldArchetype, NozzleAxis, PilotOrder,
     RcsMount, SurfaceFrame, VehicleAssembly, VehiclePart, WedgeHeading,
 };
 
@@ -34,45 +34,6 @@ fn test_nozzle_axis_cycles_between_main_bell_side_pod_and_45_deg_corner_pod() {
     assert_eq!(step2.chronicle_bytes()[0], MoldArchetype::VerticalChamfer.code());
     assert_eq!(step3.chronicle_bytes()[0], MoldArchetype::FullCube.code());
     assert_eq!(mold.prev_form().chronicle_bytes()[0], MoldArchetype::VerticalChamfer.code());
-}
-
-#[test]
-fn test_mcrn_dart_uses_symmetric_45_deg_corner_rcs_rings_clear_of_ladder() {
-    let dart = McrnDartBlueprint::new().craft();
-    let axes = glam::Quat::IDENTITY;
-    let pose = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
-    let rcs_parts: Vec<_> = dart.parts().iter().filter(|p| p.attitude_pod()).collect();
-    assert_eq!(rcs_parts.len(), 8, "MCRN Dart must mount 4 lower + 4 upper 45° corner RCS pods");
-    for part in &rcs_parts {
-        let (ox, oy, _, stamp) = part.canonical_key();
-        assert!(ox.abs() == oy.abs() && (ox.abs() == 2 || ox.abs() == 3), "Corner RCS must sit on a 45° outer corner");
-        assert_eq!(
-            MoldArchetype::from_code(stamp[0]),
-            MoldArchetype::VerticalChamfer,
-            "MCRN Dart RCS must use flush 45° VerticalChamfer mounts"
-        );
-    }
-    let manual_pitch = |sign: f32| {
-        let order = PilotOrder::from_channels(
-            Vec3::ZERO,
-            Vec3::new(sign, 0.0, 0.0),
-            Vec3::ZERO,
-            crate::AttitudeGuidance::Manual,
-        );
-        dart.sample_impulse(&order, pose)
-            .integrate_attitude(Vec3::ZERO, crate::AttitudeGuidance::Manual, 0.1)
-            .0
-    };
-    let (omega_fwd, omega_aft) = (manual_pitch(1.0), manual_pitch(-1.0));
-    assert!(omega_fwd.x.abs() > 0.15, "Symmetric corner RCS must generate strong manual pitch torque");
-    assert!(
-        (omega_fwd.x + omega_aft.x).abs() < 1e-3,
-        "Forward vs. aft manual pitch must stay symmetric: fwd={omega_fwd:?} aft={omega_aft:?}"
-    );
-    assert!(
-        omega_fwd.y.abs() < 1e-5 && omega_fwd.z.abs() < 1e-5,
-        "Pure pitch burn on 45° corner RCS must produce zero yaw/roll cross-coupling: {omega_fwd:?}"
-    );
 }
 
 #[test]

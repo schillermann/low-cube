@@ -1,4 +1,4 @@
-use crate::block::{BlockMedium, CardinalTurn};
+use crate::{BlockMedium, CardinalTurn};
 use super::module_spec::ModuleSpan;
 
 pub const MAX_MODULE_AXIS_CELLS: u8 = 16;

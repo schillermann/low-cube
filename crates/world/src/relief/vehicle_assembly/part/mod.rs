@@ -7,8 +7,7 @@ use crate::block::{
     BlockMedium, BlockMold, GridCell, MoldArchetype, NozzleAxis, SensorPodAxis, WedgeHeading,
 };
 use crate::brick_arena::RawAtom;
-use crate::frame::SurfaceFrame;
-use crate::MeshTarget;
+use crate::{AtomMolding as _, MeshTarget, SurfaceFrame};
 use super::super::craft_cluster::CraftCluster;
 use super::super::craft_entity::{ExhaustJet, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS};
 use super::impulse::{CockpitAxes, PilotOrder, RigidImpulse};
@@ -57,7 +56,7 @@ impl VehiclePart {
     }
 
     pub(in crate::relief) fn inscribe(&self, out: &mut Vec<u8>) { self.wire().inscribe(out); }
-    pub(crate) fn canonical_key(&self) -> (i32, i32, i32, [u8; 3]) { self.wire().canonical_key() }
+    pub fn canonical_key(&self) -> (i32, i32, i32, [u8; 3]) { self.wire().canonical_key() }
     pub(in crate::relief) fn digest_mix(&self, h: u64) -> u64 { self.wire().digest_mix(h) }
 
     pub(in crate::relief) fn decode(bytes: &[u8]) -> Option<(Self, usize)> {

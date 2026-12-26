@@ -1,4 +1,5 @@
 use glam::Vec3;
+use crate::AtomMolding as _;
 use crate::block::{BlockMedium, GridCell};
 use crate::brick_arena::{
     BrickCell, BrickStructure, BrickVolume, CellCoord, DismantledSpan, ModuleSpec, RawAtom,

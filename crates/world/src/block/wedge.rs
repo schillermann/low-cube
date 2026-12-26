@@ -1,91 +1,10 @@
 use glam::Vec3;
+use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
 use super::cell::GridCell;
-use crate::frame::SurfaceFrame;
 use super::shape::VoxelShape;
 
-/// Cardinal heading along which a directional slope rises.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum WedgeHeading {
-    North,
-    South,
-    East,
-    West,
-}
-
-impl WedgeHeading {
-    pub const fn code(self) -> u8 {
-        match self {
-            Self::North => 0,
-            Self::South => 1,
-            Self::East => 2,
-            Self::West => 3,
-        }
-    }
-
-    pub const fn from_code(code: u8) -> Self {
-        match code % 4 {
-            0 => Self::North,
-            1 => Self::South,
-            2 => Self::East,
-            _ => Self::West,
-        }
-    }
-
-    pub const fn rotated_ccw(self) -> Self {
-        match self {
-            Self::East => Self::North,
-            Self::North => Self::West,
-            Self::West => Self::South,
-            Self::South => Self::East,
-        }
-    }
-
-    pub fn forward_vector(self, frame: &SurfaceFrame) -> Vec3 {
-        match self {
-            Self::North => frame.bitangent(),
-            Self::South => -frame.bitangent(),
-            Self::East => frame.tangent(),
-            Self::West => -frame.tangent(),
-        }
-    }
-
-    pub fn elevation_at(&self, u: f32, v: f32) -> f32 {
-        match self {
-            Self::North => v,
-            Self::South => 1.0 - v,
-            Self::East => u,
-            Self::West => 1.0 - u,
-        }
-    }
-
-    pub fn corner_heights(&self) -> (f32, f32, f32, f32) {
-        match self {
-            Self::North => (0.0, 0.0, 0.5, 0.5),
-            Self::South => (0.5, 0.5, 0.0, 0.0),
-            Self::East => (0.0, 0.5, 0.5, 0.0),
-            Self::West => (0.5, 0.0, 0.0, 0.5),
-        }
-    }
-
-    pub fn slope_normal(&self, frame: &SurfaceFrame) -> Vec3 {
-        match self {
-            Self::North => (frame.normal() - frame.bitangent()).normalize(),
-            Self::South => (frame.normal() + frame.bitangent()).normalize(),
-            Self::East => (frame.normal() - frame.tangent()).normalize(),
-            Self::West => (frame.normal() + frame.tangent()).normalize(),
-        }
-    }
-
-    pub const fn lateral_index(self, u: i32, v: i32) -> i32 {
-        match self {
-            Self::East => v,
-            Self::West => -v,
-            Self::North => -u,
-            Self::South => u,
-        }
-    }
-}
+pub use voxel_prism::WedgeHeading;
 
 /// 45° faceted climbable ramp wedge rising along an encapsulated heading.
 pub struct RampWedge {

@@ -1,6 +1,7 @@
 use glam::Vec3;
+use shipyard::McrnDartBlueprint;
 use world::{
-    BlockMedium, BlockMold, CraftBlueprint, McrnDartBlueprint, OrbitalFleetWorld, PlanetaryWorld,
+    BlockMedium, BlockMold, CraftBlueprint, OrbitalFleetWorld, PlanetaryWorld,
     SurfaceFrame, VehicleAssembly, VehiclePart, VesselDeck, VesselPhysics, WorldEarthworks,
 };
 use crate::avatar::{AvatarMotor, AvatarOptics, PlanetaryAvatar};

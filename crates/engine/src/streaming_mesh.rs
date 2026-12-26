@@ -1,4 +1,4 @@
-use world::{MeshTarget, Quad};
+use voxel_prism::{MeshTarget, Quad};
 use crate::quad_batch::QuadBatch;
 use crate::{FramePass, Mesh};
 

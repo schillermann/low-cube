@@ -1,11 +1,7 @@
-use crate::NATURAL_OVERHANG_STAMP;
-use crate::block::{
-    BlockMedium, BlockMold, CornerHeading, GridCell, MoldArchetype, SurfaceCoat, TurfSod,
-    WedgeHeading,
+use crate::{
+    BlockMedium, CornerHeading, GridCell, HatchPose, MoldArchetype, NaturalCrown, SurfaceCoat,
+    TurfSod, WedgeHeading, NATURAL_OVERHANG_STAMP,
 };
-use crate::frame::SurfaceFrame;
-use crate::relief::NaturalCrown;
-use super::atom_shape::AtomSurface;
 
 /// Granular settling behavior flag stored directly in `RawAtom` without heap indirection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -44,7 +40,7 @@ impl AtomKind {
         Self::Molded {
             archetype,
             heading,
-            corner: BlockMold::corner_for(heading),
+            corner: heading.corner(),
         }
     }
 
@@ -137,17 +133,6 @@ impl RawAtom {
         )
     }
 
-    pub fn from_mold(mold: BlockMold, direction: glam::Vec3, frame: &SurfaceFrame) -> Self {
-        let (arch, wedge, corner) = mold.resolve_atom_orientation(direction, frame);
-        let medium = mold.medium();
-        Self::new(
-            medium,
-            AtomKind::Molded { archetype: arch, heading: wedge, corner },
-            GranularFlag::for_medium(medium),
-            TurfSod::bare(),
-        )
-    }
-
     pub const fn from_stamp(stamp: [u8; 3], verdant: bool) -> Self {
         let medium = BlockMedium::from_code(stamp[2]);
         let arch = MoldArchetype::from_code(stamp[0]);
@@ -169,10 +154,6 @@ impl RawAtom {
     pub const fn natural_crown(crown: NaturalCrown, verdant: bool) -> Self {
         let sod = if verdant { TurfSod::verdant() } else { TurfSod::bare() };
         Self::new(BlockMedium::TurfEarth, AtomKind::Crown(crown), GranularFlag::Rigid, sod)
-    }
-
-    pub const fn at_floor(self, floor_elev: f32) -> AtomSurface {
-        AtomSurface::new(self, floor_elev)
     }
 
     pub const fn medium(self) -> BlockMedium { self.medium }
@@ -242,7 +223,7 @@ impl RawAtom {
     }
 
     pub fn passable_doorway(self) -> bool {
-        self.medium.boarding_access() && crate::block::HatchPose::from_code(self.stamp()[0]).passable()
+        self.medium.boarding_access() && HatchPose::from_code(self.stamp()[0]).passable()
     }
 
     pub fn step_camera_turn(&mut self, delta: i32) -> bool {
@@ -250,14 +231,14 @@ impl RawAtom {
         let next_arch = match self.medium {
             BlockMedium::FieldCamera => MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(8) as u8),
             BlockMedium::LaserBeacon => MoldArchetype::from_code((archetype.code() as i32 + delta).rem_euclid(2) as u8),
-            med if med.boarding_access() => crate::block::HatchPose::step_toggle(archetype, delta),
+            med if med.boarding_access() => HatchPose::step_toggle(archetype, delta),
             _ => return false,
         };
         self.kind = AtomKind::Molded { archetype: next_arch, heading, corner };
         true
     }
 
-    pub(super) fn map_molded_archetype(
+    pub fn map_molded_archetype(
         &mut self,
         f: impl FnOnce(BlockMedium, MoldArchetype) -> Option<MoldArchetype>,
     ) -> bool {

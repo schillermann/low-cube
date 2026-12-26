@@ -213,24 +213,60 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
     let world = vault.mount_solitary(&spec);
     let mut snaps = Vec::new();
     world.collect_sector_snapshots(&mut snaps);
-    let mut masts: Vec<(i32, i32, usize)> = Vec::new();
+    let mut masts: Vec<(i32, i32, usize, usize, (i32, i32, i32, i32))> = Vec::new();
     for s in &snaps {
         let sec = s.sector();
         for rig in s.columns().rigs() {
             let (mu, mv) = world::SectorSnapshot::unpack_uv(rig.local_uv(), sec.0, sec.1);
-            masts.push((mu, mv, rig.craft_cells().len()));
+            let wide_bells = rig
+                .craft_cells()
+                .iter()
+                .filter(|(_, _, _, st)| {
+                    world::BlockMedium::from_code(st[2]) == world::BlockMedium::RocketNozzle
+                        && world::MoldArchetype::from_code(st[0]) == world::MoldArchetype::HullPlate
+                })
+                .count();
+            let (mut u0, mut u1, mut v0, mut v1) = (mu - 2, mu + 1, mv - 2, mv + 1);
+            for &(du, dv, _, _) in rig.craft_cells() {
+                u0 = u0.min(mu + i32::from(du));
+                u1 = u1.max(mu + i32::from(du));
+                v0 = v0.min(mv + i32::from(dv));
+                v1 = v1.max(mv + i32::from(dv));
+            }
+            masts.push((mu, mv, rig.craft_cells().len(), wide_bells, (u0, u1, v0, v1)));
         }
     }
     let vanguard_parts = UnnVanguardBlueprint::new().craft().part_count();
     let ascent_parts = UnnAscentPodBlueprint::new().craft().part_count();
-    let van_mast = masts.iter().find(|&&(_, _, c)| c == vanguard_parts).copied();
-    let asc_mast = masts.iter().find(|&&(_, _, c)| c == ascent_parts).copied();
+    let van_mast = masts.iter().find(|&&(_, _, c, _, _)| c == vanguard_parts).copied();
+    let asc_mast = masts.iter().find(|&&(_, _, c, _, _)| c == ascent_parts).copied();
     assert!(van_mast.is_some(), "Expected UNN VANGUARD on its own crane tower in tes_world");
     assert!(asc_mast.is_some(), "Expected UNN ASCENT POD on its own crane tower in tes_world");
+    assert_eq!(van_mast.unwrap().3, 1, "UNN VANGUARD in tes_world must have 1 hull-width chemical engine");
+    assert_eq!(asc_mast.unwrap().3, 1, "UNN ASCENT POD in tes_world must have 1 hull-width chemical engine");
     assert_ne!(
         (van_mast.unwrap().0, van_mast.unwrap().1),
         (asc_mast.unwrap().0, asc_mast.unwrap().1),
         "UNN VANGUARD and UNN ASCENT POD must stand on separate towers"
     );
+    let half = spec.proportions(1.0).earth_blocks() as f32 * 0.25;
+    for (label, (_, _, _, _, (u0, u1, v0, v1))) in [
+        ("UNN VANGUARD", van_mast.unwrap()),
+        ("UNN ASCENT POD", asc_mast.unwrap()),
+    ] {
+        for u in u0..=u1 {
+            for v in v0..=v1 {
+                let x = u as f32 * 0.5 + 0.25;
+                let z = v as f32 * 0.5 + 0.25;
+                let g = world.constrain_to_surface(glam::Vec3::new(x, half + 40.0, z), 0.0);
+                for dh in [1.0, 2.5, 4.0, 5.5, 7.0, 9.0] {
+                    assert!(
+                        world.canopy_drag(g + glam::Vec3::Y * dh) <= 0.01,
+                        "{label} cell ({u},{v}) world=({x:.2},{z:.2}) must be clear of tree canopies"
+                    );
+                }
+            }
+        }
+    }
     let _ = std::fs::remove_dir_all(&tmp_root);
 }

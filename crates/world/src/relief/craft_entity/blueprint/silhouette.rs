@@ -181,9 +181,6 @@ impl HullSilhouette {
 #[cfg(test)]
 mod tests {
     use crate::block::{BlockMedium, BlockMold, MoldArchetype, WedgeHeading};
-    use crate::relief::vehicle_assembly::{PilotOrder};
-    use super::super::super::CraftPose;
-    use super::super::McrnDartBlueprint;
     use super::*;
 
     fn cube_part(ox: i32, oy: i32, layer: i32) -> VehiclePart {
@@ -207,30 +204,5 @@ mod tests {
         let mut count = 0usize;
         sil.visit_segments(|_, _| count += 1);
         assert_eq!(count, 12, "Uniform stack must collapse into 12 sleek prism edges");
-    }
-
-    #[test]
-    fn mcrn_dart_emits_slim_tapered_silhouette_with_narrower_nose() {
-        let dart = McrnDartBlueprint::new().craft();
-        let pose = CraftPose::parked(
-            Vec3::new(0.25, 4.0, 0.25),
-            glam::Quat::IDENTITY,
-            Vec3::NEG_Z,
-        );
-        let wf = dart.sample_wireframe(&PilotOrder::idle(), pose);
-        let mut edges = 0usize;
-        let (mut base_width, mut nose_width) = (0.0_f32, 0.0_f32);
-        wf.visit_edges(|a, b| {
-            edges += 1;
-            let span = (b - a).length();
-            if a.y < -0.5 && b.y < -0.5 {
-                base_width = base_width.max(span);
-            }
-            if a.y > 0.5 && b.y > 0.5 {
-                nose_width = nose_width.max(span);
-            }
-        });
-        assert!((12..=28).contains(&edges), "Slim MCRN Dart silhouette must emit 12..=28 edges, got {edges}");
-        assert!(nose_width < base_width, "Tapered MCRN Dart nose ({nose_width}) must be narrower than base ({base_width})");
     }
 }

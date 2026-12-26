@@ -2,7 +2,7 @@
 pub const SNAPSHOT_SECTOR_CELLS: i32 = 8;
 
 /// Sentinel archetype code identifying an undercut natural crown shape (`240 % 16 == 0`).
-pub const NATURAL_OVERHANG_STAMP: u8 = 0xF0;
+pub use voxel_prism::NATURAL_OVERHANG_STAMP;
 
 /// Single placed or overhanging voxel block inside an `8 × 8` `SectorSnapshot` (`<= 4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

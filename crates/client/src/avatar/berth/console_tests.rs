@@ -1,5 +1,6 @@
 use glam::{Mat4, Quat, Vec3};
-use world::{BiomedCubeWorld, CraftPose, McrnDartBlueprint, MeshTarget, Quad, VehicleAssembly};
+use shipyard::McrnDartBlueprint;
+use world::{BiomedCubeWorld, CraftPose, MeshTarget, Quad, VehicleAssembly};
 use crate::controls::ActionBindings;
 use crate::drive::VehiclePilot;
 use crate::lens::PerspectiveLens;

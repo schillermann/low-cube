@@ -1,6 +1,8 @@
 [workspace]
 members = [
+    "crates/voxel_prism",
     "crates/world",
+    "crates/shipyard",
     "crates/engine",
     "crates/sanctuary",
     "crates/acoustics",

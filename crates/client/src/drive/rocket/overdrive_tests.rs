@@ -76,7 +76,8 @@ fn thermal_fins_extend_overdrive_duration_and_overheat_triggers_scram() {
 fn proper_g_measures_reentry_aerobraking_and_eliminates_speed_cap_ghost_g() {
     use glam::Vec3;
     use winit::keyboard::KeyCode;
-    use world::{CelestialSystem, CraftPose, McrnDartBlueprint, VehicleAssembly};
+    use shipyard::McrnDartBlueprint;
+    use world::{CelestialSystem, CraftPose, VehicleAssembly};
     use crate::controls::{KeyMotion, KeyboardControls as _};
     use crate::drive::space_step::MAX_FUSION_SPEED;
     use crate::drive::CraftDrive as _;

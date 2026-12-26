@@ -1,7 +1,7 @@
 mod archetypes;
 
 use glam::{Mat4, Vec3};
-use world::{CellCoord, GridCell, ModuleSpec, SpaceModule, SurfaceFrame};
+use voxel_prism::{CellCoord, GridCell, ModuleSpec, SpaceModule, SurfaceFrame};
 use crate::{FramePass, Mesh};
 
 pub use self::archetypes::{ArchetypeSlice, ModuleArchetypeBank, ModuleVertex, MAX_ARCHETYPE_TRIANGLES};

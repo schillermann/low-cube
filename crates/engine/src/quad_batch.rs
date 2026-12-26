@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{MeshTarget, Quad};
+use voxel_prism::{MeshTarget, Quad};
 use crate::packed_quad::{FreeQuad, PackedQuad, Rgb565Swatch};
 
 const QUANT_STEP: f32 = 0.25;

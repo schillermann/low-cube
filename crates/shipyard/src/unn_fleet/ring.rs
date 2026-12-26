@@ -1,5 +1,5 @@
-use crate::block::{BlockMedium, BlockMold, HatchForm, MoldArchetype, SurfaceCoat, WedgeHeading};
-use crate::relief::vehicle_assembly::VehiclePart;
+use voxel_prism::{BlockMedium, HatchForm, MoldArchetype, SurfaceCoat, WedgeHeading};
+use world::{BlockMold, VehiclePart};
 
 /// Focused 1-method contract for composable UNN Earth-built spacecraft hull section stages.
 pub(super) trait UnnSection {
@@ -68,11 +68,7 @@ impl UnnHullRing {
     }
 
     pub(super) fn push_chemical_skirt(parts: &mut Vec<VehiclePart>, ladder_top_layer: i32) {
-        for ox in -1..=1 {
-            for oy in -1..=1 {
-                parts.push(Self::part(ox, oy, 0, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::RocketNozzle));
-            }
-        }
+        parts.push(Self::part(0, 0, 0, MoldArchetype::HullPlate, WedgeHeading::North, BlockMedium::RocketNozzle));
         parts.push(Self::part(-2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::North, BlockMedium::LandingLeg));
         parts.push(Self::part(2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::LandingLeg));
         parts.push(Self::part(2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::LandingLeg));

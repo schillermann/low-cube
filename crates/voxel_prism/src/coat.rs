@@ -1,6 +1,5 @@
 use glam::Vec3;
-use crate::{MeshTarget, Quad};
-use super::wedge::WedgeHeading;
+use crate::{MeshTarget, Quad, WedgeHeading};
 
 /// Immutable pigment finish applied onto any solid voxel block (`0` fields, `Copy + Eq`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

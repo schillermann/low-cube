@@ -80,8 +80,9 @@ impl<S: ContactStep> ContactStep for PadStictionStep<S> {
 #[cfg(test)]
 mod tests {
     use glam::Vec3;
+    use shipyard::McrnDartBlueprint;
     use world::{
-        CelestialSystem, CraftPose, McrnDartBlueprint, SolarProportions,
+        CelestialSystem, CraftPose, SolarProportions,
         VehicleAssembly,
     };
     use crate::controls::KeyMotion;

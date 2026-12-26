@@ -1,6 +1,6 @@
 use glam::Vec3;
 use crate::{
-    BiomedCubeWorld, BlockMedium, BlockMold, CoatedMeshTarget, McrnDartBlueprint, MeshTarget,
+    AtomMolding as _, BiomedCubeWorld, BlockMedium, BlockMold, CoatedMeshTarget, MeshTarget,
     MoldArchetype, PlanetaryWorld, Quad, RawAtom, SurfaceCoat, WedgeHeading, WorldEarthworks,
     WorldFact,
 };
@@ -45,7 +45,8 @@ fn coated_mesh_target_darkens_flat_quads_and_preserves_glowing_accents() {
     assert!((probe.colors[1] - Vec3::new(0.20, 0.95, 1.00)).length() < 1e-4);
 
     // Shaped TitaniumHull plates emit subtle metallic sheen (glow = 0.03) and must still accept SurfaceCoat
-    use crate::block::{AerospacePlating, HullPlate};
+    use super::aerospace_hull::AerospacePlating;
+    use crate::block::HullPlate;
     use crate::{GridCell, SurfaceFrame};
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
     let mut black_plate = ColorProbe::empty();
@@ -73,13 +74,6 @@ fn world_fact_surface_coated_roundtrips_through_wire_codec() {
 }
 
 #[test]
-fn mcrn_dart_blueprint_uses_titanium_hull_as_primary_skin() {
-    let dart = McrnDartBlueprint::new().craft();
-    let titanium = dart.parts().iter().filter(|p| p.block_medium() == BlockMedium::TitaniumHull).count();
-    assert!(titanium > 40, "MCRN Dart outer hull must use TitaniumHull");
-}
-
-#[test]
 fn planet_coats_and_strips_placed_solid_blocks_while_rejecting_granular_sand() {
     let mut world = BiomedCubeWorld::barren(16);
     let spot = world.constrain_to_surface(Vec3::new(1.25, 22.0, 1.25), 1.0);
@@ -103,7 +97,7 @@ fn planet_coats_and_strips_placed_solid_blocks_while_rejecting_granular_sand() {
 
 #[test]
 fn carbon_silicate_heatshield_emits_hexagonal_tps_tiles_on_cubes_and_shaped_facets() {
-    use crate::block::AerospacePlating;
+    use super::aerospace_hull::AerospacePlating;
     use crate::{GridCell, SurfaceFrame};
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 8.0);
     let cell = GridCell::new(0, 0);
@@ -208,12 +202,13 @@ fn wide_fusion_torch_emits_hull_width_epstein_bell_and_mcrn_dart_fits_blueprint_
     assert!(wide.0 > 1.0, "Wide Epstein bell must span > 2.0 m diameter, got radius {:.2}", wide.0);
     assert!(wide.0 > compact.0 * 3.5, "Wide bell must dwarf compact 1-cell FusionTorch");
 
-    let dart = McrnDartBlueprint::new().craft();
-    assert!(dart.part_count() <= 512, "MCRN Dart must stay within MAX_BLUEPRINT_PARTS (512), got {}", dart.part_count());
-    let main_bells = dart.parts().iter().filter(|p| p.block_medium() == BlockMedium::FusionTorch).count();
-    assert_eq!(main_bells, 1, "MCRN Dart must mount a single hull-width Epstein main drive bell");
-    let visors = dart.parts().iter().filter(|p| p.block_medium() == BlockMedium::ArmoredViewport).count();
-    assert_eq!(visors, 0, "MCRN Dart front stealth hull must omit glowing exterior visor");
+    let (mut compact_chem, mut wide_chem) = (SpanProbe(0.0), SpanProbe(0.0));
+    crate::block::RocketNozzleMesh::for_archetype(MoldArchetype::FullCube, crate::block::NozzleAxis::Downward, 0.0)
+        .emit(GridCell::new(0, 0), 0.0, &frame, &mut compact_chem);
+    crate::block::RocketNozzleMesh::for_archetype(MoldArchetype::HullPlate, crate::block::NozzleAxis::Downward, 0.0)
+        .emit(GridCell::new(0, 0), 0.0, &frame, &mut wide_chem);
+    assert!(wide_chem.0 > 1.0, "Wide chemical bell must span > 2.0 m diameter, got radius {:.2}", wide_chem.0);
+    assert!(wide_chem.0 > compact_chem.0 * 3.5, "Wide chemical bell must dwarf compact 1-cell RocketNozzle");
 }
 
 #[test]

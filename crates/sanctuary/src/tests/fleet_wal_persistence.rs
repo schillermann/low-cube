@@ -1,7 +1,8 @@
 use glam::Vec3;
+use shipyard::McrnDartBlueprint;
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, CraftBlueprint, CraftIdentity,
-    CraftPose, McrnDartBlueprint, MoldArchetype, PlanetaryWorld, VesselDeck,
+    CraftPose, MoldArchetype, PlanetaryWorld, VesselDeck,
     VesselSink, WorldEarthworks, WorldFact,
 };
 use crate::{
@@ -226,7 +227,7 @@ fn committed_crane_takeoff_and_park_survives_reboot_without_duplication() {
 fn test_moving_orbital_craft_persists_velocity_and_acceleration_across_wal_reboot() {
     let wal_path = std::env::temp_dir().join("sanctuary_orbital_motion_wal_test.wal");
     let _ = std::fs::remove_file(&wal_path);
-    let bp = world::McrnDartBlueprint::new().craft();
+    let bp = shipyard::McrnDartBlueprint::new().craft();
     let cid = bp.identity();
     let pose = CraftPose::parked(
         Vec3::new(0.0, 220.0, 0.0),

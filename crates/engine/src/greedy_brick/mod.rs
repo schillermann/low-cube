@@ -2,7 +2,7 @@ mod occlusion;
 mod slice_merge;
 
 use glam::Vec3;
-use world::{BlockMedium, Brick8, BrickCell, BrickCoord, LocalSlot, RawAtom};
+use voxel_prism::{BlockMedium, Brick8, BrickCell, BrickCoord, LocalSlot, RawAtom};
 use crate::instanced_module::ModuleInstance;
 use crate::packed_quad::{PackedQuad, Rgb565Swatch};
 use self::occlusion::{CornerOcclusion, SolidCubeMask};

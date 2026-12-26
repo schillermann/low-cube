@@ -1,5 +1,5 @@
 use glam::Vec3;
-use crate::MeshTarget;
+use crate::{AtomMolding as _, MeshTarget};
 use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
 use crate::relief::TurfScars;

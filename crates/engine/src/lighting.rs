@@ -1,5 +1,5 @@
 use glam::{Mat4, Vec3};
-use world::{MeshTarget, Quad};
+use voxel_prism::{MeshTarget, Quad};
 
 /// Compact `1024 × 1024` near-field directional Sun shadow map resolution (`4 MB` `Depth32Float`).
 pub const SUN_SHADOW_MAP_DIM: u32 = 1024;

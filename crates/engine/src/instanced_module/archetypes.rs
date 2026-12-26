@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{MachineKind, ScalableKind, SpaceModule};
+use voxel_prism::{MachineKind, ScalableKind, SpaceModule};
 
 /// Strict triangle ceiling (`< 150` triangles) per instanced `SpaceModule` archetype.
 pub const MAX_ARCHETYPE_TRIANGLES: u32 = 150;

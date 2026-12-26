@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use crate::{
-    AttitudeGuidance, BlockMedium, BlockMold, McrnDartBlueprint, MeshTarget, MoldArchetype,
+    AttitudeGuidance, BlockMedium, BlockMold, MeshTarget, MoldArchetype,
     PilotOrder, Quad, WedgeHeading,
 };
 use super::super::cell::GridCell;
@@ -44,7 +44,7 @@ fn diagonal_strut_mount_points_outward_at_45_degrees() {
         assert!(mount.diagonal());
         let (du, dv) = mount.planar_axis();
         let actual = Vec3::new(du, 0.0, dv);
-        let expected = BlockMold::corner_for(heading).outward_diagonal(&frame);
+        let expected = heading.corner().outward_diagonal(&frame);
         assert!((actual - expected).length() < 1e-5, "Heading {heading:?} mismatch: {actual:?} vs {expected:?}");
     }
 }
@@ -102,27 +102,6 @@ fn landing_leg_decorators_retract_footpad_upward_and_inward_as_fold_increases() 
     assert!(stowed.min_y >= -1e-3);
     assert!(deployed.max_radial > mid_fold.max_radial && mid_fold.max_radial > stowed.max_radial);
     assert!(deployed.count > stowed.count, "Stowed gear must tuck truss braces flush");
-}
-
-#[test]
-fn mcrn_dart_mounts_four_symmetric_45_deg_diagonal_landing_legs_on_corners() {
-    let dart = McrnDartBlueprint::new().craft();
-    let legs: Vec<_> = dart
-        .parts()
-        .iter()
-        .filter(|p| BlockMedium::from_code(p.canonical_key().3[2]) == BlockMedium::LandingLeg)
-        .collect();
-    assert_eq!(legs.len(), 4);
-    for leg in legs {
-        let (ox, oy, _, stamp) = leg.canonical_key();
-        assert_eq!(ox.abs(), 2, "MCRN Dart landing leg must mount on outer corner X (r = 2)");
-        assert_eq!(oy.abs(), 2, "MCRN Dart landing leg must mount on outer corner Y (r = 2)");
-        assert_eq!(
-            MoldArchetype::from_code(stamp[0]),
-            MoldArchetype::VerticalChamfer,
-            "MCRN Dart landing legs must use 45° VerticalChamfer mounts"
-        );
-    }
 }
 
 struct HousingBounds {

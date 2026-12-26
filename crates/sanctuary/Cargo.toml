@@ -1,6 +1,6 @@
 [package]
 name = "sanctuary"
-version = "0.223.0"
+version = "0.224.0"
 edition = "2024"
 
 [lib]
@@ -19,3 +19,6 @@ curve25519-dalek = { version = "4", default-features = false, features = ["alloc
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc", "std"] }
 sha2 = { version = "0.10", default-features = false }
 getrandom = "0.3"
+
+[dev-dependencies]
+shipyard = { path = "../shipyard" }

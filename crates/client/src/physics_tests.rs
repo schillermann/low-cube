@@ -160,7 +160,7 @@ fn test_doorframe_blocks_one_block_narrow_gap_and_low_lintel_but_allows_two_bloc
 fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     use winit::keyboard::KeyCode;
     use world::{
-        BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, McrnDartBlueprint, MoldArchetype,
+        BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, MoldArchetype,
         SignalCommand, WorldEarthworks,
     };
     use crate::attire::{CrewPhysique, EvaAttire};
@@ -182,7 +182,7 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     let avatar = spot + Vec3::new(0.0, 0.0, 3.0);
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
-    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &McrnDartBlueprint::new().craft()));
+    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &shipyard::McrnDartBlueprint::new().craft()));
 
     let mut hatch_hits = Vec::new();
     for y_step in 4..20 {
@@ -244,7 +244,7 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
 fn test_parked_mcrn_dart_ladder_climbs_from_ground_level() {
     use winit::keyboard::KeyCode;
     use world::{
-        BiomedCubeWorld, BlockMedium, McrnDartBlueprint, VehicleAssembly,
+        BiomedCubeWorld, BlockMedium, VehicleAssembly,
         WorldEarthworks,
     };
     use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
@@ -261,7 +261,7 @@ fn test_parked_mcrn_dart_ladder_climbs_from_ground_level() {
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.07, 40.0, 3.21), 0.0);
     let axes = glam::Quat::IDENTITY;
-    let dart = McrnDartBlueprint::new().craft();
+    let dart = shipyard::McrnDartBlueprint::new().craft();
     let assembly = VehicleAssembly::from_blueprint(dart, world::CraftPose::parked(spot, axes, Vec3::X));
     assert!(world.park_vehicle(assembly));
 

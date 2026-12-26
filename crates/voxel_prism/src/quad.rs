@@ -1,5 +1,16 @@
 use glam::Vec3;
-use crate::MeshTarget;
+
+/// Interface for objects accepting generated mesh primitives.
+pub trait MeshTarget {
+    fn push_quad(&mut self, quad: Quad);
+}
+
+/// Borrowed targets forward primitives so owned `MeshTarget` decorators can wrap `&mut dyn MeshTarget`.
+impl<T: MeshTarget + ?Sized> MeshTarget for &mut T {
+    fn push_quad(&mut self, quad: Quad) {
+        (**self).push_quad(quad);
+    }
+}
 
 /// Four ordered 3D corner vertices of a surface quad.
 #[derive(Clone, Copy, Debug)]

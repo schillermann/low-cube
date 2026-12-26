@@ -1,7 +1,5 @@
 use glam::Vec3;
-use crate::{MeshTarget, Quad};
-use crate::block::{CornerHeading, GridCell, WedgeHeading};
-use crate::frame::SurfaceFrame;
+use crate::{CornerHeading, GridCell, MeshTarget, Quad, SurfaceFrame, WedgeHeading};
 
 /// Natural top-layer crown topology of a discrete terrain cell derived from its 3x3 neighborhood.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

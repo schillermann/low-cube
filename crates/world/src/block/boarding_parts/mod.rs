@@ -1,7 +1,6 @@
 mod aperture;
 mod aperture_mesh;
 mod assembly;
-mod form;
 mod ladder;
 mod placed;
 
@@ -21,7 +20,7 @@ use self::assembly::{
 
 pub use self::aperture::HatchAperture;
 pub use self::assembly::HatchAssembly;
-pub use self::form::{HatchForm, HatchPose};
+pub use voxel_prism::{HatchForm, HatchPose};
 pub use self::ladder::BoardingLadderMesh;
 pub(crate) use self::placed::PlacedHatch;
 

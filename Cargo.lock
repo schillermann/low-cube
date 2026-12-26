@@ -20,7 +20,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
 name = "acoustics"
-version = "0.223.0"
+version = "0.224.0"
 dependencies = [
  "glam",
 ]
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "client"
-version = "0.223.0"
+version = "0.224.0"
 dependencies = [
  "acoustics",
  "arboard",
@@ -345,7 +345,9 @@ dependencies = [
  "pollster",
  "raw-window-handle",
  "sanctuary",
+ "shipyard",
  "smithay-clipboard",
+ "voxel_prism",
  "wgpu",
  "winit",
  "world",
@@ -544,13 +546,13 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "engine"
-version = "0.223.0"
+version = "0.224.0"
 dependencies = [
  "glam",
  "pollster",
  "ttf-parser",
+ "voxel_prism",
  "wgpu",
- "world",
 ]
 
 [[package]]
@@ -1744,13 +1746,14 @@ dependencies = [
 
 [[package]]
 name = "sanctuary"
-version = "0.223.0"
+version = "0.224.0"
 dependencies = [
  "chacha20poly1305",
  "curve25519-dalek",
  "getrandom 0.3.4",
  "glam",
  "sha2",
+ "shipyard",
  "world",
  "x25519-dalek",
 ]
@@ -1825,6 +1828,15 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "digest",
+]
+
+[[package]]
+name = "shipyard"
+version = "0.224.0"
+dependencies = [
+ "glam",
+ "voxel_prism",
+ "world",
 ]
 
 [[package]]
@@ -2205,6 +2217,13 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "voxel_prism"
+version = "0.224.0"
+dependencies = [
+ "glam",
+]
 
 [[package]]
 name = "walkdir"
@@ -2800,9 +2819,10 @@ dependencies = [
 
 [[package]]
 name = "world"
-version = "0.223.0"
+version = "0.224.0"
 dependencies = [
  "glam",
+ "voxel_prism",
 ]
 
 [[package]]

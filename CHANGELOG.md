@@ -8,6 +8,21 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.224.0] - 2026-12-26
+
+### Added
+- Added a hull-width chemical De Laval main rocket bell (`HullWidthNozzle`, `NozzleCollar`, `NozzleAssembly`, `ChemicalPlume`) to `RocketNozzleMesh` (`crates/world/src/block/space_parts/nozzle.rs`) selectable via `MoldArchetype::HullPlate`, paired with `WIDE_NOZZLE_THRUST` (`650.0`) in `RigidImpulse::with_bell_burn` and `PartPropulsion::bell_burn`.
+- Extracted foundational voxel/quad/brick/module primitives (`Quad`, `MeshTarget`, `HologramProjection`, `SurfaceFrame`, `GridCell`, `WedgeHeading`, `CornerHeading`, `CardinalTurn`, `MoldArchetype`, `SurfaceCoat`, `CoatedMeshTarget`, `TurfSod`, `HatchForm`, `HatchPose`, `BlockMedium`, `MiningEdge`, `NaturalCrown`, `ReliefCorner`, `Brick8`, `BrickArena`, `RawAtom`, `ModuleSpec`, `SpaceModule`) into `crates/voxel_prism`, completely decoupling `crates/engine` from `crates/world`.
+- Extracted compiled-in spacecraft blueprints (`McrnDartBlueprint`, `UnnVanguardBlueprint`, `UnnAscentPodBlueprint`) and their blueprint integration test suites (`craft_systems`, `crane_and_hatch`, `orbital_bugs`, `signal`) into the Pure-OOP leaf crate `crates/shipyard`, reducing incremental blueprint test rebuilds to ~0.22 s without invalidating `world`, `engine`, or `sanctuary`.
+
+### Changed
+- Updated `UnnVanguardBlueprint` and `UnnAscentPodBlueprint` (`crates/shipyard/src/unn_fleet/ring.rs`) from 9-bell chemical clusters to a single centered hull-width chemical main bell at `(0, 0, 0)` matching the Mars `McrnDartBlueprint` propulsion silhouette while preserving Earth liftoff (`TWR > 1.25`) without `FusionTorch` or `TitaniumHull`.
+- Updated `worlds/tes_world/chronicle.wal` so both UNN rockets mount the updated single-engine blueprints and relocated both UNN cranes onto flat, completely tree-free meadows near spawn (`UNN VANGUARD` at `(-1.25, -6.25)`, `UNN ASCENT POD` at `(-8.25, 5.25)`), verified via tree-canopy clearance assertions in `crates/client/src/blueprint/bundled_tests.rs`.
+- Split `AttitudeGuidance`/`CockpitAxes` (`crates/world/src/relief/vehicle_assembly/impulse/axes.rs`) and `MoldMiniature` (`crates/world/src/block/mold/miniature.rs`) to keep all modified source modules under 300 lines, and updated `AGENTS.md` with the 7-crate workspace layout.
+
+### Fixed
+- Updated crane-mounted airlock signal tests in `crates/shipyard/tests/signal.rs` to target the live `VesselSink` mounted hatch pose rather than a pre-`0.222.0` mast-aligned coordinate.
+
 ## [0.223.0] - 2026-12-25
 
 ### Added

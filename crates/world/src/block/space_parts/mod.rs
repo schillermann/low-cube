@@ -114,7 +114,8 @@ impl SpaceBlockMesh {
             }
             _ => match NozzleAxis::from_mold(self.archetype, self.heading) {
                 axis @ NozzleAxis::Downward => {
-                    RocketNozzleMesh::new(axis, axis.plume_glow(self.motion)).emit(cell, floor_elev, frame, target);
+                    RocketNozzleMesh::for_archetype(self.archetype, axis, axis.plume_glow(self.motion))
+                        .emit(cell, floor_elev, frame, target);
                 }
                 NozzleAxis::Attitude(mount) => {
                     AttitudeNozzleMesh::with_motion(mount, self.motion).emit(cell, floor_elev, frame, target);

@@ -1,5 +1,5 @@
-use crate::block::{BlockMedium, HatchForm, MoldArchetype, SurfaceCoat, WedgeHeading};
-use super::super::super::super::vehicle_assembly::VehiclePart;
+use voxel_prism::{BlockMedium, HatchForm, MoldArchetype, SurfaceCoat, WedgeHeading};
+use world::VehiclePart;
 use super::{HullRing, HullSection};
 
 /// `HullSection` stage mounting the hull-width Epstein drive bell, 4 diagonal landing legs, belly optic, and ladder (`0` fields).

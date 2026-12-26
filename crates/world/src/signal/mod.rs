@@ -1,6 +1,3 @@
-#[cfg(test)]
-mod tests;
-
 /// Discrete actuation command applied to a switchable block (`CockpitHatch` or `LaserBeacon`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SignalCommand {

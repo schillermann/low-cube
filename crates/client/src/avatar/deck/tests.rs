@@ -189,7 +189,7 @@ fn test_docked_ship_crew_resolves_nested_vessel_berth() {
 fn test_zero_g_cockpit_floats_weightlessly_when_engine_is_off() {
     let origin = Vec3::new(0.0, 260.0, 0.0);
     let mut world = OrbitalFleetWorld::wrapping(world::BiomedCubeWorld::barren_beveled(16, 1.0));
-    let bp = world::McrnDartBlueprint::new().craft();
+    let bp = shipyard::McrnDartBlueprint::new().craft();
     let ship_id = bp.identity();
     let lift = bp.wheel_ground_lift();
     let pose = world::CraftPose::parked(origin, glam::Quat::IDENTITY, Vec3::Z);
@@ -262,7 +262,7 @@ fn test_vacuum_eva_stops_against_sealed_exterior_rocket_hull_and_cannot_clip_thr
         world::CosmicFrame::DeepSpace([10, 0, 0]),
     );
     let mut world = OrbitalFleetWorld::wrapping(world::HeliosphereWorld::assembled(earth, eph, true));
-    let bp = world::McrnDartBlueprint::new().craft();
+    let bp = shipyard::McrnDartBlueprint::new().craft();
     let lift = bp.wheel_ground_lift();
     let pose = world::CraftPose::parked(
         Vec3::new(0.0, 0.0, 0.0),

@@ -118,7 +118,7 @@ impl ReliefDomain {
         let (cu, cv, base, effective) = SurfaceSightRay::new(eye, direction)
             .oriented_placement_for_mold(&self.frame, self.relief.as_ref(), half, half_size, avatar_pos, mold)?;
         self.relief.resolve_planned_site(cu, cv, base, effective.medium())?;
-        let ok = if let Some(spec) = crate::ModuleSpec::from_mold(effective) {
+        let ok = if let Some(spec) = effective.module_spec() {
             self.relief.stack_module_cell(cu, cv, base, spec)
         } else {
             let atom = effective.atom_for(direction, &self.frame);

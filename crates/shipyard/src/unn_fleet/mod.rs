@@ -8,8 +8,8 @@ pub use self::vanguard::UnnVanguardBlueprint;
 #[cfg(test)]
 mod tests {
     use glam::{Quat, Vec3};
-    use crate::block::BlockMedium;
-    use crate::relief::craft_entity::{BlueprintScreen, CraftBlueprint, CraftPose, LaunchReadiness, LaunchTriptych};
+    use voxel_prism::{BlockMedium, MoldArchetype};
+    use world::{BlueprintScreen, CraftBlueprint, CraftPose, LaunchReadiness, LaunchTriptych};
     use super::{UnnAscentPodBlueprint, UnnVanguardBlueprint};
 
     fn assert_earth_launchable(name: &str, bp: &CraftBlueprint) {
@@ -18,7 +18,19 @@ mod tests {
         assert!(bp.attitude_capable(), "{name} must have RCS attitude control");
         assert!(bp.thermal_shielded(), "{name} must be thermal-shielded");
         assert!(bp.camera_equipped(), "{name} must carry hull cameras");
-        assert!(!bp.fusion_equipped(), "{name} must use chemical RocketNozzles, not FusionTorch");
+        assert!(!bp.fusion_equipped(), "{name} must use chemical RocketNozzle, not FusionTorch");
+        let main_bells: Vec<_> = bp
+            .parts()
+            .iter()
+            .filter(|p| p.block_medium() == BlockMedium::RocketNozzle && !p.attitude_pod())
+            .collect();
+        assert_eq!(main_bells.len(), 1, "{name} must mount a single hull-width chemical main bell");
+        let (ox, oy, elev_q, stamp) = main_bells[0].canonical_key();
+        assert_eq!(
+            (ox, oy, elev_q, MoldArchetype::from_code(stamp[0])),
+            (0, 0, 0, MoldArchetype::HullPlate),
+            "{name} main bell must sit centered at (0, 0, 0) as HullPlate wide bell"
+        );
         assert!(bp.part_count() <= 512, "{name} part count {} exceeds 512 limit", bp.part_count());
         let titanium = bp.parts().iter().filter(|p| p.block_medium() == BlockMedium::TitaniumHull).count();
         assert_eq!(titanium, 0, "{name} must not require vacuum TitaniumHull");

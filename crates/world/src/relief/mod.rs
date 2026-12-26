@@ -2,7 +2,7 @@ mod aimed_face;
 mod cantilever_rig;
 mod clipmap;
 mod column_clearance;
-mod corner;
+pub(crate) mod corner { pub use voxel_prism::{NaturalCrown, ReliefCorner}; }
 mod craft_cluster;
 mod craft_entity;
 mod crust_vault;
@@ -63,8 +63,7 @@ pub(crate) use vessel_roster::{AlteredDomain, DomainAlteration, FleetVessels, Ri
 pub use craft_entity::{
     BlueprintCatalog, BlueprintScreen, CellRole, CockpitScreen, CraftBlueprint, CraftIdentity,
     CraftPose, DeckFrame, HelmLocks, HullOptic, HullVolume, HullWireframe, JetTone, LaunchReadiness,
-    LaunchTriptych, McrnDartBlueprint, OpticMount, SeatOccupancy, UnnAscentPodBlueprint,
-    UnnVanguardBlueprint, VesselSink, MAX_EXHAUST_JETS, MAX_WIRE_EDGES,
+    LaunchTriptych, OpticMount, SeatOccupancy, VesselSink, MAX_EXHAUST_JETS, MAX_WIRE_EDGES,
 };
 pub use crust_vault::CrustVault;
 pub use clipmap::{ClipmapLod, PlanetHeightClipmap};

@@ -1,4 +1,4 @@
-use super::cell::GridCell;
+use crate::cell::GridCell;
 
 const REGH_EFFORT_FLOOR_TENTHS: u32 = 3_200;
 const REGH_EFFORT_SPAN_TENTHS: u32 = 4_400;

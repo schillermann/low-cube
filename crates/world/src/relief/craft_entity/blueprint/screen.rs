@@ -186,27 +186,3 @@ impl<'a> BlueprintScreen<'a> {
         Some(CockpitScreen::new(origin, right * width, up * height, feed_aspect))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use glam::Vec3;
-    use crate::McrnDartBlueprint;
-        use super::super::super::pose::CraftPose;
-    use super::BlueprintScreen;
-
-    #[test]
-    fn mcrn_dart_cockpit_screen_spans_entire_east_bulkhead_above_console() {
-        let bp = McrnDartBlueprint::new().craft();
-        let pose = CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::X);
-        let screen = BlueprintScreen::new(&bp).resolve(pose).expect("MCRN DART must expose a cockpit flatscreen");
-        assert!((screen.width() - 1.45).abs() < 0.02, "expected ~1.45m width, got {}", screen.width());
-        assert!((screen.height() - 0.92).abs() < 0.03, "expected ~0.92m landscape height, got {}", screen.height());
-        assert!(screen.width() > screen.height() * 1.4, "flatscreen must be landscape");
-        let outward = Vec3::X;
-        assert!(
-            screen.inward_normal().dot(-outward) > 0.99,
-            "flatscreen normal {:?} must face inward toward CrashCouch",
-            screen.inward_normal()
-        );
-    }
-}

@@ -1,6 +1,6 @@
 use std::time::Instant;
 use glam::{Mat4, Vec3};
-use world::{
+use voxel_prism::{
     BlockMedium, Brick8, BrickArena, BrickCell, BrickCoord, BrickVolume, CardinalTurn, CellCoord,
     LocalSlot, MachineKind, MeshTarget, ModuleSpan, ModuleSpec, Quad, RawAtom, ScalableKind,
     SpaceModule,
@@ -290,7 +290,7 @@ fn test_frustum_ray_basis_never_inverts_sky_across_all_six_orientations() {
 fn test_axis_quad_pack_keeps_triangular_slope_walls_in_free_quads() {
     let mut batch = QuadBatch::empty();
     let (a, b, c) = (Vec3::new(0.5, 0.0, 0.0), Vec3::new(0.5, 0.0, 0.5), Vec3::new(0.5, 0.5, 0.5));
-    batch.push_quad(world::Quad::new(a, b, c, a, Vec3::X, Vec3::new(0.3, 0.6, 0.2)));
+    batch.push_quad(voxel_prism::Quad::new(a, b, c, a, Vec3::X, Vec3::new(0.3, 0.6, 0.2)));
     assert!(batch.packed_slice().is_empty(), "Triangular slope side wall must never be inflated into a rectangular PackedQuad");
     assert_eq!(batch.free_slice().len(), 1, "Triangular slope side wall must stay in FreeQuad");
 }

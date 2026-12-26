@@ -1,0 +1,7 @@
+[package]
+name = "voxel_prism"
+version = "0.224.0"
+edition = "2021"
+
+[dependencies]
+glam = "0.29"

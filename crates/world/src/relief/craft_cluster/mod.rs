@@ -3,7 +3,7 @@ mod dock_probe;
 mod helm;
 
 use glam::Vec3;
-use crate::MeshTarget;
+use crate::{AtomMolding as _, MeshTarget};
 use crate::block::{BlockMedium, GridCell, WedgeHeading};
 use crate::brick_arena::{BrickCell, BrickStructure, CellCoord, ModuleSpec, RawAtom};
 use crate::frame::SurfaceFrame;

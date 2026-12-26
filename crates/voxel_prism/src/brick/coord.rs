@@ -1,5 +1,5 @@
 use glam::DVec3;
-use crate::block::GridCell;
+use crate::GridCell;
 
 /// Discrete `0.5 m` 3D voxel coordinate `(u, v, w)` inside a local grid body or planetary face (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

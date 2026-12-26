@@ -11,8 +11,8 @@ use crate::MeshTarget;
 use crate::presence::DrivenCraft;
 pub use self::blueprint::{
     BlueprintScreen, CellRole, CockpitScreen, CraftBlueprint, ExhaustJet, HullOptic, HullWireframe,
-    JetTone, LaunchReadiness, LaunchTriptych, McrnDartBlueprint, OpticMount, UnnAscentPodBlueprint,
-    UnnVanguardBlueprint, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS, MAX_WIRE_EDGES,
+    JetTone, LaunchReadiness, LaunchTriptych, OpticMount, WireframeCell, MAX_EXHAUST_JETS,
+    MAX_WIRE_CELLS, MAX_WIRE_EDGES,
 };
 pub use self::deck::{DeckFrame, HullVolume};
 pub use self::identity::CraftIdentity;

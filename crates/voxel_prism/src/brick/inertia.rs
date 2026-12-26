@@ -1,5 +1,5 @@
 use glam::{DMat3, DVec3};
-use crate::block::GridCell;
+use crate::GridCell;
 use super::atom::RawAtom;
 use super::brick::BrickCell;
 use super::coord::CellCoord;
@@ -159,7 +159,7 @@ pub enum DismantledSpan {
 }
 
 impl DismantledSpan {
-    pub const fn medium(self) -> Option<crate::block::BlockMedium> {
+    pub const fn medium(self) -> Option<crate::BlockMedium> {
         match self {
             Self::Vacant => None,
             Self::Atom { atom, .. } => Some(atom.medium()),

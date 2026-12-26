@@ -1,11 +1,13 @@
 [package]
 name = "client"
-version = "0.223.0"
+version = "0.224.0"
 edition = "2021"
 
 [dependencies]
 acoustics = { path = "../acoustics" }
+voxel_prism = { path = "../voxel_prism" }
 world = { path = "../world" }
+shipyard = { path = "../shipyard" }
 engine = { path = "../engine" }
 sanctuary = { path = "../sanctuary" }
 glam = "0.29"

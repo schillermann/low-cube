@@ -225,7 +225,7 @@ fn test_airlock_ignores_f_key_and_occupied_hand_but_cycles_with_free_hand() {
     let far = spot + Vec3::Z * 3.0;
     let rig_mold = BlockMold::cube().in_medium(BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(rig_eye, Vec3::NEG_Y, far, rig_mold));
-    assert!(world.build_rig_blueprint(rig_eye, Vec3::NEG_Y, &world::McrnDartBlueprint::new().craft()));
+    assert!(world.build_rig_blueprint(rig_eye, Vec3::NEG_Y, &shipyard::McrnDartBlueprint::new().craft()));
 
     let panel_eye = (8..18)
         .map(|s| spot + Vec3::new(0.62, (s as f32) * 0.5, -3.0))

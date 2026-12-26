@@ -2,7 +2,6 @@ use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
 use super::super::cell::GridCell;
-use super::super::mold::BlockMold;
 use super::super::shape::VoxelShape;
 use super::super::vertical_chamfer::VerticalChamfer;
 use super::super::wedge::WedgeHeading;
@@ -167,7 +166,7 @@ impl<S> FlushCornerPod<S> {
 
 impl<S: RcsSculpture> RcsSculpture for FlushCornerPod<S> {
     fn emit(&self, cell: GridCell, floor_elev: f32, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let corner = BlockMold::corner_for(self.heading);
+        let corner = self.heading.corner();
         let stealth_armor = Vec3::new(0.13, 0.14, 0.16);
         VerticalChamfer::new(corner).emit_shape(cell, floor_elev, frame, stealth_armor, target);
 

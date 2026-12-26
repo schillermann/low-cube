@@ -250,7 +250,8 @@ impl LaunchMonitor {
 #[cfg(test)]
 mod tests {
     use glam::Vec3;
-    use world::{CraftPose, LaunchTriptych, McrnDartBlueprint, MeshTarget, Quad};
+    use shipyard::McrnDartBlueprint;
+    use world::{CraftPose, LaunchTriptych, MeshTarget, Quad};
     use super::LaunchMonitor;
 
     struct QuadTally {

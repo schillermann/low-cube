@@ -1,5 +1,5 @@
 use glam::Vec3;
-use crate::block::GridCell;
+use crate::cell::GridCell;
 
 /// Orthogonal planar coordinate frame of a cubic planetary face or deck (`3` strictly private fields).
 #[derive(Clone, Copy, Debug)]

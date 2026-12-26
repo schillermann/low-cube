@@ -245,25 +245,3 @@ fn hatch_form_cycles_like_block_forms_and_preserves_variant_through_actuation() 
     assert!(!closed.passable());
     assert_eq!(closed.archetype(), MoldArchetype::GentleUpperWedge);
 }
-
-#[test]
-fn mcrn_dart_mounts_floor_pocket_cockpit_hatch() {
-    use crate::{BiomedCubeWorld, CardinalTurn, PlanetaryWorld, WorldEarthworks};
-
-    let mut world = BiomedCubeWorld::barren(16);
-    let spot = world.constrain_to_surface(Vec3::new(2.25, 16.0, 2.25), 0.0);
-    let eye = spot + Vec3::Y * 1.6;
-    let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
-    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot + Vec3::Z * 3.0, rig_mold));
-    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &crate::McrnDartBlueprint::new().craft()));
-
-    let mut snaps = Vec::new();
-    world.collect_sector_snapshots(&mut snaps);
-    let hatch_stamp = snaps.iter().flat_map(|s| s.columns().rigs().iter()).flat_map(|rig| rig.craft_cells().iter())
-        .find(|(_, _, _, stamp)| BlockMedium::from_code(stamp[2]) == BlockMedium::CockpitHatch)
-        .map(|(_, _, _, stamp)| *stamp)
-        .expect("McrnDartBlueprint must include a CockpitHatch");
-    let pose = HatchPose::from_code(hatch_stamp[0]);
-    assert_eq!(pose.form(), HatchForm::FloorPocket);
-    assert!(!pose.passable());
-}

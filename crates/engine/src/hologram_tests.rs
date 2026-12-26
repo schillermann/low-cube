@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{HologramProjection, MeshTarget, Quad};
+use voxel_prism::{HologramProjection, MeshTarget, Quad};
 use crate::{HoloAuraTarget, LuminanceHarvestTarget, PointLightCluster, QuadBatch};
 
 fn unit_axis_quad(glow: f32) -> Quad {

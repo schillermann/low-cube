@@ -1,7 +1,8 @@
 use glam::{Quat, Vec3};
-use crate::{
+use shipyard::McrnDartBlueprint;
+use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CosmicFrame, CraftPose, HeliosphereWorld,
-    McrnDartBlueprint, MountDomain, OrbitalFleetWorld, PlanetaryWorld, SignalCommand,
+    MountDomain, OrbitalFleetWorld, PlanetaryWorld, SignalCommand,
     SolarEphemeris, SolarProportions, SurfaceCoat, VehicleAssembly, VesselDeck,
     WorldEarthworks,
 };
@@ -47,7 +48,7 @@ fn test_orbital_fleet_aimed_face_coat_hologram_and_hatch_signal_work_in_deep_spa
     assert!(world.opaque_at(hatch_world), "Sealed hatch must be solid before toggling");
 
     // Actuate hatch open via apply_signal_at on the jamb panel (Bug #1).
-    let target = face.transfer(|c, n, _, _| c - n * crate::AimedFace::HALF_SPAN);
+    let target = face.transfer(|c, n, _, _| c - n * world::AimedFace::HALF_SPAN);
     assert_eq!(world.apply_signal_at(target, SignalCommand::Toggle), Some(true));
     assert_eq!(world.apply_signal_at(target, SignalCommand::HatchStage(8)), Some(true));
     assert!(

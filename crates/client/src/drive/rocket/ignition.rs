@@ -134,7 +134,8 @@ mod tests {
 
     #[test]
     fn toggle_landing_gear_smoothly_folds_and_redeploys_during_flight() {
-        use world::{CelestialSystem, CraftPose, GearFold, McrnDartBlueprint, VehicleAssembly};
+        use shipyard::McrnDartBlueprint;
+        use world::{CelestialSystem, CraftPose, GearFold, VehicleAssembly};
         use crate::controls::KeyMotion;
         use super::super::super::CraftDrive;
         use super::super::RocketDrive;
@@ -161,8 +162,9 @@ mod tests {
 
     #[test]
     fn stowed_landing_gear_persists_across_orbital_helm_release_and_reboarding() {
+        use shipyard::McrnDartBlueprint;
         use world::{
-            BiomedCubeWorld, CraftPose, GearFold, McrnDartBlueprint, OrbitalFleetWorld,
+            BiomedCubeWorld, CraftPose, GearFold, OrbitalFleetWorld,
             VehicleAssembly, VesselPhysics, WorldEarthworks,
         };
         use crate::controls::KeyMotion;

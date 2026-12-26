@@ -1,4 +1,4 @@
-use crate::block::{BlockMedium, BlockMold, CardinalTurn};
+use crate::{BlockMedium, CardinalTurn};
 use super::coord::{AnchorOffset, CellCoord};
 use super::module::{MachineKind, ScalableKind, SpaceModule, MAX_MODULE_AXIS_CELLS};
 
@@ -96,10 +96,9 @@ impl ModuleSpec {
         }
     }
 
-    pub const fn from_mold(mold: BlockMold) -> Option<Self> {
-        let bytes = mold.chronicle_bytes();
+    pub const fn from_chronicle_stamp(bytes: [u8; 3]) -> Option<Self> {
         let turn = CardinalTurn::from_code(bytes[1]);
-        match SpaceModule::from_medium(mold.medium()) {
+        match SpaceModule::from_medium(BlockMedium::from_code(bytes[2])) {
             Some(SpaceModule::Machine(k)) => Some(Self::machine(k, turn)),
             Some(SpaceModule::Scalable(k)) => {
                 let (b, t, h) = match bytes[0] & 0x0F {

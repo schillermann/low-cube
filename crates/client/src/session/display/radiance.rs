@@ -218,7 +218,8 @@ mod tests {
 
     #[test]
     fn test_vertical_step_scroll_matches_fresh_radiance_bake_and_stationary_vessel_streams_zero_quads() {
-        use world::{CraftPose, McrnDartBlueprint, Quad};
+        use shipyard::McrnDartBlueprint;
+        use world::{CraftPose, Quad};
         use super::super::vessel_stage::VesselStage;
 
         let world = world::BiomedCubeWorld::seeded(16, WorldSeed::new(7));

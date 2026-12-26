@@ -1,9 +1,8 @@
 mod sections;
 
 use glam::Vec3;
-use crate::block::{BlockMedium, BlockMold, MoldArchetype, SurfaceCoat, WedgeHeading};
-use super::super::super::vehicle_assembly::VehiclePart;
-use super::CraftBlueprint;
+use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
+use world::{BlockMold, CraftBlueprint, VehiclePart};
 use self::sections::{DriveStage, PinchedWaist, PropulsionSkirt, StealthNose, TacticalCockpit};
 
 /// Focused 1-method contract for composable spacecraft hull section stages.
@@ -150,7 +149,7 @@ impl McrnDartBlueprint {
 
 #[cfg(test)]
 mod tests {
-    use crate::block::BlockMedium;
+    use voxel_prism::BlockMedium;
     use super::sections::{DriveStage, PinchedWaist, PropulsionSkirt, StealthNose, TacticalCockpit};
     use super::{HullSection, HullStages, McrnDartBlueprint};
 

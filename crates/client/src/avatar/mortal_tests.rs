@@ -143,7 +143,8 @@ fn offworld_single_tick_blackout_stays_perished_until_earth_reanchor() {
 fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
     use glam::Quat;
     use winit::keyboard::KeyCode;
-    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly};
+    use shipyard::McrnDartBlueprint;
+    use world::{CraftPose, VehicleAssembly};
     use crate::attire::{SightMode, StrideRhythm};
     use crate::controls::{InputTrigger, KeyboardControls as _};
     use crate::earthworks::PalmEarthworks;
@@ -208,7 +209,8 @@ fn rocket_high_g_burn_narrows_live_cockpit_fov_and_relaxes_after_cutoff() {
 fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
     use glam::Quat;
     use winit::keyboard::KeyCode;
-    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly};
+    use shipyard::McrnDartBlueprint;
+    use world::{CraftPose, VehicleAssembly};
     use crate::attire::{SightMode, StrideRhythm};
     use crate::controls::{InputTrigger, KeyboardControls as _};
     use crate::earthworks::PalmEarthworks;
@@ -263,7 +265,8 @@ fn lethal_high_g_death_cuts_engine_before_parking_abandoned_rocket() {
 
 #[test]
 fn passenger_and_standing_deck_crew_suffer_high_g_strain_during_burn() {
-    use world::{CraftPose, McrnDartBlueprint, VehicleAssembly};
+    use shipyard::McrnDartBlueprint;
+    use world::{CraftPose, VehicleAssembly};
     use crate::drive::VehiclePilot;
     use crate::order::LocomotionOrder;
     use crate::posture::AvatarPosture;

@@ -174,12 +174,37 @@ impl<P: HullPerch> HullPerch for DoorwayGuardedPerch<'_, P> {
 
 #[cfg(test)]
 mod tests {
-        use super::super::blueprint::McrnDartBlueprint;
+    use crate::block::{BlockMold, HatchForm, MoldArchetype, WedgeHeading};
+    use super::super::super::vehicle_assembly::VehiclePart;
     use super::*;
+
+    fn cockpit_fixture() -> CraftBlueprint {
+        let part = |ox: i32, oy: i32, layer: i32, arch: MoldArchetype, h: WedgeHeading, med: BlockMedium| {
+            VehiclePart::new((ox, oy), (layer as f32) * 0.5, BlockMold::atom_from_stamp([arch.code(), h.code(), med.code()]))
+        };
+        let mut parts = Vec::new();
+        for ox in -1..=1 {
+            for oy in -1..=1 {
+                parts.push(part(ox, oy, 9, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::TitaniumHull));
+            }
+        }
+        parts.push(part(0, 0, 10, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::CrashCouch));
+        parts.push(part(0, -2, 10, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::South, BlockMedium::CockpitHatch));
+        parts.push(part(0, 0, 15, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera));
+        for oy in -1..=1 {
+            let med = if oy == 0 { BlockMedium::FlightConsole } else { BlockMedium::CabinPanel };
+            parts.push(part(2, oy, 10, MoldArchetype::HullPlate, WedgeHeading::East, BlockMedium::TitaniumHull));
+            parts.push(part(2, oy, 11, MoldArchetype::HullPlate, WedgeHeading::East, med));
+            parts.push(part(2, oy, 12, MoldArchetype::HullPlate, WedgeHeading::East, BlockMedium::TitaniumHull));
+            parts.push(part(2, oy, 13, MoldArchetype::HullPlate, WedgeHeading::East, BlockMedium::TitaniumHull));
+            parts.push(part(2, oy, 14, MoldArchetype::HullPlate, WedgeHeading::East, BlockMedium::TitaniumHull));
+        }
+        CraftBlueprint::commission(Vec3::ZERO, parts)
+    }
 
     #[test]
     fn clearance_decorator_rejects_wall_block_and_dedicated_seat_routes_flatscreen_to_crash_couch() {
-        let bp = McrnDartBlueprint::new().craft();
+        let bp = cockpit_fixture();
         let pose = CraftPose::parked(
             Vec3::new(0.25, 8.0, 0.25),
             glam::Quat::IDENTITY,
@@ -224,7 +249,7 @@ mod tests {
 
     #[test]
     fn doorway_guarded_perch_rejects_closed_cockpit_hatch() {
-        let bp = McrnDartBlueprint::new().craft();
+        let bp = cockpit_fixture();
         let pose = CraftPose::parked(
             Vec3::new(0.25, 8.0, 0.25),
             glam::Quat::IDENTITY,

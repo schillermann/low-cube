@@ -1,4 +1,4 @@
-use super::super::mold::MoldArchetype;
+use crate::archetype::MoldArchetype;
 
 /// Opening mechanism variant encoded as a `CockpitHatch` block form.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

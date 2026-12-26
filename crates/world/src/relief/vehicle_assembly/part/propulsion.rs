@@ -97,7 +97,8 @@ impl<'a> PartPropulsion<'a> {
         let mass_center = frame.point_at(uc, vc, self.floor_elev + 0.25);
         let thrust_dir = axis.thrust_vector(frame).normalize_or_zero();
         let throttle = order.bell_throttle(thrust_dir, axes);
-        impulse.with_bell_burn(mass_center - center_of_mass, thrust_dir, throttle)
+        let wide_bell = MoldArchetype::from_code(self.shape.shape_stamp()[0]) == MoldArchetype::HullPlate;
+        impulse.with_bell_burn(mass_center - center_of_mass, thrust_dir, throttle, wide_bell)
     }
 
     pub(super) fn fusion_burn(

@@ -1,3 +1,4 @@
+use crate::AtomMolding as _;
 use crate::block::{BlockMedium, GridCell};
 use crate::brick_arena::{BrickStructure, CellCoord, ModuleSpec, RawAtom};
 use crate::frame::SurfaceFrame;

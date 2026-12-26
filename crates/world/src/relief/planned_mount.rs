@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::block::{BlockMedium, BlockMold, GridCell};
 use crate::frame::SurfaceFrame;
-use crate::{HologramProjection, MeshTarget, Quad};
+use crate::{AtomMolding as _, HologramProjection, MeshTarget, Quad};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
@@ -176,7 +176,7 @@ impl PlannedMount {
     /// Emits the shape-faithful luminous hologram preview and 3D corner docking brackets.
     pub fn emit_hologram(&self, target: &mut dyn MeshTarget) {
         let mut projected = HologramProjection::new(target);
-        if let Some(spec) = crate::ModuleSpec::from_mold(self.mold) {
+        if let Some(spec) = self.mold.module_spec() {
             let (u, v, z) = self.site.cell_coordinates();
             let anchor = crate::CellCoord::from_floor(u, v, z, 0.0);
             let mut shifted = BracketShiftTarget { shift: self.site.shift, col: self.domain.bracket_color(), inner: &mut projected };
@@ -234,7 +234,7 @@ impl PlannedMount {
         let (u0, v0, z0) = self.site.cell_coordinates();
         let (u1, v1, z1) = end_mount.site.cell_coordinates();
         let (anchor, spec) = if u0 == u1 && v0 == v1 && extra_height_steps == 0 {
-            (crate::CellCoord::from_floor(u0, v0, z0, 0.0), crate::ModuleSpec::from_mold(self.mold)?)
+            (crate::CellCoord::from_floor(u0, v0, z0, 0.0), self.mold.module_spec()?)
         } else {
             let (anc, span) = crate::ModuleSpan::dragged_between(
                 crate::CellCoord::from_floor(u0, v0, z0, 0.0),

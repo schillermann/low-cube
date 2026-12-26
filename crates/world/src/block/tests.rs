@@ -1,5 +1,6 @@
 use glam::Vec3;
 use super::{BlockMedium, CornerHeading, MoldArchetype, WedgeHeading};
+use crate::AtomMolding as _;
 use crate::brick_arena::{AtomKind, GranularFlag, RawAtom};
 use crate::frame::SurfaceFrame;
 

@@ -115,7 +115,7 @@ impl ModuleGpuBank {
 
         let mut slices = [ArchetypeSlice::new(0, 0, 0); 11];
         for (i, slot) in slices.iter_mut().enumerate() {
-            if let Some(m) = world::SpaceModule::from_code((i as u8) + 1) {
+            if let Some(m) = voxel_prism::SpaceModule::from_code((i as u8) + 1) {
                 *slot = cpu.slice_for(m);
             }
         }

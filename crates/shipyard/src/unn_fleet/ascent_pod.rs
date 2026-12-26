@@ -1,10 +1,9 @@
 use glam::Vec3;
-use crate::block::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
-use crate::relief::vehicle_assembly::VehiclePart;
-use super::super::CraftBlueprint;
+use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
+use world::{CraftBlueprint, VehiclePart};
 use super::ring::{UnnHullRing, UnnSection, UnnStages};
 
-/// `UnnSection` mounting Variant A's 5-bell chemical cluster, diagonal landing struts, belly optic, and ladder (`0` fields).
+/// `UnnSection` mounting Variant A's single hull-width chemical main bell, diagonal landing struts, belly optic, and ladder (`0` fields).
 struct AscentPodSkirt;
 
 impl AscentPodSkirt {

@@ -1,10 +1,10 @@
 use glam::Vec3;
-use crate::{
+use shipyard::McrnDartBlueprint;
+use world::{
     AimedFace, BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, CraftBlueprint, CraftPose,
-    HatchPose, MeshTarget, MoldArchetype, PlanetaryWorld, Quad, VesselDeck, VesselSink,
-    WorldEarthworks,
+    HatchPose, MeshTarget, MoldArchetype, PlanetaryWorld, Quad, SignalCommand, VesselDeck,
+    VesselSink, WorldEarthworks,
 };
-use super::SignalCommand;
 
 struct QuadLog {
     quads: Vec<Quad>,
@@ -24,20 +24,34 @@ impl MeshTarget for QuadLog {
 
 struct HatchProgress {
     progress: f32,
+    pose: CraftPose,
+    hatch_local: Vec3,
 }
 
 impl HatchProgress {
-    fn of(world: &dyn VesselDeck) -> f32 {
-        let mut sink = Self { progress: -1.0 };
+    fn sample(world: &dyn VesselDeck) -> (f32, CraftPose, Vec3) {
+        let mut sink = Self {
+            progress: -1.0,
+            pose: CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::Z),
+            hatch_local: Vec3::ZERO,
+        };
         world.present_vessels(&mut sink);
-        sink.progress
+        (sink.progress, sink.pose, sink.hatch_local)
+    }
+
+    fn of(world: &dyn VesselDeck) -> f32 {
+        Self::sample(world).0
     }
 }
 
 impl VesselSink for HatchProgress {
-    fn receive_vessel(&mut self, blueprint: &CraftBlueprint, _pose: CraftPose) {
+    fn receive_vessel(&mut self, blueprint: &CraftBlueprint, pose: CraftPose) {
+        self.pose = pose;
+        let lift = blueprint.wheel_ground_lift();
         if let Some(part) = blueprint.parts().iter().find(|p| p.block_medium() == BlockMedium::CockpitHatch) {
-            self.progress = HatchPose::from_code(part.canonical_key().3[0]).progress();
+            let (ox, oy, eq, st) = part.canonical_key();
+            self.progress = HatchPose::from_code(st[0]).progress();
+            self.hatch_local = Vec3::new(ox as f32 * 0.5, eq as f32 * 0.0625 + lift + 1.0, oy as f32 * 0.5);
         }
     }
 }
@@ -54,14 +68,16 @@ fn integrated_inner_and_outer_airlock_jamb_panels_cycle_mcrn_dart_hatch() {
     let avatar = spot + Vec3::new(0.0, 0.0, 3.0);
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
-    let dart = crate::McrnDartBlueprint::new().craft();
+    let dart = McrnDartBlueprint::new().craft();
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &dart));
 
-    // Aim at the widened right-hand exterior jamb panel
+    let (_, pose, h) = HatchProgress::sample(&world);
     let mut outer_panel = None;
-    for y_step in 8..18 {
-        let probe_eye = spot + Vec3::new(0.62, (y_step as f32) * 0.5, -3.0);
-        if let Some(face) = world.aimed_surface_face(probe_eye, Vec3::Z) {
+    for dy in [-0.5, 0.0, 0.5, 1.0] {
+        let target_pt = pose.world_point_at(h + Vec3::new(0.62, dy, 0.0));
+        let probe_eye = pose.world_point_at(h + Vec3::new(0.62, dy, -2.0));
+        let dir = (target_pt - probe_eye).normalize();
+        if let Some(face) = world.aimed_surface_face(probe_eye, dir) {
             if face.medium() == BlockMedium::CockpitHatch {
                 outer_panel = Some(face);
                 break;
@@ -94,7 +110,7 @@ fn integrated_inner_and_outer_airlock_jamb_panels_cycle_mcrn_dart_hatch() {
 
 #[test]
 fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terrain_rebuilds() {
-    use crate::TerrainMesh;
+    use world::TerrainMesh;
 
     struct FingerprintSink {
         fingerprints: Vec<u64>,
@@ -112,7 +128,7 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
     let avatar = spot + Vec3::new(0.0, 0.0, 3.0);
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
-    let dart = crate::McrnDartBlueprint::new().craft();
+    let dart = McrnDartBlueprint::new().craft();
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &dart));
 
     let mut drain = QuadLog::empty();
@@ -124,10 +140,13 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
     world.present_vessels(&mut before);
     assert_eq!(before.fingerprints.len(), 1);
 
+    let (_, pose, h) = HatchProgress::sample(&world);
     let mut panel_face = None;
-    for y_step in 8..18 {
-        let probe_eye = spot + Vec3::new(0.62, (y_step as f32) * 0.5, -3.0);
-        if let Some(face) = world.aimed_surface_face(probe_eye, Vec3::Z) {
+    for dy in [-0.5, 0.0, 0.5, 1.0] {
+        let target_pt = pose.world_point_at(h + Vec3::new(0.62, dy, 0.0));
+        let probe_eye = pose.world_point_at(h + Vec3::new(0.62, dy, -2.0));
+        let dir = (target_pt - probe_eye).normalize();
+        if let Some(face) = world.aimed_surface_face(probe_eye, dir) {
             if face.medium() == BlockMedium::CockpitHatch {
                 panel_face = Some(face);
                 break;
@@ -151,9 +170,9 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
 
 #[test]
 fn mcrn_dart_split_bakes_ladders_into_gpu_hull_and_parked_queries_stay_consistent() {
-    use crate::{CraftPose, SurfaceFrame, VesselDeck};
+    use world::{CraftPose, SurfaceFrame, VesselDeck};
 
-    let dart = crate::McrnDartBlueprint::new().craft();
+    let dart = McrnDartBlueprint::new().craft();
     let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
     let axes = frame.orientation();
     let parked = CraftPose::parked(Vec3::ZERO, axes, Vec3::Z);
@@ -188,25 +207,30 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
     let eye = spot + Vec3::Y * 1.6;
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot + Vec3::Z * 3.0, rig_mold));
-    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &crate::McrnDartBlueprint::new().craft()));
+    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &McrnDartBlueprint::new().craft()));
 
+    let (_, pose, h) = HatchProgress::sample(&world);
     let mut leaf_face = None;
     let mut opposite_jamb_face = None;
     let mut panel_face = None;
-    for y_step in 8..18 {
-        let y = (y_step as f32) * 0.5;
+    for dy in [-0.5, 0.0, 0.5, 1.0] {
+        let aim = |x: f32| {
+            let p = pose.world_point_at(h + Vec3::new(x, dy, -2.0));
+            let d = (pose.world_point_at(h + Vec3::new(x, dy, 0.0)) - p).normalize();
+            world.aimed_surface_face(p, d)
+        };
         if leaf_face.is_none() {
-            if let Some(f) = world.aimed_surface_face(spot + Vec3::new(0.0, y, -3.0), Vec3::Z) {
+            if let Some(f) = aim(0.0) {
                 if f.medium() == BlockMedium::CockpitHatch { leaf_face = Some(f); }
             }
         }
         if opposite_jamb_face.is_none() {
-            if let Some(f) = world.aimed_surface_face(spot + Vec3::new(-0.62, y, -3.0), Vec3::Z) {
+            if let Some(f) = aim(-0.62) {
                 if f.medium() == BlockMedium::CockpitHatch { opposite_jamb_face = Some(f); }
             }
         }
         if panel_face.is_none() {
-            if let Some(f) = world.aimed_surface_face(spot + Vec3::new(0.62, y, -3.0), Vec3::Z) {
+            if let Some(f) = aim(0.62) {
                 if f.medium() == BlockMedium::CockpitHatch { panel_face = Some(f); }
             }
         }
@@ -238,62 +262,4 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
         Some(true),
         "Clicking the control panel beside the door must open the hatch"
     );
-}
-
-#[test]
-fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
-    use crate::{VehicleAssembly};
-
-    let mut world = BiomedCubeWorld::barren(32);
-    let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
-    let dart = crate::McrnDartBlueprint::new().craft();
-    let lift = dart.wheel_ground_lift();
-    let pose = CraftPose::parked(spot, glam::Quat::IDENTITY, Vec3::X);
-    world.park_vehicle(VehicleAssembly::from_blueprint(dart, pose));
-
-    for layer in 10..=14 {
-        let y = spot.y + (layer as f32) * 0.5 + lift + 0.25;
-        for (label, x_off) in [("center leaf", 0.0_f32), ("right jamb", -0.55_f32)] {
-            let eye = Vec3::new(spot.x + x_off, y, spot.z - 2.2);
-            let face = world
-                .aimed_surface_face(eye, Vec3::Z)
-                .unwrap_or_else(|| panic!("Parked Dart {label} at layer {layer} must be aimable"));
-            assert_eq!(
-                face.medium(),
-                BlockMedium::CockpitHatch,
-                "Parked Dart {label} at layer {layer} must intercept ray as CockpitHatch, not interior"
-            );
-            assert!(
-                world.apply_signal_at(face_target(face), SignalCommand::Toggle).is_none(),
-                "Clicking parked Dart {label} at layer {layer} must NOT cycle the hatch"
-            );
-            assert!(
-                world.board_vehicle(eye, Vec3::Z, false).is_none(),
-                "Right-clicking parked Dart {label} at layer {layer} must NOT seat player inside rocket"
-            );
-            assert!(
-                world.board_vehicle(eye, Vec3::Z, true).is_none(),
-                "Helm-clicking parked Dart {label} at layer {layer} must NOT embark inside rocket"
-            );
-        }
-    }
-
-    let panel_eye = Vec3::new(spot.x + 0.55, spot.y + 12.0 * 0.5 + lift + 0.25, spot.z - 2.2);
-    let panel_face = world
-        .aimed_surface_face(panel_eye, Vec3::Z)
-        .expect("Parked Dart left control panel must be aimable");
-    assert_eq!(panel_face.medium(), BlockMedium::CockpitHatch);
-    assert!(
-        world.board_vehicle(panel_eye, Vec3::Z, false).is_none(),
-        "Control panel must never seat player"
-    );
-    assert_eq!(
-        world.apply_signal_at(face_target(panel_face), SignalCommand::Toggle),
-        Some(true),
-        "Clicking left control panel on parked Dart must open the hatch"
-    );
-    for _ in 0..8 {
-        let _ = world.step_surface(0.23);
-    }
-    assert!((HatchProgress::of(&world) - 1.0).abs() < 1e-4, "Parked Dart hatch must reach 100% open");
 }

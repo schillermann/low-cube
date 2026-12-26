@@ -3,10 +3,10 @@ mod airlock_panel;
 mod blueprint_block;
 mod boarding_parts;
 mod cargo_pod;
-mod cell;
-mod coat;
+pub(crate) mod cell { pub use voxel_prism::GridCell; }
+pub(crate) mod coat { pub use voxel_prism::{CoatedMeshTarget, SurfaceCoat}; }
 mod cockpit_bulkhead;
-mod corner;
+pub(crate) mod corner { pub use voxel_prism::CornerHeading; }
 mod crash_couch;
 mod cuboid;
 mod diagonal_slope;
@@ -29,7 +29,7 @@ mod pedal_cluster;
 mod pyramid;
 mod ridge;
 mod shape;
-mod sod;
+pub(crate) mod sod { pub use voxel_prism::TurfSod; }
 mod space_parts;
 mod spawn_plinth;
 mod stair;
@@ -47,7 +47,6 @@ mod coat_tests;
 #[cfg(test)]
 mod tests;
 
-pub use aerospace_hull::AerospacePlating;
 pub use blueprint_block::BlueprintBlockMesh;
 pub(crate) use boarding_parts::PlacedHatch;
 pub use boarding_parts::{HatchForm, HatchPose};

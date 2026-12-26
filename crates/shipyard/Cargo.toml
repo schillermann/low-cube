@@ -1,0 +1,9 @@
+[package]
+name = "shipyard"
+version = "0.224.0"
+edition = "2021"
+
+[dependencies]
+glam = "0.29"
+voxel_prism = { path = "../voxel_prism" }
+world = { path = "../world" }

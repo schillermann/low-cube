@@ -1,7 +1,6 @@
 use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use super::super::cell::GridCell;
-use super::super::mold::BlockMold;
 use super::super::wedge::WedgeHeading;
 use super::hollow_bell::HollowBell;
 
@@ -17,7 +16,7 @@ impl RcsMount {
     pub fn outward_dir(self, frame: &SurfaceFrame) -> Vec3 {
         match self {
             Self::Side(heading) => (-heading.forward_vector(frame)).normalize_or_zero(),
-            Self::Corner(heading) => BlockMold::corner_for(heading).outward_diagonal(frame),
+            Self::Corner(heading) => heading.corner().outward_diagonal(frame),
         }
     }
 

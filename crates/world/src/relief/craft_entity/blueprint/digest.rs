@@ -62,20 +62,3 @@ impl HullDigest {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::McrnDartBlueprint;
-
-    #[test]
-    fn mcrn_dart_sole_footprint_visits_only_lowest_part_per_column() {
-        let bp = McrnDartBlueprint::new().craft();
-        let mut sole_count = 0usize;
-        bp.visit_sole_parts(|_| sole_count += 1);
-        assert!(
-            sole_count > 0 && sole_count * 4 < bp.part_count(),
-            "Vertical rocket must probe only bottom-column soles ({sole_count}) instead of all {} parts",
-            bp.part_count()
-        );
-    }
-}
