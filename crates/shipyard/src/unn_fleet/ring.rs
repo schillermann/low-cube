@@ -79,6 +79,18 @@ impl UnnHullRing {
         }
     }
 
+    pub(super) fn push_walls(self, parts: &mut Vec<VehiclePart>, arch: MoldArchetype, coat: SurfaceCoat) {
+        let (l, r, span) = (self.layer, self.radius, self.radius - 1);
+        for oy in -span..=span {
+            parts.push(Self::coated(-r, oy, l, arch, WedgeHeading::West, coat));
+            parts.push(Self::coated(r, oy, l, arch, WedgeHeading::East, coat));
+        }
+        for ox in -span..=span {
+            parts.push(Self::coated(ox, r, l, arch, WedgeHeading::North, coat));
+            parts.push(Self::coated(ox, -r, l, arch, WedgeHeading::South, coat));
+        }
+    }
+
     pub(super) fn push_chamfers(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
         let (l, r) = (self.layer, self.radius);
         parts.push(Self::coated(-r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::North, coat));

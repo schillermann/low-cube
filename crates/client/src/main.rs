@@ -130,6 +130,8 @@ mod traversal_tests;
 #[cfg(test)]
 mod troupe_tests;
 #[cfg(test)]
+mod unn_boarding_tests;
+#[cfg(test)]
 mod visual_tests;
 
 use winit::event_loop::EventLoop;

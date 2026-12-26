@@ -38,31 +38,35 @@ impl UnnSection for VanguardHull {
         for ox in -1..=1 {
             for oy in -1..=1 {
                 parts.push(UnnHullRing::part(ox, oy, 1, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CarbonSilicate));
-                parts.push(UnnHullRing::coated(ox, oy, 7, MoldArchetype::FullCube, WedgeHeading::North, sl));
             }
         }
-        for layer in 1..=7 {
+        for layer in 1..=6 {
             let hull_coat = match layer {
                 1 | 2 => ch,
                 4 | 5 => bl,
                 _ => wh,
             };
-            let corner_coat = if layer <= 2 { ch } else if layer == 4 || layer == 5 { bl } else { sl };
-            for oy in -1..=1 {
-                parts.push(UnnHullRing::coated(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, hull_coat));
-                parts.push(UnnHullRing::coated(2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::East, hull_coat));
-            }
-            for ox in -1..=1 {
-                parts.push(UnnHullRing::coated(ox, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, hull_coat));
-                parts.push(UnnHullRing::coated(ox, -2, layer, MoldArchetype::HullPlate, WedgeHeading::South, hull_coat));
-            }
+            let corner_coat = match layer {
+                1 | 2 => ch,
+                4 | 5 => bl,
+                _ => sl,
+            };
             let ring = UnnHullRing::new(layer, 2);
+            ring.push_walls(parts, MoldArchetype::HullPlate, hull_coat);
             if layer == 5 {
                 ring.push_corner_rcs(parts);
             } else {
                 ring.push_chamfers(parts, corner_coat);
             }
         }
+        for ox in -1..=1 {
+            for oy in -1..=1 {
+                parts.push(UnnHullRing::coated(ox, oy, 7, MoldArchetype::FullCube, WedgeHeading::North, sl));
+            }
+        }
+        let deck_ring = UnnHullRing::new(7, 2);
+        deck_ring.push_walls(parts, MoldArchetype::FullCube, wh);
+        deck_ring.push_chamfers(parts, sl);
         for &(sign, dir) in &[(-1, WedgeHeading::East), (1, WedgeHeading::West)] {
             parts.push(UnnHullRing::coated(sign * 3, 0, 1, MoldArchetype::FinPlate, dir, sl));
             parts.push(UnnHullRing::coated(sign * 3, 0, 2, MoldArchetype::FinPlate, dir, sl));

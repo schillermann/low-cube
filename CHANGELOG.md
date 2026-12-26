@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.225.1] - 2026-12-26
+
+### Fixed
+- Sealed the `UnnVanguardBlueprint` Layer 7 cockpit deck perimeter (`crates/shipyard/src/unn_fleet/vanguard.rs`, `UnnHullRing::push_walls` in `ring.rs`) with solid `MoldArchetype::FullCube` blocks instead of thin `HullPlate` skins so boarding through the open `CockpitHatch` doorway or walking along cockpit walls can no longer drop the avatar into the sealed lower hull belly.
+
+### Added
+- Added Pure-OOP deck-integrity regression suites (`crates/shipyard/tests/doorway_threshold.rs` and `crates/client/src/unn_boarding_tests.rs`) covering crane-mounted and parked cockpit floor support across `UNN VANGUARD`, `UNN ASCENT POD`, and `MCRN DART`, plus full-physics ladder climbing and doorway walkthroughs.
+
 ## [0.225.0] - 2026-12-26
 
 ### Added
