@@ -8,6 +8,7 @@ mod contracts;
 mod controls_slab;
 mod controls_slate;
 mod controls_tablet;
+mod desk_cue;
 mod escape_menu;
 mod glyph;
 mod inspection_modal;
@@ -52,6 +53,7 @@ pub use contracts::{
 };
 pub use controls_slate::{ControlsSlate, SlateContext};
 pub use controls_tablet::ControlsTablet;
+pub use desk_cue::{DeskAimReadout, DeskControlHud};
 pub use escape_menu::EscapeMenu;
 pub use glyph::{HaloInkTarget, PixelStamp, TextInk};
 pub use inspection_modal::InspectionModal;
@@ -60,8 +62,9 @@ pub use inspection_modal::SplitStageTarget;
 pub use lobby_modal::LobbyGateModal;
 pub use orrery_hud::{
     AvionicsPanelOverlay, AvionicsShortcuts, AvionicsStatus, BoresightReticleOverlay,
-    ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay, HullSchematicHud, MasterCautionOverlay,
-    MouseStickOverlay, OpticOverlay, ShipOpticHud, SilentOverlay, VectorTraceTarget,
+    ChannelStripOverlay, CraneDockHud, EngineBootOverlay, FlipBurnOverlay, HullSchematicHud,
+    MasterCautionOverlay, MouseStickOverlay, OpticOverlay, ShipOpticHud, SilentOverlay,
+    StandbyPrompt, VectorTraceTarget,
 };
 #[cfg(test)]
 pub use orrery_hud::{

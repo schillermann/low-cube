@@ -154,6 +154,7 @@ impl SlateContext {
         match self {
             Self::Spacecraft => vec![
                 ("ENGINE ON/OFF", b.label_for(ControlAction::EnginePower).to_string()),
+                ("CRANE DOCK", b.label_for(ControlAction::CraneDock).to_string()),
                 ("MAIN THRUST", b.label_for(ControlAction::Jump).to_string()),
                 ("PITCH", format!("{} / {}", b.label_for(ControlAction::MoveForward), b.label_for(ControlAction::MoveBackward))),
                 ("YAW", format!("{} / {}", b.label_for(ControlAction::MoveLeft), b.label_for(ControlAction::MoveRight))),

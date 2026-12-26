@@ -244,6 +244,9 @@ impl<S: PalmStrike> PalmStrike for FreePalmStrike<S> {
             }
         }
         if dig.untouched() && !dig.grip().any_held() {
+            if world.toggle_rig_clamp(reach.eye, reach.view_dir).altered() {
+                return (satchel, attire, dig.with_grip(DigGrip::idle()), SurfaceReach::swing_rhythm(attire, rhythm, side), true);
+            }
             if world.lower_rig(reach.eye, reach.view_dir) {
                 return (satchel, attire, dig.with_grip(DigGrip::idle()), SurfaceReach::swing_rhythm(attire, rhythm, side), true);
             }

@@ -10,9 +10,7 @@ struct NearBody<'a> {
 }
 
 impl<'a> NearBody<'a> {
-    const fn new(world: &'a mut HeliosphereWorld) -> Self {
-        Self { world }
-    }
+    const fn new(world: &'a mut HeliosphereWorld) -> Self { Self { world } }
 
     fn enact<R>(self, probe: Vec3, op: impl FnOnce(&mut dyn WorldEarthworks) -> R) -> R {
         let mut vic = self.world.vicinity.borrow_mut();
@@ -22,71 +20,87 @@ impl<'a> NearBody<'a> {
         drop(vic);
         op(&mut self.world.earth)
     }
+
+    fn enact_recorded<R>(
+        self,
+        probe: Vec3,
+        op: impl FnOnce(&mut dyn WorldEarthworks) -> R,
+        should_record: impl FnOnce(&R) -> bool,
+        fact: impl FnOnce(Vec3) -> WorldFact,
+    ) -> R {
+        let mut vic = self.world.vicinity.borrow_mut();
+        if let Some(body) = vic.ensure_near_mut(probe, self.world.ephemeris) {
+            let (id, c) = (body.body_id(), body.center());
+            let out = op(body.planet_mut());
+            if should_record(&out) {
+                vic.record_local_fact(id, fact(c));
+            }
+            return out;
+        }
+        drop(vic);
+        op(&mut self.world.earth)
+    }
+
+    fn enact_chronicled(
+        self,
+        probe: Vec3,
+        op: impl FnOnce(&mut dyn WorldEarthworks) -> bool,
+        fact: impl FnOnce(Vec3) -> WorldFact,
+    ) -> bool {
+        self.enact_recorded(probe, op, |&ok| ok, fact)
+    }
+}
+
+struct NearBodyView<'a> {
+    world: &'a HeliosphereWorld,
+}
+
+impl<'a> NearBodyView<'a> {
+    const fn new(world: &'a HeliosphereWorld) -> Self { Self { world } }
+
+    fn query<R>(self, probe: Vec3, op: impl FnOnce(&dyn WorldEarthworks) -> R) -> R {
+        let mut vic = self.world.vicinity.borrow_mut();
+        if let Some(body) = vic.ensure_near_mut(probe, self.world.ephemeris) {
+            return op(body.planet_mut());
+        }
+        drop(vic);
+        op(&self.world.earth)
+    }
 }
 
 impl WorldEarthworks for HeliosphereWorld {
     fn harvest_surface(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            let (id, center) = (body.body_id(), body.center());
-            let out = body.planet_mut().harvest_surface(eye, direction);
-            if out.is_some() {
-                vic.record_local_fact(id, WorldFact::Harvested { eye: eye - center, direction });
-            }
-            return out;
-        }
-        drop(vic);
-        self.earth.harvest_surface(eye, direction)
+        NearBody::new(self).enact_recorded(
+            eye,
+            |w| w.harvest_surface(eye, direction),
+            Option::is_some,
+            |c| WorldFact::Harvested { eye: eye - c, direction },
+        )
     }
 
     fn loosen_surface(&mut self, eye: Vec3, direction: Vec3, stage: u8) -> Option<BlockMedium> {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            let (id, center) = (body.body_id(), body.center());
-            let out = body.planet_mut().loosen_surface(eye, direction, stage);
-            if out.is_some() && stage >= 4 {
-                vic.record_local_fact(id, WorldFact::Harvested { eye: eye - center, direction });
-            }
-            return out;
-        }
-        drop(vic);
-        self.earth.loosen_surface(eye, direction, stage)
+        NearBody::new(self).enact_recorded(
+            eye,
+            |w| w.loosen_surface(eye, direction, stage),
+            |out| out.is_some() && stage >= 4,
+            |c| WorldFact::Harvested { eye: eye - c, direction },
+        )
     }
 
     fn surface_yields_to(&self, eye: Vec3, direction: Vec3, edge: MiningEdge) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().surface_yields_to(eye, direction, edge);
-        }
-        drop(vic);
-        self.earth.surface_yields_to(eye, direction, edge)
+        NearBodyView::new(self).query(eye, |w| w.surface_yields_to(eye, direction, edge))
     }
 
     fn aimed_surface_medium(&self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().aimed_surface_medium(eye, direction);
-        }
-        drop(vic);
-        self.earth.aimed_surface_medium(eye, direction)
+        NearBodyView::new(self).query(eye, |w| w.aimed_surface_medium(eye, direction))
     }
 
     fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<crate::AimedFace> {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().aimed_surface_face(eye, direction);
-        }
-        drop(vic);
-        self.earth.aimed_surface_face(eye, direction)
+        NearBodyView::new(self).query(eye, |w| w.aimed_surface_face(eye, direction))
     }
 
     fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().aimed_surface_coat(eye, direction);
-        }
-        drop(vic);
-        self.earth.aimed_surface_coat(eye, direction)
+        NearBodyView::new(self).query(eye, |w| w.aimed_surface_coat(eye, direction))
     }
 
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
@@ -98,54 +112,31 @@ impl WorldEarthworks for HeliosphereWorld {
     }
 
     fn cast_surface_find(&mut self, eye: Vec3, direction: Vec3, find: SurfaceFind) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            return body.planet_mut().cast_surface_find(eye, direction, find);
-        }
-        drop(vic);
-        self.earth.cast_surface_find(eye, direction, find)
+        NearBody::new(self).enact(eye, |w| w.cast_surface_find(eye, direction, find))
     }
 
     fn place_molded_surface_block(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            let (id, c) = (body.body_id(), body.center());
-            let ok = body.planet_mut().place_molded_surface_block(eye, direction, avatar_pos, mold);
-            if ok {
-                vic.record_local_fact(id, WorldFact::MoldPlaced { eye: eye - c, direction, avatar_pos: avatar_pos - c, mold });
-            }
-            return ok;
-        }
-        drop(vic);
-        self.earth.place_molded_surface_block(eye, direction, avatar_pos, mold)
+        NearBody::new(self).enact_chronicled(
+            eye,
+            |w| w.place_molded_surface_block(eye, direction, avatar_pos, mold),
+            |c| WorldFact::MoldPlaced { eye: eye - c, direction, avatar_pos: avatar_pos - c, mold },
+        )
     }
 
     fn place_scaled_surface_module(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, spec: ModuleSpec) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            let (id, c) = (body.body_id(), body.center());
-            let ok = body.planet_mut().place_scaled_surface_module(eye, direction, avatar_pos, spec);
-            if ok {
-                vic.record_local_fact(id, WorldFact::ModulePlaced { eye: eye - c, direction, avatar_pos: avatar_pos - c, spec });
-            }
-            return ok;
-        }
-        drop(vic);
-        self.earth.place_scaled_surface_module(eye, direction, avatar_pos, spec)
+        NearBody::new(self).enact_chronicled(
+            eye,
+            |w| w.place_scaled_surface_module(eye, direction, avatar_pos, spec),
+            |c| WorldFact::ModulePlaced { eye: eye - c, direction, avatar_pos: avatar_pos - c, spec },
+        )
     }
 
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            let (id, c) = (body.body_id(), body.center());
-            let ok = body.planet_mut().coat_surface(eye, direction, coat);
-            if ok {
-                vic.record_local_fact(id, WorldFact::SurfaceCoated { eye: eye - c, direction, coat });
-            }
-            return ok;
-        }
-        drop(vic);
-        self.earth.coat_surface(eye, direction, coat)
+        NearBody::new(self).enact_chronicled(
+            eye,
+            |w| w.coat_surface(eye, direction, coat),
+            |c| WorldFact::SurfaceCoated { eye: eye - c, direction, coat },
+        )
     }
 
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
@@ -153,17 +144,11 @@ impl WorldEarthworks for HeliosphereWorld {
     }
 
     fn adjust_rig(&mut self, eye: Vec3, direction: Vec3, delta_steps: i32, rotate_quarter: bool) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            let (id, c) = (body.body_id(), body.center());
-            let ok = body.planet_mut().adjust_rig(eye, direction, delta_steps, rotate_quarter);
-            if ok {
-                vic.record_local_fact(id, WorldFact::RigAdjusted { eye: eye - c, direction, delta_steps, rotate_quarter });
-            }
-            return ok;
-        }
-        drop(vic);
-        self.earth.adjust_rig(eye, direction, delta_steps, rotate_quarter)
+        NearBody::new(self).enact_chronicled(
+            eye,
+            |w| w.adjust_rig(eye, direction, delta_steps, rotate_quarter),
+            |c| WorldFact::RigAdjusted { eye: eye - c, direction, delta_steps, rotate_quarter },
+        )
     }
 
     fn settle_rigs(&mut self) {
@@ -172,17 +157,19 @@ impl WorldEarthworks for HeliosphereWorld {
     }
 
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
-        let mut vic = self.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(eye, self.ephemeris) {
-            let (id, c) = (body.body_id(), body.center());
-            let ok = body.planet_mut().lower_rig(eye, direction);
-            if ok {
-                vic.record_local_fact(id, WorldFact::RigLowered { eye: eye - c, direction });
-            }
-            return ok;
-        }
-        drop(vic);
-        self.earth.lower_rig(eye, direction)
+        NearBody::new(self).enact_chronicled(
+            eye,
+            |w| w.lower_rig(eye, direction),
+            |c| WorldFact::RigLowered { eye: eye - c, direction },
+        )
+    }
+
+    fn query_crane_mooring(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply {
+        NearBodyView::new(self).query(order.probe_point(), |w| w.query_crane_mooring(order))
+    }
+
+    fn enact_crane_mooring(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
+        NearBody::new(self).enact(order.probe_point(), |w| w.enact_crane_mooring(order))
     }
 
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {

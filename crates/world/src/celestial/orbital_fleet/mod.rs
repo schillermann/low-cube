@@ -190,6 +190,20 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     fn settle_rigs(&mut self) { self.origin.settle_rigs(); }
 
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool { self.origin.lower_rig(eye, direction) }
+    fn query_crane_mooring(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply {
+        self.origin.query_crane_mooring(order)
+    }
+
+    fn enact_crane_mooring(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
+        if let crate::CraneDockOrder::DockById(craft, rig_origin, fallback) = order {
+            let local = self.fleet.board_by_id(craft);
+            let bp = local.as_ref().map(VehicleAssembly::blueprint).or(fallback);
+            return self
+                .origin
+                .enact_crane_mooring(crate::CraneDockOrder::DockById(craft, rig_origin, bp));
+        }
+        self.origin.enact_crane_mooring(order)
+    }
 
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         self.origin.build_rig_blueprint(eye, direction, blueprint)

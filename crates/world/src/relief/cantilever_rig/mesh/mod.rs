@@ -9,24 +9,29 @@ use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
 use self::boom::{DockingFlange, LatticeBoom, SlewJoint, TwinKneeBrace};
 use self::desk::ControlDesk;
-pub use self::desk::RigJoystick;
+pub use self::desk::{ClampLamp, DeskControlCue, RigJoystick};
 use self::rig_frame::{RigFrame, RigPart};
 use self::tower::{CellAnchorPad, HoistCarriage, LatticeMast, LaunchPlinth};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
-/// Instantaneous crane slew angle, lock state, and operator joystick deflections (`3` fields).
+/// Instantaneous crane slew angle, lock state, operator joystick deflections, and Mag-Lock lamp (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct RigMotion {
     angle_rad: f32,
     locked: bool,
     tilts: [f32; 3],
+    clamp_lamp: ClampLamp,
 }
 
 impl RigMotion {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_lamp(angle_rad: f32, locked: bool, tilts: [f32; 3], clamp_lamp: ClampLamp) -> Self {
+        Self { angle_rad, locked, tilts, clamp_lamp }
+    }
+
     pub const fn new(angle_rad: f32, locked: bool, tilts: [f32; 3]) -> Self {
-        Self { angle_rad, locked, tilts }
+        Self::with_lamp(angle_rad, locked, tilts, ClampLamp::Idle)
     }
 
     fn boom_frame<'a>(self, cell: GridCell, frame: &'a SurfaceFrame) -> RigFrame<'a> {
@@ -34,7 +39,7 @@ impl RigMotion {
     }
 
     const fn desk(self, ground_top: f32) -> ControlDesk {
-        ControlDesk::new(ground_top, self.locked, self.tilts)
+        ControlDesk::new(ground_top, self.locked, self.tilts, self.clamp_lamp)
     }
 }
 

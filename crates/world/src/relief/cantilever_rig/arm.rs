@@ -173,15 +173,28 @@ impl RigArm {
         self.hoist_elevation() + 0.65
     }
 
+    pub const fn ground_top(&self) -> f32 {
+        self.ground_top
+    }
+
+    pub fn orient_to_turn(&mut self, turn: u8) {
+        self.heading = CraneHeading::resting(turn & 3);
+    }
+
     pub fn geometry(&self) -> RigGeometry {
+        self.geometry_with_lamp(super::mesh::ClampLamp::Idle)
+    }
+
+    pub fn geometry_with_lamp(&self, lamp: super::mesh::ClampLamp) -> RigGeometry {
         RigGeometry::with_motion(
             self.ground_top,
             self.hoist_elevation(),
             self.reach_steps,
-            RigMotion::new(
+            RigMotion::with_lamp(
                 self.heading.visual_angle_rad(),
                 self.heading.active(),
                 self.heading.lever_tilts(),
+                lamp,
             ),
         )
     }

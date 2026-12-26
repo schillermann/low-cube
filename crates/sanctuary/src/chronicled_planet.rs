@@ -15,8 +15,8 @@ pub trait FactJournal: Send {
 
 /// Focused `WorldEarthworks` decorator recording successful local surface mutations and helm claims into a `FactJournal`.
 pub struct ChronicledPlanet<'a> {
-    origin: &'a mut dyn WorldEarthworks,
-    journal: &'a mut dyn FactJournal,
+    pub(crate) origin: &'a mut dyn WorldEarthworks,
+    pub(crate) journal: &'a mut dyn FactJournal,
 }
 
 impl<'a> ChronicledPlanet<'a> {
@@ -25,7 +25,7 @@ impl<'a> ChronicledPlanet<'a> {
         Self { origin, journal }
     }
 
-    fn record_scoped(&mut self, probe: Vec3, fact: WorldFact) {
+    pub(crate) fn record_scoped(&mut self, probe: Vec3, fact: WorldFact) {
         let scoped = fact.scoped_to(self.origin.offworld_frame(probe));
         self.journal.inscribe_fact(scoped);
     }
@@ -152,26 +152,25 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
 
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
         let ok = self.origin.lower_rig(eye, direction);
-        if ok {
-            self.record_scoped(eye, WorldFact::RigLowered { eye, direction });
-        }
+        if ok { self.record_scoped(eye, WorldFact::RigLowered { eye, direction }); }
         ok
+    }
+    fn query_crane_mooring(&self, order: world::CraneDockQueryOrder) -> world::CraneDockQueryReply {
+        self.origin.query_crane_mooring(order)
+    }
+    fn enact_crane_mooring(&mut self, order: world::CraneDockOrder<'_>) -> world::CraneDockResult {
+        self.record_crane_mooring(order)
     }
 
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         let ok = self.origin.build_rig_blueprint(eye, direction, blueprint);
-        if ok {
-            self.record_scoped(
-                eye,
-                WorldFact::RigBlueprintBuilt { eye, direction, blueprint: blueprint.clone() },
-            );
-        }
+        if ok { self.record_scoped(eye, WorldFact::RigBlueprintBuilt { eye, direction, blueprint: blueprint.clone() }); }
         ok
     }
 
     fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {
         let assembly = self.origin.board_vehicle(eye, direction, holding_block)?;
-        if holding_block {
+        if holding_block && !assembly.crane_clamped() {
             self.claim_and_record(assembly, eye, direction)
         } else {
             Some(assembly)
@@ -206,48 +205,15 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
         angular_vel: Vec3,
         proper_accel: Vec3,
     ) -> bool {
-        let id = assembly.identity();
-        let pose = assembly.pose();
-        let bp = assembly.blueprint().clone();
-        let ok = self.origin.park_moving_vehicle(assembly, linear_vel, angular_vel, proper_accel);
-        if ok && id.assigned() {
-            if self.journal.register_local_blueprint(bp.clone()) {
-                self.journal.inscribe_fact(WorldFact::CraftCommissioned { blueprint: bp });
-            }
-            self.journal.release_local_helm(id);
-            let moving = linear_vel.length_squared() > 1e-4
-                || angular_vel.length_squared() > 1e-6
-                || proper_accel.length_squared() > 1e-4;
-            let fact = if moving {
-                let motion = world::BodyMotion::new(pose, linear_vel, angular_vel, proper_accel);
-                WorldFact::GridBodyState {
-                    state: world::GridBodyState::new(id, motion, None, Vec::new()),
-                }
-            } else {
-                WorldFact::HelmReleased { craft: id, pose }
-            };
-            self.record_scoped(pose.origin(), fact);
-        }
-        ok
+        self.record_park_moving(assembly, linear_vel, angular_vel, proper_accel)
     }
 
     fn park_craft_by_id(&mut self, craft: CraftIdentity, pose: CraftPose) -> bool {
-        let ok = self.origin.park_craft_by_id(craft, pose);
-        if ok {
-            self.journal.release_local_helm(craft);
-            self.record_scoped(pose.origin(), WorldFact::HelmReleased { craft: id_from(craft), pose });
-        }
-        ok
+        self.record_park_by_id(craft, pose)
     }
 
     fn park_body_state(&mut self, craft: CraftIdentity, motion: world::BodyMotion) -> bool {
-        let ok = self.origin.park_body_state(craft, motion);
-        if ok {
-            self.journal.release_local_helm(craft);
-            let state = world::GridBodyState::new(id_from(craft), motion, None, Vec::new());
-            self.record_scoped(motion.pose().origin(), WorldFact::GridBodyState { state });
-        }
-        ok
+        self.record_park_body_state(craft, motion)
     }
 
     fn disclose_stratum(&mut self, face_index: usize, stratum: ExposedStratum) {
@@ -293,8 +259,4 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
     fn collect_offworld_snapshots(&mut self, out: &mut Vec<(BodyId, world::SectorSnapshot)>) {
         self.origin.collect_offworld_snapshots(out);
     }
-}
-
-const fn id_from(craft: CraftIdentity) -> CraftIdentity {
-    craft
 }

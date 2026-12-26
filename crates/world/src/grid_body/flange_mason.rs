@@ -163,6 +163,7 @@ impl<'a> FlangeMason<'a> {
                 moved
             }
             RigJoystick::Slew => self.commit_slew(mast, delta, ground_fn),
+            RigJoystick::MagLock => false,
         }
     }
 
@@ -239,6 +240,11 @@ impl<'a> FlangeMason<'a> {
         let probe = CraftCluster::new(self.grid.clone());
         if !probe.targets_steering(u, v, layer_elev, ray, frame) || !probe.drivable() {
             return None;
+        }
+        if probe.spacefaring() {
+            let (mx, my) = GridCell::new(mast.0, mast.1).center();
+            let mast_world = frame.point_at(mx, my, self.arm.ground_top());
+            return probe.into_clamped_vehicle(mast_world, ray, frame);
         }
         let _ = self.adjust(mast, -MAX_HOIST_STEPS, false, &ground_fn);
         let taken = CraftCluster::new(std::mem::replace(self.grid, BrickStructure::untouched()));

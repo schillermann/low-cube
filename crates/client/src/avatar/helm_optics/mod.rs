@@ -3,12 +3,12 @@ mod boresight;
 use glam::{Mat4, Vec3};
 use world::{HullOptic, MeshTarget};
 use crate::controls::{ActionBindings, ControlAction, MouseStick};
-use crate::drive::{EngineIgnition, OpticTelemetry, VehiclePilot};
+use crate::drive::{CraneDockStatus, EngineIgnition, OpticTelemetry, VehiclePilot};
 use crate::menu::{
     ActiveChannel, AvionicsPanelOverlay, AvionicsShortcuts, AvionicsStatus,
-    BoresightReticleOverlay, ChannelStripOverlay, EngineBootOverlay, FlipBurnOverlay,
-    HullSchematicHud, MasterCautionOverlay, MouseStickOverlay, OpticOverlay, ScreenPoint,
-    ShipOpticHud, StripDeck, VectorTraceTarget, ViewfinderHud,
+    BoresightReticleOverlay, ChannelStripOverlay, CraneDockHud, EngineBootOverlay,
+    FlipBurnOverlay, HullSchematicHud, MasterCautionOverlay, MouseStickOverlay, OpticOverlay,
+    ScreenPoint, ShipOpticHud, StandbyPrompt, StripDeck, VectorTraceTarget, ViewfinderHud,
 };
 use crate::posture::AvatarPosture;
 use super::sight::AvatarSight;
@@ -208,10 +208,12 @@ impl HelmOptics {
         AvionicsPanelOverlay::for_frame(crate::menu::SilentOverlay, status, frame).emit(target);
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn emit_hud(
         &self,
         pilot: &VehiclePilot,
         posture: AvatarPosture,
+        dock_status: CraneDockStatus,
         sight: &AvatarSight,
         bindings: &ActionBindings,
         vp: Mat4,
@@ -225,9 +227,15 @@ impl HelmOptics {
         }
         let ignition = pilot.engine_ignition();
         let ignite_key = bindings.badge_for(ControlAction::EnginePower);
+        let dock_key = bindings.badge_for(ControlAction::CraneDock);
+        let prompt = if dock_status.clamped() {
+            StandbyPrompt::CraneClamped(dock_key)
+        } else {
+            StandbyPrompt::Ready(ignite_key)
+        };
         match ignition {
             EngineIgnition::Offline => {
-                EngineBootOverlay::with_key(crate::menu::SilentOverlay, ignition, ignite_key, aspect)
+                EngineBootOverlay::with_prompt(crate::menu::SilentOverlay, ignition, prompt, aspect)
                     .emit(target);
             }
             EngineIgnition::Booting(_) => {
@@ -236,7 +244,7 @@ impl HelmOptics {
                 self.emit_flight_layers(pilot, &views, posture, sight, vp, frame, &mut trace);
                 trace.flush(target);
                 self.emit_boot_panels(pilot, &views, bindings, frame, target);
-                EngineBootOverlay::with_key(crate::menu::SilentOverlay, ignition, ignite_key, aspect)
+                EngineBootOverlay::with_prompt(crate::menu::SilentOverlay, ignition, prompt, aspect)
                     .emit(target);
             }
             EngineIgnition::Online => {
@@ -245,6 +253,7 @@ impl HelmOptics {
                 self.emit_boot_panels(pilot, &views, bindings, frame, target);
             }
         }
+        CraneDockHud::new(dock_status, dock_key, frame).emit(target);
     }
 
     pub(super) fn nose_sight_rays(&self, views: &[HullOptic]) -> Option<((Vec3, Vec3), (Vec3, Vec3))> {

@@ -49,8 +49,18 @@ impl<'a> HelmFactLease<'a> {
 
     pub(crate) fn claimed_craft(&self) -> Option<CraftIdentity> {
         match self.fact {
-            WorldFact::HelmClaimed { craft, .. } if craft.assigned() => Some(*craft),
+            WorldFact::HelmClaimed { craft, .. } | WorldFact::RigUndocked { craft, .. } if craft.assigned() => {
+                Some(*craft)
+            }
             WorldFact::OffWorld { fact: inner, .. } => Self::new(inner).claimed_craft(),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn docked_craft(&self) -> Option<CraftIdentity> {
+        match self.fact {
+            WorldFact::CraftDockedOnRig { craft, .. } if craft.assigned() => Some(*craft),
+            WorldFact::OffWorld { fact: inner, .. } => Self::new(inner).docked_craft(),
             _ => None,
         }
     }
@@ -59,6 +69,7 @@ impl<'a> HelmFactLease<'a> {
         match self.fact {
             WorldFact::HelmReleased { craft, .. } if craft.assigned() => Some(*craft),
             WorldFact::GridBodyState { state } if state.identity().assigned() => Some(state.identity()),
+            WorldFact::CraftDockedOnRig { craft, .. } if craft.assigned() => Some(*craft),
             WorldFact::OffWorld { fact: inner, .. } => Self::new(inner).released_craft(),
             _ => None,
         }
@@ -131,7 +142,8 @@ impl FoldedChronicle {
             let mut replay_world = FleetReplayWorld::new(world, &mut fleet);
             for fact in &self.replay_facts {
                 let applied = fact.enact_on(&mut replay_world);
-                if applied && HelmFactLease::new(fact).claimed_craft().is_some() {
+                let lease = HelmFactLease::new(fact);
+                if applied && (lease.claimed_craft().is_some() || lease.docked_craft().is_some()) {
                     detached_crane = true;
                 }
             }
@@ -198,10 +210,15 @@ impl FleetHistoryFold {
     }
 
     pub(crate) fn fold(&self, facts: Vec<WorldFact>) -> FoldedChronicle {
-        let mut last_park_idx = HashMap::<CraftIdentity, usize>::new();
+        let mut last_settle_idx = HashMap::<CraftIdentity, usize>::new();
+        let mut last_dock_idx = HashMap::<CraftIdentity, usize>::new();
         for (idx, fact) in facts.iter().enumerate() {
-            if let Some(craft) = HelmFactLease::new(fact).released_craft() {
-                last_park_idx.insert(craft, idx);
+            let lease = HelmFactLease::new(fact);
+            if let Some(craft) = lease.released_craft() {
+                last_settle_idx.insert(craft, idx);
+            }
+            if let Some(craft) = lease.docked_craft() {
+                last_dock_idx.insert(craft, idx);
             }
         }
         let mut replay_facts = Vec::with_capacity(facts.len());
@@ -212,7 +229,7 @@ impl FleetHistoryFold {
         for (idx, fact) in facts.into_iter().enumerate() {
             let lease = HelmFactLease::new(&fact);
             if let Some(craft) = lease.claimed_craft() {
-                let committed = last_park_idx.get(&craft).is_some_and(|&park| park > idx);
+                let committed = last_settle_idx.get(&craft).is_some_and(|&settle| settle > idx);
                 if !committed {
                     orphaned_claims = true;
                 } else if kept_claim.insert(craft) {
@@ -220,8 +237,19 @@ impl FleetHistoryFold {
                 }
                 continue;
             }
+            if let Some(craft) = lease.docked_craft() {
+                if last_settle_idx.get(&craft).is_some_and(|&s| s == idx) {
+                    replay_facts.push(fact);
+                }
+                continue;
+            }
             if let Some(craft) = lease.released_craft() {
-                if last_park_idx.get(&craft).is_some_and(|&park| park != idx) {
+                let docked_later = last_dock_idx.get(&craft).is_some_and(|&d| d > idx);
+                if docked_later {
+                    replay_facts.push(fact);
+                    continue;
+                }
+                if last_settle_idx.get(&craft).is_some_and(|&settle| settle != idx) {
                     continue;
                 }
             }

@@ -16,9 +16,9 @@ use super::vehicle_assembly::VehicleAssembly;
 
 /// Decorator composing natural strata, excavated shafts, and overhanging molds atop planetary relief.
 pub struct TerracedRelief {
-    strata: NaturalStrata,
-    shafts: ShaftExcavation,
-    molds: OverhangMolds,
+    pub(super) strata: NaturalStrata,
+    pub(super) shafts: ShaftExcavation,
+    pub(super) molds: OverhangMolds,
 }
 
 impl TerracedRelief {
@@ -290,10 +290,8 @@ impl ReliefElevation for TerracedRelief {
     fn apply_signal_layer(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<(bool, super::AlteredDomain)> {
         self.molds.apply_signal_layer(u, v, layer_elev, command)
     }
-    fn crown_origin_plinth(&mut self) {
-        self.molds.crown_origin_plinth();
-    }
-    fn allocated_brick_bytes(&self) -> usize {
-        self.molds.allocated_brick_bytes()
-    }
+    fn crown_origin_plinth(&mut self) { self.molds.crown_origin_plinth(); }
+    fn allocated_brick_bytes(&self) -> usize { self.molds.allocated_brick_bytes() }
+    fn crane_dock_query(&self, frame: &SurfaceFrame, order: super::CraneDockQueryOrder) -> super::CraneDockQueryReply { self.query_crane_dock(frame, order) }
+    fn crane_dock_enact(&mut self, frame: &SurfaceFrame, order: super::CraneDockOrder<'_>) -> super::CraneDockResult { self.enact_crane_dock(frame, order) }
 }

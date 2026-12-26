@@ -197,6 +197,12 @@ impl WorldEarthworks for LoopbackPlanet {
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
         self.with_chronicled(|w| w.lower_rig(eye, direction))
     }
+    fn query_crane_mooring(&self, order: world::CraneDockQueryOrder) -> world::CraneDockQueryReply {
+        self.kernel().world().query_crane_mooring(order)
+    }
+    fn enact_crane_mooring(&mut self, order: world::CraneDockOrder<'_>) -> world::CraneDockResult {
+        self.with_chronicled(|w| w.enact_crane_mooring(order))
+    }
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         self.with_chronicled(|w| w.build_rig_blueprint(eye, direction, blueprint))
     }

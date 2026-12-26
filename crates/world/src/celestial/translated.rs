@@ -114,12 +114,23 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     }
     fn settle_rigs(&mut self) { self.origin.settle_rigs(); }
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool { self.origin.lower_rig(eye - self.center, direction) }
+    fn query_crane_mooring(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply {
+        self.origin.query_crane_mooring(order.shifted(-self.center))
+    }
+    fn enact_crane_mooring(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
+        order
+            .dispatch_shifted(-self.center, |local| self.origin.enact_crane_mooring(local))
+            .shifted(self.center)
+    }
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         self.origin.build_rig_blueprint(eye - self.center, direction, blueprint)
     }
     fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {
         let mut assembly = self.origin.board_vehicle(eye - self.center, direction, holding_block)?;
         assembly.translate_to(assembly.origin() + self.center);
+        if let Some(mast) = assembly.clamped_mast() {
+            assembly = assembly.with_crane_clamp(mast + self.center);
+        }
         Some(assembly)
     }
     fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {

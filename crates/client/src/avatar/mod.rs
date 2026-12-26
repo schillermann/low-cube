@@ -11,6 +11,8 @@ mod landing;
 #[cfg(test)]
 mod landing_tests;
 #[cfg(test)]
+mod boarding_trial;
+#[cfg(test)]
 mod gesture;
 #[cfg(test)]
 mod mortal_tests;
@@ -32,6 +34,8 @@ use crate::black_box::{IncidentMedium, PresenceSink};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
 use crate::menu::ScreenPoint;
 
+#[cfg(test)]
+pub use self::boarding_trial::CockpitBoardingTrial;
 #[cfg(test)]
 pub use self::gesture::HandGesture;
 pub use self::planetary::PlanetaryAvatar;

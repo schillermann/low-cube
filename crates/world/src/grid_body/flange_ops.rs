@@ -174,7 +174,12 @@ impl<'a> FlangeSurvey<'a> {
     ) -> bool {
         let (u, v) = cell.feed_coordinates(|gu, gv| (gu, gv));
         if (u, v) == (mast_u, mast_v) {
-            self.arm.geometry().emit(cell, frame, target);
+            let lamp = if self.grid.vacant() {
+                crate::relief::ClampLamp::Idle
+            } else {
+                crate::relief::ClampLamp::Docked
+            };
+            self.arm.geometry_with_lamp(lamp).emit(cell, frame, target);
             true
         } else {
             false

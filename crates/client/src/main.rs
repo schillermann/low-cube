@@ -88,6 +88,8 @@ mod controls_tests;
 #[cfg(test)]
 mod cosmos_scale_tests;
 #[cfg(test)]
+mod crane_dock_tests;
+#[cfg(test)]
 mod crane_drive_tests;
 #[cfg(test)]
 mod earthworks_tests;

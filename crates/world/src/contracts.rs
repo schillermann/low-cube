@@ -28,6 +28,53 @@ pub trait WorldEarthworks {
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
     fn settle_rigs(&mut self) {}
     fn lower_rig(&mut self, _eye: Vec3, _direction: Vec3) -> bool { false }
+    fn query_crane_mooring(&self, _order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply {
+        crate::CraneDockQueryReply::Absent
+    }
+    fn enact_crane_mooring(&mut self, _order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
+        crate::CraneDockResult::Unchanged
+    }
+    fn aimed_rig_control(&self, eye: Vec3, direction: Vec3) -> Option<crate::DeskControlCue> {
+        match self.query_crane_mooring(crate::CraneDockQueryOrder::AimedControl(eye, direction)) {
+            crate::CraneDockQueryReply::Control(cue) => Some(cue),
+            _ => None,
+        }
+    }
+    fn nearby_vacant_crane(&self, craft_origin: Vec3) -> Option<f32> {
+        match self.query_crane_mooring(crate::CraneDockQueryOrder::NearbyVacant(craft_origin)) {
+            crate::CraneDockQueryReply::VacantRange(dist) => Some(dist),
+            _ => None,
+        }
+    }
+    fn toggle_rig_clamp(&mut self, eye: Vec3, direction: Vec3) -> crate::RigClampOutcome {
+        match self.enact_crane_mooring(crate::CraneDockOrder::ToggleClamp(eye, direction)) {
+            crate::CraneDockResult::Toggled(outcome, _) => outcome,
+            _ => crate::RigClampOutcome::Unchanged,
+        }
+    }
+    fn undock_crane_craft(&mut self, mast_world: Vec3) -> Option<VehicleAssembly> {
+        match self.enact_crane_mooring(crate::CraneDockOrder::UndockAtMast(mast_world)) {
+            crate::CraneDockResult::Undocked(assembly, _) => Some(assembly),
+            _ => None,
+        }
+    }
+    fn dock_craft_to_rig(&mut self, assembly: &VehicleAssembly) -> Option<VehicleAssembly> {
+        match self.enact_crane_mooring(crate::CraneDockOrder::DockAssembly(assembly)) {
+            crate::CraneDockResult::Docked(clamped, _, _) => Some(clamped),
+            _ => None,
+        }
+    }
+    fn dock_craft_by_id_to_rig(
+        &mut self,
+        craft: CraftIdentity,
+        rig_origin: Vec3,
+        fallback: Option<&CraftBlueprint>,
+    ) -> bool {
+        matches!(
+            self.enact_crane_mooring(crate::CraneDockOrder::DockById(craft, rig_origin, fallback)),
+            crate::CraneDockResult::DockedCell(_)
+        )
+    }
     fn board_vehicle(&mut self, _eye: Vec3, _direction: Vec3, _holding_block: bool) -> Option<VehicleAssembly> { None }
     fn board_craft_by_id(&mut self, _craft: CraftIdentity, _near: Vec3) -> Option<VehicleAssembly> { None }
     fn park_vehicle(&mut self, _assembly: VehicleAssembly) -> bool { false }

@@ -16,6 +16,7 @@ use super::sight_ray::SurfaceSightRay;
 use super::turf_scars::TurfScars;
 use super::vehicle_assembly::VehicleAssembly;
 use self::commission::PadCommission;
+pub(crate) use self::helm::CockpitSeatPerch;
 pub(in crate::relief) use self::helm::ClusterHelm;
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
@@ -196,7 +197,40 @@ impl CraftCluster {
         ClusterHelm::new(&self.grid).targets_helm(u, v, layer_elev, ray, frame)
     }
 
+    pub fn spacefaring(&self) -> bool { ClusterHelm::new(&self.grid).spacefaring() }
+
     pub fn drivable(&self) -> bool { ClusterHelm::new(&self.grid).drivable() }
+
+    fn primary_seat(&self) -> Option<(i32, i32)> {
+        let mut seat = None;
+        self.grid.bricks().inner().visit_occupied_cells(|coord, cell| {
+            if let BrickCell::RawAtom(a) = cell {
+                if a.medium() == BlockMedium::CrashCouch {
+                    seat = Some(coord.planar());
+                } else if seat.is_none() && a.medium() == BlockMedium::CrewBerth {
+                    seat = Some(coord.planar());
+                }
+            }
+        });
+        seat.or_else(|| self.claw_anchor().map(|(u, v, _)| (u, v)))
+    }
+
+    pub fn into_clamped_vehicle(&self, mast_world: Vec3, ray: SurfaceSightRay, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
+        if !self.drivable() { return None; }
+        let (eu, ev) = frame.decompose(ray.sample_point(0.0));
+        let (seat_u, seat_v) = self
+            .primary_seat()
+            .or_else(|| self.nearest_perch(eu, ev).map(|(su, sv, _, _)| (su, sv)))?;
+        Some(PadCommission::new(&self.grid).assemble_clamped((seat_u, seat_v), mast_world, ray, frame))
+    }
+
+    pub fn into_undocked_vehicle(self, ground_fn: impl Fn(i32, i32) -> f32, frame: &SurfaceFrame) -> Result<VehicleAssembly, Self> {
+        if self.grid.vacant() { return Err(self); }
+        let Some((anchor_u, anchor_v)) = self.primary_seat() else { return Err(self) };
+        let (cx, cy) = GridCell::new(anchor_u, anchor_v).center();
+        let ray = SurfaceSightRay::new(frame.point_at(cx, cy, 1.0), frame.tangent());
+        Ok(PadCommission::new(&self.grid).assemble_vehicle(CraftIdentity::unassigned(), (anchor_u, anchor_v), ground_fn, ray, frame))
+    }
 
     pub fn into_vehicle(self, ground_fn: impl Fn(i32, i32) -> f32, ray: SurfaceSightRay, frame: &SurfaceFrame) -> Result<VehicleAssembly, Self> {
         self.into_vehicle_with_id(CraftIdentity::unassigned(), ground_fn, ray, frame)
@@ -244,7 +278,8 @@ impl MoldedStructure for CraftCluster {
     fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::SurfaceCoat> { self.grid.surface_coat_at(u, v, layer_elev) }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> { self.grid.hit_top_at(cu, cv, u, v, ray_elev) }
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        let perch = super::DoorwayGuardedSurfacePerch::new(super::HelmOrientedPerch::new(&self.grid, frame), &self.grid);
+        let routed = helm::CockpitSeatPerch::new(super::HelmOrientedPerch::new(&self.grid, frame), &self.grid, frame);
+        let perch = super::DoorwayGuardedSurfacePerch::new(routed, &self.grid);
         super::SurfacePerch::resolve(&perch, u, v, layer_elev, (eu, ev))
     }
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> { self.grid.tripod_hub(frame) }

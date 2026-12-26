@@ -36,6 +36,7 @@ impl DeskLevers {
             RigJoystick::Hoist => self.hoist = sign,
             RigJoystick::Reach => self.reach = sign,
             RigJoystick::Slew => self.slew = sign,
+            RigJoystick::MagLock => {}
         }
     }
 

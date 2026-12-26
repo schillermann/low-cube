@@ -265,4 +265,12 @@ pub trait ReliefElevation: Send + Sync {
 
     /// Total heap bytes allocated in `Brick8` voxel containers (`0` on untouched planets).
     fn allocated_brick_bytes(&self) -> usize { 0 }
+
+    fn crane_dock_query(&self, _frame: &SurfaceFrame, _order: super::CraneDockQueryOrder) -> super::CraneDockQueryReply {
+        super::CraneDockQueryReply::Absent
+    }
+
+    fn crane_dock_enact(&mut self, _frame: &SurfaceFrame, _order: super::CraneDockOrder<'_>) -> super::CraneDockResult {
+        super::CraneDockResult::Unchanged
+    }
 }

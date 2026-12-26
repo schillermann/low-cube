@@ -139,6 +139,17 @@ impl SpatialFactIndex {
                     self.earth_sectors.entry(key).or_default().push(idx);
                 }
             }
+            WorldFact::RigUndocked { mast_world, .. } => {
+                let key = earth_face_and_sector(*mast_world, earth_half);
+                self.earth_sectors.entry(key).or_default().push(idx);
+            }
+            WorldFact::CraftDockedOnRig { craft, rig_origin } => {
+                if craft.assigned() {
+                    self.fleet.1.remove(craft);
+                }
+                let key = earth_face_and_sector(*rig_origin, earth_half);
+                self.earth_sectors.entry(key).or_default().push(idx);
+            }
             WorldFact::Loosened { .. } => {}
         }
     }

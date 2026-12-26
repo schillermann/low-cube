@@ -49,6 +49,8 @@ impl<'a> CockpitSeating<'a> {
         self.footing.reset();
         let (pos, heading) = self.pilot.mount_with_momentum(assembly, momentum.0, momentum.1, world);
         self.console.select_channel(self.pilot.helm_optic_channel());
+        let dock = self.pilot.crane_dock_status(world);
+        self.console.sync_cues(crate::menu::DeskAimReadout::Absent, dock);
         sight_line.anchor_vehicle_heading(heading);
         if self.pilot.free_look() {
             sight_line.constrain_shoulders(false, 0.0);

@@ -1,5 +1,6 @@
 mod belt_persistence;
 mod conduit;
+mod crane_dock_wal;
 mod driving;
 mod fleet_wal_persistence;
 mod horizon_isolation;

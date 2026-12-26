@@ -1,3 +1,5 @@
+mod dock_query;
+mod docking;
 mod molded;
 
 use std::collections::HashMap;
@@ -12,6 +14,7 @@ use super::super::{
 };
 use super::blueprint_mount::{FlangeRelease, RigBlueprintQuery};
 use super::MAX_HOIST_STEPS;
+pub use self::docking::RigClampOutcome;
 use self::molded::SeatedCarMount;
 
 /// Placement routing decision resolved across active magnetic flanges & assembly rigs.

@@ -5,6 +5,7 @@ mod bubble_audience;
 mod chat_medium;
 mod chronicle_decorators;
 mod chronicle_log;
+mod chronicled_dock;
 mod chronicled_planet;
 mod cohort;
 mod config;

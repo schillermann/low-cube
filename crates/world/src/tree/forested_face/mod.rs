@@ -293,7 +293,7 @@ impl Face for ForestedFace {
         changed
     }
 
-    fn collect_modified_sectors(&self, out: &mut Vec<(i32, i32)>) {
-        self.origin.collect_modified_sectors(out);
-    }
+    fn collect_modified_sectors(&self, out: &mut Vec<(i32, i32)>) { self.origin.collect_modified_sectors(out); }
+    fn crane_dock_query(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply { self.origin.crane_dock_query(order) }
+    fn crane_dock_enact(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult { self.origin.crane_dock_enact(order) }
 }

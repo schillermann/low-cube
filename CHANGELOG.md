@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.226.0] - 2026-12-26
+
+### Added
+- Added manual crane-clamping launch interlock (`CraftMooring::CraneClamped` in `crates/world/src/relief/vehicle_assembly/mod.rs` and `HelmedCraft::toggle_engine` in `crates/client/src/drive/helmed.rs`): boarding a crane-mounted spacecraft keeps it clamped to the crane and blocks engine ignition (`[X]`) with an amber `CRANE CLAMPED // [K] UNDOCK FIRST` standby prompt (`EngineBootOverlay`) until manually undocked.
+- Added the Rocket-Cam bottom-left crane dock/undock shortcut (`ControlAction::CraneDock`, default `K`, rendered by `CraneDockHud` in `crates/client/src/menu/orrery_hud/crane_dock_hud.rs`) enforcing a realistic `8.5 m` planar / `6.5 m` vertical capture envelope (`MAX_CRANE_DOCK_RADIUS`, `MAX_CRANE_DOCK_ALTITUDE`) and low-speed docking check (`<= 2.0 m/s`).
+- Added a physical illuminated Mag-Lock dock/undock push-button (`RigJoystick::MagLock`) on the front-center lip of the crane `ControlDesk` (`crates/world/src/relief/cantilever_rig/mesh/desk.rs`), backed by `CraneClampDock` (`crates/world/src/relief/cantilever_rig/registry/docking.rs`) and full WAL chronicle persistence (`WorldFact::RigUndocked` tag `20`, `WorldFact::CraftDockedOnRig` tag `21`, `ChronicledPlanet::record_crane_mooring`, and `FleetHistoryFold` superseding prior `HelmReleased` entries without duplication on cold reboot).
+- Added the EVA helmet visor readout (`DeskControlHud` / `DeskAimReadout` in `crates/client/src/menu/desk_cue.rs` backed by `CraneDockQuery::aimed_control`) labeling each aimed crane desk joystick (`HOIST`, `REACH`, `SLEW`) and Mag-Lock button state (`DOCK BUTTON`, `UNDOCK BUTTON`, or `NO CRAFT WITHIN 8.5M`).
+- Added `CockpitSeatPerch` (`crates/world/src/relief/craft_cluster/helm.rs`) so clicking the cockpit flatscreen while standing inside a crane-mounted rocket routes cleanly onto `CrashCouch`, plus the reusable Pure-OOP test collaborator `CockpitBoardingTrial` (`crates/client/src/avatar/boarding_trial.rs`) and end-to-end regression suites (`crates/client/src/crane_dock_tests.rs`, `crates/sanctuary/src/tests/crane_dock_wal.rs`).
+
+### Changed
+- Consolidated crane docking/query forwarding across `WorldEarthworks` (`crates/world/src/contracts.rs`) onto two focused message ports (`query_crane_mooring` / `enact_crane_mooring` via `CraneDockQueryOrder`, `CraneDockOrder`, `CraneDockResult`) to eliminate 6-method delegation cascades across planetary and sanctuary wrappers.
+- Split crowded hotspot modules (`crates/client/src/drive/egress.rs`, `crates/client/src/avatar/embodied/motion.rs`, `crates/world/src/chronicle/decode.rs`, `crates/sanctuary/src/chronicled_dock.rs`) to preserve comfortable line-budget headroom (`<= 300` lines) across all modified files.
+
 ## [0.225.1] - 2026-12-26
 
 ### Fixed

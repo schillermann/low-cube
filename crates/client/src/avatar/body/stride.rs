@@ -8,6 +8,28 @@ use super::super::ladder::{FlightMotion, MotionStep, PedestrianMotion, RungMotio
 use super::super::span::BodySpan;
 use super::EYE_SUPPORT_HEIGHT;
 
+impl super::AvatarBody {
+    pub fn sync_visor_cues(&mut self, eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) {
+        self.berth.sync_visor_cues(eye, view_dir, world);
+    }
+
+    pub fn toggle_crane_dock(
+        &mut self,
+        trigger: crate::controls::InputTrigger,
+        bindings: &crate::controls::ActionBindings,
+        world: &mut dyn PlanetaryWorld,
+    ) -> bool {
+        if !bindings.matches(crate::controls::ControlAction::CraneDock, trigger) {
+            return false;
+        }
+        let Some(pos) = self.berth.toggle_crane_dock(world) else {
+            return false;
+        };
+        self.span = BodySpan::anchored(pos);
+        true
+    }
+}
+
 /// Focused pedestrian crust & subterranean shaft stride collaborator (`2` fields).
 pub(super) struct PedestrianStride<'a> {
     standing_env: BodyEnvelope,

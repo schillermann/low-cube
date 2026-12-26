@@ -115,6 +115,26 @@ impl PixelStamp {
         self.emit_centered(suffix, suffix_cx, cy, target);
     }
 
+    /// Emits a left-aligned two-tone prefix+suffix pair anchored in the bottom-left corner.
+    pub fn emit_bottom_left_pair(
+        &self,
+        prefix: &str,
+        prefix_color: Vec3,
+        suffix: &str,
+        left_x: f32,
+        bottom_y: f32,
+        target: &mut dyn MeshTarget,
+    ) {
+        let atlas = KerningAtlas::expanse();
+        let prefix_w = self.measure_width(prefix, &atlas);
+        let suffix_w = self.measure_width(suffix, &atlas);
+        let cy = bottom_y + self.cell_h * GLYPH_HEIGHT_SCALE * 0.5;
+        let prefix_cx = left_x + prefix_w * 0.5;
+        let suffix_cx = left_x + prefix_w + suffix_w * 0.5;
+        Self::new(self.cell_w, self.cell_h, prefix_color).emit_centered(prefix, prefix_cx, cy, target);
+        self.emit_centered(suffix, suffix_cx, cy, target);
+    }
+
     /// Emits left-aligned proportional SDF text onto a local 3D `LimbFrame` plane at depth `z`.
     pub fn emit_left_on_frame(&self, text: &str, left_x: f32, center_y: f32, z: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         if text.is_empty() {

@@ -5,26 +5,44 @@ use crate::attire::{LimbFrame, TabletPresentation};
 use crate::controls::{
     ActionBindings, ControlAction, InputTrigger, KeyboardControls, MouseFlightControls,
 };
-use crate::drive::VehiclePilot;
+use crate::drive::{CraneDockStatus, VehiclePilot};
 use crate::menu::{
-    ControlsSlate, ControlsTablet, GuidanceReadout, HaloInkTarget, IntercomPortrait,
-    ShortcutDockHud, SlateContext, SuitStatusPanel, SuitTelemetry, VisorBoot,
+    ControlsSlate, ControlsTablet, DeskAimReadout, DeskControlHud, GuidanceReadout, HaloInkTarget,
+    IntercomPortrait, ShortcutDockHud, SlateContext, SuitStatusPanel, SuitTelemetry, VisorBoot,
 };
 use crate::posture::AvatarPosture;
 use super::super::helm_optics::HelmOptics;
 use super::super::sight::AvatarSight;
 
-/// Encapsulated cockpit optics channels, handheld controls glass tablet, and EVA visor boot animation (`3` private fields).
+/// Cohesive live visor cues for aimed crane controls and Rocket-Cam crane docking (`2` fields).
+#[derive(Clone, Copy, Debug)]
+struct VisorCues {
+    desk: DeskAimReadout,
+    dock: CraneDockStatus,
+}
+
+impl VisorCues {
+    const fn quiet() -> Self {
+        Self { desk: DeskAimReadout::Absent, dock: CraneDockStatus::Unavailable }
+    }
+}
+
+/// Encapsulated cockpit optics channels, handheld controls glass tablet, EVA visor boot, and crane cues (`4` private fields).
 pub(super) struct CockpitConsole {
     optics: HelmOptics,
     slate: ControlsSlate,
     visor_boot: VisorBoot,
+    cues: VisorCues,
 }
 
 impl CockpitConsole {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(optics: HelmOptics, slate: ControlsSlate, visor_boot: VisorBoot) -> Self {
-        Self { optics, slate, visor_boot }
+        Self { optics, slate, visor_boot, cues: VisorCues::quiet() }
+    }
+
+    pub(super) fn sync_cues(&mut self, desk: DeskAimReadout, dock: CraneDockStatus) {
+        self.cues = VisorCues { desk, dock };
     }
 
     pub(super) fn cockpit() -> Self {
@@ -184,9 +202,10 @@ impl CockpitConsole {
         let aspect = frame.aspect();
         {
             let mut halo = HaloInkTarget::hud(target);
-            self.optics.emit_hud(pilot, posture, sight, bindings, vp, frame, &mut halo);
+            self.optics.emit_hud(pilot, posture, self.cues.dock, sight, bindings, vp, frame, &mut halo);
             if !pilot.driving() && !posture.perished() {
                 SuitStatusPanel::new(suit, bindings, frame, self.visor_boot).emit(&mut halo);
+                DeskControlHud::new(self.cues.desk, frame).emit(&mut halo);
             }
         }
         ShortcutDockHud::new(bindings).emit_for_frame(frame, target);

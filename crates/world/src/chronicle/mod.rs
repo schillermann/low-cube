@@ -1,6 +1,7 @@
 mod body_state;
 mod brick_delta;
 mod codec;
+mod decode;
 mod lz4;
 mod snapshot;
 
@@ -12,7 +13,8 @@ use crate::tree::SurfaceFind;
 use crate::WorldEarthworks;
 pub use self::body_state::GridBodyState;
 pub use self::brick_delta::BrickDelta;
-use self::codec::{FactBytes, FactCodec};
+use self::codec::FactCodec;
+use self::decode::FactBytes;
 pub use self::lz4::{ByteCodec, Lz4Codec, RawByteCodec};
 pub use self::snapshot::{
     RigSnapshot, SectorColumnState, SectorSnapshot, SnapshotBlock, NATURAL_OVERHANG_STAMP,
@@ -41,6 +43,8 @@ pub enum WorldFact {
     BrickDelta { delta: BrickDelta },
     GridBodyState { state: GridBodyState },
     SurfaceCoated { eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat },
+    RigUndocked { craft: CraftIdentity, mast_world: Vec3 },
+    CraftDockedOnRig { craft: CraftIdentity, rig_origin: Vec3 },
 }
 
 impl WorldFact {
@@ -79,6 +83,12 @@ impl WorldFact {
             Self::GridBodyState { ref state } => Self::GridBodyState { state: state.translated_by(shift) },
             Self::SurfaceCoated { eye, direction, coat } => {
                 Self::SurfaceCoated { eye: eye + shift, direction, coat }
+            }
+            Self::RigUndocked { craft, mast_world } => {
+                Self::RigUndocked { craft, mast_world: mast_world + shift }
+            }
+            Self::CraftDockedOnRig { craft, rig_origin } => {
+                Self::CraftDockedOnRig { craft, rig_origin: rig_origin + shift }
             }
         }
     }
@@ -126,6 +136,10 @@ impl WorldFact {
             Self::BrickDelta { .. } => false,
             Self::GridBodyState { ref state } => world.park_body_state(state.identity(), state.motion()),
             Self::SurfaceCoated { eye, direction, coat } => world.coat_surface(eye, direction, coat),
+            Self::RigUndocked { mast_world, .. } => world.undock_crane_craft(mast_world).is_some(),
+            Self::CraftDockedOnRig { craft, rig_origin } => {
+                world.dock_craft_by_id_to_rig(craft, rig_origin, None)
+            }
         }
     }
 

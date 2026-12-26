@@ -8,7 +8,7 @@ use super::rig_frame::{
 const MAX_DESK_REACH: f32 = 6.0;
 const MAX_STICK_TILT_RAD: f32 = 0.48;
 
-/// Selected control joystick on the crane's ground-level operator desk.
+/// Selected control joystick or docking clamp button on the crane's ground-level operator desk.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RigJoystick {
     /// Left Amber joystick: raises (`+`) or lowers (`-`) the crane carriage & rocket.
@@ -17,6 +17,26 @@ pub enum RigJoystick {
     Reach,
     /// Right Emerald joystick: slews the crane boom & rocket in exact `90°` snap steps (`±90°`).
     Slew,
+    /// Front-center illuminated Mag-Lock button: docks a nearby parked craft or undocks the clamped craft.
+    MagLock,
+}
+
+/// Visual lamp state of the physical Mag-Lock docking button on the crane operator desk.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClampLamp {
+    Idle,
+    Docked,
+}
+
+/// Helmet-display readout describing which physical crane desk joystick or button the pilot is aiming at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DeskControlCue {
+    HoistStick,
+    ReachStick,
+    SlewStick,
+    MagLockDock,
+    MagLockUndock,
+    MagLockNoTarget,
 }
 
 /// Tilt axis of a physical control stick without boolean mode flags.
@@ -36,17 +56,48 @@ impl LeverAxis {
     }
 }
 
-/// Stationary ground-level shipyard operator control desk with three animated 3D joysticks (`3` fields).
+/// Stationary ground-level shipyard operator control desk with three animated 3D joysticks and a Mag-Lock button (`4` fields).
 pub(super) struct ControlDesk {
     ground_top: f32,
     locked: bool,
     tilts: [f32; 3],
+    clamp_lamp: ClampLamp,
 }
 
 impl ControlDesk {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(ground_top: f32, locked: bool, tilts: [f32; 3]) -> Self {
-        Self { ground_top, locked, tilts }
+    pub(super) const fn new(
+        ground_top: f32,
+        locked: bool,
+        tilts: [f32; 3],
+        clamp_lamp: ClampLamp,
+    ) -> Self {
+        Self { ground_top, locked, tilts, clamp_lamp }
+    }
+
+    fn emit_clamp_button(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
+        let z0 = self.ground_top;
+        let (fwd_c, lat_c) = (0.0_f32, -0.975_f32);
+        let (bezel, cap, glow) = match self.clamp_lamp {
+            ClampLamp::Docked => (HAZARD_AMBER, AMBER_GLOW, 0.94),
+            ClampLamp::Idle => (TRUSS_ALLOY, CYAN_GLOW, 0.72),
+        };
+        rig.emit_prism(
+            (fwd_c - 0.095, fwd_c + 0.095),
+            (lat_c - 0.052, lat_c + 0.052),
+            (z0 + 0.85, z0 + 0.985),
+            PLINTH_STEEL,
+            bezel,
+            target,
+        );
+        rig.emit_glow_cube(
+            (fwd_c - 0.068, fwd_c + 0.068),
+            (lat_c - 0.058, lat_c + 0.020),
+            (z0 + 0.885, z0 + 1.028),
+            cap,
+            glow,
+            target,
+        );
     }
 
     fn emit_joystick(
@@ -82,6 +133,9 @@ impl ControlDesk {
     pub(super) fn hit_joystick(&self, rig: &RigFrame<'_>, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
         let (orig, ray) = rig.to_local_ray(eye, dir);
         let z0 = self.ground_top;
+        let button_hit = self
+            .ray_box(orig, ray, (-0.115, 0.115), (-1.055, -0.920), (z0 + 0.82, z0 + 1.05))
+            .map(|t| (t, RigJoystick::MagLock));
         let candidates = [
             (RigJoystick::Hoist, (-0.36, -0.105)),
             (RigJoystick::Reach, (-0.095, 0.095)),
@@ -89,7 +143,8 @@ impl ControlDesk {
         ];
         candidates
             .into_iter()
-            .filter_map(|(stick, fx)| self.ray_box(orig, ray, fx, (-1.02, -0.64), (z0 + 0.72, z0 + 1.38)).map(|t| (t, stick)))
+            .filter_map(|(stick, fx)| self.ray_box(orig, ray, fx, (-0.94, -0.64), (z0 + 0.96, z0 + 1.38)).map(|t| (t, stick)))
+            .chain(button_hit)
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, stick)| stick)
     }
@@ -128,5 +183,6 @@ impl RigPart for ControlDesk {
         self.emit_joystick(rig, -0.20, self.tilts[0], LeverAxis::ForeAft, (HAZARD_AMBER, AMBER_GLOW), target);
         self.emit_joystick(rig, 0.00, self.tilts[1], LeverAxis::ForeAft, (TRUSS_BRIGHT, CYAN_GLOW), target);
         self.emit_joystick(rig, 0.20, self.tilts[2], LeverAxis::Lateral, (EMERALD_GRIP, EMERALD_GLOW), target);
+        self.emit_clamp_button(rig, target);
     }
 }

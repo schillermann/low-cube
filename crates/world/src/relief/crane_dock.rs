@@ -1,0 +1,156 @@
+use glam::Vec3;
+use crate::frame::SurfaceFrame;
+use super::cantilever_rig::{DeskControlCue, RigClampOutcome};
+use super::craft_entity::{CraftBlueprint, CraftIdentity};
+use super::terraced::TerracedRelief;
+use super::vehicle_assembly::VehicleAssembly;
+
+/// Read-only crane desk control and vacant-crane range query dispatched across `ReliefElevation`.
+#[derive(Clone, Copy, Debug)]
+pub enum CraneDockQueryOrder {
+    AimedControl(Vec3, Vec3),
+    NearbyVacant(Vec3),
+}
+
+impl CraneDockQueryOrder {
+    pub const fn probe_point(&self) -> Vec3 {
+        match *self {
+            Self::AimedControl(eye, _) => eye,
+            Self::NearbyVacant(origin) => origin,
+        }
+    }
+
+    pub fn shifted(self, delta: Vec3) -> Self {
+        match self {
+            Self::AimedControl(eye, dir) => Self::AimedControl(eye + delta, dir),
+            Self::NearbyVacant(origin) => Self::NearbyVacant(origin + delta),
+        }
+    }
+}
+
+/// Polymorphic answer to a `CraneDockQueryOrder`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CraneDockQueryReply {
+    Absent,
+    Control(DeskControlCue),
+    VacantRange(f32),
+}
+
+/// Mutable manual crane dock/undock command dispatched across `ReliefElevation`.
+pub enum CraneDockOrder<'a> {
+    ToggleClamp(Vec3, Vec3),
+    UndockAtMast(Vec3),
+    DockAssembly(&'a VehicleAssembly),
+    DockById(CraftIdentity, Vec3, Option<&'a CraftBlueprint>),
+}
+
+impl CraneDockOrder<'_> {
+    pub fn probe_point(&self) -> Vec3 {
+        match self {
+            Self::ToggleClamp(eye, _) => *eye,
+            Self::UndockAtMast(mast) => *mast,
+            Self::DockAssembly(assembly) => assembly.origin(),
+            Self::DockById(_, rig_origin, _) => *rig_origin,
+        }
+    }
+
+    pub fn dispatch_shifted<R>(self, delta: Vec3, run: impl FnOnce(CraneDockOrder<'_>) -> R) -> R {
+        match self {
+            Self::ToggleClamp(eye, dir) => run(CraneDockOrder::ToggleClamp(eye + delta, dir)),
+            Self::UndockAtMast(mast) => run(CraneDockOrder::UndockAtMast(mast + delta)),
+            Self::DockAssembly(assembly) => {
+                let mut local = assembly.clone();
+                local.translate_to(local.origin() + delta);
+                run(CraneDockOrder::DockAssembly(&local))
+            }
+            Self::DockById(craft, rig_origin, fallback) => {
+                run(CraneDockOrder::DockById(craft, rig_origin + delta, fallback))
+            }
+        }
+    }
+}
+
+/// Polymorphic outcome of enacting a `CraneDockOrder` on a planetary face.
+pub enum CraneDockResult {
+    Unchanged,
+    Toggled(RigClampOutcome, Option<(i32, i32)>),
+    Undocked(VehicleAssembly, (i32, i32)),
+    Docked(VehicleAssembly, (i32, i32), Vec3),
+    DockedCell((i32, i32)),
+}
+
+impl CraneDockResult {
+    pub fn shifted(self, delta: Vec3) -> Self {
+        match self {
+            Self::Unchanged => Self::Unchanged,
+            Self::Toggled(outcome, mast) => Self::Toggled(
+                match outcome {
+                    RigClampOutcome::Unchanged => RigClampOutcome::Unchanged,
+                    RigClampOutcome::Undocked { blueprint, pose, mast_world } => RigClampOutcome::Undocked {
+                        blueprint,
+                        pose: pose.with_origin(pose.origin() + delta),
+                        mast_world: mast_world + delta,
+                    },
+                    RigClampOutcome::Docked { craft, blueprint, mast_world } => RigClampOutcome::Docked {
+                        craft,
+                        blueprint,
+                        mast_world: mast_world + delta,
+                    },
+                },
+                mast,
+            ),
+            Self::Undocked(mut assembly, mast) => {
+                assembly.translate_to(assembly.origin() + delta);
+                Self::Undocked(assembly, mast)
+            }
+            Self::Docked(mut assembly, mast, mast_world) => {
+                assembly.translate_to(assembly.origin() + delta);
+                if let Some(m) = assembly.clamped_mast() {
+                    assembly = assembly.with_crane_clamp(m + delta);
+                }
+                Self::Docked(assembly, mast, mast_world + delta)
+            }
+            Self::DockedCell(mast) => Self::DockedCell(mast),
+        }
+    }
+}
+
+impl TerracedRelief {
+    pub(super) fn query_crane_dock(&self, frame: &SurfaceFrame, order: CraneDockQueryOrder) -> CraneDockQueryReply {
+        match order {
+            CraneDockQueryOrder::AimedControl(eye, dir) => self
+                .molds
+                .aimed_rig_control(frame, eye, dir)
+                .map_or(CraneDockQueryReply::Absent, CraneDockQueryReply::Control),
+            CraneDockQueryOrder::NearbyVacant(origin) => self
+                .molds
+                .nearby_vacant_crane(frame, origin)
+                .map_or(CraneDockQueryReply::Absent, CraneDockQueryReply::VacantRange),
+        }
+    }
+
+    pub(super) fn enact_crane_dock(&mut self, frame: &SurfaceFrame, order: CraneDockOrder<'_>) -> CraneDockResult {
+        match order {
+            CraneDockOrder::ToggleClamp(eye, dir) => {
+                let (out, mast) = self.molds.toggle_rig_clamp(&self.strata, &self.shafts, frame, eye, dir);
+                if out.altered() {
+                    CraneDockResult::Toggled(out, mast)
+                } else {
+                    CraneDockResult::Unchanged
+                }
+            }
+            CraneDockOrder::UndockAtMast(mast_world) => self
+                .molds
+                .undock_crane_craft(&self.strata, &self.shafts, frame, mast_world)
+                .map_or(CraneDockResult::Unchanged, |(asm, mast)| CraneDockResult::Undocked(asm, mast)),
+            CraneDockOrder::DockAssembly(assembly) => self
+                .molds
+                .dock_craft_to_rig(&self.strata, &self.shafts, frame, assembly)
+                .map_or(CraneDockResult::Unchanged, |(asm, mast, mw)| CraneDockResult::Docked(asm, mast, mw)),
+            CraneDockOrder::DockById(craft, rig_origin, fallback) => self
+                .molds
+                .dock_craft_by_id(&self.strata, &self.shafts, frame, craft, rig_origin, fallback)
+                .map_or(CraneDockResult::Unchanged, CraneDockResult::DockedCell),
+        }
+    }
+}

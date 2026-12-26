@@ -100,6 +100,26 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
         self.origin.lower_rig(eye, direction)
     }
 
+    fn query_crane_mooring(&self, order: world::CraneDockQueryOrder) -> world::CraneDockQueryReply {
+        self.origin.query_crane_mooring(order)
+    }
+
+    fn enact_crane_mooring(&mut self, order: world::CraneDockOrder<'_>) -> world::CraneDockResult {
+        if let world::CraneDockOrder::DockById(craft, rig_origin, fallback) = order {
+            let bp = fallback.or_else(|| self.fleet.blueprint_of(craft)).cloned();
+            let res = self.origin.enact_crane_mooring(world::CraneDockOrder::DockById(
+                craft,
+                rig_origin,
+                bp.as_ref(),
+            ));
+            if matches!(res, world::CraneDockResult::DockedCell(_)) {
+                self.fleet.force_release(craft);
+            }
+            return res;
+        }
+        self.origin.enact_crane_mooring(order)
+    }
+
     fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {
         self.origin.board_vehicle(eye, direction, holding_block)
     }
@@ -131,10 +151,16 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
     }
 
     fn claim_vehicle_helm(&mut self, craft: CraftIdentity, _pilot_slot: u32, eye: Vec3, direction: Vec3) -> bool {
-        self.origin
-            .board_craft_by_id(craft, eye)
-            .or_else(|| self.origin.board_vehicle(eye, direction, true))
-            .is_some()
+        if self.origin.board_craft_by_id(craft, eye).is_some() {
+            return true;
+        }
+        let Some(assembly) = self.origin.board_vehicle(eye, direction, true) else {
+            return false;
+        };
+        if let Some(mast) = assembly.clamped_mast() {
+            return self.origin.undock_crane_craft(mast).is_some();
+        }
+        true
     }
 
     fn park_craft_by_id(&mut self, craft: CraftIdentity, pose: CraftPose) -> bool {
@@ -172,6 +198,18 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
                 };
                 let shifted = state.translated_by(center);
                 self.fleet.park_motion_by_id(shifted.identity(), shifted.motion(), self.origin)
+            }
+            WorldFact::CraftDockedOnRig { craft, rig_origin } => {
+                let Some(center) = self.origin.body_center(body) else {
+                    return false;
+                };
+                self.dock_craft_by_id_to_rig(*craft, *rig_origin + center, None)
+            }
+            WorldFact::RigUndocked { mast_world, .. } => {
+                let Some(center) = self.origin.body_center(body) else {
+                    return false;
+                };
+                self.origin.undock_crane_craft(*mast_world + center).is_some()
             }
             _ => {
                 let ok = self.origin.enact_offworld(body, fact);

@@ -1,5 +1,7 @@
 mod brake_phase;
 mod clearance;
+mod crane_dock;
+mod egress;
 mod helm_chart;
 mod helmed;
 mod kinematics;
@@ -62,6 +64,7 @@ use crate::controls::{KeyboardControls, LocomotionTarget};
 pub use self::brake_phase::BrakePhase;
 #[cfg(test)]
 pub use self::clearance::{HullClearance, PadClearance};
+pub use self::crane_dock::CraneDockStatus;
 pub use self::helm_chart::{BellySnapshot, OpticTelemetry, OrrerySnapshot};
 pub use self::kinematics::FlightKinematics;
 #[cfg(test)]

@@ -222,3 +222,22 @@ impl ReliefDomain {
         Some(self.relief.layer_coat_at(cu, cv, layer))
     }
 }
+
+impl super::FacetedReliefFace {
+    pub(super) fn enact_crane_dock(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
+        let half = self.cache.half_blocks();
+        let res = self.domain.relief.crane_dock_enact(&self.domain.frame, order);
+        let mast = match &res {
+            crate::CraneDockResult::Toggled(_, m) => *m,
+            crate::CraneDockResult::Undocked(_, m)
+            | crate::CraneDockResult::Docked(_, m, _)
+            | crate::CraneDockResult::DockedCell(m) => Some(*m),
+            crate::CraneDockResult::Unchanged => None,
+        };
+        if let Some((mu, mv)) = mast {
+            self.domain.wake();
+            self.refresh_neighborhood(mu, mv, half, 8);
+        }
+        res
+    }
+}

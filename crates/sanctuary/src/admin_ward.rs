@@ -214,8 +214,12 @@ impl<W: WorldEarthworks> WorldEarthworks for AdminBlockWard<W> {
         self.origin.adjust_rig(eye, direction, delta_steps, rotate_quarter)
     }
 
-    fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
-        self.origin.lower_rig(eye, direction)
+    fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool { self.origin.lower_rig(eye, direction) }
+    fn query_crane_mooring(&self, order: world::CraneDockQueryOrder) -> world::CraneDockQueryReply {
+        self.origin.query_crane_mooring(order)
+    }
+    fn enact_crane_mooring(&mut self, order: world::CraneDockOrder<'_>) -> world::CraneDockResult {
+        self.origin.enact_crane_mooring(order)
     }
 
     fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {

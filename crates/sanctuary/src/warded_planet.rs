@@ -145,6 +145,30 @@ impl WorldEarthworks for WardedPlanet<'_> {
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool {
         self.ward.eye_within_reach(eye, direction) && self.origin.lower_rig(eye, direction)
     }
+    fn query_crane_mooring(&self, order: world::CraneDockQueryOrder) -> world::CraneDockQueryReply {
+        self.origin.query_crane_mooring(order)
+    }
+
+    fn enact_crane_mooring(&mut self, order: world::CraneDockOrder<'_>) -> world::CraneDockResult {
+        match order {
+            world::CraneDockOrder::ToggleClamp(eye, dir) if !self.ward.eye_within_reach(eye, dir) => {
+                world::CraneDockResult::Unchanged
+            }
+            world::CraneDockOrder::DockById(craft, rig_origin, fallback) => {
+                let bp = fallback.or_else(|| self.fleet.blueprint_of(craft)).cloned();
+                let res = self.origin.enact_crane_mooring(world::CraneDockOrder::DockById(
+                    craft,
+                    rig_origin,
+                    bp.as_ref(),
+                ));
+                if matches!(res, world::CraneDockResult::DockedCell(_)) {
+                    self.fleet.force_release(craft);
+                }
+                res
+            }
+            other => self.origin.enact_crane_mooring(other),
+        }
+    }
 
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         let needed = blueprint.part_count() as u32;

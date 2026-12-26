@@ -116,6 +116,50 @@ impl WorldEarthworks for CubePlanet {
         self.try_aimed_faces(eye, direction, false, |f| f.lower_rig(eye, direction).then_some(())).is_some()
     }
 
+    fn query_crane_mooring(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply {
+        let primary = self.matching_index(order.probe_point());
+        let Some(first) = self.faces.get(primary) else {
+            return crate::CraneDockQueryReply::Absent;
+        };
+        let reply = first.crane_dock_query(order);
+        if !matches!(reply, crate::CraneDockQueryReply::Absent)
+            || matches!(order, crate::CraneDockQueryOrder::NearbyVacant(_))
+        {
+            return reply;
+        }
+        self.faces
+            .iter()
+            .enumerate()
+            .filter(|&(i, _)| i != primary)
+            .map(|(_, f)| f.crane_dock_query(order))
+            .find(|r| !matches!(r, crate::CraneDockQueryReply::Absent))
+            .unwrap_or(crate::CraneDockQueryReply::Absent)
+    }
+
+    fn enact_crane_mooring(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
+        if let crate::CraneDockOrder::ToggleClamp(eye, dir) = order {
+            return self
+                .try_aimed_faces(eye, dir, false, |f| {
+                    match f.crane_dock_enact(crate::CraneDockOrder::ToggleClamp(eye, dir)) {
+                        crate::CraneDockResult::Toggled(out, mast) if out.altered() => {
+                            Some(crate::CraneDockResult::Toggled(out, mast))
+                        }
+                        _ => None,
+                    }
+                })
+                .unwrap_or(crate::CraneDockResult::Unchanged);
+        }
+        let idx = self.matching_index(order.probe_point());
+        let Some(face) = self.faces.get_mut(idx) else {
+            return crate::CraneDockResult::Unchanged;
+        };
+        let res = face.crane_dock_enact(order);
+        if !matches!(res, crate::CraneDockResult::Unchanged) && face.pending_terrain_patches() {
+            self.slices.record(idx);
+        }
+        res
+    }
+
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         self.try_aimed_faces(eye, direction, false, |f| {
             f.build_rig_blueprint(eye, direction, blueprint).then_some(())

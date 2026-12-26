@@ -83,25 +83,12 @@ impl<'a> ClusterHelm<'a> {
                 )
             }
             fn flatscreen_hit(&self, ray: SurfaceSightRay) -> bool {
-                if self.helm.helm_medium() != Some(BlockMedium::FlightConsole) {
-                    return false;
-                }
-                let Some((eu, ev, efloor, ehead)) = self.helm.unit() else {
-                    return false;
-                };
-                let on_screen = |cu: i32, cv: i32, elev: f32| {
-                    let aligned = match ehead {
-                        WedgeHeading::East | WedgeHeading::West => cu == eu && (cv - ev).abs() <= 1,
-                        WedgeHeading::North | WedgeHeading::South => cv == ev && (cu - eu).abs() <= 1,
-                    };
-                    aligned && elev >= efloor - 0.15 && elev <= efloor + 1.55
-                };
-                on_screen(self.cell.0, self.cell.1, self.layer_elev)
+                self.helm.on_console_wall(self.cell.0, self.cell.1, self.layer_elev)
                     || (1..=36).any(|step| {
                         let sample = ray.sample_point((step as f32) * 0.06);
                         let (su, sv) = self.frame.decompose(sample);
                         let (cu, cv) = GridCell::at_planar(su, sv).feed_coordinates(|gu, gv| (gu, gv));
-                        on_screen(cu, cv, self.frame.elevation_of(sample))
+                        self.helm.on_console_wall(cu, cv, self.frame.elevation_of(sample))
                     })
             }
             fn ray_touches_medium(&self, ray: SurfaceSightRay, medium: BlockMedium) -> bool {
@@ -134,6 +121,41 @@ impl<'a> ClusterHelm<'a> {
         crate::relief::helm_probe::HelmProbe::new(deck).targets_helm(ray)
     }
 
+    pub(super) fn on_console_wall(&self, cu: i32, cv: i32, elev: f32) -> bool {
+        if self.helm_medium() != Some(BlockMedium::FlightConsole) {
+            return false;
+        }
+        let Some((eu, ev, efloor, ehead)) = self.unit() else {
+            return false;
+        };
+        let aligned = match ehead {
+            WedgeHeading::East | WedgeHeading::West => cu == eu && (cv - ev).abs() <= 1,
+            WedgeHeading::North | WedgeHeading::South => cv == ev && (cu - eu).abs() <= 1,
+        };
+        aligned && elev >= efloor - 0.15 && elev <= efloor + 1.55
+    }
+
+    pub(super) fn dedicated_couch(&self) -> Option<(i32, i32, f32)> {
+        let datum = self.grid.datum();
+        let mut seat = None;
+        self.grid.bricks().inner().visit_occupied_cells(|coord, cell| {
+            if let BrickCell::RawAtom(a) = cell {
+                let (cu, cv) = coord.planar();
+                let fl = coord.floor_elev(datum);
+                if a.medium() == BlockMedium::CrashCouch {
+                    seat = Some((cu, cv, fl));
+                } else if seat.is_none() && a.medium() == BlockMedium::CrewBerth {
+                    seat = Some((cu, cv, fl));
+                }
+            }
+        });
+        seat
+    }
+
+    pub(super) fn spacefaring(&self) -> bool {
+        matches!(self.helm_medium(), Some(BlockMedium::FlightConsole | BlockMedium::PhosphorConsole))
+    }
+
     pub(super) fn drivable(&self) -> bool {
         let (mut wheel, mut steering, mut console, mut nozzle) = (false, false, false, false);
         self.grid.bricks().inner().visit_occupied_cells(|_, cell| {
@@ -151,5 +173,46 @@ impl<'a> ClusterHelm<'a> {
             }
         });
         if console { nozzle } else { steering && wheel }
+    }
+}
+
+/// `SurfacePerch` decorator routing clicks on a crane-mounted cockpit flatscreen wall onto the craft's `CrashCouch` (`3` fields).
+pub(crate) struct CockpitSeatPerch<'a, P> {
+    origin: P,
+    grid: &'a BrickStructure,
+    frame: &'a SurfaceFrame,
+}
+
+impl<'a, P> CockpitSeatPerch<'a, P> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(crate) const fn new(origin: P, grid: &'a BrickStructure, frame: &'a SurfaceFrame) -> Self {
+        Self { origin, grid, frame }
+    }
+}
+
+impl<P: super::super::SurfacePerch> super::super::SurfacePerch for CockpitSeatPerch<'_, P> {
+    fn resolve(
+        &self,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        eye_uv: (f32, f32),
+    ) -> Option<super::super::VehicleAssembly> {
+        let helm = ClusterHelm::new(self.grid);
+        let hits_control = helm.on_console_wall(u, v, layer_elev)
+            || super::super::molded_structure::MoldedStructure::medium_at(self.grid, u, v, layer_elev)
+                .is_some_and(|m| matches!(m, BlockMedium::FlightConsole | BlockMedium::PhosphorConsole));
+        if hits_control {
+            if let (Some((su, sv, sfloor)), Some((eu, ev, _, eh))) = (helm.dedicated_couch(), helm.unit()) {
+                let heading = if (eu, ev) != (su, sv) {
+                    (self.frame.tangent() * ((eu - su) as f32) + self.frame.bitangent() * ((ev - sv) as f32))
+                        .normalize_or_zero()
+                } else {
+                    eh.forward_vector(self.frame)
+                };
+                return Some(super::super::PerchSite::new((su, sv), sfloor, self.frame).facing_direction(heading));
+            }
+        }
+        self.origin.resolve(u, v, layer_elev, eye_uv)
     }
 }

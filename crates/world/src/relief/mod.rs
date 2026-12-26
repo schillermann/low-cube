@@ -5,6 +5,7 @@ mod column_clearance;
 pub(crate) mod corner { pub use voxel_prism::{NaturalCrown, ReliefCorner}; }
 mod craft_cluster;
 mod craft_entity;
+mod crane_dock;
 mod crust_vault;
 mod elevation;
 mod face;
@@ -45,9 +46,11 @@ mod watertight_tests;
 #[cfg(test)]
 mod wedge_seam_tests;
 
-pub(crate) use cantilever_rig::{BlueprintHoist, RigArm, RigJoystick};
+pub(crate) use cantilever_rig::{BlueprintHoist, ClampLamp, RigArm, RigJoystick};
+pub use cantilever_rig::{DeskControlCue, MAX_CRANE_DOCK_ALTITUDE, MAX_CRANE_DOCK_RADIUS, RigClampOutcome};
+pub use crane_dock::{CraneDockOrder, CraneDockQueryOrder, CraneDockQueryReply, CraneDockResult};
 pub(crate) use corner::NaturalCrown;
-pub(crate) use craft_cluster::CraftCluster;
+pub(crate) use craft_cluster::{CockpitSeatPerch, CraftCluster};
 pub(crate) use craft_entity::PosedHull;
 pub(crate) use vehicle_assembly::PartFootprint;
 pub(crate) use molded_structure::{MoldedStructure, SanctuaryPlinth, SectorCanvas, SectorVault};

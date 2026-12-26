@@ -9,11 +9,11 @@ pub enum ControlAction {
     Satchel, HelmetLamp, ToolMode, MultiTool,
     MoldForm, MoldLeft, MoldRight, GlassSlate,
     FlightGuidance, RollLeft, RollRight, RcsTranslate, RetroFlip, ControlsLegend, SystemMap,
-    LandingGear, MagBoots, NozzleCycle, Sit, DriveOverdrive, EnginePower,
+    LandingGear, MagBoots, NozzleCycle, Sit, DriveOverdrive, EnginePower, CraneDock,
 }
 
 impl ControlAction {
-    pub const fn all() -> [Self; 28] {
+    pub const fn all() -> [Self; 29] {
         [
             Self::MoveForward, Self::MoveBackward, Self::MoveLeft, Self::MoveRight,
             Self::Jump, Self::Sneak, Self::Sprint,
@@ -22,7 +22,7 @@ impl ControlAction {
             Self::FlightGuidance, Self::RollLeft, Self::RollRight,
             Self::RcsTranslate, Self::RetroFlip, Self::ControlsLegend, Self::SystemMap,
             Self::LandingGear, Self::MagBoots, Self::NozzleCycle,
-            Self::Sit, Self::DriveOverdrive, Self::EnginePower,
+            Self::Sit, Self::DriveOverdrive, Self::EnginePower, Self::CraneDock,
         ]
     }
 
@@ -36,13 +36,13 @@ impl ControlAction {
             Self::RcsTranslate => 18, Self::RetroFlip => 19, Self::ControlsLegend => 20,
             Self::SystemMap => 21, Self::LandingGear => 22, Self::MagBoots => 23,
             Self::NozzleCycle => 24, Self::Sit => 25, Self::DriveOverdrive => 26,
-            Self::EnginePower => 27,
+            Self::EnginePower => 27, Self::CraneDock => 28,
         }
     }
 
     pub const fn spaceflight_domain(self) -> bool {
         (self.slot_index() >= 15 && self.slot_index() <= 22)
-            || matches!(self, Self::DriveOverdrive | Self::EnginePower)
+            || matches!(self, Self::DriveOverdrive | Self::EnginePower | Self::CraneDock)
     }
 
     pub const fn title(self) -> &'static str {
@@ -60,7 +60,7 @@ impl ControlAction {
             Self::SystemMap => "SYSTEM MAP", Self::LandingGear => "LANDING GEAR",
             Self::MagBoots => "MAG BOOTS", Self::NozzleCycle => "CYCLE NOZZLE",
             Self::Sit => "SIT", Self::DriveOverdrive => "EPSTEIN OVERDRIVE",
-            Self::EnginePower => "ENGINE ON/OFF",
+            Self::EnginePower => "ENGINE ON/OFF", Self::CraneDock => "CRANE DOCK",
         }
     }
 
@@ -79,7 +79,7 @@ impl ControlAction {
             Self::SystemMap => "system_map", Self::LandingGear => "landing_gear",
             Self::MagBoots => "mag_boots", Self::NozzleCycle => "nozzle_cycle",
             Self::Sit => "sit", Self::DriveOverdrive => "drive_overdrive",
-            Self::EnginePower => "engine_power",
+            Self::EnginePower => "engine_power", Self::CraneDock => "crane_dock",
         }
     }
 }
@@ -148,16 +148,16 @@ impl TriggerNotation for InputTrigger {
 /// Immutable one-to-one mapping assigning strictly one InputTrigger to each ControlAction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActionBindings {
-    triggers: [InputTrigger; 28],
+    triggers: [InputTrigger; 29],
 }
 
 impl ActionBindings {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(triggers: [InputTrigger; 28]) -> Self {
+    pub const fn new(triggers: [InputTrigger; 29]) -> Self {
         Self { triggers }
     }
 
-    /// Secondary constructor initializing all 28 Space-Age EVA & flight actions with seeded triggers.
+    /// Secondary constructor initializing all 29 Space-Age EVA & flight actions with seeded triggers.
     pub const fn seeded() -> Self {
         Self::new([
             InputTrigger::Key(KeyCode::KeyW), InputTrigger::Key(KeyCode::KeyS),
@@ -174,7 +174,7 @@ impl ActionBindings {
             InputTrigger::Key(KeyCode::KeyM), InputTrigger::Key(KeyCode::KeyG),
             InputTrigger::Key(KeyCode::KeyB), InputTrigger::Key(KeyCode::KeyN),
             InputTrigger::Key(KeyCode::KeyF), InputTrigger::Key(KeyCode::KeyO),
-            InputTrigger::Key(KeyCode::KeyX),
+            InputTrigger::Key(KeyCode::KeyX), InputTrigger::Key(KeyCode::KeyK),
         ])
     }
 

@@ -125,13 +125,15 @@ pub use survivor::{
 };
 pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,
-    CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CrustVault, DeckFrame, HullVolume,
-    ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullOptic, HullWireframe, JetTone,
-    LaunchReadiness, LaunchTriptych, LivingVeins, MeadowRing, MeadowStamp,
-    MountBearing, MountDomain, MountSite, OpticMount, PerchedOptic, PilotOrder, PlanetHeightClipmap, PlannedMount, ReliefElevation,
-    ReliefFacet, ReliefPalette, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
-    TerracedRelief, VehicleAssembly, VehiclePart,
-    VesselSink, MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
+    CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CraneDockOrder,
+    CraneDockQueryOrder, CraneDockQueryReply, CraneDockResult, CrustVault, DeckFrame,
+    DeskControlCue, ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullOptic,
+    HullVolume, HullWireframe, JetTone, LaunchReadiness, LaunchTriptych, LivingVeins, MeadowRing,
+    MeadowStamp, MountBearing, MountDomain, MountSite, OpticMount, PerchedOptic, PilotOrder,
+    PlanetHeightClipmap, PlannedMount, ReliefElevation, ReliefFacet, ReliefPalette,
+    RigClampOutcome, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
+    TerracedRelief, VehicleAssembly, VehiclePart, VesselSink, MAX_CRANE_DOCK_ALTITUDE,
+    MAX_CRANE_DOCK_RADIUS, MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
 };
 pub use topology::{
     BevelTransition, BeveledBoundary, ClimateZone, CoordinateFold, CubicBoundary, FacePerimeter,
@@ -252,4 +254,6 @@ pub trait Face: Send + Sync {
     }
     fn apply_sector_snapshot(&mut self, _snapshot: &SectorSnapshot) -> bool { false }
     fn collect_modified_sectors(&self, _out: &mut Vec<(i32, i32)>) {}
+    fn crane_dock_query(&self, _order: CraneDockQueryOrder) -> CraneDockQueryReply { CraneDockQueryReply::Absent }
+    fn crane_dock_enact(&mut self, _order: CraneDockOrder<'_>) -> CraneDockResult { CraneDockResult::Unchanged }
 }

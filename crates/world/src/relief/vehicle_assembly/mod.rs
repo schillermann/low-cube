@@ -28,13 +28,38 @@ pub enum PerchedTriptych {
     Mounted(LaunchTriptych),
 }
 
-/// Drivable multi-block vehicle assembly uniting its `CraftBlueprint`, `CraftPose`, and perched cockpit mounts (`4` fields).
+/// Polymorphic mooring state distinguishing a free-moving vehicle from a rocket clamped to a crane mast (`0` Option fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CraftMooring {
+    Free,
+    CraneClamped(Vec3),
+}
+
+/// Cohesive cockpit flatscreen and launch-triptych mounts keeping `VehicleAssembly` within 4 fields (`2` fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CockpitMounts {
+    optic: PerchedOptic,
+    triptych: PerchedTriptych,
+}
+
+impl CockpitMounts {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(optic: PerchedOptic, triptych: PerchedTriptych) -> Self {
+        Self { optic, triptych }
+    }
+
+    pub const fn absent() -> Self {
+        Self::new(PerchedOptic::Absent, PerchedTriptych::Absent)
+    }
+}
+
+/// Drivable multi-block vehicle assembly uniting its `CraftBlueprint`, `CraftPose`, cockpit mounts, and crane mooring (`4` fields).
 #[derive(Clone, Debug, PartialEq)]
 pub struct VehicleAssembly {
     blueprint: CraftBlueprint,
     pose: CraftPose,
-    perched_optic: PerchedOptic,
-    perched_triptych: PerchedTriptych,
+    mounts: CockpitMounts,
+    mooring: CraftMooring,
 }
 
 impl VehicleAssembly {
@@ -42,14 +67,14 @@ impl VehicleAssembly {
     pub const fn from_parts(
         blueprint: CraftBlueprint,
         pose: CraftPose,
-        perched_optic: PerchedOptic,
-        perched_triptych: PerchedTriptych,
+        mounts: CockpitMounts,
+        mooring: CraftMooring,
     ) -> Self {
-        Self { blueprint, pose, perched_optic, perched_triptych }
+        Self { blueprint, pose, mounts, mooring }
     }
 
     pub const fn from_blueprint(blueprint: CraftBlueprint, pose: CraftPose) -> Self {
-        Self::from_parts(blueprint, pose, PerchedOptic::Absent, PerchedTriptych::Absent)
+        Self::from_parts(blueprint, pose, CockpitMounts::absent(), CraftMooring::Free)
     }
 
     /// Secondary constructor commissioning a vehicle assembly from components and initial orientation.
@@ -99,14 +124,14 @@ impl VehicleAssembly {
                 .find(|v| matches!(v.transfer(|_, _, _, m| m), OpticMount::RocketNose))?;
             return Some((screen, nose.transfer(|eye, fwd, up, _| (eye, fwd, up))));
         }
-        match self.perched_optic {
+        match self.mounts.optic {
             PerchedOptic::Mounted(screen, ray) => Some((screen, ray)),
             PerchedOptic::Absent => None,
         }
     }
 
     pub fn launch_triptych(&self) -> Option<LaunchTriptych> {
-        LaunchTriptych::resolve(&self.blueprint, self.pose).or(match self.perched_triptych {
+        LaunchTriptych::resolve(&self.blueprint, self.pose).or(match self.mounts.triptych {
             PerchedTriptych::Mounted(triptych) => Some(triptych),
             PerchedTriptych::Absent => None,
         })
@@ -116,21 +141,50 @@ impl VehicleAssembly {
         LaunchReadiness::sampled(&self.blueprint, self.pose, cargo_mass, gravity)
     }
 
+    pub const fn crane_clamped(&self) -> bool {
+        matches!(self.mooring, CraftMooring::CraneClamped(_))
+    }
+
+    pub const fn clamped_mast(&self) -> Option<Vec3> {
+        match self.mooring {
+            CraftMooring::CraneClamped(mast) => Some(mast),
+            CraftMooring::Free => None,
+        }
+    }
+
+    pub fn with_crane_clamp(self, mast_world: Vec3) -> Self {
+        Self::from_parts(self.blueprint, self.pose, self.mounts, CraftMooring::CraneClamped(mast_world))
+    }
+
+    pub fn released_from_crane(self) -> Self {
+        Self::from_parts(self.blueprint, self.pose, self.mounts, CraftMooring::Free)
+    }
+
     pub fn with_perched_optic(self, perched_optic: PerchedOptic) -> Self {
-        Self::from_parts(self.blueprint, self.pose, perched_optic, self.perched_triptych)
+        Self::from_parts(
+            self.blueprint,
+            self.pose,
+            CockpitMounts::new(perched_optic, self.mounts.triptych),
+            self.mooring,
+        )
     }
 
     pub fn with_perched_triptych(self, triptych: Option<LaunchTriptych>) -> Self {
         let perched = triptych.map_or(PerchedTriptych::Absent, PerchedTriptych::Mounted);
-        Self::from_parts(self.blueprint, self.pose, self.perched_optic, perched)
+        Self::from_parts(
+            self.blueprint,
+            self.pose,
+            CockpitMounts::new(self.mounts.optic, perched),
+            self.mooring,
+        )
     }
 
     pub fn with_motion(self, wheel_spin: f32, steer_turn: f32) -> Self {
         Self::from_parts(
             self.blueprint,
             self.pose.with_motion(wheel_spin, steer_turn),
-            self.perched_optic,
-            self.perched_triptych,
+            self.mounts,
+            self.mooring,
         )
     }
     pub fn visit_hull_soles(&self, pose: CraftPose, visitor: impl FnMut(Vec3)) {

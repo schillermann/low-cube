@@ -107,10 +107,11 @@ impl MoldedStructure for RigRegistry {
     }
 
     fn perch_at(&self, u: i32, v: i32, layer_elev: f32, eu: f32, ev: f32, frame: &SurfaceFrame) -> Option<VehicleAssembly> {
-        use crate::relief::{HelmOrientedPerch, SurfacePerch as _};
-        self.rigs
-            .values()
-            .find_map(|r| HelmOrientedPerch::new(r.structure(), frame).resolve(u, v, layer_elev, (eu, ev)))
+        use crate::relief::{CockpitSeatPerch, HelmOrientedPerch, SurfacePerch as _};
+        self.rigs.values().find_map(|r| {
+            CockpitSeatPerch::new(HelmOrientedPerch::new(r.structure(), frame), r.structure(), frame)
+                .resolve(u, v, layer_elev, (eu, ev))
+        })
     }
 
     fn tripod_hub(&self, frame: &SurfaceFrame) -> Option<(Vec3, Vec3, Vec3)> {

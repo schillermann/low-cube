@@ -123,6 +123,22 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn query_crane_mooring(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply {
+        if self.near_moon(order.probe_point()) {
+            self.moon.query_crane_mooring(order)
+        } else {
+            self.home.query_crane_mooring(order)
+        }
+    }
+
+    fn enact_crane_mooring(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
+        if self.near_moon(order.probe_point()) {
+            self.moon.enact_crane_mooring(order)
+        } else {
+            self.home.enact_crane_mooring(order)
+        }
+    }
+
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         if self.near_moon(eye) {
             self.moon.build_rig_blueprint(eye, direction, blueprint)

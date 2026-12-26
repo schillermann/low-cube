@@ -289,7 +289,7 @@ impl Face for FacetedReliefFace {
         true
     }
 
-    fn collect_modified_sectors(&self, out: &mut Vec<(i32, i32)>) {
-        self.domain.relief.collect_modified_sectors(out);
-    }
+    fn collect_modified_sectors(&self, out: &mut Vec<(i32, i32)>) { self.domain.relief.collect_modified_sectors(out); }
+    fn crane_dock_query(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply { self.domain.relief.crane_dock_query(&self.domain.frame, order) }
+    fn crane_dock_enact(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult { self.enact_crane_dock(order) }
 }

@@ -196,6 +196,12 @@ impl WorldEarthworks for HostedPlanet {
         self.host.with_chronicled(|w| w.adjust_rig(eye, direction, delta_steps, rotate_quarter))
     }
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool { self.host.with_chronicled(|w| w.lower_rig(eye, direction)) }
+    fn query_crane_mooring(&self, order: world::CraneDockQueryOrder) -> world::CraneDockQueryReply {
+        self.host.world().query_crane_mooring(order)
+    }
+    fn enact_crane_mooring(&mut self, order: world::CraneDockOrder<'_>) -> world::CraneDockResult {
+        self.host.with_chronicled(|w| w.enact_crane_mooring(order))
+    }
     fn build_rig_blueprint(&mut self, eye: Vec3, direction: Vec3, blueprint: &CraftBlueprint) -> bool {
         self.host.with_chronicled(|w| w.build_rig_blueprint(eye, direction, blueprint))
     }

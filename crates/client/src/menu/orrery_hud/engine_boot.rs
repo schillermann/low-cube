@@ -7,6 +7,7 @@ use super::overlays::OpticOverlay;
 use super::phosphor::PhosphorTone;
 
 const TEXT_STANDBY: Vec3 = PhosphorTone::StationLabel.color();
+const TEXT_CLAMPED: Vec3 = Vec3::new(1.00, 0.76, 0.24);
 const PHOSPHOR_DIM: Vec3 = PhosphorTone::NearBand.color();
 const PHOSPHOR_LIVE: Vec3 = PhosphorTone::NominalBeam.color();
 const PHOSPHOR_HOT: Vec3 = PhosphorTone::PeakPhosphor.color();
@@ -29,6 +30,13 @@ const BOOT_LOG_LINES: [&str; 14] = [
     "POST COMPLETE // HANDOFF",
 ];
 
+/// Polymorphic offline standby prompt distinguishing ignition readiness from a crane-clamped interlock.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StandbyPrompt {
+    Ready(&'static str),
+    CraneClamped(&'static str),
+}
+
 /// `OpticOverlay` decorator projecting a frameless standby prompt, rattling center OS boot log,
 /// and the vector Low Cube logo upon POST completion (`4` fields).
 #[derive(Clone, Copy, Debug)]
@@ -36,7 +44,7 @@ pub struct EngineBootOverlay<O> {
     origin: O,
     ignition: EngineIgnition,
     inv_aspect: f32,
-    ignite_key: &'static str,
+    prompt: StandbyPrompt,
 }
 
 impl<O> EngineBootOverlay<O> {
@@ -45,24 +53,29 @@ impl<O> EngineBootOverlay<O> {
         origin: O,
         ignition: EngineIgnition,
         inv_aspect: f32,
-        ignite_key: &'static str,
+        prompt: StandbyPrompt,
     ) -> Self {
-        Self { origin, ignition, inv_aspect, ignite_key }
+        Self { origin, ignition, inv_aspect, prompt }
     }
 
-    pub fn with_key(origin: O, ignition: EngineIgnition, ignite_key: &'static str, aspect: f32) -> Self {
-        Self::from_parts(origin, ignition, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5), ignite_key)
+    pub fn with_prompt(origin: O, ignition: EngineIgnition, prompt: StandbyPrompt, aspect: f32) -> Self {
+        Self::from_parts(origin, ignition, (1.0 / aspect.max(0.5)).clamp(0.25, 1.5), prompt)
     }
 
     #[cfg(test)]
     pub fn new(origin: O, ignition: EngineIgnition, aspect: f32) -> Self {
-        Self::with_key(origin, ignition, "X", aspect)
+        Self::with_prompt(origin, ignition, StandbyPrompt::Ready("X"), aspect)
     }
 
     fn emit_standby(&self, target: &mut dyn MeshTarget) {
         let ux = self.inv_aspect;
-        let prompt = format!("ENGINE OFFLINE // [{}] IGNITE", self.ignite_key);
-        PixelStamp::metric(0.0074, ux, TEXT_STANDBY)
+        let (prompt, tone) = match self.prompt {
+            StandbyPrompt::Ready(key) => (format!("ENGINE OFFLINE // [{key}] IGNITE"), TEXT_STANDBY),
+            StandbyPrompt::CraneClamped(key) => {
+                (format!("CRANE CLAMPED // [{key}] UNDOCK FIRST"), TEXT_CLAMPED)
+            }
+        };
+        PixelStamp::metric(0.0074, ux, tone)
             .emit_centered(&prompt, 0.0, -0.78, target);
     }
 
@@ -199,6 +212,21 @@ mod tests {
         let mut offline = CountTarget(0);
         EngineBootOverlay::new(SilentOverlay, EngineIgnition::Offline, 16.0 / 9.0).emit(&mut offline);
         assert!(offline.0 > 20, "Offline standby prompt must emit legible text");
+
+        let mut clamped = CountTarget(0);
+        EngineBootOverlay::with_prompt(
+            SilentOverlay,
+            EngineIgnition::Offline,
+            super::StandbyPrompt::CraneClamped("K"),
+            16.0 / 9.0,
+        )
+        .emit(&mut clamped);
+        assert!(
+            clamped.0 > offline.0,
+            "Crane-clamped standby overlay must emit longer undock-first warning text (got {} vs {})",
+            clamped.0,
+            offline.0
+        );
 
         let mut early = CountTarget(0);
         let mut mid = CountTarget(0);

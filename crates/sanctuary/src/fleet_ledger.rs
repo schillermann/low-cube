@@ -34,6 +34,10 @@ impl FleetLedger {
         self.catalog.contains(id)
     }
 
+    pub fn blueprint_of(&self, id: CraftIdentity) -> Option<&CraftBlueprint> {
+        self.catalog.find(id)
+    }
+
     pub fn fusion_equipped(&self, id: CraftIdentity) -> bool {
         self.catalog.find(id).is_some_and(CraftBlueprint::fusion_equipped)
     }

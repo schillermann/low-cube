@@ -124,12 +124,8 @@ impl AvatarBody {
         let suit = crate::menu::SuitTelemetry::from_rig(boots, lamp, nozzle, rig);
         self.berth.emit_hud(self.posture, suit, sight, bindings, vp, frame, target);
     }
-    pub fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) {
-        self.berth.rotate_view(dx, dy, sight_line);
-    }
-    pub fn handle_cockpit_trigger(&mut self, trigger: InputTrigger, bindings: &ActionBindings) -> bool {
-        self.berth.handle_cockpit_trigger(trigger, bindings)
-    }
+    pub fn rotate_view(&mut self, dx: f32, dy: f32, sight_line: &mut AvatarSight) { self.berth.rotate_view(dx, dy, sight_line); }
+    pub fn handle_cockpit_trigger(&mut self, trigger: InputTrigger, bindings: &ActionBindings) -> bool { self.berth.handle_cockpit_trigger(trigger, bindings) }
 
     pub fn visual_position(&self) -> Vec3 {
         if (self.berth.standing() && !self.berth.aboard_deck()) || self.berth.riding() {

@@ -88,6 +88,33 @@ impl<'a> PadCommission<'a> {
         VehicleAssembly::with_identity(identity, frame.point_at(cx, cy, pad_top), frame.orientation(), heading, parts)
     }
 
+    pub(super) fn assemble_clamped(
+        &self,
+        seat: (i32, i32),
+        mast_world: Vec3,
+        ray: SurfaceSightRay,
+        frame: &SurfaceFrame,
+    ) -> VehicleAssembly {
+        let flip_v = frame.tangent().cross(frame.bitangent()).dot(frame.normal()) > 0.0;
+        let v_sign = if flip_v { -1.0 } else { 1.0 };
+        let canonical_frame = SurfaceFrame::new(frame.tangent(), frame.bitangent() * v_sign, frame.normal(), 0.0);
+        let parts = self.extract_parts(seat, frame);
+        let heading = parts
+            .iter()
+            .find_map(|p| p.console_heading(&canonical_frame))
+            .or_else(|| parts.iter().find_map(|p| p.steering_heading(&canonical_frame)))
+            .unwrap_or_else(|| ray.align_heading(frame));
+        let (cx, cy) = GridCell::new(seat.0, seat.1).center();
+        let min_z = self.min_floor();
+        let bp = CraftBlueprint::commission(frame.point_at(cx, cy, min_z), parts);
+        let elev = min_z - bp.wheel_ground_lift();
+        VehicleAssembly::from_blueprint(
+            bp,
+            super::super::CraftPose::parked(frame.point_at(cx, cy, elev), frame.orientation(), heading),
+        )
+        .with_crane_clamp(mast_world)
+    }
+
     pub(super) fn draft_blueprint(&self, anchor: (i32, i32), frame: &SurfaceFrame) -> Option<CraftBlueprint> {
         let parts = self.extract_parts(anchor, frame);
         (!parts.is_empty()).then(|| CraftBlueprint::commission(Vec3::ZERO, parts))
