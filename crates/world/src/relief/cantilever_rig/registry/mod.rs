@@ -266,7 +266,13 @@ impl RigRegistry {
         shafts: &ShaftExcavation,
         frame: &SurfaceFrame,
     ) -> Option<(i32, i32)> {
-        FlangeRelease::new(&mut self.rigs).mount_blueprint(mast, blueprint, strata, shafts, frame)
+        let out = FlangeRelease::new(&mut self.rigs).mount_blueprint(mast, blueprint, strata, shafts, frame)?;
+        if let Some(rig) = self.rigs.get_mut(&out) {
+            for &(local, ref ins) in blueprint.signs() {
+                rig.blueprint_mut().inscribe_sign(local, ins.clone());
+            }
+        }
+        Some(out)
     }
 
     pub fn adjust_joystick(

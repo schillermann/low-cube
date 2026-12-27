@@ -103,7 +103,8 @@ impl GridBody {
         let bp = if raw_bp.identity().assigned() || raw_bp.part_count() == 0 {
             raw_bp
         } else {
-            CraftBlueprint::commission(raw_pose.origin(), raw_bp.into_parts())
+            let signs = raw_bp.signs().to_vec();
+            CraftBlueprint::commission(raw_pose.origin(), raw_bp.into_parts()).with_signs(signs)
         };
         let local_frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
         let grid = bp.to_face_cluster(&local_frame).into_structure();
@@ -122,7 +123,8 @@ impl GridBody {
         let bp = if raw_bp.identity().assigned() || !raw_bp.drivable() {
             raw_bp
         } else {
-            CraftBlueprint::commission(raw_pose.origin(), raw_bp.into_parts())
+            let signs = raw_bp.signs().to_vec();
+            CraftBlueprint::commission(raw_pose.origin(), raw_bp.into_parts()).with_signs(signs)
         };
         let (u0, v0) = frame.decompose(raw_pose.origin());
         let half_cells = (frame.height_of(frame.point_at(0.0, 0.0, 0.0)) * 2.0).round() as i32;
@@ -142,6 +144,7 @@ impl GridBody {
     pub const fn identity(&self) -> CraftIdentity { self.blueprint.identity() }
     pub const fn structure(&self) -> &BrickStructure { &self.grid }
     pub const fn blueprint(&self) -> &CraftBlueprint { &self.blueprint }
+    pub fn blueprint_mut(&mut self) -> &mut CraftBlueprint { &mut self.blueprint }
     pub const fn motion(&self) -> BodyMotion { self.motion }
     pub const fn pose(&self) -> CraftPose { self.motion.pose() }
     pub const fn mooring(&self) -> BodyMooring { self.mooring }

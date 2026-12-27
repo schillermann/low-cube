@@ -117,7 +117,12 @@ impl<'a> RigBlueprintQuery<'a> {
                 && (rig.medium_at(u, v, layer_elev).is_some()
                     || flange.boom_or_craft_at(mu, mv, u, v)
                     || ((u, v) == (mu, mv) && flange.occupies_mast_layer(layer_elev)));
-            hit.then(|| flange.capture_blueprint(eu, ev, frame)).flatten()
+            hit.then(|| {
+                flange
+                    .capture_blueprint(eu, ev, frame)
+                    .map(|bp| bp.with_signs(rig.blueprint().signs().to_vec()))
+            })
+            .flatten()
         })
     }
 }

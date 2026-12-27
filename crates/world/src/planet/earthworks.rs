@@ -86,6 +86,19 @@ impl WorldEarthworks for CubePlanet {
         .is_some()
     }
 
+    fn inscribe_display(
+        &mut self,
+        probe: Vec3,
+        anchor: crate::SignAnchor,
+        inscription: crate::SignInscription,
+    ) -> bool {
+        if matches!(anchor, crate::SignAnchor::Vessel(_, _)) {
+            return self.faces.iter_mut().any(|f| f.inscribe_display(anchor, inscription.clone()));
+        }
+        let idx = self.matching_index(probe);
+        self.faces.get_mut(idx).is_some_and(|f| f.inscribe_display(anchor, inscription))
+    }
+
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
         let idx = self.matching_index(world_pos);
         let active = self.faces.get_mut(idx)?.apply_signal_at(world_pos, command)?;

@@ -149,19 +149,13 @@ impl CockpitBerth {
         self.console.handle_trigger(&mut self.pilot, trigger, bindings)
     }
 
-    pub(super) fn sync_visor_cues(&mut self, eye: Vec3, view_dir: Vec3, world: &dyn PlanetaryWorld) {
-        let dock = self.pilot.crane_dock_status(world);
-        if self.pilot.driving() {
-            self.console.sync_cues(crate::menu::DeskAimReadout::Absent, dock);
-        } else {
-            self.console.reconcile_desk(eye, view_dir, world, dock);
-        }
+    pub(super) fn sync_visor_cues(&mut self, _eye: Vec3, _view_dir: Vec3, world: &dyn PlanetaryWorld) {
+        self.console.sync_dock(self.pilot.crane_dock_status(world));
     }
 
     pub(super) fn toggle_crane_dock(&mut self, world: &mut dyn PlanetaryWorld) -> Option<Vec3> {
         let pos = self.pilot.toggle_crane_dock(world)?;
-        let dock = self.pilot.crane_dock_status(world);
-        self.console.sync_cues(crate::menu::DeskAimReadout::Absent, dock);
+        self.console.sync_dock(self.pilot.crane_dock_status(world));
         Some(pos)
     }
 

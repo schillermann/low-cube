@@ -96,6 +96,15 @@ impl VesselDeck for LoopbackPlanet {
     fn aimed_empty_rig(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3) -> bool {
         self.kernel().world().aimed_empty_rig(eye, direction, avatar_pos)
     }
+    fn collect_crane_terminals(&self, eye: Vec3, dir: Vec3, out: &mut Vec<world::CraneTerminal>) {
+        self.kernel().world().collect_crane_terminals(eye, dir, out);
+    }
+    fn collect_wall_displays(&self, center: Vec3, radius: f32, out: &mut Vec<world::WallDisplayBoard>) {
+        self.kernel().world().collect_wall_displays(center, radius, out);
+    }
+    fn display_inscription(&self, anchor: world::SignAnchor) -> world::SignInscription {
+        self.kernel().world().display_inscription(anchor)
+    }
 }
 
 impl CompanionPortal for LoopbackPlanet {
@@ -187,6 +196,9 @@ impl WorldEarthworks for LoopbackPlanet {
     }
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
         self.with_chronicled(|w| w.coat_surface(eye, direction, coat))
+    }
+    fn inscribe_display(&mut self, probe: Vec3, anchor: world::SignAnchor, inscription: world::SignInscription) -> bool {
+        self.with_chronicled(|w| w.inscribe_display(probe, anchor, inscription))
     }
     fn apply_signal_at(&mut self, world_pos: Vec3, command: world::SignalCommand) -> Option<bool> {
         self.with_chronicled(|w| w.apply_signal_at(world_pos, command))

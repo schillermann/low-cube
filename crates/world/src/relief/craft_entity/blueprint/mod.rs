@@ -3,6 +3,7 @@ mod mount;
 mod optics;
 mod readiness;
 mod screen;
+mod signs;
 mod silhouette;
 mod wire_primitives;
 mod wireframe;
@@ -24,20 +25,38 @@ pub use self::wire_primitives::{
     CellRole, ExhaustJet, JetTone, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS, MAX_WIRE_EDGES,
 };
 pub use self::wireframe::HullWireframe;
-const MAX_BLUEPRINT_PARTS: usize = 512;
 
-/// Immutable structural block layout of a vehicle registered once per `CraftIdentity` (`3` fields).
+/// Immutable structural block layout of a vehicle registered once per `CraftIdentity` (`4` fields).
 #[derive(Clone, Debug, PartialEq)]
 pub struct CraftBlueprint {
     identity: CraftIdentity,
     parts: Vec<VehiclePart>,
     digest: HullDigest,
+    signs: Vec<((i32, i32, i32), crate::SignInscription)>,
 }
 
 impl CraftBlueprint {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_all(
+        identity: CraftIdentity,
+        parts: Vec<VehiclePart>,
+        digest: HullDigest,
+        signs: Vec<((i32, i32, i32), crate::SignInscription)>,
+    ) -> Self {
+        Self { identity, parts, digest, signs }
+    }
+
+    /// Secondary constructor preserving legacy callers without display inscriptions.
     pub const fn from_digest(identity: CraftIdentity, parts: Vec<VehiclePart>, digest: HullDigest) -> Self {
-        Self { identity, parts, digest }
+        Self::with_all(identity, parts, digest, Vec::new())
+    }
+
+    pub fn with_signs(self, signs: Vec<((i32, i32, i32), crate::SignInscription)>) -> Self {
+        Self::with_all(self.identity, self.parts, self.digest, signs)
+    }
+
+    pub fn signs(&self) -> &[((i32, i32, i32), crate::SignInscription)] {
+        &self.signs
     }
 
     /// Secondary constructor computing `O(1)` `HullDigest` metrics once at blueprint creation.
@@ -261,33 +280,5 @@ impl CraftBlueprint {
 
     pub fn emit_kinematic_parts(&self, pose: CraftPose, target: &mut dyn MeshTarget) {
         super::spatial::PosedHull::new(self, pose).emit_kinematic(target);
-    }
-
-    pub fn inscribe(&self, out: &mut Vec<u8>) {
-        self.identity.inscribe(out);
-        let count = self.parts.len().min(MAX_BLUEPRINT_PARTS);
-        out.extend_from_slice(&(count as u16).to_le_bytes());
-        for part in self.parts.iter().take(count) {
-            part.inscribe(out);
-        }
-    }
-
-    pub fn decode(bytes: &[u8]) -> Option<(Self, usize)> {
-        if bytes.len() < 10 {
-            return None;
-        }
-        let (identity, _) = CraftIdentity::decode(&bytes[0..8])?;
-        let count = u16::from_le_bytes(bytes[8..10].try_into().ok()?) as usize;
-        if count == 0 || count > MAX_BLUEPRINT_PARTS {
-            return None;
-        }
-        let mut cursor = 10;
-        let mut parts = Vec::with_capacity(count);
-        for _ in 0..count {
-            let (part, used) = VehiclePart::decode(&bytes[cursor..])?;
-            parts.push(part);
-            cursor += used;
-        }
-        Some((Self::new(identity, parts), cursor))
     }
 }

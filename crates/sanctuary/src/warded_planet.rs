@@ -133,6 +133,15 @@ impl WorldEarthworks for WardedPlanet<'_> {
         self.ward.eye_within_reach(eye, direction) && self.origin.coat_surface(eye, direction, coat)
     }
 
+    fn inscribe_display(
+        &mut self,
+        probe: Vec3,
+        anchor: world::SignAnchor,
+        inscription: world::SignInscription,
+    ) -> bool {
+        self.origin.inscribe_display(probe, anchor, inscription)
+    }
+
     fn apply_signal_at(&mut self, world_pos: Vec3, command: world::SignalCommand) -> Option<bool> {
         self.origin.apply_signal_at(world_pos, command)
     }

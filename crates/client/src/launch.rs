@@ -13,6 +13,7 @@ use crate::host_env::{HostEnvironment, WgpuHostEnvironment};
 use crate::menu::{
     AutoPunchModal, CargoPodOverlay, EscapeMenu, InspectionModal, LobbyGateModal, OverlayDeck,
     PortalInvite, ProximityChatOverlay, SessionModal, SolarChartOverlay, SuitFoundryOverlay,
+    WallDisplayOverlay,
 };
 use crate::physics::PlanetaryPhysics;
 use crate::portal_config::PortalConfig;
@@ -260,6 +261,7 @@ impl SessionAssembly for SessionLaunch {
         let modal: Box<dyn SessionModal> = Box::new(OverlayDeck::new(
             primary,
             vec![
+                Box::new(WallDisplayOverlay::closed()),
                 Box::new(SuitFoundryOverlay::closed()),
                 Box::new(CargoPodOverlay::at_path(cargo_path)),
                 Box::new(ProximityChatOverlay::idle()),

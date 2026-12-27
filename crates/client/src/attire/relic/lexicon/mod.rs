@@ -61,6 +61,7 @@ impl RelicLexicon {
         HeldRelic::BoardingLadder,
         HeldRelic::CabinLight,
         HeldRelic::CabinPanel,
+        HeldRelic::WallDisplay,
         HeldRelic::CargoPod,
         HeldRelic::CabinCabinet,
         HeldRelic::SuitFoundry,
@@ -192,6 +193,7 @@ impl RelicLexicon {
             HeldRelic::MagBoots => "MAG-LOCK BOOTS",
             HeldRelic::EvaJetpack => "COLD-GAS JETPACK",
             HeldRelic::GCompressionVest => "HIGH-G VEST",
+            HeldRelic::WallDisplay => "WALL DISPLAY",
         }
     }
 

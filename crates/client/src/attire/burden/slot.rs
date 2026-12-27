@@ -95,6 +95,7 @@ impl SlotBurden {
             | HeldRelic::CrashCouch
             | HeldRelic::CabinLight
             | HeldRelic::CabinPanel
+            | HeldRelic::WallDisplay
             | HeldRelic::CargoPod
             | HeldRelic::CabinCabinet
             | HeldRelic::MagBoots

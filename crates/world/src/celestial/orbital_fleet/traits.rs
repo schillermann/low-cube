@@ -110,6 +110,36 @@ impl<W: VesselPhysics> VesselPhysics for OrbitalFleetWorld<W> {
     }
 }
 
+impl<W: PlanetaryWorld> OrbitalFleetWorld<W> {
+    pub(super) fn above_surface(&self, pos: Vec3) -> bool {
+        let ground = self.inner().constrain_to_surface(pos, 0.0);
+        if (pos - ground).length_squared() < 1e-6 {
+            return self.inner().apply_pull(pos, 1.0).length_squared() < 0.25;
+        }
+        let up = self.inner().surface_up_at(pos);
+        (pos - ground).dot(up) > 4.5
+    }
+
+    pub(super) fn spawn_orbital_flange(&mut self, eye: Vec3, direction: Vec3, medium: crate::BlockMedium) -> bool {
+        let dir = direction.normalize_or_zero();
+        let spawn_origin = eye + if dir.length_squared() > 1e-4 { dir * 2.0 } else { Vec3::Z * 2.0 };
+        let seed_med = if medium == crate::BlockMedium::CantileverRig {
+            crate::BlockMedium::DockingRing
+        } else {
+            medium
+        };
+        let atom = crate::RawAtom::molded(seed_med, crate::MoldArchetype::FullCube, crate::WedgeHeading::South);
+        let assembly = crate::VehicleAssembly::new(
+            spawn_origin,
+            glam::Quat::IDENTITY,
+            Vec3::Z,
+            vec![crate::VehiclePart::new((0, 0), 0.0, atom)],
+        );
+        self.fleet_mut().insert_orbital(assembly, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
+        true
+    }
+}
+
 impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
     fn board_passenger_seat(&self, eye: Vec3, direction: Vec3) -> Option<(CraftIdentity, Vec3, (Vec3, Vec3, Vec3))> {
         self.fleet()
@@ -161,6 +191,23 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
 
     fn aimed_empty_rig(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3) -> bool {
         self.inner().aimed_empty_rig(eye, direction, avatar_pos)
+    }
+
+    fn collect_crane_terminals(&self, eye: Vec3, dir: Vec3, out: &mut Vec<crate::CraneTerminal>) {
+        self.inner().collect_crane_terminals(eye, dir, out);
+    }
+
+    fn collect_wall_displays(&self, center: Vec3, radius: f32, out: &mut Vec<crate::WallDisplayBoard>) {
+        self.inner().collect_wall_displays(center, radius, out);
+    }
+
+    fn display_inscription(&self, anchor: crate::SignAnchor) -> crate::SignInscription {
+        if let crate::SignAnchor::Vessel(craft, local) = anchor {
+            if let Some(body) = self.fleet().find(craft) {
+                return body.blueprint().sign_at(local);
+            }
+        }
+        self.inner().display_inscription(anchor)
     }
 }
 

@@ -218,7 +218,7 @@ impl EvaAttire {
         [
             self.suit.shell().code() | self.overlays.lamp_wire_bit(),
             self.suit.gauntlet().code() | self.overlays.rig_wire_bits(),
-            self.suit.harness().code(),
+            world::PresenceAttire::pack_harness_high_hands(self.suit.harness().code(), r.code(), l.code()),
             self.suit.boots().code(),
             b4,
             b5,

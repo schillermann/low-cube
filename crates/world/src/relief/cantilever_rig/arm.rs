@@ -62,6 +62,18 @@ impl RigArm {
         self.reach_steps
     }
 
+    pub fn hoist_meters(&self) -> f32 {
+        (self.hoist_steps as f32) * BLOCK_STEP
+    }
+
+    pub fn reach_meters(&self) -> f32 {
+        (self.reach_steps as f32) * BLOCK_STEP
+    }
+
+    pub fn slew_degrees(&self) -> i16 {
+        (self.heading.visual_angle_rad().to_degrees().round() as i32).rem_euclid(360) as i16
+    }
+
     pub const fn slewing(&self) -> bool {
         self.heading.active()
     }
@@ -115,7 +127,7 @@ impl RigArm {
             && u == mast.0
             && (v == mast.1 - 2 || v == mast.1 - 1)
             && layer_elev >= self.ground_top - 0.05
-            && layer_elev <= self.ground_top + 1.35
+            && layer_elev <= self.ground_top + 1.80
     }
 
     pub const fn desk_ceiling(&self) -> f32 {

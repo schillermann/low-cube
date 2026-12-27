@@ -3,70 +3,8 @@ use crate::{
     BlockMedium, BlockMold, CleaveOutcome, CraftBlueprint, CraftIdentity, CraftPose,
     ExposedStratum, MiningEdge, ModuleSpec, SurfaceFind, VehicleAssembly, WorldEarthworks, WorldFact,
 };
+use super::vessel_deck::{NearBody, NearBodyView};
 use super::HeliosphereWorld;
-
-struct NearBody<'a> {
-    world: &'a mut HeliosphereWorld,
-}
-
-impl<'a> NearBody<'a> {
-    const fn new(world: &'a mut HeliosphereWorld) -> Self { Self { world } }
-
-    fn enact<R>(self, probe: Vec3, op: impl FnOnce(&mut dyn WorldEarthworks) -> R) -> R {
-        let mut vic = self.world.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(probe, self.world.ephemeris) {
-            return op(body.planet_mut());
-        }
-        drop(vic);
-        op(&mut self.world.earth)
-    }
-
-    fn enact_recorded<R>(
-        self,
-        probe: Vec3,
-        op: impl FnOnce(&mut dyn WorldEarthworks) -> R,
-        should_record: impl FnOnce(&R) -> bool,
-        fact: impl FnOnce(Vec3) -> WorldFact,
-    ) -> R {
-        let mut vic = self.world.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(probe, self.world.ephemeris) {
-            let (id, c) = (body.body_id(), body.center());
-            let out = op(body.planet_mut());
-            if should_record(&out) {
-                vic.record_local_fact(id, fact(c));
-            }
-            return out;
-        }
-        drop(vic);
-        op(&mut self.world.earth)
-    }
-
-    fn enact_chronicled(
-        self,
-        probe: Vec3,
-        op: impl FnOnce(&mut dyn WorldEarthworks) -> bool,
-        fact: impl FnOnce(Vec3) -> WorldFact,
-    ) -> bool {
-        self.enact_recorded(probe, op, |&ok| ok, fact)
-    }
-}
-
-struct NearBodyView<'a> {
-    world: &'a HeliosphereWorld,
-}
-
-impl<'a> NearBodyView<'a> {
-    const fn new(world: &'a HeliosphereWorld) -> Self { Self { world } }
-
-    fn query<R>(self, probe: Vec3, op: impl FnOnce(&dyn WorldEarthworks) -> R) -> R {
-        let mut vic = self.world.vicinity.borrow_mut();
-        if let Some(body) = vic.ensure_near_mut(probe, self.world.ephemeris) {
-            return op(body.planet_mut());
-        }
-        drop(vic);
-        op(&self.world.earth)
-    }
-}
 
 impl WorldEarthworks for HeliosphereWorld {
     fn harvest_surface(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
@@ -136,6 +74,23 @@ impl WorldEarthworks for HeliosphereWorld {
             eye,
             |w| w.coat_surface(eye, direction, coat),
             |c| WorldFact::SurfaceCoated { eye: eye - c, direction, coat },
+        )
+    }
+
+    fn inscribe_display(
+        &mut self,
+        probe: Vec3,
+        anchor: crate::SignAnchor,
+        inscription: crate::SignInscription,
+    ) -> bool {
+        NearBody::new(self).enact_chronicled(
+            probe,
+            |w| w.inscribe_display(probe, anchor, inscription.clone()),
+            |c| WorldFact::SignInscribed {
+                probe: probe - c,
+                anchor: anchor.translated_by(-c),
+                inscription: inscription.clone(),
+            },
         )
     }
 

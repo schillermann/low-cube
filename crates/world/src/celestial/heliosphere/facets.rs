@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::{
-    BlockMold, ClimateZone, CraftBlueprint, ExposedStratum, GravityField, MeadowRing, MeshTarget,
-    PlannedMount, SightCone, TerrainMesh, VesselDeck, VesselPhysics, VesselSink,
+    ClimateZone, ExposedStratum, GravityField, MeadowRing, MeshTarget, SightCone, TerrainMesh,
+    VesselPhysics,
 };
 use super::super::belt::AsteroidBelt;
 use super::super::catalog::SurfaceNature;
@@ -231,58 +231,3 @@ impl TerrainMesh for HeliosphereWorld {
 }
 
 impl VesselPhysics for HeliosphereWorld {}
-
-impl VesselDeck for HeliosphereWorld {
-    fn present_vessels(&self, sink: &mut dyn VesselSink) {
-        self.earth.present_vessels(sink);
-        let vic = self.vicinity.borrow();
-        for slot in 0..2 {
-            if let Some(body) = vic.slot_body(slot) {
-                body.planet().present_vessels(sink);
-            }
-        }
-    }
-
-    fn present_vessels_near(&self, center: Vec3, radius: f32, sink: &mut dyn VesselSink) {
-        if self.ephemeris.frame().earth_centered()
-            && (self.near_earth(center) || center.length() <= self.ephemeris.proportions().earth_half() + radius)
-        {
-            self.earth.present_vessels_near(center, radius, sink);
-        }
-        let vic = self.vicinity.borrow();
-        for slot in 0..2 {
-            if let Some(body) = vic.slot_body(slot) {
-                if body.near(center, radius) {
-                    body.planet().present_vessels_near(center, radius, sink);
-                }
-            }
-        }
-    }
-
-    fn plan_molded_block(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> Option<PlannedMount> {
-        if let Some(body) = self.vicinity.borrow_mut().ensure_near(eye, self.ephemeris) {
-            if body.near(eye, 32.0) {
-                return body.planet().plan_molded_block(eye, direction, avatar_pos, mold);
-            }
-        }
-        self.earth.plan_molded_block(eye, direction, avatar_pos, mold)
-    }
-
-    fn capture_vehicle_blueprint(&self, eye: Vec3, direction: Vec3) -> Option<CraftBlueprint> {
-        if let Some(body) = self.vicinity.borrow_mut().ensure_near(eye, self.ephemeris) {
-            if body.near(eye, 32.0) {
-                return body.planet().capture_vehicle_blueprint(eye, direction);
-            }
-        }
-        self.earth.capture_vehicle_blueprint(eye, direction)
-    }
-
-    fn aimed_empty_rig(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3) -> bool {
-        if let Some(body) = self.vicinity.borrow_mut().ensure_near(eye, self.ephemeris) {
-            if body.near(eye, 32.0) {
-                return body.planet().aimed_empty_rig(eye, direction, avatar_pos);
-            }
-        }
-        self.earth.aimed_empty_rig(eye, direction, avatar_pos)
-    }
-}

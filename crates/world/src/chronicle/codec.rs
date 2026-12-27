@@ -132,6 +132,12 @@ impl<'a> FactCodec<'a> {
                 craft.inscribe(out);
                 WireVector::new(rig_origin).inscribe(out);
             }
+            WorldFact::SignInscribed { probe, anchor, ref inscription } => {
+                out.push(22);
+                WireVector::new(probe).inscribe(out);
+                anchor.inscribe(out);
+                inscription.inscribe(out);
+            }
         }
     }
 }

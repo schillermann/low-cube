@@ -1,13 +1,11 @@
 mod traits;
 
-use glam::{Quat, Vec3};
+use glam::Vec3;
 use crate::{
     BlockMedium, BlockMold, CleaveOutcome, CraftBlueprint, CraftIdentity, CraftPose,
-    ExposedStratum, GravityField, GridFleet, MiningEdge, MoldArchetype, PlanetaryWorld, RawAtom,
-    SurfaceFind, VehicleAssembly, VehiclePart, WedgeHeading, WorldEarthworks,
+    ExposedStratum, GravityField, GridFleet, MiningEdge, PlanetaryWorld, SurfaceFind,
+    VehicleAssembly, WorldEarthworks,
 };
-
-const SURFACE_PARK_CLEARANCE: f32 = 4.5;
 
 /// `PlanetaryWorld` decorator simulating free, rotating, burning, and docked `GridBody`s in space (`2` private fields).
 pub struct OrbitalFleetWorld<W> {
@@ -55,31 +53,6 @@ impl<W> OrbitalFleetWorld<W> {
         }
         let hatches_moved = self.fleet.step_hatches(dt);
         moved || hatches_moved
-    }
-}
-
-impl<W: PlanetaryWorld> OrbitalFleetWorld<W> {
-    fn above_surface(&self, pos: Vec3) -> bool {
-        let ground = self.origin.constrain_to_surface(pos, 0.0);
-        if (pos - ground).length_squared() < 1e-6 {
-            return self.origin.apply_pull(pos, 1.0).length_squared() < 0.25;
-        }
-        let up = self.origin.surface_up_at(pos);
-        (pos - ground).dot(up) > SURFACE_PARK_CLEARANCE
-    }
-
-    fn spawn_orbital_flange(&mut self, eye: Vec3, direction: Vec3, medium: BlockMedium) -> bool {
-        let dir = direction.normalize_or_zero();
-        let spawn_origin = eye + if dir.length_squared() > 1e-4 { dir * 2.0 } else { Vec3::Z * 2.0 };
-        let seed_med = if medium == BlockMedium::CantileverRig {
-            BlockMedium::DockingRing
-        } else {
-            medium
-        };
-        let atom = RawAtom::molded(seed_med, MoldArchetype::FullCube, WedgeHeading::South);
-        let assembly = VehicleAssembly::new(spawn_origin, Quat::IDENTITY, Vec3::Z, vec![VehiclePart::new((0, 0), 0.0, atom)]);
-        self.fleet.insert_orbital(assembly, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
-        true
     }
 }
 
@@ -175,6 +148,21 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
         self.fleet.orbital_mason().coat_aimed(eye, direction, coat)
             || self.origin.coat_surface(eye, direction, coat)
+    }
+
+    fn inscribe_display(
+        &mut self,
+        probe: Vec3,
+        anchor: crate::SignAnchor,
+        inscription: crate::SignInscription,
+    ) -> bool {
+        if let crate::SignAnchor::Vessel(craft, local) = anchor {
+            if let Some(body) = self.fleet.bodies_mut().iter_mut().find(|b| b.identity() == craft) {
+                body.blueprint_mut().inscribe_sign(local, inscription);
+                return true;
+            }
+        }
+        self.origin.inscribe_display(probe, anchor, inscription)
     }
 
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {

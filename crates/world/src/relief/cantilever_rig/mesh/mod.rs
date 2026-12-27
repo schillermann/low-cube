@@ -91,6 +91,15 @@ impl RigGeometry {
         }
     }
 
+    /// Resolves the eye-level shipyard operator display screen quad above the crane's three joysticks.
+    pub fn terminal_screen(&self, cell: GridCell, frame: &SurfaceFrame) -> Option<(crate::relief::CockpitScreen, bool)> {
+        if self.reach_steps <= 0 {
+            return None;
+        }
+        let desk_rig = RigFrame::anchored(cell, 0, frame);
+        Some(self.motion.desk(self.ground_top).terminal_screen(&desk_rig))
+    }
+
     /// Tests whether a 3D sight ray aims directly at the Hoist, Reach, or Slew joystick on the stationary ground desk.
     pub fn hit_joystick(&self, cell: GridCell, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
         let desk_rig = RigFrame::anchored(cell, 0, frame);

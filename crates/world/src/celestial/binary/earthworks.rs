@@ -94,6 +94,19 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn inscribe_display(
+        &mut self,
+        probe: Vec3,
+        anchor: crate::SignAnchor,
+        inscription: crate::SignInscription,
+    ) -> bool {
+        if self.near_moon(probe) {
+            self.moon.inscribe_display(probe, anchor, inscription)
+        } else {
+            self.home.inscribe_display(probe, anchor, inscription)
+        }
+    }
+
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
         if self.near_moon(world_pos) {
             self.moon.apply_signal_at(world_pos, command)

@@ -1,10 +1,14 @@
 mod allowance;
+mod crane_terminal;
+mod digital_screen;
 mod launch_monitor;
 mod pass;
 mod radiance;
 mod scene_actors;
 mod shaded;
 mod stage_cues;
+#[cfg(test)]
+mod stage_cues_tests;
 mod vessel_stage;
 
 use world::PlanetaryWorld;

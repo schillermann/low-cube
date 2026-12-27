@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::{MeshTarget, Quad};
 use crate::surface::DisplayFrame;
 use super::{
-    AvionicsPhosphor, CalloutWash, FrostedGlass, FrostedHeader, RowInk, RowRule, SilentContent,
+    AvionicsPhosphor, FrostedGlass, FrostedHeader, RowInk, RowRule, SilentContent,
     VisorAperture, VisorBox, VisorRow, VisorSpan,
 };
 
@@ -69,19 +69,6 @@ fn frosted_skin_stays_non_emissive_from_boot_through_settled() {
     VisorBox::new(span, VisorAperture::settled(), &skin, 0.5625).emit(&SilentContent, &mut settled);
     assert_eq!(settled.emissive, 0);
     assert!(settled.quads >= 15);
-}
-
-#[test]
-fn callout_skin_expands_translucent_wash_and_brightens_corners_together() {
-    let span = VisorSpan::from_edges(0.10, 0.06, 0.44, 0.22);
-    let skin = CalloutWash::new(Vec3::new(0.015, 0.036, 0.058), Vec3::new(1.0, 0.78, 0.24));
-    let mut early = BoxAudit::empty();
-    VisorBox::new(span, VisorAperture::callout(0.04), &skin, 0.5625).emit(&SilentContent, &mut early);
-    let mut full = BoxAudit::empty();
-    VisorBox::new(span, VisorAperture::callout(1.0), &skin, 0.5625).emit(&SilentContent, &mut full);
-    assert_eq!(early.quads, 9, "Callout boot must emit 1 growing translucent wash + 8 corner beams");
-    assert!(full.span_x() > early.span_x() + 0.12);
-    assert!(full.max_col_r > early.max_col_r + 0.30);
 }
 
 #[test]

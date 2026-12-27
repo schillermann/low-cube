@@ -5,6 +5,7 @@ mod facets;
 mod gravity;
 mod scanner;
 mod vault;
+mod vessel_deck;
 mod vicinity;
 
 use std::cell::RefCell;

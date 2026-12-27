@@ -150,6 +150,10 @@ impl SpatialFactIndex {
                 let key = earth_face_and_sector(*rig_origin, earth_half);
                 self.earth_sectors.entry(key).or_default().push(idx);
             }
+            WorldFact::SignInscribed { probe, .. } => {
+                let key = earth_face_and_sector(*probe, earth_half);
+                self.earth_sectors.entry(key).or_default().push(idx);
+            }
             WorldFact::Loosened { .. } => {}
         }
     }

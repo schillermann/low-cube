@@ -85,6 +85,44 @@ impl<'a> CraneDockQuery<'a> {
         })
     }
 
+    pub(super) fn collect_terminals(
+        self,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+        out: &mut Vec<crate::CraneTerminal>,
+    ) {
+        for (&mast, rig) in self.rigs {
+            let Some(arm) = rig.rig_arm() else {
+                continue;
+            };
+            let Some((screen, hoist_on_right)) = arm.geometry().terminal_screen(GridCell::new(mast.0, mast.1), frame) else {
+                continue;
+            };
+            if (screen.center() - eye).length_squared() > 32.0 * 32.0 {
+                continue;
+            }
+            let active = rig.flange().and_then(|f| f.hit_joystick_anchor(mast.0, mast.1, frame, eye, dir)).map(|(s, _)| s);
+            let clamp = if !rig.structure().vacant() {
+                crate::ClampReadout::Docked
+            } else {
+                let mast_world = mast_world_point(mast, arm.ground_top(), frame);
+                if nearest_parked_id(self.fleet, mast_world, frame).is_some() {
+                    crate::ClampReadout::TargetInRange
+                } else {
+                    crate::ClampReadout::NoTarget
+                }
+            };
+            let metrics = crate::CraneMetrics::new(
+                arm.hoist_meters(),
+                arm.reach_meters(),
+                arm.slew_degrees(),
+                hoist_on_right,
+            );
+            out.push(crate::CraneTerminal::new(screen, metrics, active, clamp));
+        }
+    }
+
     pub(super) fn nearby_vacant_crane(self, frame: &SurfaceFrame, craft_origin: Vec3) -> Option<f32> {
         self.rigs
             .iter()
@@ -103,6 +141,37 @@ impl<'a> CraneDockQuery<'a> {
 impl super::RigRegistry {
     pub fn aimed_control(&self, fleet: &GridFleet, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<(DeskControlCue, Vec3)> {
         CraneDockQuery::new(&self.rigs, fleet).aimed_control(frame, eye, dir)
+    }
+
+    pub fn collect_terminals(
+        &self,
+        fleet: &GridFleet,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+        out: &mut Vec<crate::CraneTerminal>,
+    ) {
+        CraneDockQuery::new(&self.rigs, fleet).collect_terminals(frame, eye, dir, out);
+    }
+
+    pub fn inscribe_vessel_sign(
+        &mut self,
+        craft: CraftIdentity,
+        local: (i32, i32, i32),
+        inscription: crate::SignInscription,
+    ) -> bool {
+        if let Some(rig) = self.rigs.values_mut().find(|r| r.identity() == craft) {
+            rig.blueprint_mut().inscribe_sign(local, inscription);
+            return true;
+        }
+        false
+    }
+
+    pub fn vessel_sign(&self, craft: CraftIdentity, local: (i32, i32, i32)) -> Option<crate::SignInscription> {
+        self.rigs
+            .values()
+            .find(|r| r.identity() == craft)
+            .map(|r| r.blueprint().sign_at(local))
     }
 
     pub fn nearby_vacant_crane(&self, fleet: &GridFleet, frame: &SurfaceFrame, craft_origin: Vec3) -> Option<f32> {

@@ -45,6 +45,7 @@ pub enum WorldFact {
     SurfaceCoated { eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat },
     RigUndocked { craft: CraftIdentity, mast_world: Vec3 },
     CraftDockedOnRig { craft: CraftIdentity, rig_origin: Vec3 },
+    SignInscribed { probe: Vec3, anchor: crate::SignAnchor, inscription: crate::SignInscription },
 }
 
 impl WorldFact {
@@ -90,6 +91,11 @@ impl WorldFact {
             Self::CraftDockedOnRig { craft, rig_origin } => {
                 Self::CraftDockedOnRig { craft, rig_origin: rig_origin + shift }
             }
+            Self::SignInscribed { probe, anchor, ref inscription } => Self::SignInscribed {
+                probe: probe + shift,
+                anchor: anchor.translated_by(shift),
+                inscription: inscription.clone(),
+            },
         }
     }
 
@@ -139,6 +145,9 @@ impl WorldFact {
             Self::RigUndocked { mast_world, .. } => world.undock_crane_craft(mast_world).is_some(),
             Self::CraftDockedOnRig { craft, rig_origin } => {
                 world.dock_craft_by_id_to_rig(craft, rig_origin, None)
+            }
+            Self::SignInscribed { probe, anchor, ref inscription } => {
+                world.inscribe_display(probe, anchor, inscription.clone())
             }
         }
     }

@@ -167,6 +167,12 @@ impl<'a> FactBytes<'a> {
                 let rig_origin = WireSlice::new(&bytes[9..21]).vec3()?;
                 Some((WorldFact::CraftDockedOnRig { craft, rig_origin }, 21))
             }
+            22 if bytes.len() >= 29 => {
+                let probe = WireSlice::new(&bytes[1..13]).vec3()?;
+                let (anchor, a_used) = crate::SignAnchor::decode(&bytes[13..])?;
+                let (inscription, i_used) = crate::SignInscription::decode(&bytes[13 + a_used..])?;
+                Some((WorldFact::SignInscribed { probe, anchor, inscription }, 13 + a_used + i_used))
+            }
             _ => None,
         }
     }

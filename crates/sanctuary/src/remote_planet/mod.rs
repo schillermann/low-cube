@@ -163,6 +163,9 @@ impl WorldEarthworks for RemotePlanet {
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
         self.with_chronicled(|w| w.coat_surface(eye, direction, coat))
     }
+    fn inscribe_display(&mut self, probe: Vec3, anchor: world::SignAnchor, inscription: world::SignInscription) -> bool {
+        self.with_chronicled(|w| w.inscribe_display(probe, anchor, inscription))
+    }
     fn apply_signal_at(&mut self, world_pos: Vec3, command: world::SignalCommand) -> Option<bool> {
         self.with_chronicled(|w| w.apply_signal_at(world_pos, command))
     }

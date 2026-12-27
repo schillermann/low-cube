@@ -45,8 +45,19 @@ impl PresenceAttire {
         (right, left)
     }
 
+    /// Packs bit-6 hand overflow flags (`>= 64`) into the high two bits of the harness byte (`garments[2]`).
+    pub const fn pack_harness_high_hands(harness: u8, right: u8, left: u8) -> u8 {
+        (harness & 0x3F) | (((right >> 6) & 1) << 6) | (((left >> 6) & 1) << 7)
+    }
+
+    /// Unpacks two 7-bit (`0..=127`) `(right, left)` hand item codes from `garments[2]` and `garments[4..=5]`.
+    pub const fn unpack_hands_full(b2: u8, b4: u8, b5: u8) -> (u8, u8) {
+        let (r6, l6) = Self::unpack_hands(b4, b5);
+        (r6 | (((b2 >> 6) & 1) << 6), l6 | (((b2 >> 7) & 1) << 6))
+    }
+
     pub const fn held_codes(self) -> (u8, u8) {
-        Self::unpack_hands(self.garments[4], self.garments[5])
+        Self::unpack_hands_full(self.garments[2], self.garments[4], self.garments[5])
     }
 
     pub fn transfer<T>(self, f: impl FnOnce([u8; 9], [u8; 4], PalmMolds) -> T) -> T {

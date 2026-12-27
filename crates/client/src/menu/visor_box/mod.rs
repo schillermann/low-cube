@@ -8,7 +8,7 @@ use glam::Vec3;
 use world::MeshTarget;
 
 pub use self::row::{RowBand, RowInk, RowRule, VisorRow};
-pub use self::skins::{AvionicsPhosphor, CalloutWash, FrostedGlass, FrostedHeader, VisorSkin};
+pub use self::skins::{AvionicsPhosphor, FrostedGlass, FrostedHeader, VisorSkin};
 pub use self::span::{CornerStyle, VisorSpan};
 
 /// Focused 1-method contract for named HUD content rendered inside a `VisorBox`.
@@ -43,10 +43,6 @@ impl VisorAperture {
         Self::new(phase, 0.34, (0.28, 0.64))
     }
 
-    pub const fn callout(phase: f32) -> Self {
-        Self::new(phase, 0.52, (0.38, 0.58))
-    }
-
     pub const fn settled() -> Self {
         Self::boot(1.0)
     }
@@ -68,10 +64,6 @@ impl VisorAperture {
         0.12 + 0.88 * self.progress()
     }
 
-    pub fn scale_span(self, span: VisorSpan) -> VisorSpan {
-        span.scaled_around_center(self.expand_ratio())
-    }
-
     pub fn emit_corners(self, span: VisorSpan, inv_aspect: f32, style: CornerStyle, target: &mut dyn MeshTarget) {
         span.emit_corners(self.expand_ratio(), inv_aspect, style, target);
     }
@@ -91,10 +83,6 @@ impl VisorAperture {
 
     pub fn translucent_corner_alpha(self, min_alpha: f32, alpha_span: f32) -> f32 {
         -(min_alpha + alpha_span * self.progress())
-    }
-
-    pub fn wash_glow(self, peak_alpha: f32) -> f32 {
-        -(peak_alpha * (0.35 + 0.65 * self.progress()))
     }
 
     pub fn content_fade(self) -> f32 {

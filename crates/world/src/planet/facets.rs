@@ -156,6 +156,35 @@ impl VesselDeck for CubePlanet {
         }
         false
     }
+
+    fn collect_crane_terminals(&self, eye: Vec3, dir: Vec3, out: &mut Vec<crate::CraneTerminal>) {
+        let half = self.boundary.half_span();
+        for face in &self.faces {
+            if eye.dot(face.surface_up()) >= half - 36.0 {
+                face.query_displays(crate::DisplayQuery::CraneTerminals { eye, dir, out });
+            }
+        }
+    }
+
+    fn collect_wall_displays(&self, center: Vec3, radius: f32, out: &mut Vec<crate::WallDisplayBoard>) {
+        let half = self.boundary.half_span();
+        for face in &self.faces {
+            if center.dot(face.surface_up()) >= half - radius - 4.0 {
+                face.query_displays(crate::DisplayQuery::WallDisplays { center, radius, out });
+            }
+        }
+    }
+
+    fn display_inscription(&self, anchor: crate::SignAnchor) -> crate::SignInscription {
+        let mut found = None;
+        for face in &self.faces {
+            face.query_displays(crate::DisplayQuery::SignAt { anchor, out: &mut found });
+            if let Some(ins) = found {
+                return ins;
+            }
+        }
+        crate::SignInscription::blank()
+    }
 }
 
 impl CompanionPortal for CubePlanet {}

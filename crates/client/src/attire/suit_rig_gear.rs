@@ -74,7 +74,7 @@ impl RigOverlays {
 
 impl super::EvaAttire {
     pub fn from_multiplayer_bytes(bytes: [u8; 9]) -> Self {
-        let (r_code, l_code) = world::PresenceAttire::unpack_hands(bytes[4], bytes[5]);
+        let (r_code, l_code) = world::PresenceAttire::unpack_hands_full(bytes[2], bytes[4], bytes[5]);
         Self::with_overlays(
             super::SuitEnsemble::new(
                 super::SuitShell::from_code(bytes[0]),

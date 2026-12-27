@@ -138,6 +138,19 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
         ok
     }
 
+    fn inscribe_display(
+        &mut self,
+        probe: Vec3,
+        anchor: world::SignAnchor,
+        inscription: world::SignInscription,
+    ) -> bool {
+        let ok = self.origin.inscribe_display(probe, anchor, inscription.clone());
+        if ok {
+            self.record_scoped(probe, WorldFact::SignInscribed { probe, anchor, inscription });
+        }
+        ok
+    }
+
     fn apply_signal_at(&mut self, world_pos: Vec3, command: world::SignalCommand) -> Option<bool> {
         self.origin.apply_signal_at(world_pos, command)
     }

@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.228.0] - 2026-12-27
+
+### Added
+- Added a reusable Pure-OOP 3D digital display architecture in `crates/client/src/session/display/digital_screen.rs` (`DigitalCanvas`, `ScreenLayer`, `ObsidianWell`, `GlowingBezel<L>` decorator, flat `ScreenLayers`, `AutoTextLayer`, `WallDisplayFace`, and `VesselDisplayTap`) rendering distance-culled, auto-scaled multi-line TrueType MTSDF text directly onto world-space screens without deep generic decorator towers.
+- Added an eye-level diegetic shipyard crane terminal (`ControlDesk::terminal_screen`, `CraneTerminal`, `CraneMetrics`, `ClampReadout`, and `CraneTerminalFace` in `crates/client/src/session/display/crane_terminal.rs`) mounted cleanly above the three crane joysticks in front of the lattice mast, displaying live hoist/reach/slew telemetry, active joystick column highlighting, and live Mag-Lock clamp readiness.
+- Added a placeable, editable `WallDisplay` digital signage block (`BlockMedium::WallDisplay`, `HeldRelic::WallDisplay`, `WallDisplayMesh`, `DisplayTone`, `SignInscription`, `SignAnchor`, `WallDisplayBoard`, and `WallDisplayOverlay` in `crates/client/src/menu/wall_display/`) mountable on planetary terrain and spacecraft hulls, preserved inside `CraftBlueprint` binary serialization, and persisted/replicated across WAL & P2P multiplayer via `WorldFact::SignInscribed` (tag `22`).
+- Added unit and integration tests covering `CraneTerminalFace`, `WallDisplayFace`, `WallDisplayOverlay`, `CraftBlueprint` sign persistence, and `WorldFact::SignInscribed` roundtrips in `crates/client/src/menu/wall_display/tests.rs`, `crates/client/src/session/display/stage_cues_tests.rs`, and `crates/client/src/crane_dock_tests.rs`.
+
+### Changed
+- Replaced the floating 2D helmet-visor crane callout HUD (`DeskControlHud`, `DeskAimReadout`, `crates/client/src/menu/desk_cue/`, `CalloutWash`, and `WorldEarthworks::aimed_rig_anchor`) with the diegetic eye-level crane display and removed all resulting dead code.
+- Extended `PresenceAttire` hand code wire packing (`pack_harness_high_hands` / `unpack_hands_full`) and `RELIC_SLOT_COUNT` (`65`) cleanly to 7-bit item codes without changing multiplayer packet size.
+
 ## [0.227.0] - 2026-12-27
 
 ### Added

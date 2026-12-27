@@ -162,4 +162,20 @@ impl TerracedRelief {
                 .map_or(CraneDockResult::Unchanged, CraneDockResult::DockedCell),
         }
     }
+
+    pub(super) fn dispatch_display_query(&self, frame: &SurfaceFrame, query: crate::DisplayQuery<'_>) {
+        match query {
+            crate::DisplayQuery::CraneTerminals { eye, dir, out } => {
+                self.molds.collect_crane_terminals(frame, eye, dir, out);
+            }
+            crate::DisplayQuery::WallDisplays { center, radius, out } => {
+                self.molds.collect_wall_displays(frame, center, radius, out);
+            }
+            crate::DisplayQuery::SignAt { anchor, out } => {
+                if out.is_none() {
+                    *out = self.molds.display_inscription(anchor);
+                }
+            }
+        }
+    }
 }

@@ -55,6 +55,13 @@ impl ForestedFace {
     pub fn materialized_grove_count(&self) -> usize {
         self.forest.read().expect("SectorForest lock poisoned").materialized_grove_count()
     }
+
+    fn settle_forest_at(&mut self, anchor: Vec3) {
+        self.forest
+            .get_mut()
+            .expect("SectorForest lock poisoned")
+            .settle_near(anchor, self.origin.as_ref(), &self.frame);
+    }
 }
 
 impl Face for ForestedFace {
@@ -188,10 +195,7 @@ impl Face for ForestedFace {
     fn place_molded_block(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> bool {
         let changed = self.origin.place_molded_block(eye, direction, avatar_pos, mold);
         if changed {
-            self.forest
-                .get_mut()
-                .expect("SectorForest lock poisoned")
-                .settle_near(eye, self.origin.as_ref(), &self.frame);
+            self.settle_forest_at(eye);
         }
         changed
     }
@@ -199,10 +203,7 @@ impl Face for ForestedFace {
     fn place_scaled_module(&mut self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, spec: crate::ModuleSpec) -> bool {
         let changed = self.origin.place_scaled_module(eye, direction, avatar_pos, spec);
         if changed {
-            self.forest
-                .get_mut()
-                .expect("SectorForest lock poisoned")
-                .settle_near(eye, self.origin.as_ref(), &self.frame);
+            self.settle_forest_at(eye);
         }
         changed
     }
@@ -285,10 +286,7 @@ impl Face for ForestedFace {
         if changed {
             let (gsu, gsv) = snapshot.sector();
             let center = self.frame.point_at((gsu as f32) * 4.0 + 2.0, (gsv as f32) * 4.0 + 2.0, 0.0);
-            self.forest
-                .get_mut()
-                .expect("SectorForest lock poisoned")
-                .settle_near(center, self.origin.as_ref(), &self.frame);
+            self.settle_forest_at(center);
         }
         changed
     }
@@ -296,4 +294,6 @@ impl Face for ForestedFace {
     fn collect_modified_sectors(&self, out: &mut Vec<(i32, i32)>) { self.origin.collect_modified_sectors(out); }
     fn crane_dock_query(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply { self.origin.crane_dock_query(order) }
     fn crane_dock_enact(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult { self.origin.crane_dock_enact(order) }
+    fn query_displays(&self, query: crate::DisplayQuery<'_>) { self.origin.query_displays(query); }
+    fn inscribe_display(&mut self, anchor: crate::SignAnchor, inscription: crate::SignInscription) -> bool { self.origin.inscribe_display(anchor, inscription) }
 }

@@ -182,7 +182,7 @@ impl PlssHarness {
     pub fn next(self) -> Self { Self::from_code(self.code() + 1) }
 
     pub fn from_code(code: u8) -> Self {
-        match code % 6 {
+        match (code & 0x3F) % 6 {
             0 => Self::UmbilicalBelt,
             1 => Self::SamplePouchRig,
             2 => Self::PlssBackpack,

@@ -109,6 +109,15 @@ impl VesselDeck for RemotePlanet {
     fn aimed_empty_rig(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3) -> bool {
         self.world.aimed_empty_rig(eye, direction, avatar_pos)
     }
+    fn collect_crane_terminals(&self, eye: Vec3, dir: Vec3, out: &mut Vec<world::CraneTerminal>) {
+        self.world.collect_crane_terminals(eye, dir, out);
+    }
+    fn collect_wall_displays(&self, center: Vec3, radius: f32, out: &mut Vec<world::WallDisplayBoard>) {
+        self.world.collect_wall_displays(center, radius, out);
+    }
+    fn display_inscription(&self, anchor: world::SignAnchor) -> world::SignInscription {
+        self.world.display_inscription(anchor)
+    }
 }
 
 impl CompanionPortal for RemotePlanet {

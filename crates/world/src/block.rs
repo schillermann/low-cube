@@ -41,6 +41,7 @@ mod timber_grain;
 mod valley;
 mod vehicle_parts;
 mod vertical_chamfer;
+mod wall_display;
 mod wedge;
 
 #[cfg(test)]
@@ -55,6 +56,7 @@ pub(crate) use cargo_pod::SpanCargoPod;
 pub use cell::GridCell;
 pub use coat::{CoatedMeshTarget, SurfaceCoat};
 pub use cockpit_bulkhead::{CabinLightMesh, WallConsoleMesh};
+pub use wall_display::WallDisplayMesh;
 pub use corner::CornerHeading;
 pub use crash_couch::CrashCouchMesh;
 pub use cuboid::CuboidShape;

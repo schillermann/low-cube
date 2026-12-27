@@ -63,6 +63,7 @@ impl RecipeLedger {
             49 => Some((62, 1, [(24, 2), (18, 2)])),
             50 => Some((63, 1, [(24, 2), (25, 2)])),
             51 => Some((34, 4, [(17, 2), (16, 1)])),
+            52 => Some((64, 2, [(16, 1), (17, 1)])),
             103 => Some((29, 2, [(7, 1), (17, 1)])),
             _ => None,
         }
@@ -132,6 +133,7 @@ impl RecipeLedger {
             "magboots" | "maglockboots" | "magnetstiefel" | "boots" => Some(61),
             "evajetpack" | "jetpack" | "mmu" | "raketenrucksack" => Some(62),
             "gvest" | "compressionvest" | "highgvest" | "gsuit" | "druckweste" => Some(63),
+            "walldisplay" | "digitaldisplay" | "display" | "sign" | "schild" => Some(64),
             "yellowpigment" | "gelbfarbe" | "hazardyellow" => Some(52),
             "bluepigment" | "blaufarbe" | "cobaltblue" => Some(53),
             "greenpigment" | "gruenfarbe" | "oxidegreen" => Some(54),

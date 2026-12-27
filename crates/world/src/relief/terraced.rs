@@ -294,4 +294,6 @@ impl ReliefElevation for TerracedRelief {
     fn allocated_brick_bytes(&self) -> usize { self.molds.allocated_brick_bytes() }
     fn crane_dock_query(&self, frame: &SurfaceFrame, order: super::CraneDockQueryOrder) -> super::CraneDockQueryReply { self.query_crane_dock(frame, order) }
     fn crane_dock_enact(&mut self, frame: &SurfaceFrame, order: super::CraneDockOrder<'_>) -> super::CraneDockResult { self.enact_crane_dock(frame, order) }
+    fn query_displays(&self, frame: &SurfaceFrame, query: crate::DisplayQuery<'_>) { self.dispatch_display_query(frame, query); }
+    fn inscribe_display(&mut self, anchor: crate::SignAnchor, inscription: crate::SignInscription) -> bool { self.molds.inscribe_display(anchor, inscription) }
 }

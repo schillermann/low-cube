@@ -86,10 +86,11 @@ pub enum HeldRelic {
     MagBoots,
     EvaJetpack,
     GCompressionVest,
+    WallDisplay,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 64;
+    pub const COUNT: usize = 65;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]

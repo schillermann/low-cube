@@ -273,4 +273,10 @@ pub trait ReliefElevation: Send + Sync {
     fn crane_dock_enact(&mut self, _frame: &SurfaceFrame, _order: super::CraneDockOrder<'_>) -> super::CraneDockResult {
         super::CraneDockResult::Unchanged
     }
+
+    fn query_displays(&self, _frame: &SurfaceFrame, _query: crate::DisplayQuery<'_>) {}
+
+    fn inscribe_display(&mut self, _anchor: crate::SignAnchor, _inscription: crate::SignInscription) -> bool {
+        false
+    }
 }

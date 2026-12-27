@@ -20,6 +20,7 @@ use super::super::space_parts::SpaceBlockMesh;
 use super::super::spawn_plinth::{OriginPlinthMesh, SpawnPlinthMesh};
 use super::super::suit_foundry::SuitFoundryMesh;
 use super::super::vehicle_parts::{VehicleBlockMesh, WheelProfile};
+use super::super::wall_display::WallDisplayMesh;
 use super::super::wedge::WedgeHeading;
 use super::BlockMedium;
 
@@ -163,6 +164,8 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             CabinCabinetMesh::new(self.heading, self.archetype).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::SuitFoundry {
             SuitFoundryMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::WallDisplay {
+            WallDisplayMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else {
             self.emit_terraced_shape(cell, floor_elevation, frame, top_color, wall_color, true, target);
         }
@@ -236,6 +239,9 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             }
             (BlockMedium::SuitFoundry, _) => {
                 SuitFoundryMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::WallDisplay, _) => {
+                WallDisplayMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::TurfEarth, false) => {
                 EarthClods::new(cell, floor_elevation).emit_shaped(&self.inner, top_color, bare_top, frame, target);

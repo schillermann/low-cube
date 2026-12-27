@@ -106,6 +106,15 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
         self.origin.coat_surface(eye - self.center, direction, coat)
     }
+    fn inscribe_display(
+        &mut self,
+        probe: Vec3,
+        anchor: crate::SignAnchor,
+        inscription: crate::SignInscription,
+    ) -> bool {
+        self.origin
+            .inscribe_display(probe - self.center, anchor.translated_by(-self.center), inscription)
+    }
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
         self.origin.apply_signal_at(world_pos - self.center, command)
     }
@@ -222,6 +231,23 @@ impl<W: VesselDeck> VesselDeck for TranslatedWorld<W> {
     }
     fn aimed_empty_rig(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3) -> bool {
         self.origin.aimed_empty_rig(eye - self.center, direction, avatar_pos - self.center)
+    }
+    fn collect_crane_terminals(&self, eye: Vec3, dir: Vec3, out: &mut Vec<crate::CraneTerminal>) {
+        let start = out.len();
+        self.origin.collect_crane_terminals(eye - self.center, dir, out);
+        for item in &mut out[start..] {
+            *item = item.shifted(self.center);
+        }
+    }
+    fn collect_wall_displays(&self, center: Vec3, radius: f32, out: &mut Vec<crate::WallDisplayBoard>) {
+        let start = out.len();
+        self.origin.collect_wall_displays(center - self.center, radius, out);
+        for item in &mut out[start..] {
+            *item = item.clone().shifted(self.center);
+        }
+    }
+    fn display_inscription(&self, anchor: crate::SignAnchor) -> crate::SignInscription {
+        self.origin.display_inscription(anchor.translated_by(-self.center))
     }
 }
 

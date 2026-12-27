@@ -81,6 +81,9 @@ impl MediumPalette {
             | BlockMedium::SuitFoundry => {
                 (Vec3::new(0.95, 0.56, 0.18), Vec3::new(0.14, 0.16, 0.19))
             }
+            BlockMedium::WallDisplay => {
+                (Vec3::new(0.24, 0.88, 1.00), Vec3::new(0.14, 0.16, 0.19))
+            }
         }
     }
 }

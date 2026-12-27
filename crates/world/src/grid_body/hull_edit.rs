@@ -218,7 +218,8 @@ impl<'a> HullMason<'a> {
         } else {
             CraftIdentity::from_parts(self.pose.origin(), &parts)
         };
-        *self.blueprint = CraftBlueprint::new(id, parts);
+        let signs = self.blueprint.signs().to_vec();
+        *self.blueprint = CraftBlueprint::new(id, parts).with_signs(signs);
     }
 
     fn parts_from_structure(&self) -> Vec<VehiclePart> {

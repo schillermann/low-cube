@@ -7,53 +7,29 @@ use crate::controls::{
 };
 use crate::drive::{CraneDockStatus, VehiclePilot};
 use crate::menu::{
-    ControlsSlate, ControlsTablet, DeskAimReadout, DeskControlHud, GuidanceReadout, HaloInkTarget,
-    IntercomPortrait, ShortcutDockHud, SlateContext, SuitStatusPanel, SuitTelemetry, VisorBoot,
+    ControlsSlate, ControlsTablet, GuidanceReadout, HaloInkTarget, IntercomPortrait,
+    ShortcutDockHud, SlateContext, SuitStatusPanel, SuitTelemetry, VisorBoot,
 };
 use crate::posture::AvatarPosture;
 use super::super::helm_optics::HelmOptics;
 use super::super::sight::AvatarSight;
 
-/// Cohesive live visor cues for aimed crane controls and Rocket-Cam crane docking (`2` fields).
-#[derive(Clone, Copy, Debug)]
-struct VisorCues {
-    desk: DeskAimReadout,
-    dock: CraneDockStatus,
-}
-
-impl VisorCues {
-    const fn quiet() -> Self {
-        Self { desk: DeskAimReadout::Absent, dock: CraneDockStatus::Unavailable }
-    }
-}
-
-/// Encapsulated cockpit optics channels, handheld controls glass tablet, EVA visor boot, and crane cues (`4` private fields).
+/// Encapsulated cockpit optics channels, handheld controls glass tablet, EVA visor boot, and dock status (`4` private fields).
 pub(super) struct CockpitConsole {
     optics: HelmOptics,
     slate: ControlsSlate,
     visor_boot: VisorBoot,
-    cues: VisorCues,
+    dock: CraneDockStatus,
 }
 
 impl CockpitConsole {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(optics: HelmOptics, slate: ControlsSlate, visor_boot: VisorBoot) -> Self {
-        Self { optics, slate, visor_boot, cues: VisorCues::quiet() }
+        Self { optics, slate, visor_boot, dock: CraneDockStatus::Unavailable }
     }
 
-    pub(super) fn sync_cues(&mut self, desk: DeskAimReadout, dock: CraneDockStatus) {
-        self.cues = VisorCues { desk, dock };
-    }
-
-    pub(super) fn reconcile_desk(
-        &mut self,
-        eye: Vec3,
-        view_dir: Vec3,
-        world: &dyn world::PlanetaryWorld,
-        dock: CraneDockStatus,
-    ) {
-        let desk = self.cues.desk.reconcile(eye, view_dir, world);
-        self.cues = VisorCues { desk, dock };
+    pub(super) fn sync_dock(&mut self, dock: CraneDockStatus) {
+        self.dock = dock;
     }
 
     pub(super) fn cockpit() -> Self {
@@ -72,7 +48,6 @@ impl CockpitConsole {
     pub(super) fn step(&mut self, dt: f32) {
         self.slate = self.slate.step(dt);
         self.visor_boot = self.visor_boot.advanced(dt);
-        self.cues.desk = self.cues.desk.advanced(dt);
     }
 
     pub(super) fn close_slate(&mut self) {
@@ -214,10 +189,9 @@ impl CockpitConsole {
         let aspect = frame.aspect();
         {
             let mut halo = HaloInkTarget::hud(target);
-            self.optics.emit_hud(pilot, posture, self.cues.dock, sight, bindings, vp, frame, &mut halo);
+            self.optics.emit_hud(pilot, posture, self.dock, sight, bindings, vp, frame, &mut halo);
             if !pilot.driving() && !posture.perished() {
                 SuitStatusPanel::new(suit, bindings, frame, self.visor_boot).emit(&mut halo);
-                DeskControlHud::new(self.cues.desk, vp, frame).emit(&mut halo);
             }
         }
         ShortcutDockHud::new(bindings).emit_for_frame(frame, target);

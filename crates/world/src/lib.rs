@@ -9,6 +9,7 @@ mod celestial;
 mod chronicle;
 mod contracts;
 mod cosmic_pos;
+mod display_board;
 pub(crate) mod frame {
     pub use voxel_prism::SurfaceFrame;
 }
@@ -94,6 +95,10 @@ pub use contracts::{
     CompanionPortal, PlanetaryWorld, TerrainMesh, VesselDeck, VesselPhysics, WorldEarthworks,
 };
 pub use cosmic_pos::CosmicPos;
+pub use display_board::{
+    ClampReadout, CraneMetrics, CraneTerminal, DisplayQuery, DisplayTone, SignAnchor,
+    SignInscription, WallDisplayBoard, MAX_SIGN_CHARS, MAX_SIGN_LINES,
+};
 pub use frame::SurfaceFrame;
 pub use grid_body::{
     AtmosphericNozzle, BellProfile, BodyMooring, BodyMotion, CentrifugalRing, CoastingHull,
@@ -131,7 +136,7 @@ pub use relief::{
     HullVolume, HullWireframe, JetTone, LaunchReadiness, LaunchTriptych, LivingVeins, MeadowRing,
     MeadowStamp, MountBearing, MountDomain, MountSite, OpticMount, PerchedOptic, PilotOrder,
     PlanetHeightClipmap, PlannedMount, ReliefElevation, ReliefFacet, ReliefPalette,
-    RigClampOutcome, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
+    RigClampOutcome, RigJoystick, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
     TerracedRelief, VehicleAssembly, VehiclePart, VesselSink, MAX_CRANE_DOCK_ALTITUDE,
     MAX_CRANE_DOCK_RADIUS, MAX_EXHAUST_JETS, MAX_WIRE_EDGES, MEADOW_RING_SLOTS,
 };
@@ -256,4 +261,6 @@ pub trait Face: Send + Sync {
     fn collect_modified_sectors(&self, _out: &mut Vec<(i32, i32)>) {}
     fn crane_dock_query(&self, _order: CraneDockQueryOrder) -> CraneDockQueryReply { CraneDockQueryReply::Absent }
     fn crane_dock_enact(&mut self, _order: CraneDockOrder<'_>) -> CraneDockResult { CraneDockResult::Unchanged }
+    fn query_displays(&self, _query: DisplayQuery<'_>) {}
+    fn inscribe_display(&mut self, _anchor: SignAnchor, _inscription: SignInscription) -> bool { false }
 }

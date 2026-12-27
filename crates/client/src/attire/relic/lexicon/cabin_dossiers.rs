@@ -42,6 +42,11 @@ impl CabinDossierCatalog {
                 "Recessed MCRN life-support bulkhead & zero-G rail.",
                 "Mounts flush in hull walls without blocking aisles.",
             )),
+            HeldRelic::WallDisplay => Some(RelicDossier::new(
+                "SIGNAGE",
+                "Programmable wall-mounted digital display screen.",
+                "Mount on any block or hull; click empty-handed.",
+            )),
             HeldRelic::CargoPod => Some(RelicDossier::new(
                 "LOGISTICS",
                 "Ribbed Expanse zero-G cargo crate (8-slot bay).",

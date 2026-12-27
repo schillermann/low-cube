@@ -144,6 +144,23 @@ impl ControlDesk {
         }
     }
 
+    pub(super) fn terminal_screen(&self, rig: &RigFrame<'_>) -> (crate::relief::CockpitScreen, bool) {
+        let z0 = self.ground_top;
+        let lat_axis = (rig.point(0.0, 1.0, 0.0) - rig.point(0.0, 0.0, 0.0)).normalize_or_zero();
+        let up_axis = (rig.point(0.0, 0.0, 1.0) - rig.point(0.0, 0.0, 0.0)).normalize_or_zero();
+        let fwd_axis = (rig.point(1.0, 0.0, 0.0) - rig.point(0.0, 0.0, 0.0)).normalize_or_zero();
+        let right_axis = lat_axis.cross(up_axis).normalize_or_zero();
+        let hoist_on_right = fwd_axis.dot(right_axis) < 0.0;
+        let width = 0.68_f32;
+        let bottom_mid = rig.point(0.0, -0.748, z0 + 1.38);
+        let top_mid = rig.point(0.0, -0.774, z0 + 1.72);
+        let bl = bottom_mid - right_axis * (width * 0.5);
+        let up_span = top_mid - bottom_mid;
+        let right_span = right_axis * width;
+        let aspect = width / up_span.length().max(0.01);
+        (crate::relief::CockpitScreen::new(bl, right_span, up_span, aspect), hoist_on_right)
+    }
+
     pub(super) fn hit_joystick(&self, rig: &RigFrame<'_>, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
         let (orig, ray) = rig.to_local_ray(eye, dir);
         let z0 = self.ground_top;
@@ -191,9 +208,14 @@ impl RigPart for ControlDesk {
         rig.emit_prism((-0.315, -0.295), (-0.91, -0.70), (z0 + 0.62, z0 + 0.72), HAZARD_AMBER, HAZARD_SHADE, target);
         rig.emit_prism((0.295, 0.315), (-0.91, -0.70), (z0 + 0.62, z0 + 0.72), HAZARD_AMBER, HAZARD_SHADE, target);
         rig.emit_prism((-0.35, 0.35), (-0.99, -0.66), (z0 + 0.84, z0 + 0.96), TRUSS_ALLOY, TRUSS_DARK, target);
-        rig.emit_prism((-0.33, 0.33), (-0.73, -0.66), (z0 + 0.96, z0 + 1.14), TRUSS_DARK, TRUSS_ALLOY, target);
-        let screen_tone = if self.locked { AMBER_GLOW } else { CYAN_GLOW };
-        rig.emit_glow_cube((-0.26, 0.26), (-0.742, -0.728), (z0 + 1.00, z0 + 1.10), screen_tone, 0.90, target);
+        // Twin vertical risers lifting the eye-level shipyard operator display cleanly above the joysticks.
+        for side in [-0.30_f32, 0.30] {
+            rig.emit_prism((side - 0.028, side + 0.028), (-0.73, -0.67), (z0 + 0.96, z0 + 1.37), TRUSS_DARK, TRUSS_ALLOY, target);
+        }
+        // Eye-level digital display housing framed in dark shipyard steel directly in front of the lattice mast.
+        rig.emit_prism((-0.36, 0.36), (-0.745, -0.665), (z0 + 1.35, z0 + 1.75), PLINTH_STEEL, TRUSS_DARK, target);
+        let accent = if self.locked { AMBER_GLOW } else { CYAN_GLOW };
+        rig.emit_glow_cube((-0.34, 0.34), (-0.748, -0.742), (z0 + 1.725, z0 + 1.745), accent, 0.92, target);
         self.emit_joystick(rig, -0.20, self.tilts[0], LeverAxis::ForeAft, (HAZARD_AMBER, AMBER_GLOW), target);
         self.emit_joystick(rig, 0.00, self.tilts[1], LeverAxis::ForeAft, (TRUSS_BRIGHT, CYAN_GLOW), target);
         self.emit_joystick(rig, 0.20, self.tilts[2], LeverAxis::Lateral, (EMERALD_GRIP, EMERALD_GLOW), target);

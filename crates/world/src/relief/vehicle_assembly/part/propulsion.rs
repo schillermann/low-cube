@@ -78,7 +78,8 @@ impl<'a> PartPropulsion<'a> {
             | BlockMedium::BoardingLadder
             | BlockMedium::CargoPod
             | BlockMedium::CabinCabinet
-            | BlockMedium::SuitFoundry => TITANIUM_KEEL_MASS,
+            | BlockMedium::SuitFoundry
+            | BlockMedium::WallDisplay => TITANIUM_KEEL_MASS,
             BlockMedium::PropulsionBell => SCALABLE_BELL_CELL_MASS,
             _ => LIGHT_FRAME_MASS,
         }

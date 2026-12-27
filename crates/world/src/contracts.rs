@@ -24,6 +24,7 @@ pub trait WorldEarthworks {
     fn place_molded_surface_block(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _mold: BlockMold) -> bool { false }
     fn place_scaled_surface_module(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _spec: crate::ModuleSpec) -> bool { false }
     fn coat_surface(&mut self, _eye: Vec3, _direction: Vec3, _coat: crate::SurfaceCoat) -> bool { false }
+    fn inscribe_display(&mut self, _probe: Vec3, _anchor: crate::SignAnchor, _inscription: crate::SignInscription) -> bool { false }
     fn apply_signal_at(&mut self, _world_pos: Vec3, _command: crate::SignalCommand) -> Option<bool> { None }
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
     fn settle_rigs(&mut self) {}
@@ -37,12 +38,6 @@ pub trait WorldEarthworks {
     fn aimed_rig_control(&self, eye: Vec3, direction: Vec3) -> Option<crate::DeskControlCue> {
         match self.query_crane_mooring(crate::CraneDockQueryOrder::AimedControl(eye, direction)) {
             crate::CraneDockQueryReply::Control(cue, _) => Some(cue),
-            _ => None,
-        }
-    }
-    fn aimed_rig_anchor(&self, eye: Vec3, direction: Vec3) -> Option<(crate::DeskControlCue, Vec3)> {
-        match self.query_crane_mooring(crate::CraneDockQueryOrder::AimedControl(eye, direction)) {
-            crate::CraneDockQueryReply::Control(cue, anchor) => Some((cue, anchor)),
             _ => None,
         }
     }
@@ -180,6 +175,11 @@ pub trait VesselDeck {
     fn plan_molded_block(&self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _mold: BlockMold) -> Option<PlannedMount> { None }
     fn capture_vehicle_blueprint(&self, _eye: Vec3, _direction: Vec3) -> Option<CraftBlueprint> { None }
     fn aimed_empty_rig(&self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3) -> bool { false }
+    fn collect_crane_terminals(&self, _eye: Vec3, _dir: Vec3, _out: &mut Vec<crate::CraneTerminal>) {}
+    fn collect_wall_displays(&self, _center: Vec3, _radius: f32, _out: &mut Vec<crate::WallDisplayBoard>) {}
+    fn display_inscription(&self, _anchor: crate::SignAnchor) -> crate::SignInscription {
+        crate::SignInscription::blank()
+    }
 }
 
 /// Focused multiplayer companion presence, active fleet, and P2P portal session contract.

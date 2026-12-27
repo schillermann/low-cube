@@ -188,6 +188,21 @@ impl<G> VesselDeck for BinaryPlanet<G> {
             self.home.aimed_empty_rig(eye, direction, avatar_pos)
         }
     }
+
+    fn collect_crane_terminals(&self, eye: Vec3, dir: Vec3, out: &mut Vec<crate::CraneTerminal>) {
+        if self.near_moon(eye) { self.moon.collect_crane_terminals(eye, dir, out); }
+        else { self.home.collect_crane_terminals(eye, dir, out); }
+    }
+
+    fn collect_wall_displays(&self, center: Vec3, radius: f32, out: &mut Vec<crate::WallDisplayBoard>) {
+        if self.near_moon(center) { self.moon.collect_wall_displays(center, radius, out); }
+        else { self.home.collect_wall_displays(center, radius, out); }
+    }
+
+    fn display_inscription(&self, anchor: crate::SignAnchor) -> crate::SignInscription {
+        let home = self.home.display_inscription(anchor);
+        if !home.vacant() { home } else { self.moon.display_inscription(anchor) }
+    }
 }
 
 impl<G> CompanionPortal for BinaryPlanet<G> {}

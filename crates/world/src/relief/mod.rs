@@ -46,8 +46,10 @@ mod watertight_tests;
 #[cfg(test)]
 mod wedge_seam_tests;
 
-pub(crate) use cantilever_rig::{BlueprintHoist, ClampLamp, RigArm, RigJoystick};
-pub use cantilever_rig::{DeskControlCue, MAX_CRANE_DOCK_ALTITUDE, MAX_CRANE_DOCK_RADIUS, RigClampOutcome};
+pub(crate) use cantilever_rig::{BlueprintHoist, ClampLamp, RigArm};
+pub use cantilever_rig::{
+    DeskControlCue, RigJoystick, MAX_CRANE_DOCK_ALTITUDE, MAX_CRANE_DOCK_RADIUS, RigClampOutcome,
+};
 pub use crane_dock::{CraneDockOrder, CraneDockQueryOrder, CraneDockQueryReply, CraneDockResult};
 pub(crate) use corner::NaturalCrown;
 pub(crate) use craft_cluster::{CockpitSeatPerch, CraftCluster};

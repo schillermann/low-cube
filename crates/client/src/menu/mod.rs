@@ -8,7 +8,6 @@ mod contracts;
 mod controls_slab;
 mod controls_slate;
 mod controls_tablet;
-mod desk_cue;
 mod escape_menu;
 mod glyph;
 mod inspection_modal;
@@ -36,6 +35,7 @@ mod version_stamp;
 mod view;
 mod viewfinder;
 mod visor_box;
+mod wall_display;
 mod widget;
 mod worlds;
 
@@ -54,7 +54,6 @@ pub use contracts::{
 };
 pub use controls_slate::{ControlsSlate, SlateContext};
 pub use controls_tablet::ControlsTablet;
-pub use desk_cue::{DeskAimReadout, DeskControlHud};
 pub use escape_menu::EscapeMenu;
 pub use glyph::{HaloInkTarget, PixelStamp, TextInk};
 pub use inspection_modal::InspectionModal;
@@ -100,6 +99,7 @@ pub use stage::{StudioAnimation, TurntableStage};
 pub use studio::{SavedWardrobe, WardrobePanel, WardrobeStudio};
 pub use suit_foundry::SuitFoundryOverlay;
 pub use suit_status::{SuitBootsState, SuitStatusPanel, SuitTelemetry, VisorBoot};
+pub use wall_display::WallDisplayOverlay;
 #[cfg(test)]
 pub use version_stamp::VersionStamp;
 #[cfg(test)]
