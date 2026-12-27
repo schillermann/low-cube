@@ -249,17 +249,18 @@ fn fusion_torch_and_rocket_nozzle_accept_surface_coat_while_preserving_plumes() 
 }
 
 #[test]
-fn placed_fusion_torch_landing_leg_and_rocket_nozzle_are_paintable_in_world() {
+fn placed_spacecraft_hardware_blocks_are_paintable_in_world() {
     let mut world = BiomedCubeWorld::barren(16);
     for (idx, medium) in [
         BlockMedium::FusionTorch,
         BlockMedium::LandingLeg,
         BlockMedium::RocketNozzle,
+        BlockMedium::RocketCamera,
     ]
     .into_iter()
     .enumerate()
     {
-        let x = -2.25 + (idx as f32) * 2.0;
+        let x = -3.25 + (idx as f32) * 2.0;
         let spot = world.constrain_to_surface(Vec3::new(x, 22.0, 1.25), 1.0);
         let eye = spot + Vec3::Y * 1.6;
         let avatar_pos = spot + Vec3::Z * 2.5;

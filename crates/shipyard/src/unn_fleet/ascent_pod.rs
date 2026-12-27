@@ -1,22 +1,7 @@
 use glam::Vec3;
 use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
 use world::{CraftBlueprint, VehiclePart};
-use super::ring::{UnnHullRing, UnnSection, UnnStages};
-
-/// `UnnSection` mounting Variant A's single hull-width chemical main bell, diagonal landing struts, belly optic, and ladder (`0` fields).
-struct AscentPodSkirt;
-
-impl AscentPodSkirt {
-    const fn new() -> Self {
-        Self
-    }
-}
-
-impl UnnSection for AscentPodSkirt {
-    fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        UnnHullRing::push_chemical_skirt(parts, 8);
-    }
-}
+use super::ring::{ChemicalSkirt, UnnHullRing, UnnSection, UnnStages};
 
 /// `UnnSection` building Variant A's lower UNN industrial drive stage and dark pinched interstage waist (`0` fields).
 struct AscentPodStage;
@@ -160,7 +145,7 @@ impl UnnSection for AscentPodNose {
                 UnnHullRing::new(layer, 1).push_steep_corners(parts, sl);
             }
         }
-        parts.push(UnnHullRing::part(0, 0, 19, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera));
+        parts.push(UnnHullRing::coated_part(0, 0, 19, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, wh));
     }
 }
 
@@ -178,7 +163,7 @@ impl UnnAscentPodBlueprint {
     /// Composes the ceramic-white, pinched-waist, cobalt-striped 20-layer UNN Ascent Pod via ordered `UnnSection` stages.
     pub fn craft(&self) -> CraftBlueprint {
         let mut parts = Vec::with_capacity(320);
-        let skirt = AscentPodSkirt::new();
+        let skirt = ChemicalSkirt::new(8);
         let stage = AscentPodStage::new();
         let cabin = AscentPodCabin::new();
         let nose = AscentPodNose::new();

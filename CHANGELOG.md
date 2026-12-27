@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.230.0] - 2026-12-27
+
+### Added
+- Added a south-facing `Charcoal` `RampWedge` belly camera fairing at `(0, 3, 1)` directly above the UNN belly `RocketCamera` in `ChemicalSkirt` (`crates/shipyard/src/unn_fleet/ring.rs`) so both `UnnAscentPodBlueprint` and `UnnVanguardBlueprint` mount their belly optic flush to the hull without floating.
+- Added shared `HullCell` (`crates/shipyard/src/hull_cell.rs`) and `ChemicalSkirt` (`crates/shipyard/src/unn_fleet/ring.rs`) domain objects eliminating duplicated stamp-packing and redundant skirt wrappers across `unn_fleet` and `mcrn_dart`.
+- Added atomic unit tests verifying neutral light-alloy bare cameras, `SurfaceCoat` pigment application with preserved glowing optics, UNN belly fairing geometry & camera coats, and `McrnDartBlueprint` charcoal camera coats in `crates/world/src/block/space_parts/rocket_camera/tests.rs`, `crates/world/src/block/coat_tests.rs`, `crates/shipyard/src/unn_fleet/mod.rs`, and `crates/shipyard/src/mcrn_dart/mod.rs`.
+
+### Changed
+- Standardized unpainted (`SurfaceCoat::Bare`) `RocketCamera` housings (`StealthApexPod` and `DomePod` in `crates/world/src/block/space_parts/rocket_camera/`) to neutral light-grey brushed metal (`ALLOY_BODY` / `ALLOY_TRIM` / `BEZEL_SLATE`) so Multi-Tool `SurfaceCoat` pigments apply accurately across all coats without introducing a new camera block.
+- Matched compiled-in blueprint camera coats to each spacecraft's hull livery (`Charcoal` belly cameras on UNN and MCRN rockets, `CeramicWhite` nose camera on `UnnAscentPodBlueprint`, `Charcoal` nose cameras on `UnnVanguardBlueprint` and `McrnDartBlueprint`).
+
 ## [0.229.0] - 2026-12-27
 
 ### Added

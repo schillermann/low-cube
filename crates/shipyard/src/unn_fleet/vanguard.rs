@@ -1,22 +1,7 @@
 use glam::Vec3;
 use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
 use world::{CraftBlueprint, VehiclePart};
-use super::ring::{UnnHullRing, UnnSection, UnnStages};
-
-/// `UnnSection` mounting Variant D's single hull-width chemical main bell, diagonal landing struts, belly optic, and ladder (`0` fields).
-struct VanguardSkirt;
-
-impl VanguardSkirt {
-    const fn new() -> Self {
-        Self
-    }
-}
-
-impl UnnSection for VanguardSkirt {
-    fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        UnnHullRing::push_chemical_skirt(parts, 7);
-    }
-}
+use super::ring::{ChemicalSkirt, UnnHullRing, UnnSection, UnnStages};
 
 /// `UnnSection` building Variant D's compact armored UNN aft bay with matte charcoal skirt, cobalt band, and strut pods (`0` fields).
 struct VanguardHull;
@@ -156,7 +141,7 @@ impl UnnSection for VanguardNose {
                 UnnHullRing::new(layer, 1).push_steep_corners(parts, ch);
             }
         }
-        parts.push(UnnHullRing::part(0, 0, 17, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera));
+        parts.push(UnnHullRing::coated_part(0, 0, 17, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, ch));
     }
 }
 
@@ -174,7 +159,7 @@ impl UnnVanguardBlueprint {
     /// Composes the ceramic-white, UN-blue, and charcoal-capped 18-layer UNN Vanguard lander via ordered `UnnSection` stages.
     pub fn craft(&self) -> CraftBlueprint {
         let mut parts = Vec::with_capacity(280);
-        let skirt = VanguardSkirt::new();
+        let skirt = ChemicalSkirt::new(7);
         let hull = VanguardHull::new();
         let bridge = VanguardBridge::new();
         let nose = VanguardNose::new();

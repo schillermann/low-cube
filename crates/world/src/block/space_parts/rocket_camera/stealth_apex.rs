@@ -2,9 +2,9 @@ use glam::Vec3;
 use crate::{MeshTarget, Quad};
 use super::PodMount;
 
-const HULL_DARK: Vec3 = Vec3::new(0.145, 0.158, 0.181);
-const BEZEL_SLATE: Vec3 = Vec3::new(0.24, 0.27, 0.32);
-const ORANGE_TRIM: Vec3 = Vec3::new(0.90, 0.38, 0.10);
+pub(super) const ALLOY_BODY: Vec3 = Vec3::new(0.76, 0.79, 0.84);
+pub(super) const ALLOY_TRIM: Vec3 = Vec3::new(0.56, 0.60, 0.66);
+pub(super) const BEZEL_SLATE: Vec3 = Vec3::new(0.36, 0.39, 0.44);
 const SAPPHIRE_RIM: Vec3 = Vec3::new(0.16, 0.78, 0.98);
 const SAPPHIRE_CROWN: Vec3 = Vec3::new(0.40, 0.95, 1.00);
 const RUBY_TALLY: Vec3 = Vec3::new(0.98, 0.20, 0.18);
@@ -77,9 +77,9 @@ impl StealthApexPod {
 
 impl SensorPod for StealthApexPod {
     fn emit(&self, mount: PodMount, target: &mut dyn MeshTarget) {
-        Self::emit_square_frustum(mount, (0.000, 0.032), (0.250, 0.230), HULL_DARK, 0.0, (true, false), target);
-        Self::emit_square_frustum(mount, (0.032, 0.056), (0.230, 0.214), ORANGE_TRIM, 0.0, (false, false), target);
-        Self::emit_square_frustum(mount, (0.056, 0.160), (0.214, 0.130), HULL_DARK, 0.0, (false, false), target);
+        Self::emit_square_frustum(mount, (0.000, 0.032), (0.250, 0.230), ALLOY_BODY, 0.0, (true, false), target);
+        Self::emit_square_frustum(mount, (0.032, 0.056), (0.230, 0.214), ALLOY_TRIM, 0.0, (false, false), target);
+        Self::emit_square_frustum(mount, (0.056, 0.160), (0.214, 0.130), ALLOY_BODY, 0.0, (false, false), target);
         Self::emit_square_frustum(mount, (0.160, 0.192), (0.130, 0.104), BEZEL_SLATE, 0.0, (false, true), target);
         Self::emit_square_frustum(mount, (0.192, 0.228), (0.096, 0.062), SAPPHIRE_RIM, 0.88, (false, false), target);
         Self::emit_square_frustum(mount, (0.228, 0.250), (0.062, 0.026), SAPPHIRE_CROWN, 0.96, (false, true), target);

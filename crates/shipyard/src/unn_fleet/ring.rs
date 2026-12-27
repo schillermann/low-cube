@@ -1,9 +1,46 @@
 use voxel_prism::{BlockMedium, HatchForm, MoldArchetype, SurfaceCoat, WedgeHeading};
-use world::{BlockMold, VehiclePart};
+use world::VehiclePart;
+use crate::hull_cell::HullCell;
 
 /// Focused 1-method contract for composable UNN Earth-built spacecraft hull section stages.
 pub(super) trait UnnSection {
     fn assemble(&self, parts: &mut Vec<VehiclePart>);
+}
+
+/// Shared UNN chemical propulsion skirt mounting main bell, landing struts, faired belly optic, and ladder (`1` field).
+pub(super) struct ChemicalSkirt {
+    ladder_top_layer: i32,
+}
+
+impl ChemicalSkirt {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(ladder_top_layer: i32) -> Self {
+        Self { ladder_top_layer }
+    }
+}
+
+impl UnnSection for ChemicalSkirt {
+    fn assemble(&self, parts: &mut Vec<VehiclePart>) {
+        parts.push(HullCell::new(0, 0, 0).part(MoldArchetype::HullPlate, WedgeHeading::North, BlockMedium::RocketNozzle));
+        parts.push(HullCell::new(-2, -2, 0).part(MoldArchetype::VerticalChamfer, WedgeHeading::North, BlockMedium::LandingLeg));
+        parts.push(HullCell::new(2, -2, 0).part(MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::LandingLeg));
+        parts.push(HullCell::new(2, 2, 0).part(MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::LandingLeg));
+        parts.push(HullCell::new(-2, 2, 0).part(MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::LandingLeg));
+        parts.push(HullCell::new(0, 3, 1).alloy(MoldArchetype::RampWedge, WedgeHeading::South, SurfaceCoat::Charcoal));
+        parts.push(HullCell::new(0, 3, 0).coated(
+            MoldArchetype::PyramidApex,
+            WedgeHeading::North,
+            BlockMedium::RocketCamera,
+            SurfaceCoat::Charcoal,
+        ));
+        for layer in 0..=self.ladder_top_layer {
+            parts.push(HullCell::new(0, -3, layer).part(
+                MoldArchetype::FullCube,
+                WedgeHeading::South,
+                BlockMedium::BoardingLadder,
+            ));
+        }
+    }
 }
 
 /// Composite `UnnSection` assembling an ordered slice of structural stages (`1` field).
@@ -47,8 +84,19 @@ impl UnnHullRing {
         heading: WedgeHeading,
         medium: BlockMedium,
     ) -> VehiclePart {
-        let atom = BlockMold::atom_from_stamp([arch.code(), heading.code(), medium.code()]);
-        VehiclePart::new((ox, oy), (layer as f32) * 0.5, atom)
+        HullCell::new(ox, oy, layer).part(arch, heading, medium)
+    }
+
+    pub(super) fn coated_part(
+        ox: i32,
+        oy: i32,
+        layer: i32,
+        arch: MoldArchetype,
+        heading: WedgeHeading,
+        medium: BlockMedium,
+        coat: SurfaceCoat,
+    ) -> VehiclePart {
+        HullCell::new(ox, oy, layer).coated(arch, heading, medium, coat)
     }
 
     pub(super) fn coated(
@@ -59,24 +107,7 @@ impl UnnHullRing {
         heading: WedgeHeading,
         coat: SurfaceCoat,
     ) -> VehiclePart {
-        let atom = BlockMold::atom_from_stamp([
-            arch.code(),
-            coat.pack_heading(heading),
-            BlockMedium::AlloyHull.code(),
-        ]);
-        VehiclePart::new((ox, oy), (layer as f32) * 0.5, atom)
-    }
-
-    pub(super) fn push_chemical_skirt(parts: &mut Vec<VehiclePart>, ladder_top_layer: i32) {
-        parts.push(Self::part(0, 0, 0, MoldArchetype::HullPlate, WedgeHeading::North, BlockMedium::RocketNozzle));
-        parts.push(Self::part(-2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::North, BlockMedium::LandingLeg));
-        parts.push(Self::part(2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::LandingLeg));
-        parts.push(Self::part(2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::LandingLeg));
-        parts.push(Self::part(-2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::LandingLeg));
-        parts.push(Self::part(0, 3, 0, MoldArchetype::PyramidApex, WedgeHeading::North, BlockMedium::RocketCamera));
-        for layer in 0..=ladder_top_layer {
-            parts.push(Self::part(0, -3, layer, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::BoardingLadder));
-        }
+        HullCell::new(ox, oy, layer).alloy(arch, heading, coat)
     }
 
     pub(super) fn push_walls(self, parts: &mut Vec<VehiclePart>, arch: MoldArchetype, coat: SurfaceCoat) {

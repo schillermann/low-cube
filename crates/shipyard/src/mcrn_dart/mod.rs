@@ -2,7 +2,8 @@ mod sections;
 
 use glam::Vec3;
 use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
-use world::{BlockMold, CraftBlueprint, VehiclePart};
+use world::{CraftBlueprint, VehiclePart};
+use crate::hull_cell::HullCell;
 use self::sections::{DriveStage, PinchedWaist, PropulsionSkirt, StealthNose, TacticalCockpit};
 
 /// Focused 1-method contract for composable spacecraft hull section stages.
@@ -31,8 +32,19 @@ impl HullRing {
         heading: WedgeHeading,
         medium: BlockMedium,
     ) -> VehiclePart {
-        let atom = BlockMold::atom_from_stamp([arch.code(), heading.code(), medium.code()]);
-        VehiclePart::new((ox, oy), (layer as f32) * 0.5, atom)
+        HullCell::new(ox, oy, layer).part(arch, heading, medium)
+    }
+
+    pub(super) fn coated_part(
+        ox: i32,
+        oy: i32,
+        layer: i32,
+        arch: MoldArchetype,
+        heading: WedgeHeading,
+        medium: BlockMedium,
+        coat: SurfaceCoat,
+    ) -> VehiclePart {
+        HullCell::new(ox, oy, layer).coated(arch, heading, medium, coat)
     }
 
     pub(super) fn painted(
@@ -43,12 +55,7 @@ impl HullRing {
         heading: WedgeHeading,
         coat: SurfaceCoat,
     ) -> VehiclePart {
-        let atom = BlockMold::atom_from_stamp([
-            arch.code(),
-            coat.pack_heading(heading),
-            BlockMedium::TitaniumHull.code(),
-        ]);
-        VehiclePart::new((ox, oy), (layer as f32) * 0.5, atom)
+        HullCell::new(ox, oy, layer).titanium(arch, heading, coat)
     }
 
     pub(super) fn push_chamfers(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
@@ -173,5 +180,30 @@ mod tests {
             assert!(ox.abs() <= 1 && oy.abs() <= 1 && elev_q == 24, "ThermalFin must sit inside drive belly, got ({ox}, {oy}, {elev_q})");
         }
         assert_eq!(McrnDartBlueprint::new().craft().part_count(), parts.len());
+    }
+
+    #[test]
+    fn mcrn_dart_coats_both_cameras_charcoal() {
+        use voxel_prism::SurfaceCoat;
+
+        let bp = McrnDartBlueprint::new().craft();
+        let cameras: Vec<_> = bp
+            .parts()
+            .iter()
+            .filter(|part| part.block_medium() == BlockMedium::RocketCamera)
+            .collect();
+        assert_eq!(cameras.len(), 2, "MCRN Dart must mount belly and nose cameras");
+        for cam in cameras {
+            let (ox, oy, elev_q, stamp) = cam.canonical_key();
+            assert!(
+                (ox, oy, elev_q) == (0, 3, 0) || (ox, oy, elev_q) == (0, 0, 160),
+                "Unexpected MCRN Dart camera coordinate ({ox}, {oy}, {elev_q})"
+            );
+            assert_eq!(
+                SurfaceCoat::from_packed(stamp[1]),
+                SurfaceCoat::Charcoal,
+                "MCRN Dart camera at ({ox}, {oy}, {elev_q}) must be Charcoal coated"
+            );
+        }
     }
 }

@@ -18,7 +18,7 @@ impl HullSection for PropulsionSkirt {
         parts.push(HullRing::part(2, -2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::LandingLeg));
         parts.push(HullRing::part(2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::LandingLeg));
         parts.push(HullRing::part(-2, 2, 0, MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::LandingLeg));
-        parts.push(HullRing::part(0, 3, 0, MoldArchetype::PyramidApex, WedgeHeading::North, BlockMedium::RocketCamera));
+        parts.push(HullRing::coated_part(0, 3, 0, MoldArchetype::PyramidApex, WedgeHeading::North, BlockMedium::RocketCamera, SurfaceCoat::Charcoal));
         for layer in 0..=9 {
             parts.push(HullRing::part(0, -3, layer, MoldArchetype::FullCube, WedgeHeading::South, BlockMedium::BoardingLadder));
         }
@@ -219,6 +219,6 @@ impl HullSection for StealthNose {
                 HullRing::new(layer, 1).push_steep_corners(parts, ch);
             }
         }
-        parts.push(HullRing::part(0, 0, 20, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera));
+        parts.push(HullRing::coated_part(0, 0, 20, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, ch));
     }
 }

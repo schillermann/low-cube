@@ -7,7 +7,9 @@ use crate::{MeshTarget, Quad};
 use super::super::cell::GridCell;
 use super::super::mold::MoldArchetype;
 use super::super::wedge::WedgeHeading;
-use self::stealth_apex::{SensorPod, StealthApexPod, TallyLampPod};
+use self::stealth_apex::{
+    SensorPod, StealthApexPod, TallyLampPod, ALLOY_BODY, ALLOY_TRIM, BEZEL_SLATE,
+};
 
 /// Mounting orientation of an aerodynamic `RocketCamera` pod toggled via mouse wheel scroll.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -123,22 +125,19 @@ impl PodMount {
     }
 }
 
-/// Ceramic-and-brass half-block (`0.25 m`) V1 dome rocket camera pod (`0` fields).
+/// Bare-alloy half-block (`0.25 m`) V1 dome rocket camera pod (`0` fields).
 struct DomePod;
 
 impl SensorPod for DomePod {
     fn emit(&self, mount: PodMount, target: &mut dyn MeshTarget) {
-        let ceramic = Vec3::new(0.86, 0.89, 0.94);
-        let graphite = Vec3::new(0.16, 0.18, 0.23);
-        let brass = Vec3::new(0.88, 0.70, 0.24);
         let sapphire_rim = Vec3::new(0.16, 0.76, 0.98);
         let sapphire_crown = Vec3::new(0.38, 0.94, 1.00);
 
-        mount.emit_radial_frustum((0.000, 0.022), (0.212, 0.206), brass, 0.0, (true, true), target);
-        mount.emit_radial_frustum((0.022, 0.076), (0.196, 0.190), graphite, 0.0, (false, false), target);
-        mount.emit_radial_frustum((0.076, 0.094), (0.198, 0.190), brass, 0.0, (true, true), target);
-        mount.emit_radial_frustum((0.094, 0.182), (0.184, 0.118), ceramic, 0.0, (false, false), target);
-        mount.emit_radial_frustum((0.182, 0.206), (0.122, 0.104), brass, 0.0, (true, true), target);
+        mount.emit_radial_frustum((0.000, 0.022), (0.212, 0.206), ALLOY_TRIM, 0.0, (true, true), target);
+        mount.emit_radial_frustum((0.022, 0.076), (0.196, 0.190), BEZEL_SLATE, 0.0, (false, false), target);
+        mount.emit_radial_frustum((0.076, 0.094), (0.198, 0.190), ALLOY_TRIM, 0.0, (true, true), target);
+        mount.emit_radial_frustum((0.094, 0.182), (0.184, 0.118), ALLOY_BODY, 0.0, (false, false), target);
+        mount.emit_radial_frustum((0.182, 0.206), (0.122, 0.104), ALLOY_TRIM, 0.0, (true, true), target);
         mount.emit_radial_frustum((0.206, 0.234), (0.094, 0.064), sapphire_rim, 0.88, (false, false), target);
         mount.emit_radial_frustum((0.234, 0.250), (0.064, 0.026), sapphire_crown, 0.96, (false, true), target);
     }
@@ -182,65 +181,4 @@ impl RocketCameraMesh {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct ExtentProbe {
-        min_pt: Vec3,
-        max_pt: Vec3,
-        glowing_quads: usize,
-    }
-
-    impl ExtentProbe {
-        const fn empty() -> Self {
-            Self { min_pt: Vec3::splat(f32::INFINITY), max_pt: Vec3::splat(f32::NEG_INFINITY), glowing_quads: 0 }
-        }
-    }
-
-    impl MeshTarget for ExtentProbe {
-        fn push_quad(&mut self, quad: Quad) {
-            if quad.radiate(|g| g > 0.8) { self.glowing_quads += 1; }
-            quad.transfer(|v0, v1, v2, v3, _, _| {
-                for v in [v0, v1, v2, v3] {
-                    self.min_pt = self.min_pt.min(v);
-                    self.max_pt = self.max_pt.max(v);
-                }
-            });
-        }
-    }
-
-    #[test]
-    fn v1_rocket_camera_dome_is_exactly_half_block_tall_across_all_mounts() {
-        let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-        let cell = GridCell::new(0, 0);
-        let (mut nose, mut belly, mut side) = (ExtentProbe::empty(), ExtentProbe::empty(), ExtentProbe::empty());
-
-        RocketCameraMesh::new(SensorPodAxis::NoseCone, false).emit(cell, 1.0, &frame, &mut nose);
-        assert!((nose.min_pt.y - 1.0).abs() < 1e-4 && (nose.max_pt.y - 1.25).abs() < 1e-4);
-        assert!(nose.glowing_quads >= 16);
-
-        RocketCameraMesh::new(SensorPodAxis::BellyPod, false).emit(cell, 1.0, &frame, &mut belly);
-        assert!((belly.max_pt.y - 1.50).abs() < 1e-4 && (belly.min_pt.y - 1.25).abs() < 1e-4);
-
-        RocketCameraMesh::new(SensorPodAxis::SideFairing(WedgeHeading::South), false).emit(cell, 1.0, &frame, &mut side);
-        assert!((side.min_pt.z - 0.0).abs() < 1e-4 && (side.max_pt.z - 0.25).abs() < 1e-4);
-    }
-
-    #[test]
-    fn v2_stealth_apex_camera_is_uniform_half_block_tall_across_all_mounts() {
-        let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-        let cell = GridCell::new(0, 0);
-        let (mut nose, mut belly, mut side) = (ExtentProbe::empty(), ExtentProbe::empty(), ExtentProbe::empty());
-
-        RocketCameraMesh::for_archetype(MoldArchetype::SteppedStair, WedgeHeading::North).emit(cell, 1.0, &frame, &mut nose);
-        assert!((nose.min_pt.y - 1.0).abs() < 1e-4 && (nose.max_pt.y - 1.25).abs() < 1e-4);
-        assert!((nose.max_pt.x - nose.min_pt.x - 0.50).abs() < 1e-4 && nose.glowing_quads >= 8);
-
-        RocketCameraMesh::for_archetype(MoldArchetype::PyramidApex, WedgeHeading::North).emit(cell, 0.0, &frame, &mut belly);
-        assert!((belly.max_pt.y - 0.50).abs() < 1e-4 && (belly.min_pt.y - 0.25).abs() < 1e-4);
-        assert!((belly.max_pt.x - belly.min_pt.x - 0.50).abs() < 1e-4 && belly.glowing_quads >= 8);
-
-        RocketCameraMesh::for_archetype(MoldArchetype::ConvexRidge, WedgeHeading::South).emit(cell, 1.0, &frame, &mut side);
-        assert!((side.min_pt.z - 0.0).abs() < 1e-4 && (side.max_pt.z - 0.25).abs() < 1e-4);
-    }
-}
+mod tests;

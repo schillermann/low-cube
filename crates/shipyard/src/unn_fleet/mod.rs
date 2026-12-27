@@ -8,7 +8,7 @@ pub use self::vanguard::UnnVanguardBlueprint;
 #[cfg(test)]
 mod tests {
     use glam::{Quat, Vec3};
-    use voxel_prism::{BlockMedium, MoldArchetype};
+    use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
     use world::{BlueprintScreen, CraftBlueprint, CraftPose, LaunchReadiness, LaunchTriptych};
     use super::{UnnAscentPodBlueprint, UnnVanguardBlueprint};
 
@@ -64,5 +64,39 @@ mod tests {
     #[test]
     fn unn_ascent_pod_variant_a_lifts_off_earth_without_titanium() {
         assert_earth_launchable(UnnAscentPodBlueprint::TITLE, &UnnAscentPodBlueprint::new().craft());
+    }
+
+    #[test]
+    fn unn_blueprints_mount_south_facing_belly_fairing_and_matched_camera_coats() {
+        for (name, bp, nose_layer, nose_coat) in [
+            (UnnAscentPodBlueprint::TITLE, UnnAscentPodBlueprint::new().craft(), 19, SurfaceCoat::CeramicWhite),
+            (UnnVanguardBlueprint::TITLE, UnnVanguardBlueprint::new().craft(), 17, SurfaceCoat::Charcoal),
+        ] {
+            let fairing = bp
+                .parts()
+                .iter()
+                .find(|p| matches!(p.canonical_key(), (0, 3, 8, _)))
+                .expect("UNN belly camera must have a RampWedge fairing at (0, 3, 1)");
+            let (_, _, _, fstamp) = fairing.canonical_key();
+            assert_eq!(MoldArchetype::from_code(fstamp[0]), MoldArchetype::RampWedge, "{name} fairing shape");
+            assert_eq!(WedgeHeading::from_code(fstamp[1] & 3), WedgeHeading::South, "{name} fairing heading");
+            assert_eq!(SurfaceCoat::from_packed(fstamp[1]), SurfaceCoat::Charcoal, "{name} fairing coat");
+            assert_eq!(BlockMedium::from_code(fstamp[2]), BlockMedium::AlloyHull, "{name} fairing medium");
+
+            let belly = bp
+                .parts()
+                .iter()
+                .find(|p| p.block_medium() == BlockMedium::RocketCamera && matches!(p.canonical_key(), (0, 3, 0, _)))
+                .expect("UNN rocket must carry belly RocketCamera at (0, 3, 0)");
+            assert_eq!(SurfaceCoat::from_packed(belly.canonical_key().3[1]), SurfaceCoat::Charcoal);
+
+            let nose_q = nose_layer * 8;
+            let nose = bp
+                .parts()
+                .iter()
+                .find(|p| p.block_medium() == BlockMedium::RocketCamera && matches!(p.canonical_key(), (0, 0, q, _) if q == nose_q))
+                .expect("UNN rocket must carry nose RocketCamera at expected apex layer");
+            assert_eq!(SurfaceCoat::from_packed(nose.canonical_key().3[1]), nose_coat);
+        }
     }
 }
