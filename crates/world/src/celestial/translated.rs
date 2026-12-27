@@ -115,7 +115,7 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn settle_rigs(&mut self) { self.origin.settle_rigs(); }
     fn lower_rig(&mut self, eye: Vec3, direction: Vec3) -> bool { self.origin.lower_rig(eye - self.center, direction) }
     fn query_crane_mooring(&self, order: crate::CraneDockQueryOrder) -> crate::CraneDockQueryReply {
-        self.origin.query_crane_mooring(order.shifted(-self.center))
+        self.origin.query_crane_mooring(order.shifted(-self.center)).shifted(self.center)
     }
     fn enact_crane_mooring(&mut self, order: crate::CraneDockOrder<'_>) -> crate::CraneDockResult {
         order

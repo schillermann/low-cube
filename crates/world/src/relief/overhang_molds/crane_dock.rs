@@ -33,7 +33,7 @@ impl OverhangMolds {
         BlueprintSite::new(&self.rigs, &self.fleet).capture(frame, u, v, layer_elev, ray)
     }
 
-    pub fn aimed_rig_control(&self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<DeskControlCue> {
+    pub fn aimed_rig_control(&self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<(DeskControlCue, Vec3)> {
         self.rigs.aimed_control(&self.fleet, frame, eye, dir)
     }
 

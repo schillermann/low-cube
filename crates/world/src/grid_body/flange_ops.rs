@@ -137,6 +137,20 @@ impl<'a> FlangeSurvey<'a> {
         self.arm.geometry().hit_joystick(GridCell::new(mast_u, mast_v), frame, eye, dir)
     }
 
+    pub fn hit_joystick_anchor(
+        &self,
+        mast_u: i32,
+        mast_v: i32,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+    ) -> Option<(RigJoystick, Vec3)> {
+        if self.arm.reach_steps() <= 0 {
+            return None;
+        }
+        self.arm.geometry().hit_joystick_anchor(GridCell::new(mast_u, mast_v), frame, eye, dir)
+    }
+
     pub fn layer_occupied_at(&self, mast_u: i32, mast_v: i32, u: i32, v: i32, layer_elev: f32) -> bool {
         ((u, v) == (mast_u, mast_v) && self.arm.occupies_mast_layer(layer_elev))
             || self.grid.layer_occupied_at(u, v, layer_elev)

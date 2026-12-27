@@ -96,6 +96,20 @@ impl RigGeometry {
         let desk_rig = RigFrame::anchored(cell, 0, frame);
         self.motion.desk(self.ground_top).hit_joystick(&desk_rig, eye, dir)
     }
+
+    /// Tests whether a 3D sight ray aims at a crane desk control and returns both control kind and 3D world anchor.
+    pub fn hit_joystick_anchor(
+        &self,
+        cell: GridCell,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+    ) -> Option<(RigJoystick, Vec3)> {
+        let desk_rig = RigFrame::anchored(cell, 0, frame);
+        let desk = self.motion.desk(self.ground_top);
+        let stick = desk.hit_joystick(&desk_rig, eye, dir)?;
+        Some((stick, desk.control_anchor(&desk_rig, stick)))
+    }
 }
 
 #[cfg(test)]

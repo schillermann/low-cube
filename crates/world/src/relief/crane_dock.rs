@@ -32,8 +32,17 @@ impl CraneDockQueryOrder {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum CraneDockQueryReply {
     Absent,
-    Control(DeskControlCue),
+    Control(DeskControlCue, Vec3),
     VacantRange(f32),
+}
+
+impl CraneDockQueryReply {
+    pub fn shifted(self, delta: Vec3) -> Self {
+        match self {
+            Self::Control(cue, anchor) => Self::Control(cue, anchor + delta),
+            other => other,
+        }
+    }
 }
 
 /// Mutable manual crane dock/undock command dispatched across `ReliefElevation`.
@@ -121,7 +130,7 @@ impl TerracedRelief {
             CraneDockQueryOrder::AimedControl(eye, dir) => self
                 .molds
                 .aimed_rig_control(frame, eye, dir)
-                .map_or(CraneDockQueryReply::Absent, CraneDockQueryReply::Control),
+                .map_or(CraneDockQueryReply::Absent, |(cue, anchor)| CraneDockQueryReply::Control(cue, anchor)),
             CraneDockQueryOrder::NearbyVacant(origin) => self
                 .molds
                 .nearby_vacant_crane(frame, origin)

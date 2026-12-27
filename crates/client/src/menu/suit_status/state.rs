@@ -57,17 +57,13 @@ impl VisorBoot {
         }
     }
 
-    /// Evaluates `(corner_expand, content_fade)` using the same ease-out cubic bracket sweep as `BootFrameOverlay`.
-    pub fn expansion_and_fade(self) -> (f32, f32) {
+    /// Converts boot progress into a unified `VisorAperture` for shared corner expansion and fade curves.
+    pub fn aperture(self) -> super::super::visor_box::VisorAperture {
         match self {
-            Self::Online => (1.0, 1.0),
+            Self::Online => super::super::visor_box::VisorAperture::settled(),
             Self::Booting(elapsed) => {
-                let p = (elapsed / VISOR_BOOT_SECONDS).clamp(0.0, 1.0);
-                let exp_raw = (p / 0.34).clamp(0.0, 1.0);
-                let expand = 0.14 + 0.86 * (1.0 - (1.0 - exp_raw).powi(3));
-                let fade_raw = ((p - 0.28) / 0.64).clamp(0.0, 1.0);
-                let fade = fade_raw * fade_raw * (3.0 - 2.0 * fade_raw);
-                (expand, fade)
+                let phase = (elapsed / VISOR_BOOT_SECONDS).clamp(0.0, 1.0);
+                super::super::visor_box::VisorAperture::boot(phase)
             }
         }
     }

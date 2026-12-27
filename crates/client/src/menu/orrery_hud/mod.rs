@@ -33,6 +33,7 @@ pub use self::avionics_panel::{AvionicsPanelOverlay, AvionicsShortcuts, Avionics
 pub use self::boresight_reticle::BoresightReticleOverlay;
 pub use self::caution::MasterCautionOverlay;
 pub use self::crane_dock_hud::CraneDockHud;
+pub(super) use self::hud_pen::HudPen;
 pub use self::engine_boot::{EngineBootOverlay, StandbyPrompt};
 pub use self::hull_channels::{HullSchematicHud, ShipOpticHud};
 pub use self::mouse_stick::MouseStickOverlay;

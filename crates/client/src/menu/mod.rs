@@ -35,6 +35,7 @@ mod tests;
 mod version_stamp;
 mod view;
 mod viewfinder;
+mod visor_box;
 mod widget;
 mod worlds;
 

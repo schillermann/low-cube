@@ -45,6 +45,17 @@ impl CockpitConsole {
         self.cues = VisorCues { desk, dock };
     }
 
+    pub(super) fn reconcile_desk(
+        &mut self,
+        eye: Vec3,
+        view_dir: Vec3,
+        world: &dyn world::PlanetaryWorld,
+        dock: CraneDockStatus,
+    ) {
+        let desk = self.cues.desk.reconcile(eye, view_dir, world);
+        self.cues = VisorCues { desk, dock };
+    }
+
     pub(super) fn cockpit() -> Self {
         Self::new(HelmOptics::cockpit(), ControlsSlate::stowed(), VisorBoot::online())
     }
@@ -61,6 +72,7 @@ impl CockpitConsole {
     pub(super) fn step(&mut self, dt: f32) {
         self.slate = self.slate.step(dt);
         self.visor_boot = self.visor_boot.advanced(dt);
+        self.cues.desk = self.cues.desk.advanced(dt);
     }
 
     pub(super) fn close_slate(&mut self) {
@@ -205,7 +217,7 @@ impl CockpitConsole {
             self.optics.emit_hud(pilot, posture, self.cues.dock, sight, bindings, vp, frame, &mut halo);
             if !pilot.driving() && !posture.perished() {
                 SuitStatusPanel::new(suit, bindings, frame, self.visor_boot).emit(&mut halo);
-                DeskControlHud::new(self.cues.desk, frame).emit(&mut halo);
+                DeskControlHud::new(self.cues.desk, vp, frame).emit(&mut halo);
             }
         }
         ShortcutDockHud::new(bindings).emit_for_frame(frame, target);

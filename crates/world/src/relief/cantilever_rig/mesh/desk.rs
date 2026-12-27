@@ -130,6 +130,20 @@ impl ControlDesk {
         );
     }
 
+    fn stick_cap(&self, rig: &RigFrame<'_>, fwd_c: f32, tilt: f32, axis: LeverAxis) -> Vec3 {
+        let (df, dl, dz) = axis.direction(tilt);
+        rig.point(fwd_c + df * 0.250, -0.855 + dl * 0.250, self.ground_top + 0.985 + dz * 0.250)
+    }
+
+    pub(super) fn control_anchor(&self, rig: &RigFrame<'_>, stick: RigJoystick) -> Vec3 {
+        match stick {
+            RigJoystick::Hoist => self.stick_cap(rig, -0.20, self.tilts[0], LeverAxis::ForeAft),
+            RigJoystick::Reach => self.stick_cap(rig, 0.00, self.tilts[1], LeverAxis::ForeAft),
+            RigJoystick::Slew => self.stick_cap(rig, 0.20, self.tilts[2], LeverAxis::Lateral),
+            RigJoystick::MagLock => rig.point(0.0, -0.975, self.ground_top + 0.960),
+        }
+    }
+
     pub(super) fn hit_joystick(&self, rig: &RigFrame<'_>, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
         let (orig, ray) = rig.to_local_ray(eye, dir);
         let z0 = self.ground_top;

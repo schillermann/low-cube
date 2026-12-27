@@ -36,7 +36,13 @@ pub trait WorldEarthworks {
     }
     fn aimed_rig_control(&self, eye: Vec3, direction: Vec3) -> Option<crate::DeskControlCue> {
         match self.query_crane_mooring(crate::CraneDockQueryOrder::AimedControl(eye, direction)) {
-            crate::CraneDockQueryReply::Control(cue) => Some(cue),
+            crate::CraneDockQueryReply::Control(cue, _) => Some(cue),
+            _ => None,
+        }
+    }
+    fn aimed_rig_anchor(&self, eye: Vec3, direction: Vec3) -> Option<(crate::DeskControlCue, Vec3)> {
+        match self.query_crane_mooring(crate::CraneDockQueryOrder::AimedControl(eye, direction)) {
+            crate::CraneDockQueryReply::Control(cue, anchor) => Some((cue, anchor)),
             _ => None,
         }
     }

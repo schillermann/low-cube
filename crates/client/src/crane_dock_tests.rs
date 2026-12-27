@@ -27,7 +27,7 @@ impl MeshTarget for HudZoneProbe {
             if c.x < -0.20 && c.y < -0.90 {
                 self.bottom_left_quads += 1;
             }
-            if c.x.abs() < 0.45 && c.y < -0.10 && c.y > -0.22 {
+            if c.x > 0.04 && c.y > 0.04 {
                 self.visor_cue_quads += 1;
             }
         });
@@ -164,7 +164,9 @@ fn crane_desk_button_toggles_dock_and_helmet_display_labels_aimed_controls() {
     // Helmet display must render the aimed control label when operator aims at the desk button!
     let mut op = CockpitBoardingTrial::for_cube_blocks(64).spawn_pilot(Vec3::new(spot.x, spot.y + 1.0, spot.z - 1.90));
     op.rotate_degrees(180.0, 26.0);
-    op.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
+    for _ in 0..42 {
+        op.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
+    }
     let mut visor = HudZoneProbe::empty();
     op.emit_reticle_for_frame(DisplayFrame::hd(), &mut visor);
     assert!(visor.visor_cue_quads > 15, "Helmet display must render label for aimed desk joystick/button");
@@ -180,4 +182,55 @@ fn crane_desk_button_toggles_dock_and_helmet_display_labels_aimed_controls() {
     assert_eq!(rig_craft_parts(&world), 0, "Mag-Lock button must undock clamped rocket onto launchpad");
     assert_eq!(vessel_count(&world), 1, "Undocked rocket must stand cleanly on ground");
     assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockDock));
+}
+
+#[test]
+fn crane_desk_callout_sticks_to_joystick_releases_past_radius_and_switches_on_next_control() {
+    use crate::menu::DeskAimReadout;
+
+    let mut world = BiomedCubeWorld::barren(64);
+    let spot = deploy_crane_at(&mut world, 0.25, 0.25);
+    let op_eye = Vec3::new(spot.x, spot.y + 1.12, spot.z - 1.90);
+    let hoist_dir = (Vec3::new(spot.x - 0.20, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
+    let reach_dir = (Vec3::new(spot.x, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
+    let button_dir = (Vec3::new(spot.x, spot.y + 0.96, spot.z - 0.975) - op_eye).normalize();
+
+    // 1. Aiming at HoistStick latches onto its 3D world anchor and settles animation phase to 1.0.
+    let mut latched = DeskAimReadout::Absent.reconcile(op_eye, hoist_dir, &world);
+    for _ in 0..8 {
+        latched = latched.advanced(0.10);
+    }
+    let DeskAimReadout::Latched { cue, anchor: hoist_anchor, phase } = latched else {
+        panic!("Expected HoistStick to latch onto its 3D anchor");
+    };
+    assert_eq!(cue, DeskControlCue::HoistStick);
+    assert!((phase - 1.0).abs() < 1e-4, "Settled lock-on animation must reach full phase");
+
+    // 2. Looking ~10° away from HoistStick into empty air keeps the callout glued to HoistStick!
+    let slightly_away = (Quat::from_rotation_y(-10.0_f32.to_radians()) * hoist_dir).normalize();
+    assert_eq!(world.aimed_rig_control(op_eye, slightly_away), None, "Crosshair must be off the joystick");
+    let sticky = latched.reconcile(op_eye, slightly_away, &world);
+    assert_eq!(sticky, DeskAimReadout::Latched { cue: DeskControlCue::HoistStick, anchor: hoist_anchor, phase: 1.0 });
+
+    // 3. Moving crosshair onto ReachStick immediately switches and restarts the expanding box animation!
+    let switched = sticky.reconcile(op_eye, reach_dir, &world);
+    let DeskAimReadout::Latched { cue: reach_cue, anchor: reach_anchor, phase: switch_phase } = switched else {
+        panic!("Expected callout to switch immediately to ReachStick");
+    };
+    assert_eq!(reach_cue, DeskControlCue::ReachStick);
+    assert!(switch_phase < 0.10, "Switching to another joystick must restart the expanding box animation");
+    assert!(reach_anchor.distance(hoist_anchor) > 0.15, "ReachStick anchor must sit on the center stick");
+
+    // 4. Moving crosshair onto the Mag-Lock button immediately switches again!
+    let mut on_button = switched.reconcile(op_eye, button_dir, &world);
+    for _ in 0..8 {
+        on_button = on_button.advanced(0.10);
+    }
+    assert!(matches!(on_button, DeskAimReadout::Latched { cue: DeskControlCue::MagLockNoTarget, .. }));
+
+    // 5. Turning far away past the release radius (~28°) smoothly shrinks the box back down and hides cleanly!
+    let far_away = (Quat::from_rotation_y(28.0_f32.to_radians()) * button_dir).normalize();
+    let retracting = on_button.reconcile(op_eye, far_away, &world);
+    assert!(matches!(retracting, DeskAimReadout::Retracting { .. }), "Leaving release radius must retract smoothly");
+    assert_eq!(retracting.advanced(0.10).advanced(0.10).advanced(0.10), DeskAimReadout::Absent);
 }

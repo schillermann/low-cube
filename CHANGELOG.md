@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.227.0] - 2026-12-27
+
+### Added
+- Added a unified Pure-OOP 2D helmet-visor HUD box architecture in `crates/client/src/menu/visor_box/` (`VisorBox`, `VisorAperture`, `VisorSpan`, `CornerStyle`, `VisorRow`, `RowBand`, `RowInk`, `RowRule`, open `VisorSkin` trait with `AvionicsPhosphor`, `FrostedGlass`, and `CalloutWash`, plus the named `VisorContent` trait) so all 2D visor panels share outward-expanding, smoothly brightening four-corner bracket animations and translucent glass framing without duplication.
+- Added 3D world-anchored crane desk callout targeting (`ControlDesk::control_anchor`, `RigGeometry::hit_joystick_anchor`, `WorldEarthworks::aimed_rig_anchor`, and translated-planet offset shifting in `CraneDockQueryReply::shifted`) so `DeskControlHud` glues lock-on brackets, a 45° diagonal leader line, a growing translucent dark wash, and directional `AxisEmblem` glyphs directly onto the aimed joystick cap or Mag-Lock button.
+- Added sticky visor latching with release-cone retraction (`DeskAimReadout::Absent | Latched | Retracting` in `crates/client/src/menu/desk_cue/mod.rs`) so the callout stays anchored to the physical joystick as the crosshair moves away, switches immediately onto any newly aimed control, and smoothly shrinks back down once outside the visor release radius.
+- Added the in-game HUD design comparison sheet `crane_console_hud_variants.png` at the repository root and unit/integration regression tests in `crates/client/src/menu/visor_box/tests.rs`, `crates/client/src/menu/desk_cue/tests.rs`, and `crates/client/src/crane_dock_tests.rs`.
+
+### Changed
+- Refactored `BootFrameOverlay` (`crates/client/src/menu/orrery_hud/panel_frame.rs`), `SuitStatusPanel` (`crates/client/src/menu/suit_status/mod.rs`), and `CalloutMotion` (`crates/client/src/menu/desk_cue/motion.rs`) onto the unified `VisorBox` / `VisorSkin` / `VisorContent` / `VisorRow` contracts, removing duplicated corner/glass logic, closures, and `#[allow(clippy::too_many_arguments)]`.
+
 ## [0.226.0] - 2026-12-26
 
 ### Added

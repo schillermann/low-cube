@@ -60,9 +60,9 @@ impl<'a> CraneDockQuery<'a> {
         Self { rigs, fleet }
     }
 
-    pub(super) fn aimed_control(self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<DeskControlCue> {
+    pub(super) fn aimed_control(self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<(DeskControlCue, Vec3)> {
         self.rigs.iter().find_map(|(&mast, rig)| {
-            let stick = rig.flange()?.hit_joystick(mast.0, mast.1, frame, eye, dir)?;
+            let (stick, anchor) = rig.flange()?.hit_joystick_anchor(mast.0, mast.1, frame, eye, dir)?;
             let cue = match stick {
                 RigJoystick::Hoist => DeskControlCue::HoistStick,
                 RigJoystick::Reach => DeskControlCue::ReachStick,
@@ -81,7 +81,7 @@ impl<'a> CraneDockQuery<'a> {
                     }
                 }
             };
-            Some(cue)
+            Some((cue, anchor))
         })
     }
 
@@ -101,7 +101,7 @@ impl<'a> CraneDockQuery<'a> {
 }
 
 impl super::RigRegistry {
-    pub fn aimed_control(&self, fleet: &GridFleet, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<DeskControlCue> {
+    pub fn aimed_control(&self, fleet: &GridFleet, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<(DeskControlCue, Vec3)> {
         CraneDockQuery::new(&self.rigs, fleet).aimed_control(frame, eye, dir)
     }
 
