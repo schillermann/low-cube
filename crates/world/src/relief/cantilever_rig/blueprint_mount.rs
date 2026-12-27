@@ -242,18 +242,14 @@ impl<'a> FlangeRelease<'a> {
         final_mast
     }
 
-    pub(super) fn adjust_joystick(
+    pub(super) fn adjust_joystick_at(
         self,
         strata: &NaturalStrata,
         shafts: &ShaftExcavation,
-        frame: &SurfaceFrame,
-        eye: glam::Vec3,
-        dir: glam::Vec3,
+        mast: (i32, i32),
+        stick: super::RigJoystick,
         delta_steps: i32,
     ) -> Option<(i32, i32)> {
-        let (mast, stick) = self.rigs.iter().find_map(|(&(mu, mv), rig)| {
-            rig.flange()?.hit_joystick(mu, mv, frame, eye, dir).map(|j| ((mu, mv), j))
-        })?;
         let rig = self.rigs.get_mut(&mast)?;
         let changed = rig
             .with_flange_mut(|mut f| {

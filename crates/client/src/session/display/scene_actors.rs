@@ -98,6 +98,11 @@ impl RadiantLights {
     fn sync_steady(&mut self) {
         self.steady = self.shader.clone();
     }
+
+    fn offer_steady(&mut self, light: engine::PointLightEntry) {
+        self.shader.offer(light);
+        self.steady.offer(light);
+    }
 }
 
 /// Combined dynamic actor streams, `VesselStage`, and dual `RadiantLights` (`3` fields).
@@ -154,6 +159,10 @@ impl SceneFigures {
 
     pub(super) const fn steady_lights(&self) -> &PointLightCluster {
         self.lights.steady()
+    }
+
+    pub(super) fn offer_steady_light(&mut self, light: engine::PointLightEntry) {
+        self.lights.offer_steady(light);
     }
 
     pub(super) fn emit_actors<F>(&mut self, f: F)

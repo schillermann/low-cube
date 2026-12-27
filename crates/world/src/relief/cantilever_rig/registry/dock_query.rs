@@ -48,7 +48,13 @@ pub(super) fn nearest_parked_id(fleet: &GridFleet, mast_world: Vec3, frame: &Sur
         .map(|(_, id, origin)| (id, origin))
 }
 
+/// Narrow 1-method visibility contract verifying a line of sight to a 3D world anchor.
+pub trait SightLine {
+    fn unobstructed(&self, anchor: Vec3) -> bool;
+}
+
 /// Read-only collaborator querying aimed crane desk controls and realistic vacant-crane docking range (`2` fields).
+#[derive(Clone, Copy)]
 pub(super) struct CraneDockQuery<'a> {
     rigs: &'a HashMap<(i32, i32), GridBody>,
     fleet: &'a GridFleet,
@@ -60,29 +66,53 @@ impl<'a> CraneDockQuery<'a> {
         Self { rigs, fleet }
     }
 
-    pub(super) fn aimed_control(self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<(DeskControlCue, Vec3)> {
-        self.rigs.iter().find_map(|(&mast, rig)| {
-            let (stick, anchor) = rig.flange()?.hit_joystick_anchor(mast.0, mast.1, frame, eye, dir)?;
-            let cue = match stick {
-                RigJoystick::Hoist => DeskControlCue::HoistStick,
-                RigJoystick::Reach => DeskControlCue::ReachStick,
-                RigJoystick::Slew => DeskControlCue::SlewStick,
-                RigJoystick::MagLock => {
-                    if !rig.structure().vacant() {
-                        DeskControlCue::MagLockUndock
+    pub(super) fn nearest_hit(
+        self,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+        sight: &dyn SightLine,
+    ) -> Option<((i32, i32), RigJoystick, Vec3)> {
+        self.rigs
+            .iter()
+            .filter_map(|(&mast, rig)| {
+                let (stick, anchor) = rig.flange()?.hit_joystick_anchor(mast.0, mast.1, frame, eye, dir)?;
+                sight
+                    .unobstructed(anchor)
+                    .then_some(((anchor - eye).length_squared(), mast, stick, anchor))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, mast, stick, anchor)| (mast, stick, anchor))
+    }
+
+    pub(super) fn aimed_control(
+        self,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+        sight: &dyn SightLine,
+    ) -> Option<(DeskControlCue, Vec3)> {
+        let (mast, stick, anchor) = self.nearest_hit(frame, eye, dir, sight)?;
+        let rig = self.rigs.get(&mast)?;
+        let cue = match stick {
+            RigJoystick::Hoist => DeskControlCue::HoistStick,
+            RigJoystick::Reach => DeskControlCue::ReachStick,
+            RigJoystick::Slew => DeskControlCue::SlewStick,
+            RigJoystick::MagLock => {
+                if !rig.structure().vacant() {
+                    DeskControlCue::MagLockUndock
+                } else {
+                    let ground = rig.rig_arm().map_or(0.0, |a| a.ground_top());
+                    let mast_world = mast_world_point(mast, ground, frame);
+                    if nearest_parked_id(self.fleet, mast_world, frame).is_some() {
+                        DeskControlCue::MagLockDock
                     } else {
-                        let ground = rig.rig_arm().map_or(0.0, |a| a.ground_top());
-                        let mast_world = mast_world_point(mast, ground, frame);
-                        if nearest_parked_id(self.fleet, mast_world, frame).is_some() {
-                            DeskControlCue::MagLockDock
-                        } else {
-                            DeskControlCue::MagLockNoTarget
-                        }
+                        DeskControlCue::MagLockNoTarget
                     }
                 }
-            };
-            Some((cue, anchor))
-        })
+            }
+        };
+        Some((cue, anchor))
     }
 
     pub(super) fn collect_terminals(
@@ -90,19 +120,26 @@ impl<'a> CraneDockQuery<'a> {
         frame: &SurfaceFrame,
         eye: Vec3,
         dir: Vec3,
+        sight: &dyn SightLine,
         out: &mut Vec<crate::CraneTerminal>,
     ) {
         for (&mast, rig) in self.rigs {
             let Some(arm) = rig.rig_arm() else {
                 continue;
             };
-            let Some((screen, hoist_on_right)) = arm.geometry().terminal_screen(GridCell::new(mast.0, mast.1), frame) else {
+            let cell = GridCell::new(mast.0, mast.1);
+            let geom = arm.geometry();
+            let Some((screen, hoist_on_right)) = geom.terminal_screen(cell, frame) else {
                 continue;
             };
-            if (screen.center() - eye).length_squared() > 32.0 * 32.0 {
+            if (screen.center() - eye).length_squared() > 48.0 * 48.0 {
                 continue;
             }
-            let active = rig.flange().and_then(|f| f.hit_joystick_anchor(mast.0, mast.1, frame, eye, dir)).map(|(s, _)| s);
+            let focus = rig
+                .flange()
+                .and_then(|f| f.hit_joystick_anchor(mast.0, mast.1, frame, eye, dir))
+                .filter(|(_, anchor)| sight.unobstructed(*anchor))
+                .map_or(crate::DeskFocus::Idle, |(s, _)| crate::DeskFocus::Aimed(s));
             let clamp = if !rig.structure().vacant() {
                 crate::ClampReadout::Docked
             } else {
@@ -119,7 +156,9 @@ impl<'a> CraneDockQuery<'a> {
                 arm.slew_degrees(),
                 hoist_on_right,
             );
-            out.push(crate::CraneTerminal::new(screen, metrics, active, clamp));
+            let readout = crate::DeskReadout::new(focus, clamp);
+            let beams = geom.floodlight_beams(cell, frame);
+            out.push(crate::CraneTerminal::new(screen, metrics, readout, beams));
         }
     }
 
@@ -139,8 +178,32 @@ impl<'a> CraneDockQuery<'a> {
 }
 
 impl super::RigRegistry {
-    pub fn aimed_control(&self, fleet: &GridFleet, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<(DeskControlCue, Vec3)> {
-        CraneDockQuery::new(&self.rigs, fleet).aimed_control(frame, eye, dir)
+    pub fn craft_solid_at(&self, cu: i32, cv: i32, u: f32, v: f32, elev: f32) -> bool {
+        self.rigs.values().any(|r| r.structure().hit_top_at(cu, cv, u, v, elev).is_some())
+    }
+
+    pub fn nearest_desk_hit(
+        &self,
+        fleet: &GridFleet,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+        sight: &dyn SightLine,
+    ) -> Option<((i32, i32), RigJoystick)> {
+        CraneDockQuery::new(&self.rigs, fleet)
+            .nearest_hit(frame, eye, dir, sight)
+            .map(|(mast, stick, _)| (mast, stick))
+    }
+
+    pub fn aimed_control(
+        &self,
+        fleet: &GridFleet,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+        sight: &dyn SightLine,
+    ) -> Option<(DeskControlCue, Vec3)> {
+        CraneDockQuery::new(&self.rigs, fleet).aimed_control(frame, eye, dir, sight)
     }
 
     pub fn collect_terminals(
@@ -149,9 +212,10 @@ impl super::RigRegistry {
         frame: &SurfaceFrame,
         eye: Vec3,
         dir: Vec3,
+        sight: &dyn SightLine,
         out: &mut Vec<crate::CraneTerminal>,
     ) {
-        CraneDockQuery::new(&self.rigs, fleet).collect_terminals(frame, eye, dir, out);
+        CraneDockQuery::new(&self.rigs, fleet).collect_terminals(frame, eye, dir, sight, out);
     }
 
     pub fn inscribe_vessel_sign(
@@ -178,16 +242,15 @@ impl super::RigRegistry {
         CraneDockQuery::new(&self.rigs, fleet).nearby_vacant_crane(frame, craft_origin)
     }
 
-    pub fn toggle_clamp(
+    pub fn toggle_clamp_at(
         &mut self,
         fleet: &mut GridFleet,
         strata: &super::super::super::NaturalStrata,
         shafts: &super::super::super::ShaftExcavation,
         frame: &SurfaceFrame,
-        eye: Vec3,
-        dir: Vec3,
+        mast: (i32, i32),
     ) -> (super::RigClampOutcome, Option<(i32, i32)>) {
-        super::docking::CraneClampDock::new(&mut self.rigs, fleet).toggle_at(strata, shafts, frame, eye, dir)
+        super::docking::CraneClampDock::new(&mut self.rigs, fleet).toggle_at_mast(mast, strata, shafts, frame)
     }
 
     pub fn undock_at_mast(

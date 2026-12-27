@@ -129,3 +129,64 @@ fn desk_joysticks_control_hoist_and_reach_and_respect_two_block_clearance() {
     assert!(world.step_surface(1.3));
     assert_eq!(craft_rel(&world), (0, (3, 0)), "Completed Slew (-1) must snap cleanly back to 0° (3, 0)");
 }
+
+#[test]
+fn distant_and_occluded_rays_neither_highlight_terminal_nor_move_joysticks() {
+    use crate::{BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, MoldArchetype, PlanetaryWorld, VesselDeck, WorldEarthworks};
+
+    let mut world = BiomedCubeWorld::barren(16);
+    let spot = world.constrain_to_surface(Vec3::new(0.25, 16.0, 0.25), 0.0);
+    let eye = spot + Vec3::Y * 1.62;
+    let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
+    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot - Vec3::X * 2.0, rig_mold));
+
+    let stick_pos = Vec3::new(0.25 - 0.20, spot.y + 1.12, 0.25 - 0.855);
+
+    // Beyond 2.6m arm reach (3.5m away): display highlight, aimed cue, and joystick control must all refuse!
+    let far_eye = Vec3::new(0.25, spot.y + 1.12, 0.25 - 0.855 - 3.5);
+    let far_dir = (stick_pos - far_eye).normalize();
+    let mut terms = Vec::new();
+    world.collect_crane_terminals(far_eye, far_dir, &mut terms);
+    assert_eq!(terms.len(), 1);
+    assert_eq!(terms[0].transfer(|_, _, r| r.transfer(|f, _| f)), crate::DeskFocus::Idle, "Display must stay idle beyond arm reach");
+    assert_eq!(world.aimed_rig_control(far_eye, far_dir), None);
+    assert!(!world.adjust_rig(far_eye, far_dir, 1, false));
+
+    // Place a solid stone wall between a close operator (1.8m away) and the desk: occlusion must block both!
+    let wall_eye = Vec3::new(0.25, spot.y + 1.62, 0.25 - 1.50);
+    let wall_block = BlockMold::cube().in_medium(BlockMedium::TitaniumHull);
+    assert!(world.place_molded_surface_block(wall_eye, Vec3::NEG_Y, spot + Vec3::X * 2.0, wall_block));
+    assert!(world.place_molded_surface_block(wall_eye, Vec3::NEG_Y, spot + Vec3::X * 2.0, wall_block));
+    assert!(world.place_molded_surface_block(wall_eye, Vec3::NEG_Y, spot + Vec3::X * 2.0, wall_block));
+
+    let behind_eye = Vec3::new(0.25, spot.y + 1.12, 0.25 - 2.30);
+    let behind_dir = (stick_pos - behind_eye).normalize();
+    terms.clear();
+    world.collect_crane_terminals(behind_eye, behind_dir, &mut terms);
+    assert_eq!(terms[0].transfer(|_, _, r| r.transfer(|f, _| f)), crate::DeskFocus::Idle, "Occluding wall must suppress display highlight");
+    assert_eq!(world.aimed_rig_control(behind_eye, behind_dir), None);
+    assert!(!world.adjust_rig(behind_eye, behind_dir, 1, false));
+}
+
+#[test]
+fn boom_floodlights_aim_at_rocket_and_sweep_with_slew() {
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let cell = GridCell::new(0, 0);
+    let beams_0 = RigGeometry::new(0.0, 1.5, 4, 0).floodlight_beams(cell, &frame);
+    let beams_90 = RigGeometry::new(0.0, 1.5, 4, 1).floodlight_beams(cell, &frame);
+
+    let (u0_o, u0_d, u0_opt) = beams_0[0].transfer(|o, d, _, opt| (o, d, opt));
+    let (l0_o, l0_d, l0_opt) = beams_0[1].transfer(|o, d, _, opt| (o, d, opt));
+    assert!(u0_d.x > 0.85 && u0_d.y < 0.0, "Upper gantry floodlight must aim forward and slightly downward");
+    assert!(l0_d.x > 0.70 && l0_d.y > 0.0, "Lower engine-bay uplight must aim forward and upward");
+    assert!(u0_o.y > l0_o.y + 0.8, "Upper and lower crane floodlights must separate vertically");
+    u0_opt.transfer(|cos_outer, radius, intensity| {
+        assert!(cos_outer > 0.4 && radius >= 12.0 && intensity > 1.0);
+    });
+    l0_opt.transfer(|cos_outer, radius, intensity| {
+        assert!(cos_outer > 0.4 && radius >= 10.0 && intensity > 0.8);
+    });
+
+    let (_, u90_d) = beams_90[0].transfer(|o, d, _, _| (o, d));
+    assert!(u90_d.z > 0.85 && u90_d.x.abs() < 0.1, "Floodlight beams must rotate 90 degrees with crane slew");
+}

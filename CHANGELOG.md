@@ -8,6 +8,20 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.229.0] - 2026-12-27
+
+### Added
+- Added directional spotlight cone support directly in `PointLightEntry` (`crates/engine/src/lighting/mod.rs`, `cluster.rs`), `SceneUniformBlock` (`crates/engine/src/wgpu_backend/uniforms.rs` via Tell-Don't-Ask `PointLightCluster::pack_uniforms`), `evaluate_point_lights` (`crates/engine/src/wgsl/radiance_optics.wgsl`), and `OccludedLightField` (`crates/engine/src/radiance_volume/decorators.rs` with directional cone attenuation and cone-aware rebake fingerprinting) without adding extra GPU shadow passes.
+- Added rotating dual-zone shipyard crane boom floodlights (`BoomFloodlights` in `crates/world/src/relief/cantilever_rig/mesh/boom.rs`, `BeamOptics` & `CraneBeam` in `crates/world/src/display_board/terminal.rs`): a cool-white twin gantry floodlight bar above `SlewJoint` and a warm engine-bay uplight on the `TwinKneeBrace` collar that sweep with crane slew and hoist, feeding directly into `RadiantLights::offer_steady` via `PhysicalFigureStage`.
+- Added unit and integration regression tests verifying directional spotlight cone cutoff, `RadianceVolume` forward-only lighting and slew rebaking, occluded/out-of-reach crane desk rejection, and inert idle Mag-Lock clicks in `crates/engine/src/lighting/cluster.rs`, `crates/world/src/relief/cantilever_rig/mesh/tests.rs`, `crates/client/src/session/display/stage_cues_tests.rs`, and `crates/client/src/crane_dock_tests.rs`.
+
+### Fixed
+- Unified crane desk reach (`MAX_DESK_REACH = 2.6 m` in `crates/world/src/relief/cantilever_rig/mesh/desk.rs`) and single-pass nearest-unobstructed line-of-sight resolution (`SightLine` / `DeskSightLine` checking terrain, placed blocks, parked fleet, and docked crane spacecraft hulls in `crates/world/src/relief/overhang_molds/crane_dock.rs` and `crates/world/src/relief/cantilever_rig/registry/dock_query.rs`) so the eye-level crane terminal highlight, joystick clicks, mouse wheel, and Mag-Lock button share one consistent reach and visibility contract.
+- Fixed clicking an idle `MagLockNoTarget` crane desk button in `FreePalmStrike::strike` (`crates/client/src/earthworks/palm_strike.rs`) so it no longer falls through and accidentally hoists the crane mast.
+
+### Changed
+- Replaced `Option<RigJoystick>` on crane terminals with declarative `DeskFocus` / `DeskReadout`, split `crates/engine/src/lighting.rs` into `lighting/mod.rs` + `lighting/cluster.rs` and `crates/client/src/earthworks/palm_strike.rs` out of `reach.rs`, and deleted dead `hit_joystick` wrappers.
+
 ## [0.228.0] - 2026-12-27
 
 ### Added

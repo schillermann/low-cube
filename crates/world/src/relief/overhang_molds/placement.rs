@@ -157,6 +157,10 @@ impl super::OverhangMolds {
         dir: glam::Vec3,
         delta_steps: i32,
     ) -> Option<(i32, i32)> {
-        self.rigs.adjust_joystick(strata, shafts, frame, eye, dir, delta_steps)
+        let (mast, stick) = {
+            let sight = super::crane_dock::DeskSightLine::from_molds(self, strata, shafts, frame, eye);
+            self.rigs.nearest_desk_hit(&self.fleet, frame, eye, dir, &sight)?
+        };
+        self.rigs.adjust_joystick_at(strata, shafts, mast, stick, delta_steps)
     }
 }

@@ -1,34 +1,59 @@
+mod cluster;
+
 use glam::{Mat4, Vec3};
-use voxel_prism::{MeshTarget, Quad};
+pub use self::cluster::{HoloAuraTarget, LuminanceHarvestTarget, PointLightCluster};
 
 /// Compact `1024 × 1024` near-field directional Sun shadow map resolution (`4 MB` `Depth32Float`).
 pub const SUN_SHADOW_MAP_DIM: u32 = 1024;
 
-/// Strict forward point-light ceiling (`<= 16` active lights: `HelmetLamp`, `ArcFurnace`, beacons, thrusters).
+/// Strict forward point-light ceiling (`<= 16` active lights: `HelmetLamp`, `ArcFurnace`, crane floodlights, thrusters).
 pub const MAX_POINT_LIGHTS: usize = 16;
 
-/// GPU-aligned point light (`32 Bytes`, `2` private fields).
+const OMNI_DIR_COS: [f32; 4] = [0.0, 0.0, 0.0, -1.0];
+const OMNI_COS_THRESHOLD: f32 = -0.99;
+
+/// GPU-aligned omnidirectional point light or directional spotlight cone (`48 Bytes`, `3` private fields).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PointLightEntry {
     pos_radius: [f32; 4],
     color_intensity: [f32; 4],
+    dir_cos: [f32; 4],
 }
 
 impl PointLightEntry {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(pos_radius: [f32; 4], color_intensity: [f32; 4]) -> Self {
-        Self { pos_radius, color_intensity }
+    pub const fn new(pos_radius: [f32; 4], color_intensity: [f32; 4], dir_cos: [f32; 4]) -> Self {
+        Self { pos_radius, color_intensity, dir_cos }
     }
 
     pub const fn unlit() -> Self {
-        Self::new([0.0; 4], [0.0; 4])
+        Self::new([0.0; 4], [0.0; 4], OMNI_DIR_COS)
     }
 
     pub const fn emitter(position: Vec3, radius: f32, color: Vec3, intensity: f32) -> Self {
         Self::new(
             [position.x, position.y, position.z, radius],
             [color.x, color.y, color.z, intensity],
+            OMNI_DIR_COS,
+        )
+    }
+
+    pub fn spotlight(
+        position: Vec3,
+        direction: Vec3,
+        cos_outer: f32,
+        radius: f32,
+        color: Vec3,
+        intensity: f32,
+    ) -> Self {
+        let dir = direction
+            .try_normalize()
+            .expect("spotlight direction must be finite and non-zero");
+        Self::new(
+            [position.x, position.y, position.z, radius],
+            [color.x, color.y, color.z, intensity],
+            [dir.x, dir.y, dir.z, cos_outer.clamp(-1.0, 0.99)],
         )
     }
 
@@ -40,6 +65,10 @@ impl PointLightEntry {
         self.pos_radius[3]
     }
 
+    pub const fn directional(self) -> bool {
+        self.dir_cos[3] > OMNI_COS_THRESHOLD
+    }
+
     pub fn radiance(self) -> (Vec3, f32) {
         (
             Vec3::new(self.color_intensity[0], self.color_intensity[1], self.color_intensity[2]),
@@ -47,9 +76,51 @@ impl PointLightEntry {
         )
     }
 
+    pub(super) const fn raw_triad(self) -> [[f32; 4]; 3] {
+        [self.pos_radius, self.color_intensity, self.dir_cos]
+    }
+
+    /// Evaluates smooth directional cone attenuation (`1.0` for omnidirectional emitters).
+    pub fn cone_weight(self, to_target_unit: Vec3) -> f32 {
+        if !self.directional() {
+            return 1.0;
+        }
+        let cos_outer = self.dir_cos[3];
+        let axis = Vec3::new(self.dir_cos[0], self.dir_cos[1], self.dir_cos[2]);
+        let cos_inner = (cos_outer + 0.16).min(0.995);
+        let t = ((axis.dot(to_target_unit) - cos_outer) / (cos_inner - cos_outer).max(1e-4)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    }
+
+    pub fn cone_hash(self) -> u64 {
+        if !self.directional() {
+            return 0;
+        }
+        let q = |v: f32| (v * 16.0).round() as i64 as u64;
+        q(self.dir_cos[0])
+            ^ q(self.dir_cos[1]).rotate_left(11)
+            ^ q(self.dir_cos[2]).rotate_left(23)
+            ^ q(self.dir_cos[3]).rotate_left(37)
+    }
+
+    pub(super) fn coincides_with(self, other: Self) -> bool {
+        if self.position().distance_squared(other.position()) >= 0.85 {
+            return false;
+        }
+        if self.directional() != other.directional() {
+            return false;
+        }
+        if !self.directional() {
+            return true;
+        }
+        let a = Vec3::new(self.dir_cos[0], self.dir_cos[1], self.dir_cos[2]);
+        let b = Vec3::new(other.dir_cos[0], other.dir_cos[1], other.dir_cos[2]);
+        a.dot(b) > 0.85
+    }
+
     pub fn recentered(self, shift: impl FnOnce(Vec3) -> Vec3) -> Self {
         let rel = shift(self.position());
-        Self::new([rel.x, rel.y, rel.z, self.pos_radius[3]], self.color_intensity)
+        Self::new([rel.x, rel.y, rel.z, self.pos_radius[3]], self.color_intensity, self.dir_cos)
     }
 }
 
@@ -119,134 +190,6 @@ impl SpotlightBeam {
         let view = Mat4::look_at_rh(origin, origin + dir, up);
         let proj = Mat4::perspective_rh(78.0_f32.to_radians(), 1.0, 0.18, range);
         proj * view
-    }
-}
-
-/// Bounded `<= 16` dynamic point-light cluster ranked by viewer proximity (`3` private fields).
-#[derive(Clone, Debug)]
-pub struct PointLightCluster {
-    entries: [PointLightEntry; MAX_POINT_LIGHTS],
-    active_count: usize,
-    viewer: Vec3,
-}
-
-impl PointLightCluster {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(
-        entries: [PointLightEntry; MAX_POINT_LIGHTS],
-        active_count: usize,
-        viewer: Vec3,
-    ) -> Self {
-        Self { entries, active_count, viewer }
-    }
-
-    pub const fn centered_on(viewer: Vec3) -> Self {
-        Self::new([PointLightEntry::unlit(); MAX_POINT_LIGHTS], 0, viewer)
-    }
-
-    pub fn reset(&mut self, viewer: Vec3) {
-        self.active_count = 0;
-        self.viewer = viewer;
-    }
-
-    pub const fn active_count(&self) -> usize {
-        self.active_count
-    }
-
-    pub const fn entries(&self) -> &[PointLightEntry; MAX_POINT_LIGHTS] {
-        &self.entries
-    }
-
-    /// Registers a point light if within `96 m`, evicting the farthest light when all `16` slots are occupied.
-    pub fn offer(&mut self, candidate: PointLightEntry) {
-        let cand_dist_sq = candidate.position().distance_squared(self.viewer);
-        if cand_dist_sq > 96.0 * 96.0 || candidate.radius() <= 0.05 {
-            return;
-        }
-        for existing in &self.entries[..self.active_count] {
-            if existing.position().distance_squared(candidate.position()) < 0.85 {
-                return;
-            }
-        }
-        if self.active_count < MAX_POINT_LIGHTS {
-            self.entries[self.active_count] = candidate;
-            self.active_count += 1;
-            return;
-        }
-        let mut farthest_idx = 0usize;
-        let mut farthest_d2 = -1.0_f32;
-        for (idx, light) in self.entries.iter().enumerate() {
-            let d2 = light.position().distance_squared(self.viewer);
-            if d2 > farthest_d2 {
-                farthest_d2 = d2;
-                farthest_idx = idx;
-            }
-        }
-        if cand_dist_sq < farthest_d2 {
-            self.entries[farthest_idx] = candidate;
-        }
-    }
-}
-
-/// Yegor `MeshTarget` Decorator harvesting `<= 16` dynamic point lights from radiant quads (`2` private fields).
-pub struct LuminanceHarvestTarget<'a, T> {
-    origin: &'a mut T,
-    cluster: &'a mut PointLightCluster,
-}
-
-impl<'a, T> LuminanceHarvestTarget<'a, T> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(origin: &'a mut T, cluster: &'a mut PointLightCluster) -> Self {
-        Self { origin, cluster }
-    }
-}
-
-impl<T: MeshTarget> MeshTarget for LuminanceHarvestTarget<'_, T> {
-    fn push_quad(&mut self, quad: Quad) {
-        let glow = quad.radiate(|g| g);
-        if !quad.holographic() && ((0.58..1.98).contains(&glow) || (-3.0..-1.5).contains(&glow)) {
-            quad.transfer(|v0, v1, v2, v3, _, color| {
-                let center = (v0 + v1 + v2 + v3) * 0.25;
-                let (radius, intensity) = if glow < -1.5 {
-                    (14.0, (-glow - 1.5).clamp(0.4, 1.8))
-                } else if glow > 1.5 {
-                    (11.0, 1.35)
-                } else if glow < 0.78 {
-                    (2.4, (glow * 0.36).clamp(0.18, 0.30))
-                } else {
-                    (7.5, glow)
-                };
-                self.cluster.offer(PointLightEntry::emitter(center, radius, color, intensity));
-            });
-        }
-        self.origin.push_quad(quad);
-    }
-}
-
-/// Yegor `MeshTarget` decorator harvesting soft local point lights from 3D holograms (`2` private fields).
-pub struct HoloAuraTarget<'a, T> {
-    origin: &'a mut T,
-    cluster: &'a mut PointLightCluster,
-}
-
-impl<'a, T> HoloAuraTarget<'a, T> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(origin: &'a mut T, cluster: &'a mut PointLightCluster) -> Self {
-        Self { origin, cluster }
-    }
-}
-
-impl<T: MeshTarget> MeshTarget for HoloAuraTarget<'_, T> {
-    fn push_quad(&mut self, quad: Quad) {
-        let glow = quad.radiate(|g| g);
-        if quad.holographic() && glow >= 0.58 {
-            quad.transfer(|v0, v1, v2, v3, _, color| {
-                let center = (v0 + v1 + v2 + v3) * 0.25;
-                let intensity = (glow * 0.42).clamp(0.22, 0.42);
-                self.cluster.offer(PointLightEntry::emitter(center, 3.2, color, intensity));
-            });
-        }
-        self.origin.push_quad(quad);
     }
 }
 

@@ -7,7 +7,7 @@ use glam::Vec3;
 use crate::MeshTarget;
 use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
-use self::boom::{DockingFlange, LatticeBoom, SlewJoint, TwinKneeBrace};
+use self::boom::{BoomFloodlights, DockingFlange, LatticeBoom, SlewJoint, TwinKneeBrace};
 use self::desk::ControlDesk;
 pub use self::desk::{ClampLamp, DeskControlCue, RigJoystick};
 use self::rig_frame::{RigFrame, RigPart};
@@ -80,15 +80,29 @@ impl RigGeometry {
             part.emit(&tower_rig, target);
         }
         let boom_rig = self.motion.boom_frame(cell, frame);
-        let arm_len = (self.reach_steps as f32) * BLOCK_STEP - 0.25;
+        let arm_len = self.arm_len();
         let joint = SlewJoint::new(self.hoist_elev);
         let boom = LatticeBoom::new(self.hoist_elev, arm_len);
         let brace = TwinKneeBrace::new(self.ground_top, self.hoist_elev, arm_len);
         let flange = DockingFlange::new(self.hoist_elev, arm_len);
-        let rotating: [&dyn RigPart; 4] = [&joint, &boom, &brace, &flange];
+        let floods = BoomFloodlights::new(self.ground_top, self.hoist_elev, arm_len);
+        let rotating: [&dyn RigPart; 5] = [&joint, &boom, &brace, &flange, &floods];
         for part in rotating {
             part.emit(&boom_rig, target);
         }
+    }
+
+    const fn arm_len(&self) -> f32 {
+        (self.reach_steps as f32) * BLOCK_STEP - 0.25
+    }
+
+    /// Resolves the crane's two rotating directional boom floodlight beams aimed toward the rocket.
+    pub fn floodlight_beams(&self, cell: GridCell, frame: &SurfaceFrame) -> [crate::CraneBeam; 2] {
+        if self.reach_steps <= 0 {
+            return [crate::CraneBeam::extinguished(); 2];
+        }
+        let boom_rig = self.motion.boom_frame(cell, frame);
+        BoomFloodlights::new(self.ground_top, self.hoist_elev, self.arm_len()).beams(&boom_rig)
     }
 
     /// Resolves the eye-level shipyard operator display screen quad above the crane's three joysticks.
@@ -98,12 +112,6 @@ impl RigGeometry {
         }
         let desk_rig = RigFrame::anchored(cell, 0, frame);
         Some(self.motion.desk(self.ground_top).terminal_screen(&desk_rig))
-    }
-
-    /// Tests whether a 3D sight ray aims directly at the Hoist, Reach, or Slew joystick on the stationary ground desk.
-    pub fn hit_joystick(&self, cell: GridCell, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
-        let desk_rig = RigFrame::anchored(cell, 0, frame);
-        self.motion.desk(self.ground_top).hit_joystick(&desk_rig, eye, dir)
     }
 
     /// Tests whether a 3D sight ray aims at a crane desk control and returns both control kind and 3D world anchor.

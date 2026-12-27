@@ -8,7 +8,7 @@ use crate::block::GridCell;
 pub use self::arm::RigArm;
 pub(crate) use self::blueprint_mount::BlueprintHoist;
 pub use self::mesh::{ClampLamp, DeskControlCue, RigJoystick};
-pub use self::registry::{RigClampOutcome, RigPlacement, RigRegistry};
+pub use self::registry::{RigClampOutcome, RigPlacement, RigRegistry, SightLine};
 
 pub(super) const BLOCK_STEP: f32 = GridCell::SPAN;
 pub(super) const MIN_ROCKET_STEP: i32 = 3;

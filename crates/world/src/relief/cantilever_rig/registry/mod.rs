@@ -3,7 +3,6 @@ mod docking;
 mod molded;
 
 use std::collections::HashMap;
-use glam::Vec3;
 use crate::block::BlockMedium;
 use crate::brick_arena::{ModuleSpec, RawAtom};
 use crate::frame::SurfaceFrame;
@@ -14,6 +13,7 @@ use super::super::{
 };
 use super::blueprint_mount::{FlangeRelease, RigBlueprintQuery};
 use super::MAX_HOIST_STEPS;
+pub use self::dock_query::SightLine;
 pub use self::docking::RigClampOutcome;
 use self::molded::SeatedCarMount;
 
@@ -275,15 +275,14 @@ impl RigRegistry {
         Some(out)
     }
 
-    pub fn adjust_joystick(
+    pub fn adjust_joystick_at(
         &mut self,
         strata: &NaturalStrata,
         shafts: &ShaftExcavation,
-        frame: &SurfaceFrame,
-        eye: Vec3,
-        dir: Vec3,
+        mast: (i32, i32),
+        stick: super::RigJoystick,
         delta_steps: i32,
     ) -> Option<(i32, i32)> {
-        FlangeRelease::new(&mut self.rigs).adjust_joystick(strata, shafts, frame, eye, dir, delta_steps)
+        FlangeRelease::new(&mut self.rigs).adjust_joystick_at(strata, shafts, mast, stick, delta_steps)
     }
 }

@@ -1,11 +1,101 @@
 use glam::Vec3;
+use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
+use crate::grid_body::{FleetSight, GridBody, GridFleet, SightBody};
+use super::super::cantilever_rig::{RigJoystick, RigRegistry, SightLine};
 use super::super::{
-    CraftBlueprint, CraftIdentity, DeskControlCue, NaturalStrata, RigClampOutcome, ShaftExcavation,
-    SurfaceSightRay, VehicleAssembly,
+    CraftBlueprint, CraftIdentity, DeskControlCue, MoldedStructure, NaturalStrata, RigClampOutcome,
+    ShaftExcavation, SurfaceSightRay, VehicleAssembly,
 };
 use super::blueprints::BlueprintSite;
 use super::OverhangMolds;
+
+/// Natural ground column and sight origin paired for line-of-sight marching (`4` fields).
+struct TerrainSight<'a> {
+    strata: &'a NaturalStrata,
+    shafts: &'a ShaftExcavation,
+    frame: &'a SurfaceFrame,
+    eye: Vec3,
+}
+
+impl<'a> TerrainSight<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(
+        strata: &'a NaturalStrata,
+        shafts: &'a ShaftExcavation,
+        frame: &'a SurfaceFrame,
+        eye: Vec3,
+    ) -> Self {
+        Self { strata, shafts, frame, eye }
+    }
+
+    fn ground_top(&self, cu: i32, cv: i32) -> f32 {
+        (self.shafts.elevation_at(self.strata, cu, cv) as f32) * GridCell::SPAN
+    }
+}
+
+/// Line-of-sight guard verifying no terrain, placed block, parked craft, or docked hull occludes a crane control (`4` fields).
+pub(super) struct DeskSightLine<'a> {
+    crust: &'a GridBody,
+    fleet: &'a GridFleet,
+    rigs: &'a RigRegistry,
+    terrain: TerrainSight<'a>,
+}
+
+impl<'a> DeskSightLine<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(
+        crust: &'a GridBody,
+        fleet: &'a GridFleet,
+        rigs: &'a RigRegistry,
+        terrain: TerrainSight<'a>,
+    ) -> Self {
+        Self { crust, fleet, rigs, terrain }
+    }
+
+    pub(super) const fn from_molds(
+        molds: &'a OverhangMolds,
+        strata: &'a NaturalStrata,
+        shafts: &'a ShaftExcavation,
+        frame: &'a SurfaceFrame,
+        eye: Vec3,
+    ) -> Self {
+        Self::new(
+            &molds.crust_body,
+            &molds.fleet,
+            &molds.rigs,
+            TerrainSight::new(strata, shafts, frame, eye),
+        )
+    }
+}
+
+impl SightLine for DeskSightLine<'_> {
+    fn unobstructed(&self, anchor: Vec3) -> bool {
+        let delta = anchor - self.terrain.eye;
+        let dist = delta.length();
+        if dist <= 0.25 {
+            return true;
+        }
+        let step_dir = delta / dist;
+        let fleet_sight = FleetSight::new(self.fleet.bodies());
+        let mut t = 0.16_f32;
+        while t < dist - 0.12 {
+            let pt = self.terrain.eye + step_dir * t;
+            let (u, v) = self.terrain.frame.decompose(pt);
+            let elev = self.terrain.frame.elevation_of(pt);
+            let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|gu, gv| (gu, gv));
+            if elev < self.terrain.ground_top(cu, cv) - 0.02
+                || self.crust.structure().hit_top_at(cu, cv, u, v, elev).is_some()
+                || self.rigs.craft_solid_at(cu, cv, u, v, elev)
+                || fleet_sight.solid_at(pt)
+            {
+                return false;
+            }
+            t += 0.16;
+        }
+        true
+    }
+}
 
 impl OverhangMolds {
     pub fn board_craft_by_id(&mut self, craft: CraftIdentity) -> Option<VehicleAssembly> {
@@ -33,18 +123,29 @@ impl OverhangMolds {
         BlueprintSite::new(&self.rigs, &self.fleet).capture(frame, u, v, layer_elev, ray)
     }
 
-    pub fn aimed_rig_control(&self, frame: &SurfaceFrame, eye: Vec3, dir: Vec3) -> Option<(DeskControlCue, Vec3)> {
-        self.rigs.aimed_control(&self.fleet, frame, eye, dir)
+    pub fn aimed_rig_control(
+        &self,
+        strata: &NaturalStrata,
+        shafts: &ShaftExcavation,
+        frame: &SurfaceFrame,
+        eye: Vec3,
+        dir: Vec3,
+    ) -> Option<(DeskControlCue, Vec3)> {
+        let sight = DeskSightLine::from_molds(self, strata, shafts, frame, eye);
+        self.rigs.aimed_control(&self.fleet, frame, eye, dir, &sight)
     }
 
     pub fn collect_crane_terminals(
         &self,
+        strata: &NaturalStrata,
+        shafts: &ShaftExcavation,
         frame: &SurfaceFrame,
         eye: Vec3,
         dir: Vec3,
         out: &mut Vec<crate::CraneTerminal>,
     ) {
-        self.rigs.collect_terminals(&self.fleet, frame, eye, dir, out);
+        let sight = DeskSightLine::from_molds(self, strata, shafts, frame, eye);
+        self.rigs.collect_terminals(&self.fleet, frame, eye, dir, &sight, out);
     }
 
     pub fn collect_wall_displays(
@@ -119,7 +220,14 @@ impl OverhangMolds {
         eye: Vec3,
         dir: Vec3,
     ) -> (RigClampOutcome, Option<(i32, i32)>) {
-        self.rigs.toggle_clamp(&mut self.fleet, strata, shafts, frame, eye, dir)
+        let hit = {
+            let sight = DeskSightLine::from_molds(self, strata, shafts, frame, eye);
+            self.rigs.nearest_desk_hit(&self.fleet, frame, eye, dir, &sight)
+        };
+        let Some((mast, RigJoystick::MagLock)) = hit else {
+            return (RigClampOutcome::Unchanged, None);
+        };
+        self.rigs.toggle_clamp_at(&mut self.fleet, strata, shafts, frame, mast)
     }
 
     pub fn undock_crane_craft(

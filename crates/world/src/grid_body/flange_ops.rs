@@ -123,20 +123,6 @@ impl<'a> FlangeSurvey<'a> {
         self.arm.occupies_desk_at((mast_u, mast_v), u, v, layer_elev)
     }
 
-    pub fn hit_joystick(
-        &self,
-        mast_u: i32,
-        mast_v: i32,
-        frame: &SurfaceFrame,
-        eye: Vec3,
-        dir: Vec3,
-    ) -> Option<RigJoystick> {
-        if self.arm.reach_steps() <= 0 {
-            return None;
-        }
-        self.arm.geometry().hit_joystick(GridCell::new(mast_u, mast_v), frame, eye, dir)
-    }
-
     pub fn hit_joystick_anchor(
         &self,
         mast_u: i32,

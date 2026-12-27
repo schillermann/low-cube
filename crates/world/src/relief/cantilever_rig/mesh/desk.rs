@@ -5,7 +5,7 @@ use super::rig_frame::{
     RigFrame, RigPart, TRUSS_ALLOY, TRUSS_BRIGHT, TRUSS_DARK,
 };
 
-const MAX_DESK_REACH: f32 = 6.0;
+const MAX_DESK_REACH: f32 = 2.6;
 const MAX_STICK_TILT_RAD: f32 = 0.48;
 
 /// Selected control joystick or docking clamp button on the crane's ground-level operator desk.
@@ -37,6 +37,12 @@ pub enum DeskControlCue {
     MagLockDock,
     MagLockUndock,
     MagLockNoTarget,
+}
+
+impl DeskControlCue {
+    pub const fn joystick(self) -> bool {
+        matches!(self, Self::HoistStick | Self::ReachStick | Self::SlewStick)
+    }
 }
 
 /// Tilt axis of a physical control stick without boolean mode flags.

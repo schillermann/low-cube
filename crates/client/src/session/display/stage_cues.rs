@@ -77,6 +77,15 @@ impl DynamicStage for PhysicalFigureStage {
         });
         let mut crane_terminals = Vec::new();
         world.collect_crane_terminals(viewer, view_dir, &mut crane_terminals);
+        for terminal in &crane_terminals {
+            terminal.visit_lit_beams(|origin, direction, color, optics| {
+                optics.transfer(|cos_outer, radius, intensity| {
+                    actors.offer_steady_light(engine::PointLightEntry::spotlight(
+                        origin, direction, cos_outer, radius, color, intensity,
+                    ));
+                });
+            });
+        }
         let launch_triptych = avatar.launch_triptych().or_else(|| actors.launch_triptych());
         let cargo_mass = avatar.cargo_ballast();
         actors.emit_actors(|figures| {

@@ -1,5 +1,5 @@
 use glam::Vec3;
-use world::{ClampReadout, CraneMetrics, CraneTerminal, MeshTarget, RigJoystick};
+use world::{ClampReadout, CraneMetrics, CraneTerminal, DeskFocus, MeshTarget, RigJoystick};
 use super::digital_screen::{DigitalCanvas, GlowingBezel, ObsidianWell, ScreenLayer, ScreenLayers};
 
 const MAX_TERMINAL_TEXT_SQ: f32 = 28.0 * 28.0;
@@ -27,12 +27,12 @@ impl StickColumn {
 /// `ScreenLayer` painting the three joystick columns aligned vertically over the physical crane sticks (`2` fields).
 struct CraneColumnsLayer {
     metrics: CraneMetrics,
-    active: Option<RigJoystick>,
+    focus: DeskFocus,
 }
 
 impl CraneColumnsLayer {
-    const fn new(metrics: CraneMetrics, active: Option<RigJoystick>) -> Self {
-        Self { metrics, active }
+    const fn new(metrics: CraneMetrics, focus: DeskFocus) -> Self {
+        Self { metrics, focus }
     }
 }
 
@@ -55,7 +55,7 @@ impl ScreenLayer for CraneColumnsLayer {
             let x0 = -inner_w + (idx as f32) * (col_w + col_gap);
             let x1 = x0 + col_w;
             let cx = (x0 + x1) * 0.5;
-            let focused = self.active == Some(col.stick);
+            let focused = self.focus.focused_on(col.stick);
             let bg = if focused { col.accent * 0.24 } else { COL_IDLE };
             let border = if focused { col.accent } else { col.accent * 0.42 };
             let glow = if focused { 0.98 } else { 0.68 };
@@ -131,22 +131,24 @@ impl CraneTerminalFace {
     }
 
     pub(super) fn emit(&self, target: &mut dyn MeshTarget) {
-        self.terminal.transfer(|screen, metrics, active, clamp| {
-            let bezel_accent = match clamp {
-                ClampReadout::Docked => AMBER,
-                ClampReadout::TargetInRange => EMERALD,
-                ClampReadout::NoTarget => CYAN,
-            };
-            let canvas = DigitalCanvas::from_screen(screen);
-            let bezel = GlowingBezel::new(ObsidianWell::new(WELL_DARK), bezel_accent);
-            if (screen.center() - self.viewer).length_squared() > MAX_TERMINAL_TEXT_SQ {
-                canvas.paint_with(&bezel, target);
-                return;
-            }
-            let columns = CraneColumnsLayer::new(metrics, active);
-            let maglock = MagLockStripLayer::new(clamp, active == Some(RigJoystick::MagLock));
-            let layers: [&dyn ScreenLayer; 3] = [&bezel, &columns, &maglock];
-            canvas.paint_with(&ScreenLayers::new(&layers), target);
+        self.terminal.transfer(|screen, metrics, readout| {
+            readout.transfer(|focus, clamp| {
+                let bezel_accent = match clamp {
+                    ClampReadout::Docked => AMBER,
+                    ClampReadout::TargetInRange => EMERALD,
+                    ClampReadout::NoTarget => CYAN,
+                };
+                let canvas = DigitalCanvas::from_screen(screen);
+                let bezel = GlowingBezel::new(ObsidianWell::new(WELL_DARK), bezel_accent);
+                if (screen.center() - self.viewer).length_squared() > MAX_TERMINAL_TEXT_SQ {
+                    canvas.paint_with(&bezel, target);
+                    return;
+                }
+                let columns = CraneColumnsLayer::new(metrics, focus);
+                let maglock = MagLockStripLayer::new(clamp, readout.focused_on(RigJoystick::MagLock));
+                let layers: [&dyn ScreenLayer; 3] = [&bezel, &columns, &maglock];
+                canvas.paint_with(&ScreenLayers::new(&layers), target);
+            });
         });
     }
 }

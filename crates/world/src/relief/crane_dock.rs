@@ -129,7 +129,7 @@ impl TerracedRelief {
         match order {
             CraneDockQueryOrder::AimedControl(eye, dir) => self
                 .molds
-                .aimed_rig_control(frame, eye, dir)
+                .aimed_rig_control(&self.strata, &self.shafts, frame, eye, dir)
                 .map_or(CraneDockQueryReply::Absent, |(cue, anchor)| CraneDockQueryReply::Control(cue, anchor)),
             CraneDockQueryOrder::NearbyVacant(origin) => self
                 .molds
@@ -166,7 +166,7 @@ impl TerracedRelief {
     pub(super) fn dispatch_display_query(&self, frame: &SurfaceFrame, query: crate::DisplayQuery<'_>) {
         match query {
             crate::DisplayQuery::CraneTerminals { eye, dir, out } => {
-                self.molds.collect_crane_terminals(frame, eye, dir, out);
+                self.molds.collect_crane_terminals(&self.strata, &self.shafts, frame, eye, dir, out);
             }
             crate::DisplayQuery::WallDisplays { center, radius, out } => {
                 self.molds.collect_wall_displays(frame, center, radius, out);

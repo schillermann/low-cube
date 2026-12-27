@@ -165,7 +165,7 @@ fn crane_desk_button_toggles_dock_and_helmet_display_labels_aimed_controls() {
     let mut terms = Vec::new();
     world.collect_crane_terminals(op_eye, button_dir, &mut terms);
     assert_eq!(terms.len(), 1);
-    assert_eq!(terms[0].transfer(|_, _, _, c| c), world::ClampReadout::TargetInRange);
+    assert_eq!(terms[0].transfer(|_, _, r| r.transfer(|_, c| c)), world::ClampReadout::TargetInRange);
 
     // Clicking the desk Mag-Lock button docks the nearby parked rocket onto the crane!
     assert!(world.toggle_rig_clamp(op_eye, button_dir).altered());
@@ -174,7 +174,7 @@ fn crane_desk_button_toggles_dock_and_helmet_display_labels_aimed_controls() {
     assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockUndock));
     terms.clear();
     world.collect_crane_terminals(op_eye, button_dir, &mut terms);
-    assert_eq!(terms[0].transfer(|_, _, _, c| c), world::ClampReadout::Docked);
+    assert_eq!(terms[0].transfer(|_, _, r| r.transfer(|_, c| c)), world::ClampReadout::Docked);
 
     // Clicking the desk Mag-Lock button again undocks it cleanly back onto the ground!
     assert!(world.toggle_rig_clamp(op_eye, button_dir).altered());
@@ -183,7 +183,7 @@ fn crane_desk_button_toggles_dock_and_helmet_display_labels_aimed_controls() {
     assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockDock));
     terms.clear();
     world.collect_crane_terminals(op_eye, button_dir, &mut terms);
-    assert_eq!(terms[0].transfer(|_, _, _, c| c), world::ClampReadout::TargetInRange);
+    assert_eq!(terms[0].transfer(|_, _, r| r.transfer(|_, c| c)), world::ClampReadout::TargetInRange);
 }
 
 #[test]
@@ -198,15 +198,17 @@ fn crane_eye_level_terminal_tracks_aimed_joystick_and_live_metrics() {
     let mut terminals = Vec::new();
     world.collect_crane_terminals(op_eye, hoist_dir, &mut terminals);
     assert_eq!(terminals.len(), 1, "Nearby crane must expose one eye-level terminal");
-    terminals[0].transfer(|screen, metrics, active, clamp| {
+    terminals[0].transfer(|screen, metrics, readout| {
         assert!(
             screen.center().y > spot.y + 1.35 && screen.center().y < spot.y + 1.75,
             "Crane terminal must sit at eye height above joysticks, got y={}",
             screen.center().y - spot.y
         );
         assert!(screen.inward_normal().dot((op_eye - screen.center()).normalize()) > 0.85);
-        assert_eq!(active, Some(world::RigJoystick::Hoist));
-        assert_eq!(clamp, world::ClampReadout::NoTarget);
+        readout.transfer(|focus, clamp| {
+            assert_eq!(focus, world::DeskFocus::Aimed(world::RigJoystick::Hoist));
+            assert_eq!(clamp, world::ClampReadout::NoTarget);
+        });
         metrics.transfer(|hoist_m, reach_m, _, _| {
             assert!(hoist_m > 0.5 && reach_m > 0.5);
         });
@@ -214,9 +216,31 @@ fn crane_eye_level_terminal_tracks_aimed_joystick_and_live_metrics() {
 
     terminals.clear();
     world.collect_crane_terminals(op_eye, reach_dir, &mut terminals);
-    assert_eq!(terminals[0].transfer(|_, _, active, _| active), Some(world::RigJoystick::Reach));
+    assert_eq!(
+        terminals[0].transfer(|_, _, r| r.transfer(|f, _| f)),
+        world::DeskFocus::Aimed(world::RigJoystick::Reach)
+    );
 
     terminals.clear();
     world.collect_crane_terminals(op_eye, button_dir, &mut terminals);
-    assert_eq!(terminals[0].transfer(|_, _, active, _| active), Some(world::RigJoystick::MagLock));
+    assert_eq!(
+        terminals[0].transfer(|_, _, r| r.transfer(|f, _| f)),
+        world::DeskFocus::Aimed(world::RigJoystick::MagLock)
+    );
+
+    // Free-hand click on an idle Mag-Lock button (no craft in range) must NOT accidentally hoist the crane!
+    let hoist_before = terminals[0].transfer(|_, m, _| m.transfer(|h, _, _, _| h));
+    let reach = crate::earthworks::SurfaceReach::new(op_eye, button_dir, Vec3::new(spot.x, spot.y, spot.z - 1.90));
+    let (_, _, _, acted) = crate::earthworks::PalmEarthworks::empty().act_with_hand(
+        1.0,
+        reach,
+        crate::attire::EvaAttire::astronaut(),
+        crate::attire::StrideRhythm::idle(),
+        &mut world,
+    );
+    assert!(!acted, "Clicking idle Mag-Lock button with no craft in range must stay inert");
+    terminals.clear();
+    world.collect_crane_terminals(op_eye, button_dir, &mut terminals);
+    let hoist_after = terminals[0].transfer(|_, m, _| m.transfer(|h, _, _, _| h));
+    assert!((hoist_after - hoist_before).abs() < 1e-4, "Idle Mag-Lock click must never hoist the crane");
 }

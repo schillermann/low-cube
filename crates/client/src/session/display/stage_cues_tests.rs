@@ -151,8 +151,8 @@ fn test_cosmic_cues_never_inject_local_point_lights_while_holo_aura_does() {
 #[test]
 fn test_crane_terminal_and_wall_display_emit_sdf_near_and_cull_far() {
     use world::{
-        ClampReadout, CockpitScreen, CraneMetrics, CraneTerminal, DisplayTone, MeshTarget,
-        RigJoystick, SignInscription, WallDisplayBoard,
+        ClampReadout, CockpitScreen, CraneBeam, CraneMetrics, CraneTerminal, DeskFocus,
+        DeskReadout, DisplayTone, MeshTarget, RigJoystick, SignInscription, WallDisplayBoard,
     };
     use super::crane_terminal::CraneTerminalFace;
     use super::digital_screen::WallDisplayFace;
@@ -174,8 +174,8 @@ fn test_crane_terminal_and_wall_display_emit_sdf_near_and_cull_far() {
     let term = CraneTerminal::new(
         screen,
         CraneMetrics::new(2.0, 2.5, 90, false),
-        Some(RigJoystick::Hoist),
-        ClampReadout::TargetInRange,
+        DeskReadout::new(DeskFocus::Aimed(RigJoystick::Hoist), ClampReadout::TargetInRange),
+        [CraneBeam::extinguished(); 2],
     );
     let mut near = SdfCount { total: 0, glyphs: 0 };
     CraneTerminalFace::new(term, Vec3::new(0.0, 1.5, 2.0)).emit(&mut near);
@@ -194,4 +194,32 @@ fn test_crane_terminal_and_wall_display_emit_sdf_near_and_cull_far() {
     let mut sign_far = SdfCount { total: 0, glyphs: 0 };
     WallDisplayFace::new(&board, Vec3::new(0.0, 1.5, 45.0)).emit(&mut sign_far);
     assert_eq!(sign_far.glyphs, 0, "Distant WallDisplayFace must cull SDF text quads");
+}
+
+#[test]
+fn test_physical_figure_stage_injects_crane_boom_floodlights_into_light_cluster() {
+    use world::{BlockMedium, CardinalTurn, MoldArchetype, PlanetaryWorld, WorldEarthworks};
+
+    let mut world = world::BiomedCubeWorld::barren(16);
+    let spot = world.constrain_to_surface(Vec3::new(0.25, 16.0, 0.25), 0.0);
+    let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
+    assert!(world.place_molded_surface_block(spot + Vec3::Y * 1.62, Vec3::NEG_Y, spot - Vec3::X * 2.0, rig_mold));
+
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.25, spot.y + 0.5, -2.0));
+    avatar.land_on_world(&mut world);
+    let surface = headless_surface();
+    let mut actors = empty_actors();
+
+    PhysicalFigureStage::new().populate(StageLens::Live(1.0), &surface, &world, &avatar, &mut actors);
+
+    let spotlights = actors.lights().entries()[..actors.lights().active_count()]
+        .iter()
+        .filter(|entry| entry.directional())
+        .count();
+    assert_eq!(spotlights, 2, "Nearby shipyard crane must inject both directional boom floodlights");
+    assert_eq!(
+        actors.steady_lights().active_count(),
+        actors.lights().active_count(),
+        "Crane floodlights must synchronize into steady_lights for RadianceVolume"
+    );
 }

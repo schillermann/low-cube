@@ -1,6 +1,7 @@
 mod actions;
 mod beam;
 mod debris;
+mod palm_strike;
 mod reach;
 mod scale_drag;
 mod toss;

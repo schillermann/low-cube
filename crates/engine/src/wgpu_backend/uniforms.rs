@@ -2,13 +2,13 @@ use glam::{Mat4, Vec3};
 use crate::exposure::VisorExposure;
 use crate::lighting::{PointLightCluster, SpotlightBeam};
 
-/// `768-Byte` (`48 × vec4<f32>`) `@group(0) @binding(0)` scene globals uniform block (`3` private fields).
+/// `1024-Byte` (`64 × vec4<f32>`) `@group(0) @binding(0)` scene globals uniform block (`3` private fields).
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct SceneUniformBlock {
     matrices: [[f32; 4]; 8],
     vectors: [[f32; 4]; 8],
-    lights: [[f32; 4]; 32],
+    lights: [[f32; 4]; 48],
 }
 
 impl SceneUniformBlock {
@@ -16,7 +16,7 @@ impl SceneUniformBlock {
     pub const fn new(
         matrices: [[f32; 4]; 8],
         vectors: [[f32; 4]; 8],
-        lights: [[f32; 4]; 32],
+        lights: [[f32; 4]; 48],
     ) -> Self {
         Self { matrices, vectors, lights }
     }
@@ -33,9 +33,11 @@ impl SceneUniformBlock {
         let lv_c = light_vp.to_cols_array_2d();
         let matrices = [vp_c[0], vp_c[1], vp_c[2], vp_c[3], lv_c[0], lv_c[1], lv_c[2], lv_c[3]];
         let [lamp_pos_range, lamp_dir_int] = beam.raw_pair();
+        let mut lights = [[0.0; 4]; 48];
+        let light_count = cluster.pack_uniforms(&mut lights);
         let vectors = [
             [sun_dir.x, sun_dir.y, sun_dir.z, shadow_strength],
-            [cam_pos.x, cam_pos.y, cam_pos.z, cluster.active_count() as f32],
+            [cam_pos.x, cam_pos.y, cam_pos.z, light_count],
             [up_axis.x, up_axis.y, up_axis.z, haze],
             vol_origin_inv,
             lamp_pos_range,
@@ -43,12 +45,6 @@ impl SceneUniformBlock {
             exposure.uniform_vec(),
             [holo_time, 0.0, 0.0, 0.0],
         ];
-        let mut lights = [[0.0; 4]; 32];
-        for (i, entry) in cluster.entries().iter().enumerate() {
-            let bytes: &[[f32; 4]; 2] = unsafe { &*(entry as *const _ as *const [[f32; 4]; 2]) };
-            lights[i * 2] = bytes[0];
-            lights[i * 2 + 1] = bytes[1];
-        }
         Self::new(matrices, vectors, lights)
     }
 

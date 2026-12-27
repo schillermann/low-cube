@@ -2,7 +2,10 @@ mod terminal;
 
 use glam::Vec3;
 use crate::relief::{CockpitScreen, CraftIdentity};
-pub use self::terminal::{ClampReadout, CraneMetrics, CraneTerminal, DisplayQuery};
+pub use self::terminal::{
+    BeamOptics, ClampReadout, CraneBeam, CraneMetrics, CraneTerminal, DeskFocus, DeskReadout,
+    DisplayQuery,
+};
 
 pub const MAX_SIGN_CHARS: usize = 120;
 pub const MAX_SIGN_LINES: usize = 5;

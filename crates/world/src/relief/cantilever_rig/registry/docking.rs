@@ -6,7 +6,7 @@ use super::super::super::{
     CraftBlueprint, CraftIdentity, CraftPose, MoldedStructure, NaturalStrata, ShaftExcavation,
     VehicleAssembly,
 };
-use super::super::{BLOCK_STEP, RigJoystick};
+use super::super::BLOCK_STEP;
 use super::dock_query::{
     mast_world_point, nearest_parked_id, turn_toward, within_dock_envelope,
 };
@@ -45,20 +45,13 @@ impl<'a> CraneClampDock<'a> {
         Self { rigs, fleet }
     }
 
-    pub(super) fn toggle_at(
+    pub(super) fn toggle_at_mast(
         self,
+        mast: (i32, i32),
         strata: &NaturalStrata,
         shafts: &ShaftExcavation,
         frame: &SurfaceFrame,
-        eye: Vec3,
-        dir: Vec3,
     ) -> (RigClampOutcome, Option<(i32, i32)>) {
-        let Some(mast) = self.rigs.iter().find_map(|(&m, rig)| {
-            let hit = rig.flange()?.hit_joystick(m.0, m.1, frame, eye, dir)?;
-            (hit == RigJoystick::MagLock).then_some(m)
-        }) else {
-            return (RigClampOutcome::Unchanged, None);
-        };
         let occupied = self.rigs.get(&mast).is_some_and(|r| !r.structure().vacant());
         if occupied {
             return self.undock_into_fleet(mast, strata, shafts, frame);

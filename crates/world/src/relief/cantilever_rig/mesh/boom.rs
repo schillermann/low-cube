@@ -1,8 +1,16 @@
+use glam::Vec3;
 use crate::MeshTarget;
 use super::rig_frame::{
     AMBER_GLOW, CYAN_GLOW, EMERALD_GLOW, PLINTH_STEEL, RigFrame, RigPart, TRUSS_ALLOY,
     TRUSS_BRIGHT, TRUSS_DARK,
 };
+
+const FLOOD_COOL_LENS: Vec3 = Vec3::new(0.90, 0.96, 1.00);
+const FLOOD_WARM_LENS: Vec3 = Vec3::new(1.00, 0.84, 0.58);
+
+fn knee_collar_elev(ground_top: f32, hoist_elev: f32) -> f32 {
+    (hoist_elev - 0.65).max(ground_top + 0.30)
+}
 
 /// Rotatable 360° slewing-ring bearing joint (`Drehgelenk`) coupling the horizontal boom to the fixed mast (`1` field).
 pub(super) struct SlewJoint {
@@ -98,7 +106,7 @@ impl TwinKneeBrace {
 
 impl RigPart for TwinKneeBrace {
     fn emit(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
-        let brace_z = (self.hoist_elev - 0.65).max(self.ground_top + 0.30);
+        let brace_z = knee_collar_elev(self.ground_top, self.hoist_elev);
         let join_f = (self.arm_len * 0.56).clamp(0.36, 1.15).min((self.arm_len - 0.14).max(0.34));
         let boom_z = self.hoist_elev + 0.095;
         rig.emit_prism((-0.315, 0.315), (-0.315, 0.315), (brace_z - 0.068, brace_z + 0.072), TRUSS_ALLOY, TRUSS_DARK, target);
@@ -137,5 +145,56 @@ impl RigPart for DockingFlange {
         rig.emit_glow_cube(seal, (0.232, 0.248), (hz + 0.060, hz + 0.440), CYAN_GLOW, 0.88, target);
         rig.emit_glow_cube(seal, (-0.248, -0.232), (hz + 0.060, hz + 0.440), CYAN_GLOW, 0.88, target);
         rig.emit_glow_cube((tip - 0.105, tip - 0.042), (-0.052, 0.052), (hz + 0.425, hz + 0.495), AMBER_GLOW, 0.92, target);
+    }
+}
+
+/// Rotating upper gantry floodlight bar and lower engine-bay uplight illuminating the docked rocket (`3` fields).
+pub(super) struct BoomFloodlights {
+    ground_top: f32,
+    hoist_elev: f32,
+    arm_len: f32,
+}
+
+impl BoomFloodlights {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(ground_top: f32, hoist_elev: f32, arm_len: f32) -> Self {
+        Self { ground_top, hoist_elev, arm_len }
+    }
+
+    /// Computes the two directional spotlight beams aimed across the rocket flank and lower engine bay.
+    pub(super) fn beams(&self, rig: &RigFrame<'_>) -> [crate::CraneBeam; 2] {
+        let upper_origin = rig.point(0.46, 0.0, self.hoist_elev + 0.51);
+        let upper_target = rig.point(self.arm_len + 0.45, 0.0, self.hoist_elev + 0.12);
+        let upper_dir = (upper_target - upper_origin)
+            .try_normalize()
+            .expect("upper crane floodlight direction must be non-zero");
+
+        let lower_z = knee_collar_elev(self.ground_top, self.hoist_elev);
+        let lower_origin = rig.point(0.45, 0.0, lower_z);
+        let lower_target = rig.point(self.arm_len + 0.35, 0.0, self.hoist_elev + 0.28);
+        let lower_dir = (lower_target - lower_origin)
+            .try_normalize()
+            .expect("lower crane floodlight direction must be non-zero");
+
+        [
+            crate::CraneBeam::new(upper_origin, upper_dir, FLOOD_COOL_LENS, crate::BeamOptics::new(0.58, 15.0, 1.45)),
+            crate::CraneBeam::new(lower_origin, lower_dir, FLOOD_WARM_LENS, crate::BeamOptics::new(0.66, 13.5, 1.20)),
+        ]
+    }
+}
+
+impl RigPart for BoomFloodlights {
+    fn emit(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
+        let hz = self.hoist_elev;
+        // Upper crossbar & twin angled cool-white floodlight housings mounted atop the slew joint.
+        rig.emit_prism((0.26, 0.36), (-0.43, 0.43), (hz + 0.415, hz + 0.455), TRUSS_ALLOY, TRUSS_DARK, target);
+        for side in [-0.38_f32, 0.38] {
+            rig.emit_prism((0.27, 0.40), (side - 0.065, side + 0.065), (hz + 0.455, hz + 0.565), PLINTH_STEEL, TRUSS_DARK, target);
+            rig.emit_glow_cube((0.395, 0.415), (side - 0.048, side + 0.048), (hz + 0.472, hz + 0.548), FLOOD_COOL_LENS, 0.96, target);
+        }
+        // Lower warm-amber engine-bay uplight anchored on the knee-brace collar.
+        let lz = knee_collar_elev(self.ground_top, self.hoist_elev);
+        rig.emit_prism((0.29, 0.39), (-0.135, 0.135), (lz - 0.052, lz + 0.042), PLINTH_STEEL, TRUSS_DARK, target);
+        rig.emit_glow_cube((0.385, 0.405), (-0.105, 0.105), (lz - 0.036, lz + 0.026), FLOOD_WARM_LENS, 0.94, target);
     }
 }

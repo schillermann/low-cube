@@ -1,6 +1,7 @@
 struct PointLight {
     pos_radius: vec4<f32>,
     color_intensity: vec4<f32>,
+    dir_cos: vec4<f32>,
 };
 
 struct SceneGlobals {
@@ -73,9 +74,17 @@ fn evaluate_point_lights(world_pos: vec3<f32>, norm: vec3<f32>) -> vec3<f32> {
         let rad = max(pl.pos_radius.w, 0.1);
         if (dist_sq < rad * rad) {
             let dist = sqrt(max(dist_sq, 0.0004));
+            let light_dir = to_l / dist;
+            let cos_outer = pl.dir_cos.w;
+            var cone = 1.0;
+            if (cos_outer > -0.99) {
+                let align = dot(pl.dir_cos.xyz, -light_dir);
+                let cos_inner = min(cos_outer + 0.16, 0.995);
+                cone = smoothstep(cos_outer, cos_inner, align);
+            }
             let falloff = clamp(1.0 - dist / rad, 0.0, 1.0);
-            let ndotl = max(dot(norm, to_l / dist), 0.15);
-            acc = acc + pl.color_intensity.xyz * (pl.color_intensity.w * falloff * falloff * ndotl);
+            let ndotl = max(dot(norm, light_dir), 0.15);
+            acc = acc + pl.color_intensity.xyz * (pl.color_intensity.w * falloff * falloff * ndotl * cone);
         }
     }
     return acc;

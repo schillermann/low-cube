@@ -96,8 +96,9 @@ pub use contracts::{
 };
 pub use cosmic_pos::CosmicPos;
 pub use display_board::{
-    ClampReadout, CraneMetrics, CraneTerminal, DisplayQuery, DisplayTone, SignAnchor,
-    SignInscription, WallDisplayBoard, MAX_SIGN_CHARS, MAX_SIGN_LINES,
+    BeamOptics, ClampReadout, CraneBeam, CraneMetrics, CraneTerminal, DeskFocus, DeskReadout,
+    DisplayQuery, DisplayTone, SignAnchor, SignInscription, WallDisplayBoard, MAX_SIGN_CHARS,
+    MAX_SIGN_LINES,
 };
 pub use frame::SurfaceFrame;
 pub use grid_body::{

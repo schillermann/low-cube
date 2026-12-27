@@ -207,7 +207,8 @@ impl<F: RadianceField> RadianceField for OccludedLightField<'_, F> {
         let mut energy = [0u8; RADIANCE_VOXELS];
         let mut queue = VoxelRingQueue::empty();
         for entry in &self.lights.entries()[..count] {
-            let Some((sx, sy, sz)) = Self::seed_voxel(origin, entry.position(), solid) else {
+            let light_pos = entry.position();
+            let Some((sx, sy, sz)) = Self::seed_voxel(origin, light_pos, solid) else {
                 continue;
             };
             let radius = entry.radius().max(0.5);
@@ -223,14 +224,22 @@ impl<F: RadianceField> RadianceField for OccludedLightField<'_, F> {
             while let Some((cx, cy, cz)) = queue.pop() {
                 let cidx = voxel_index(cx as usize, cy as usize, cz as usize);
                 let val = energy[cidx];
-                let atten = (f32::from(val) / 255.0).powi(2) * scale;
-                let base = cidx * 4;
-                let add_r = (color.x * atten * 255.0).clamp(0.0, 255.0) as u8;
-                let add_g = (color.y * atten * 255.0).clamp(0.0, 255.0) as u8;
-                let add_b = (color.z * atten * 255.0).clamp(0.0, 255.0) as u8;
-                texels[base] = texels[base].saturating_add(add_r);
-                texels[base + 1] = texels[base + 1].saturating_add(add_g);
-                texels[base + 2] = texels[base + 2].saturating_add(add_b);
+                let cone = if !entry.directional() || (cx as usize, cy as usize, cz as usize) == (sx, sy, sz) {
+                    1.0
+                } else {
+                    let vpos = origin + Vec3::new(f32::from(cx) + 0.5, f32::from(cy) + 0.5, f32::from(cz) + 0.5) * RADIANCE_STEP;
+                    (vpos - light_pos).try_normalize().map_or(1.0, |dir| entry.cone_weight(dir))
+                };
+                if cone > 0.001 {
+                    let atten = (f32::from(val) / 255.0).powi(2) * scale * cone;
+                    let base = cidx * 4;
+                    let add_r = (color.x * atten * 255.0).clamp(0.0, 255.0) as u8;
+                    let add_g = (color.y * atten * 255.0).clamp(0.0, 255.0) as u8;
+                    let add_b = (color.z * atten * 255.0).clamp(0.0, 255.0) as u8;
+                    texels[base] = texels[base].saturating_add(add_r);
+                    texels[base + 1] = texels[base + 1].saturating_add(add_g);
+                    texels[base + 2] = texels[base + 2].saturating_add(add_b);
+                }
                 let next_val = val.saturating_sub(decay);
                 if next_val == 0 {
                     continue;
@@ -264,7 +273,8 @@ impl<F: RadianceField> RadianceField for OccludedLightField<'_, F> {
             let qy = (p.y / RADIANCE_STEP).floor() as i64 as u64;
             let qz = (p.z / RADIANCE_STEP).floor() as i64 as u64;
             let qr = (entry.radius() * 2.0).round() as i64 as u64;
-            h = h.rotate_left(13) ^ qx ^ qy.rotate_left(17) ^ qz.rotate_left(31) ^ qr.rotate_left(47);
+            let qc = entry.cone_hash();
+            h = h.rotate_left(13) ^ qx ^ qy.rotate_left(17) ^ qz.rotate_left(31) ^ qr.rotate_left(47) ^ qc.rotate_left(7);
         }
         h
     }
