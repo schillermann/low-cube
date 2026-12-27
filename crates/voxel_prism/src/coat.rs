@@ -1,6 +1,14 @@
 use glam::Vec3;
 use crate::{MeshTarget, Quad, WedgeHeading};
 
+/// Pigment composition used by the Multi-Tool Coat Nozzle to spray a `SurfaceCoat`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CoatBlend {
+    Strip,
+    Primary(SurfaceCoat),
+    Mixed(SurfaceCoat, SurfaceCoat),
+}
+
 /// Immutable pigment finish applied onto any solid voxel block (`0` fields, `Copy + Eq`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SurfaceCoat {
@@ -13,19 +21,21 @@ pub enum SurfaceCoat {
     HullBlue,
     VerdigrisGreen,
     AlloySlate,
+    DeepViolet,
+    IceCyan,
+    MidnightNavy,
+    MarsCrimson,
+    CoralRose,
+    OliveDrab,
+    SandCream,
 }
 
 impl SurfaceCoat {
-    /// Ordered catalog of all 8 craftable spacecraft pigment coats (excluding `Bare`).
-    pub const PIGMENTS: [Self; 8] = [
-        Self::Charcoal,
-        Self::CeramicWhite,
-        Self::SignalRed,
-        Self::SafetyOrange,
-        Self::HazardYellow,
-        Self::HullBlue,
-        Self::VerdigrisGreen,
-        Self::AlloySlate,
+    /// Ordered catalog of all 15 spacecraft pigment coats (5 primaries + 10 nozzle-mixed blends).
+    pub const PIGMENTS: [Self; 15] = [
+        Self::Charcoal, Self::CeramicWhite, Self::SignalRed, Self::SafetyOrange, Self::HazardYellow,
+        Self::HullBlue, Self::VerdigrisGreen, Self::AlloySlate, Self::DeepViolet, Self::IceCyan,
+        Self::MidnightNavy, Self::MarsCrimson, Self::CoralRose, Self::OliveDrab, Self::SandCream,
     ];
 
     /// Stable 6-bit wire code packed into the upper bits (`2..8`) of a block stamp's heading byte.
@@ -40,6 +50,13 @@ impl SurfaceCoat {
             Self::HullBlue => 6,
             Self::VerdigrisGreen => 7,
             Self::AlloySlate => 8,
+            Self::DeepViolet => 9,
+            Self::IceCyan => 10,
+            Self::MidnightNavy => 11,
+            Self::MarsCrimson => 12,
+            Self::CoralRose => 13,
+            Self::OliveDrab => 14,
+            Self::SandCream => 15,
         }
     }
 
@@ -54,6 +71,13 @@ impl SurfaceCoat {
             6 => Self::HullBlue,
             7 => Self::VerdigrisGreen,
             8 => Self::AlloySlate,
+            9 => Self::DeepViolet,
+            10 => Self::IceCyan,
+            11 => Self::MidnightNavy,
+            12 => Self::MarsCrimson,
+            13 => Self::CoralRose,
+            14 => Self::OliveDrab,
+            15 => Self::SandCream,
             _ => Self::Bare,
         }
     }
@@ -73,10 +97,31 @@ impl SurfaceCoat {
         !matches!(self, Self::Bare)
     }
 
-    /// Returns the `SatchelManifest` canister item code (`48..=55`) fueling this pigment coat.
+    /// Base pigment cartridge(s) blended on the fly by the Multi-Tool Coat Nozzle.
+    pub const fn blend(self) -> CoatBlend {
+        match self {
+            Self::Bare => CoatBlend::Strip,
+            Self::Charcoal => CoatBlend::Primary(Self::Charcoal),
+            Self::CeramicWhite => CoatBlend::Primary(Self::CeramicWhite),
+            Self::SignalRed => CoatBlend::Primary(Self::SignalRed),
+            Self::HazardYellow => CoatBlend::Primary(Self::HazardYellow),
+            Self::HullBlue => CoatBlend::Primary(Self::HullBlue),
+            Self::SafetyOrange => CoatBlend::Mixed(Self::SignalRed, Self::HazardYellow),
+            Self::VerdigrisGreen => CoatBlend::Mixed(Self::HullBlue, Self::HazardYellow),
+            Self::AlloySlate => CoatBlend::Mixed(Self::Charcoal, Self::CeramicWhite),
+            Self::DeepViolet => CoatBlend::Mixed(Self::SignalRed, Self::HullBlue),
+            Self::IceCyan => CoatBlend::Mixed(Self::HullBlue, Self::CeramicWhite),
+            Self::MidnightNavy => CoatBlend::Mixed(Self::HullBlue, Self::Charcoal),
+            Self::MarsCrimson => CoatBlend::Mixed(Self::SignalRed, Self::Charcoal),
+            Self::CoralRose => CoatBlend::Mixed(Self::SignalRed, Self::CeramicWhite),
+            Self::OliveDrab => CoatBlend::Mixed(Self::HazardYellow, Self::Charcoal),
+            Self::SandCream => CoatBlend::Mixed(Self::HazardYellow, Self::CeramicWhite),
+        }
+    }
+
+    /// Returns the direct `SatchelManifest` canister item code (`48..=55`) when one exists.
     pub const fn canister_code(self) -> Option<u8> {
         match self {
-            Self::Bare => None,
             Self::Charcoal => Some(48),
             Self::CeramicWhite => Some(49),
             Self::SignalRed => Some(50),
@@ -85,6 +130,7 @@ impl SurfaceCoat {
             Self::HullBlue => Some(53),
             Self::VerdigrisGreen => Some(54),
             Self::AlloySlate => Some(55),
+            _ => None,
         }
     }
 
@@ -107,11 +153,10 @@ impl SurfaceCoat {
     pub const fn cycled(self, delta: i32) -> Self {
         let len = Self::PIGMENTS.len() as i32;
         let current = match self.code() {
-            1..=8 => (self.code() - 1) as i32,
+            1..=15 => (self.code() - 1) as i32,
             _ => 0,
         };
-        let next = (current + delta).rem_euclid(len) as usize;
-        Self::PIGMENTS[next]
+        Self::PIGMENTS[(current + delta).rem_euclid(len) as usize]
     }
 
     /// Representative RGB swatch tone displayed on the Multi-Tool holo glass and canister band.
@@ -126,6 +171,13 @@ impl SurfaceCoat {
             Self::HullBlue => Vec3::new(0.16, 0.42, 0.78),
             Self::VerdigrisGreen => Vec3::new(0.20, 0.58, 0.36),
             Self::AlloySlate => Vec3::new(0.46, 0.50, 0.56),
+            Self::DeepViolet => Vec3::new(0.48, 0.22, 0.68),
+            Self::IceCyan => Vec3::new(0.46, 0.78, 0.94),
+            Self::MidnightNavy => Vec3::new(0.11, 0.17, 0.34),
+            Self::MarsCrimson => Vec3::new(0.44, 0.10, 0.12),
+            Self::CoralRose => Vec3::new(0.90, 0.54, 0.56),
+            Self::OliveDrab => Vec3::new(0.38, 0.42, 0.18),
+            Self::SandCream => Vec3::new(0.92, 0.86, 0.62),
         }
     }
 
@@ -159,6 +211,13 @@ impl SurfaceCoat {
             Self::HullBlue => "COBALT BLUE",
             Self::VerdigrisGreen => "OXIDE GREEN",
             Self::AlloySlate => "ALLOY GREY",
+            Self::DeepViolet => "DEEP VIOLET",
+            Self::IceCyan => "ICE CYAN",
+            Self::MidnightNavy => "MIDNIGHT NAVY",
+            Self::MarsCrimson => "MARS CRIMSON",
+            Self::CoralRose => "CORAL ROSE",
+            Self::OliveDrab => "OLIVE DRAB",
+            Self::SandCream => "SAND CREAM",
         }
     }
 }

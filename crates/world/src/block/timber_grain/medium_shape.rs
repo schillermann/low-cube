@@ -6,6 +6,7 @@ use super::super::blueprint_block::BlueprintBlockMesh;
 use super::super::boarding_parts::{BoardingLadderMesh, CockpitHatchMesh, HatchPose};
 use super::super::cell::GridCell;
 use super::super::cargo_pod::CargoPodMesh;
+use super::super::chroma_synth::ChromaSynthMesh;
 use super::super::cockpit_bulkhead::{CabinCabinetMesh, CabinLightMesh, CabinPanelMesh};
 use super::super::crash_couch::CrashCouchMesh;
 use super::super::earth_clods::EarthClods;
@@ -166,6 +167,8 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             SuitFoundryMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::WallDisplay {
             WallDisplayMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+        } else if self.medium == BlockMedium::ChromaSynth {
+            ChromaSynthMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
         } else {
             self.emit_terraced_shape(cell, floor_elevation, frame, top_color, wall_color, true, target);
         }
@@ -242,6 +245,9 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             }
             (BlockMedium::WallDisplay, _) => {
                 WallDisplayMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
+            }
+            (BlockMedium::ChromaSynth, _) => {
+                ChromaSynthMesh::new(self.heading).emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::TurfEarth, false) => {
                 EarthClods::new(cell, floor_elevation).emit_shaped(&self.inner, top_color, bare_top, frame, target);

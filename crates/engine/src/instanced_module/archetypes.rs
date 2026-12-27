@@ -1,5 +1,5 @@
 use glam::Vec3;
-use voxel_prism::{MachineKind, ScalableKind, SpaceModule};
+use voxel_prism::{MachineKind, ScalableKind, SpaceModule, SurfaceCoat};
 
 /// Strict triangle ceiling (`< 150` triangles) per instanced `SpaceModule` archetype.
 pub const MAX_ARCHETYPE_TRIANGLES: u32 = 150;
@@ -59,11 +59,14 @@ impl ArchetypeSlice {
     }
 }
 
-/// Shared unit `[0..1]³` low-poly mesh bank for all `11` Space-Age multi-block & scalable modules (`3` private fields).
+/// Slot count matching the highest `SpaceModule::code()` (`1..=13`).
+const MODULE_SLICE_SLOTS: usize = 13;
+
+/// Shared unit `[0..1]³` low-poly mesh bank for all Space-Age multi-block & scalable modules (`3` private fields).
 pub struct ModuleArchetypeBank {
     vertices: Vec<ModuleVertex>,
     indices: Vec<u16>,
-    slices: [ArchetypeSlice; 11],
+    slices: [ArchetypeSlice; MODULE_SLICE_SLOTS],
 }
 
 impl ModuleArchetypeBank {
@@ -71,15 +74,19 @@ impl ModuleArchetypeBank {
     pub fn new(
         vertices: Vec<ModuleVertex>,
         indices: Vec<u16>,
-        slices: [ArchetypeSlice; 11],
+        slices: [ArchetypeSlice; MODULE_SLICE_SLOTS],
     ) -> Self {
         Self { vertices, indices, slices }
     }
 
-    /// Assembles all `11` `SpaceModule` unit `[0..1]³` low-poly archetypes (`< 150` triangles each).
+    /// Assembles all `SpaceModule` unit `[0..1]³` low-poly archetypes (`< 150` triangles each).
     pub fn assembled() -> Self {
-        let mut bank = Self::new(Vec::with_capacity(640), Vec::with_capacity(960), [ArchetypeSlice::new(0, 0, 0); 11]);
-        for idx in 0..11u8 {
+        let mut bank = Self::new(
+            Vec::with_capacity(768),
+            Vec::with_capacity(1_152),
+            [ArchetypeSlice::new(0, 0, 0); MODULE_SLICE_SLOTS],
+        );
+        for idx in 0..(MODULE_SLICE_SLOTS as u8) {
             let Some(module) = SpaceModule::from_code(idx + 1) else {
                 continue;
             };
@@ -193,6 +200,31 @@ impl ModuleArchetypeBank {
                 self.push_box(base_v, [0.22, 0.04, 0.01], [0.28, 0.93, 0.99], strap, strap, 0.0);
                 self.push_box(base_v, [0.72, 0.04, 0.01], [0.78, 0.93, 0.99], strap, strap, 0.0);
                 self.push_quad(base_v, [[0.44, 0.20, 0.005], [0.44, 0.34, 0.005], [0.56, 0.34, 0.005], [0.56, 0.20, 0.005]], [0.0, 0.0, -1.0], Vec3::new(0.98, 0.18, 0.28), 1.1);
+            }
+            SpaceModule::Machine(MachineKind::ChromaSynth) => {
+                let dark = Vec3::new(0.11, 0.12, 0.15);
+                self.push_box(base_v, [0.02, 0.00, 0.04], [0.98, 0.34, 0.96], cb, dark, 0.0);
+                self.push_box(base_v, [0.05, 0.34, 0.64], [0.13, 0.96, 0.92], cb, ti, 0.0);
+                self.push_box(base_v, [0.87, 0.34, 0.64], [0.95, 0.96, 0.92], cb, ti, 0.0);
+                self.push_box(base_v, [0.04, 0.92, 0.62], [0.96, 0.99, 0.93], ti, ti, 0.0);
+                self.push_box(base_v, [0.13, 0.36, 0.36], [0.87, 0.51, 0.78], ti, arc, 0.0);
+                self.push_box(base_v, [0.14, 0.56, 0.58], [0.86, 0.89, 0.84], cb, ti, 0.0);
+                self.push_box(base_v, [0.01, 0.24, 0.28], [0.06, 0.62, 0.33], arc, arc, 0.0);
+                self.push_box(base_v, [0.94, 0.24, 0.28], [0.99, 0.62, 0.33], arc, arc, 0.0);
+                self.push_box(base_v, [0.42, 0.11, 0.26], [0.58, 0.27, 0.44], ti, ti, 0.0);
+                let vials = [
+                    SurfaceCoat::SignalRed.swatch_rgb(),
+                    SurfaceCoat::HazardYellow.swatch_rgb(),
+                    SurfaceCoat::HullBlue.swatch_rgb(),
+                    SurfaceCoat::CeramicWhite.swatch_rgb(),
+                    SurfaceCoat::Charcoal.swatch_rgb(),
+                ];
+                for (i, col) in vials.into_iter().enumerate() {
+                    let x0 = 0.18 + (i as f32) * 0.14;
+                    self.push_quad(base_v, [[x0, 0.61, 0.575], [x0, 0.84, 0.575], [x0 + 0.07, 0.84, 0.575], [x0 + 0.07, 0.61, 0.575]], [0.0, 0.0, -1.0], col, 0.72);
+                }
+                self.push_quad(base_v, [[0.11, 0.18, 0.035], [0.11, 0.30, 0.035], [0.30, 0.30, 0.035], [0.30, 0.18, 0.035]], [0.0, 0.0, -1.0], cy, 0.94);
+                self.push_quad(base_v, [[0.70, 0.22, 0.035], [0.70, 0.29, 0.035], [0.89, 0.29, 0.035], [0.89, 0.22, 0.035]], [0.0, 0.0, -1.0], ph, 0.92);
             }
             SpaceModule::Scalable(ScalableKind::PropulsionBell) => {
                 self.push_box(base_v, [0.22, 0.55, 0.22], [0.78, 1.0, 0.78], ti, cu, 0.0);

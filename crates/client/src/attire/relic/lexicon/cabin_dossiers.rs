@@ -62,6 +62,11 @@ impl CabinDossierCatalog {
                 "Dedicated EVA suit equipment fabrication bench.",
                 "Interact empty-handed to craft Mag-Boots & Jetpack.",
             )),
+            HeldRelic::ChromaSynth => Some(RelicDossier::new(
+                "PIGMENT LAB",
+                "2x2x3 Expanse armored 5-cartridge pigment unit.",
+                "Place on deck & click empty-handed to synthesize.",
+            )),
             HeldRelic::MagBoots => Some(RelicDossier::new(
                 "EVA GEAR",
                 "Electromagnetic zero-G hull clamping boots.",

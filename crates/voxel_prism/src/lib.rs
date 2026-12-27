@@ -24,7 +24,7 @@ pub use self::brick::{
     MAX_MODULE_AXIS_CELLS,
 };
 pub use self::cell::GridCell;
-pub use self::coat::{CoatedMeshTarget, SurfaceCoat};
+pub use self::coat::{CoatBlend, CoatedMeshTarget, SurfaceCoat};
 pub use self::crown::{NaturalCrown, ReliefCorner};
 pub use self::frame::SurfaceFrame;
 pub use self::hatch_pose::{HatchForm, HatchPose};

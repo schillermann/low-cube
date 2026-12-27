@@ -58,6 +58,7 @@ impl RelicWorldBridge {
             HeldRelic::CabinCabinet => BlockMedium::CabinCabinet,
             HeldRelic::SuitFoundry => BlockMedium::SuitFoundry,
             HeldRelic::WallDisplay => BlockMedium::WallDisplay,
+            HeldRelic::ChromaSynth => BlockMedium::ChromaSynth,
             _ => BlockMedium::TurfEarth,
         }
     }
@@ -111,6 +112,7 @@ impl RelicWorldBridge {
             BlockMedium::CabinCabinet => HeldRelic::CabinCabinet,
             BlockMedium::SuitFoundry => HeldRelic::SuitFoundry,
             BlockMedium::WallDisplay => HeldRelic::WallDisplay,
+            BlockMedium::ChromaSynth => HeldRelic::ChromaSynth,
             BlockMedium::OriginStone => HeldRelic::EmptyPalm,
         }
     }

@@ -2,6 +2,7 @@ mod archetype;
 mod black_box_panel;
 mod cargo_pod;
 mod chat_modal;
+mod chroma_synth;
 mod clipboard;
 mod command_deck;
 mod contracts;
@@ -45,6 +46,7 @@ pub use archetype::AvatarArchetype;
 pub use black_box_panel::{BlackBoxLayout, BlackBoxPanel};
 pub use cargo_pod::CargoPodOverlay;
 pub use chat_modal::ProximityChatOverlay;
+pub use chroma_synth::ChromaSynthOverlay;
 #[cfg(test)]
 pub use clipboard::{MemoryClipboard, ScratchClipboard};
 pub use clipboard::{SystemClipboard, TextClipboard};

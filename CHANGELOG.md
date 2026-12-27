@@ -8,6 +8,22 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.231.0] - 2026-12-27
+
+### Added
+- Added the Expanse-inspired `2×2×3` (`1.0 m × 1.0 m × 1.5 m`) multi-block `ChromaSynth` (`CHEMO-SYNTHESIZER`) pigment machine (`BlockMedium::ChromaSynth`, `MachineKind::ChromaSynth`, `HeldRelic::ChromaSynth`, `SpanChromaSynth` / `ChromaSynthMesh` in `crates/world/src/block/chroma_synth.rs`, and GPU-instanced archetype in `crates/engine/src/instanced_module/archetypes.rs`) featuring 5 armored primary pigment cartridges with recessed glowing sight-glass slits, rigid titanium feed pipes, Zero-G handrails, pressurized canister dock, and angled cyan console.
+- Added the `ChromaSynthOverlay` 3D crystal-glass tablet (`crates/client/src/menu/chroma_synth/`) synthesizing the 5 primary pigment cartridges (`SIGNAL RED`, `HAZARD YELLOW`, `COBALT BLUE`, `CERAMIC WHITE`, `MATTE BLACK`; `+32 ml` per batch) directly into the survivor's inventory.
+- Added live self-mixing in the Multi-Tool `COAT NOZZLE` via `CoatBlend` / `SurfaceCoat::blend` (`crates/voxel_prism/src/coat.rs`) and `PigmentSatchel` (`crates/client/src/multi_tool/coat_action.rs`): primary coats consume `2 ml`, while all 10 pairwise secondary blends (`SAFETY ORANGE`, `OXIDE GREEN`, `ALLOY GREY`, `DEEP VIOLET`, `ICE CYAN`, `MIDNIGHT NAVY`, `MARS CRIMSON`, `CORAL ROSE`, `OLIVE DRAB`, `SAND CREAM`) mix automatically at equal total cost (`1 ml + 1 ml`) directly from owned primary vials, including MMB pipette support.
+- Added full `B × T × H` multi-block span clearance validation (`MountDomain::Obstructed`, `PlannedMount::obstructed`, and `ReliefDomain::module_obstructed` in `crates/world/src/relief/face/blueprints.rs`) tinting obstructed placement previews crimson and failing fast on commit.
+- Added unit tests covering `ChromaSynth` 3D mesh & overlay synthesis, Glass Slate pigment migration, multi-block ground hologram & obstruction rejection, and `COAT NOZZLE` live primary mixing in `crates/world/src/block/chroma_synth.rs`, `crates/client/src/menu/chroma_synth/tests.rs`, and `crates/client/src/multi_tool/coat_nozzle_tests.rs`.
+
+### Fixed
+- Fixed missing 3D ground placement holograms for multi-block machines by emitting `ModuleSculpture` alongside `SpanHologram` inside `SiteCanvas` (`crates/world/src/relief/planned_mount/hologram.rs`) and scaling `RisingBuildProjection` / `RisePlane` (`crates/client/src/multi_tool/build_projection.rs`) to `PlannedMount::build_height()`.
+- Fixed confirming a machine or block blueprint from the Glass Slate while `PigmentNozzle` was mounted by switching cleanly through `ToolNozzle::for_construct()` (`crates/client/src/attire/relic/nozzle.rs`, `crates/client/src/multi_tool/satchel_confirm.rs`) into Construct mode.
+
+### Changed
+- Moved all pigment crafting out of the Glass Slate (`SlateCategory::Pigments` / `COATS` tab removed) into the placed `ChromaSynth` bench, listed under `MACHINES`, and split `planned_mount.rs` into `planned_mount/mod.rs` + `planned_mount/hologram.rs` with strictly private fields and `VialSelection` / `RisePlane` value objects.
+
 ## [0.230.0] - 2026-12-27
 
 ### Added

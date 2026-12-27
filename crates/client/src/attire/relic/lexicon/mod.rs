@@ -65,6 +65,7 @@ impl RelicLexicon {
         HeldRelic::CargoPod,
         HeldRelic::CabinCabinet,
         HeldRelic::SuitFoundry,
+        HeldRelic::ChromaSynth,
         HeldRelic::LaserBeacon,
         HeldRelic::BlackBoxPod,
         HeldRelic::AircraftEngine,
@@ -194,6 +195,7 @@ impl RelicLexicon {
             HeldRelic::EvaJetpack => "COLD-GAS JETPACK",
             HeldRelic::GCompressionVest => "HIGH-G VEST",
             HeldRelic::WallDisplay => "WALL DISPLAY",
+            HeldRelic::ChromaSynth => "CHEMO-SYNTHESIZER",
         }
     }
 

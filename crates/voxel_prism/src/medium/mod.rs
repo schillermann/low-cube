@@ -58,6 +58,7 @@ pub enum BlockMedium {
     SuitFoundry,
     AlloyHull,
     WallDisplay,
+    ChromaSynth,
 }
 
 impl BlockMedium {
@@ -128,6 +129,7 @@ impl BlockMedium {
                     | Self::CabinCabinet
                     | Self::SuitFoundry
                     | Self::WallDisplay
+                    | Self::ChromaSynth
             )
     }
 

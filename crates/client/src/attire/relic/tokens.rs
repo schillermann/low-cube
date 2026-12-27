@@ -69,6 +69,7 @@ impl RelicTokenLexicon for RelicLexicon {
             "evajetpack" | "jetpack" | "mmu" | "raketenrucksack" => Some(HeldRelic::EvaJetpack),
             "gvest" | "compressionvest" | "highgvest" | "gsuit" | "druckweste" => Some(HeldRelic::GCompressionVest),
             "walldisplay" | "digitaldisplay" | "display" | "sign" | "schild" => Some(HeldRelic::WallDisplay),
+            "chromasynth" | "chemosynthesizer" | "pigmentmachine" | "farbmaschine" | "chromalab" => Some(HeldRelic::ChromaSynth),
             "blackpigment" | "schwarzfarbe" | "matteblack" => Some(HeldRelic::BlackPigment),
             "whitepigment" | "weissfarbe" | "ceramicwhite" => Some(HeldRelic::WhitePigment),
             "redpigment" | "rotfarbe" | "signalred" => Some(HeldRelic::RedPigment),

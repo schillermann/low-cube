@@ -84,6 +84,9 @@ impl ModuleSculpture {
             SpaceModule::Machine(MachineKind::CargoPod) => {
                 crate::block::SpanCargoPod::new([u0, u1, v0, v1, h0, h1]).emit(frame, target);
             }
+            SpaceModule::Machine(MachineKind::ChromaSynth) => {
+                crate::block::SpanChromaSynth::new([u0, u1, v0, v1, h0, h1], self.spec.turn()).emit(frame, target);
+            }
             SpaceModule::Scalable(ScalableKind::PropulsionBell) => {
                 let inset_u = b_span * 0.22;
                 let inset_v = t_span * 0.22;

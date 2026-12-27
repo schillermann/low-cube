@@ -68,6 +68,7 @@ fn test_all_eight_fixed_multiblock_machines_exceed_single_cell_and_prevent_overl
     assert_eq!(MachineKind::PhosphorConsole.canonical_dims(), (2, 2, 2));
     assert_eq!(MachineKind::DockingRing.canonical_dims(), (2, 2, 1));
     assert_eq!(MachineKind::CrewBerth.canonical_dims(), (2, 4, 2));
+    assert_eq!(MachineKind::ChromaSynth.canonical_dims(), (2, 2, 3));
 }
 
 #[test]

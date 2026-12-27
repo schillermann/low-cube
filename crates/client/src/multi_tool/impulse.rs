@@ -121,7 +121,7 @@ impl<I: HandImpulse> HandImpulse for CoatNozzleImpulse<I> {
         deck: &mut ToolDeck,
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
-        let mut manifest = origin.snapshot_manifest();
+        let manifest = origin.snapshot_manifest();
         let grip = GripManifest::new(manifest);
         if !grip.holds_on_side(HeldRelic::RigWrench.code(), side) || !origin.mounted_nozzle().coating_nozzle() {
             return self.inner.act(side, origin, deck, world);
@@ -132,15 +132,14 @@ impl<I: HandImpulse> HandImpulse for CoatNozzleImpulse<I> {
         if !coat.painted() {
             return world.coat_surface(eye, forward, coat);
         }
-        let Some(canister) = coat.canister_code() else {
+        let Some(spent) = super::coat_action::PigmentSatchel::new(&manifest).spend(coat) else {
             return false;
         };
-        if manifest.count_of(canister) == 0 || !world.coat_surface(eye, forward, coat) {
+        if !world.coat_surface(eye, forward, coat) {
             return false;
         }
-        manifest.deduct_code_if_present(canister, 1);
-        origin.commit_manifest(manifest);
-        *deck = deck.reconcile_coat(&manifest);
+        origin.commit_manifest(spent);
+        *deck = deck.reconcile_coat(&spent);
         true
     }
 }

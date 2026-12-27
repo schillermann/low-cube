@@ -1,9 +1,8 @@
 use glam::Vec3;
-use world::{GridCell, MeshTarget, PlannedMount, Quad};
+use world::{MeshTarget, PlannedMount, Quad};
 use super::projection::{HoloProjection, HOLO_CRIMSON, HOLO_CYAN};
 
 const BUILD_SLICES: usize = 8;
-const SLICE_PITCH: f32 = GridCell::SPAN / (BUILD_SLICES as f32);
 
 /// `MeshTarget` decorator unifying Construct-mode block holograms with the Excavate-mode marker hue (`2` fields).
 struct ExcavateToneTarget<'a> {
@@ -169,34 +168,49 @@ impl HorizontalSliceBand {
     }
 }
 
-/// `MeshTarget` decorator slicing projected hologram geometry layer-by-layer from floor up to `progress` (`4` fields).
-struct RisingFloorTarget<'a> {
-    floor_origin: Vec3,
+/// Quantized floor-to-cutoff reveal plane for bottom-to-top Construct-mode holo builds (`3` private fields).
+#[derive(Clone, Copy, Debug)]
+pub struct RisePlane {
+    floor: Vec3,
     up: Vec3,
-    progress: f32,
+    cutoff: f32,
+}
+
+impl RisePlane {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn new(floor: Vec3, up: Vec3, cutoff: f32) -> Self {
+        Self { floor, up, cutoff }
+    }
+
+    /// Secondary constructor quantizing `[0..1]` build progress onto `BUILD_SLICES` steps of `height`.
+    pub fn from_progress(floor: Vec3, up: Vec3, height: f32, progress: f32) -> Self {
+        let slices = ((progress.clamp(0.0, 1.0) * (BUILD_SLICES as f32) + 1e-4).floor() as usize)
+            .min(BUILD_SLICES);
+        let cutoff = (slices as f32) * (height / (BUILD_SLICES as f32));
+        Self::new(floor, up, cutoff)
+    }
+}
+
+/// `MeshTarget` decorator slicing projected hologram geometry layer-by-layer up to `plane.cutoff` (`2` fields).
+struct RisingFloorTarget<'a> {
+    plane: RisePlane,
     origin: &'a mut dyn MeshTarget,
 }
 
 impl<'a> RisingFloorTarget<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    fn new(floor_origin: Vec3, up: Vec3, progress: f32, origin: &'a mut dyn MeshTarget) -> Self {
-        Self { floor_origin, up, progress, origin }
-    }
-
-    fn built_slices(&self) -> usize {
-        ((self.progress.clamp(0.0, 1.0) * (BUILD_SLICES as f32) + 1e-4).floor() as usize)
-            .min(BUILD_SLICES)
+    fn new(plane: RisePlane, origin: &'a mut dyn MeshTarget) -> Self {
+        Self { plane, origin }
     }
 }
 
 impl MeshTarget for RisingFloorTarget<'_> {
     fn push_quad(&mut self, quad: Quad) {
-        let cutoff = (self.built_slices() as f32) * SLICE_PITCH;
+        let cutoff = self.plane.cutoff;
         if cutoff <= 0.0 {
             return;
         }
-        let floor = self.floor_origin;
-        let up = self.up;
+        let (floor, up) = (self.plane.floor, self.plane.up);
         let glow = quad.radiate(|g| g);
         let (verts, normal, col) = quad.transfer(|v0, v1, v2, v3, n, c| ([v0, v1, v2, v3], n, c));
         let mut q_min = f32::INFINITY;
@@ -236,25 +250,23 @@ impl MeshTarget for RisingFloorTarget<'_> {
     }
 }
 
-/// Pure-OOP `HoloProjection` decorator growing a wrapped block hologram from bottom to top (`4` fields).
+/// Pure-OOP `HoloProjection` decorator growing a wrapped block hologram from bottom to top (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct RisingBuildProjection<P> {
     origin: P,
-    floor_origin: Vec3,
-    up: Vec3,
-    progress: f32,
+    plane: RisePlane,
 }
 
 impl<P> RisingBuildProjection<P> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: P, floor_origin: Vec3, up: Vec3, progress: f32) -> Self {
-        Self { origin, floor_origin, up, progress }
+    pub const fn new(origin: P, plane: RisePlane) -> Self {
+        Self { origin, plane }
     }
 }
 
 impl<P: HoloProjection> HoloProjection for RisingBuildProjection<P> {
     fn project(&self, target: &mut dyn MeshTarget) {
-        let mut rising = RisingFloorTarget::new(self.floor_origin, self.up, self.progress, target);
+        let mut rising = RisingFloorTarget::new(self.plane, target);
         self.origin.project(&mut rising);
     }
 }

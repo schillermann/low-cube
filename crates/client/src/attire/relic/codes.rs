@@ -68,6 +68,7 @@ impl HeldRelic {
             62 => Self::EvaJetpack,
             63 => Self::GCompressionVest,
             64 => Self::WallDisplay,
+            65 => Self::ChromaSynth,
             _ => Self::EmptyPalm,
         }
     }
@@ -139,6 +140,7 @@ impl HeldRelic {
             Self::EvaJetpack => 62,
             Self::GCompressionVest => 63,
             Self::WallDisplay => 64,
+            Self::ChromaSynth => 65,
         }
     }
 }

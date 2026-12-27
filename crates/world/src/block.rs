@@ -5,7 +5,8 @@ mod blueprint_block;
 mod boarding_parts;
 mod cargo_pod;
 pub(crate) mod cell { pub use voxel_prism::GridCell; }
-pub(crate) mod coat { pub use voxel_prism::{CoatedMeshTarget, SurfaceCoat}; }
+mod chroma_synth;
+pub(crate) mod coat { pub use voxel_prism::{CoatBlend, CoatedMeshTarget, SurfaceCoat}; }
 mod cockpit_bulkhead;
 pub(crate) mod corner { pub use voxel_prism::CornerHeading; }
 mod crash_couch;
@@ -53,8 +54,9 @@ pub use blueprint_block::BlueprintBlockMesh;
 pub(crate) use boarding_parts::PlacedHatch;
 pub use boarding_parts::{HatchForm, HatchPose};
 pub(crate) use cargo_pod::SpanCargoPod;
+pub(crate) use chroma_synth::SpanChromaSynth;
 pub use cell::GridCell;
-pub use coat::{CoatedMeshTarget, SurfaceCoat};
+pub use coat::{CoatBlend, CoatedMeshTarget, SurfaceCoat};
 pub use cockpit_bulkhead::{CabinLightMesh, WallConsoleMesh};
 pub use wall_display::WallDisplayMesh;
 pub use corner::CornerHeading;

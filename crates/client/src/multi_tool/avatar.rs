@@ -3,7 +3,7 @@ use crate::attire::EvaAttire;
 use crate::avatar::{Avatar, AvatarMotor};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger, KeyboardControls};
 use crate::holo_slate::SightCapture;
-use super::build_projection::{BuildBlockProjection, RisingBuildProjection, TintedProjection};
+use super::build_projection::{BuildBlockProjection, RisePlane, RisingBuildProjection, TintedProjection};
 use super::deck_hologram::StanceDeckStage;
 use super::impulse::{HandImpulse, ModalGuardImpulse};
 use super::impulse_stack::{FreeHandGuards, ToolActionImpulse};
@@ -137,15 +137,16 @@ impl MultiToolAvatar {
     pub(super) fn project_construct(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
         if let Some((mount, progress)) = self.deck.active_build() {
             let (floor_origin, up) = mount.floor_plane();
-            let rising = RisingBuildProjection::new(
-                BuildBlockProjection::new(mount),
-                floor_origin,
-                up,
-                progress,
-            );
+            let plane = RisePlane::from_progress(floor_origin, up, mount.build_height(), progress);
+            let rising = RisingBuildProjection::new(BuildBlockProjection::new(mount), plane);
             TintedProjection::excavate_cyan(rising).project(target);
         } else if let Some(planned) = self.construct_mount(world) {
-            TintedProjection::excavate_cyan(BuildBlockProjection::new(planned)).project(target);
+            let projection = BuildBlockProjection::new(planned);
+            if planned.obstructed() {
+                TintedProjection::crimson_warning(projection).project(target);
+            } else {
+                TintedProjection::excavate_cyan(projection).project(target);
+            }
         } else {
             SilentProjection::new().project(target);
         }
@@ -179,7 +180,12 @@ impl AvatarMotor for MultiToolAvatar {
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
         let stance = self.active_stance();
-        match stance.constructing_mode().then(|| self.construct_mount(world)).flatten() {
+        match stance
+            .constructing_mode()
+            .then(|| self.construct_mount(world))
+            .flatten()
+            .filter(|mount| !mount.obstructed())
+        {
             Some(mount) => self.run_impulse(side, stance, PlannedSeed::new(mount), world),
             None => self.run_impulse(side, stance, SilentSeed::new(), world),
         }

@@ -53,6 +53,7 @@ impl BlockMedium {
             Self::SuitFoundry => 47,
             Self::AlloyHull => 48,
             Self::WallDisplay => 49,
+            Self::ChromaSynth => 50,
         }
     }
 
@@ -107,6 +108,7 @@ impl BlockMedium {
             47 => Self::SuitFoundry,
             48 => Self::AlloyHull,
             49 => Self::WallDisplay,
+            50 => Self::ChromaSynth,
             _ => Self::TurfEarth,
         }
     }

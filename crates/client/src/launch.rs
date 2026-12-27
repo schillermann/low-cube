@@ -11,9 +11,9 @@ use crate::celestial::CelestialCadence;
 use crate::controls::{BindingProfile, FileBindings, SprintControls};
 use crate::host_env::{HostEnvironment, WgpuHostEnvironment};
 use crate::menu::{
-    AutoPunchModal, CargoPodOverlay, EscapeMenu, InspectionModal, LobbyGateModal, OverlayDeck,
-    PortalInvite, ProximityChatOverlay, SessionModal, SolarChartOverlay, SuitFoundryOverlay,
-    WallDisplayOverlay,
+    AutoPunchModal, CargoPodOverlay, ChromaSynthOverlay, EscapeMenu, InspectionModal,
+    LobbyGateModal, OverlayDeck, PortalInvite, ProximityChatOverlay, SessionModal,
+    SolarChartOverlay, SuitFoundryOverlay, WallDisplayOverlay,
 };
 use crate::physics::PlanetaryPhysics;
 use crate::portal_config::PortalConfig;
@@ -263,6 +263,7 @@ impl SessionAssembly for SessionLaunch {
             vec![
                 Box::new(WallDisplayOverlay::closed()),
                 Box::new(SuitFoundryOverlay::closed()),
+                Box::new(ChromaSynthOverlay::closed()),
                 Box::new(CargoPodOverlay::at_path(cargo_path)),
                 Box::new(ProximityChatOverlay::idle()),
                 Box::new(SolarChartOverlay::with_bindings(bindings)),

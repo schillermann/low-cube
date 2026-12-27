@@ -124,7 +124,8 @@ impl SlotBurden {
             | HeldRelic::CrewBerth
             | HeldRelic::PropulsionBell
             | HeldRelic::PropellantTank
-            | HeldRelic::SuitFoundry => WeightGrade::Heavy,
+            | HeldRelic::SuitFoundry
+            | HeldRelic::ChromaSynth => WeightGrade::Heavy,
         }
     }
 

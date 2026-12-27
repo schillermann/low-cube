@@ -14,10 +14,11 @@ pub enum MachineKind {
     DockingRing,       // 2×2×1 (Andockring)
     CrewBerth,         // 2×4×2 (Spawn-Koje)
     CargoPod,          // 3×2×2 (Expanse Zero-G Frachtcontainer)
+    ChromaSynth,       // 2×2×3 (Expanse 5-Kartuschen Chemo-Synthesizer)
 }
 
 impl MachineKind {
-    pub const fn all() -> [Self; 8] {
+    pub const fn all() -> [Self; 9] {
         [
             Self::ArcFurnace,
             Self::AssemblyBench,
@@ -27,6 +28,7 @@ impl MachineKind {
             Self::DockingRing,
             Self::CrewBerth,
             Self::CargoPod,
+            Self::ChromaSynth,
         ]
     }
 
@@ -41,6 +43,7 @@ impl MachineKind {
             Self::DockingRing => (2, 2, 1),
             Self::CrewBerth => (2, 4, 2),
             Self::CargoPod => (3, 2, 2),
+            Self::ChromaSynth => (2, 2, 3),
         }
     }
 
@@ -63,6 +66,7 @@ impl MachineKind {
             Self::DockingRing => BlockMedium::DockingRing,
             Self::CrewBerth => BlockMedium::CrewBerth,
             Self::CargoPod => BlockMedium::CargoPod,
+            Self::ChromaSynth => BlockMedium::ChromaSynth,
         }
     }
 
@@ -76,6 +80,7 @@ impl MachineKind {
             Self::DockingRing => 210.0,
             Self::CrewBerth => 65.0,
             Self::CargoPod => 35.0,
+            Self::ChromaSynth => 115.0,
         }
     }
 }
@@ -141,6 +146,7 @@ impl SpaceModule {
             BlockMedium::DockingRing => Some(Self::Machine(MachineKind::DockingRing)),
             BlockMedium::CrewBerth => Some(Self::Machine(MachineKind::CrewBerth)),
             BlockMedium::CargoPod => Some(Self::Machine(MachineKind::CargoPod)),
+            BlockMedium::ChromaSynth => Some(Self::Machine(MachineKind::ChromaSynth)),
             BlockMedium::PropulsionBell => Some(Self::Scalable(ScalableKind::PropulsionBell)),
             BlockMedium::PropellantTank => Some(Self::Scalable(ScalableKind::PropellantTank)),
             BlockMedium::ThermalFin => Some(Self::Scalable(ScalableKind::ThermalFin)),
@@ -175,6 +181,7 @@ impl SpaceModule {
             Self::Scalable(ScalableKind::PropellantTank) => 10,
             Self::Scalable(ScalableKind::ThermalFin) => 11,
             Self::Machine(MachineKind::CargoPod) => 12,
+            Self::Machine(MachineKind::ChromaSynth) => 13,
         }
     }
 
@@ -191,6 +198,7 @@ impl SpaceModule {
             10 => Some(Self::Scalable(ScalableKind::PropellantTank)),
             11 => Some(Self::Scalable(ScalableKind::ThermalFin)),
             12 => Some(Self::Machine(MachineKind::CargoPod)),
+            13 => Some(Self::Machine(MachineKind::ChromaSynth)),
             _ => None,
         }
     }

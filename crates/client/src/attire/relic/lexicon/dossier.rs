@@ -50,8 +50,9 @@ impl RelicDossier {
                 "Rapidly cuts dense crust, stone & metal blocks.",
             ),
             HeldRelic::PigmentNozzle => Self::new(
-                "NOZZLE MOD", "Matte pigment spray nozzle for the Multi-Tool.",
-                "Paints/strips blocks (Wheel color, MMB pick/strip).",
+                "NOZZLE MOD",
+                "Self-mixing pigment nozzle fueled by base vials.",
+                "Auto-blends 15 coats (Wheel color, MMB pick/strip).",
             ),
             HeldRelic::SuitRadio => Self::new(
                 "COMMS",

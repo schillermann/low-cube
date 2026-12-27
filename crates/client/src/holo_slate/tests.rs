@@ -220,9 +220,8 @@ fn test_holo_slate_mods_tab_crafts_attachments_into_satchel_and_inventory_select
     );
     assert_eq!(avatar.mounted_nozzle(), ToolNozzle::RegolithNozzle);
 
-    // Open glass slate (starts at HullParts = 1), press A thrice -> EvaTools(0) -> Pigments(6) -> ToolMods(5)
+    // Open glass slate (starts at HullParts = 1), press A twice -> EvaTools(0) -> ToolMods(5)
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
 

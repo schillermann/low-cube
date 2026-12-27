@@ -45,6 +45,14 @@ impl ToolNozzle {
         matches!(self, Self::PigmentNozzle)
     }
 
+    /// Returns a barrel attachment compatible with Construct mode (swapping out `PigmentNozzle`).
+    pub const fn for_construct(self) -> Self {
+        match self {
+            Self::PigmentNozzle => Self::RegolithNozzle,
+            other => other,
+        }
+    }
+
     pub const fn mining_edge(self) -> MiningEdge {
         match self {
             Self::RegolithNozzle | Self::PigmentNozzle => MiningEdge::BarePalm,

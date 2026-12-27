@@ -3,7 +3,7 @@ use crate::block::{BlockMedium, BlockMold, GridCell, MiningEdge};
 use crate::frame::SurfaceFrame;
 use super::super::craft_entity::CraftBlueprint;
 use super::super::elevation::ReliefElevation;
-use super::super::planned_mount::{MountBearing, MountSite, PlannedMount};
+use super::super::planned_mount::{MountBearing, MountDomain, MountSite, PlannedMount};
 use super::super::sight_ray::SurfaceSightRay;
 use super::super::vehicle_assembly::VehicleAssembly;
 
@@ -100,11 +100,35 @@ impl ReliefDomain {
         self.relief.lower_rig_at(cu, cv).then_some((cu, cv))
     }
 
+    fn module_obstructed(&self, cell: GridCell, floor_elev: f32, spec: crate::ModuleSpec) -> bool {
+        let (u0, v0) = cell.feed_coordinates(|u, v| (u, v));
+        let mut blocked = false;
+        spec.span().visit_offsets(|offset| {
+            if blocked {
+                return;
+            }
+            let (du, dv, dw) = offset.deltas();
+            let (cu, cv) = (u0 + i32::from(du), v0 + i32::from(dv));
+            let probe_elev = floor_elev + (f32::from(dw) + 0.5) * GridCell::SPAN;
+            let (uc, vc) = GridCell::new(cu, cv).center();
+            if self.relief.layer_occupied_at(cu, cv, probe_elev)
+                || self.relief.hit_top_at(uc, vc, probe_elev).is_some()
+            {
+                blocked = true;
+            }
+        });
+        blocked
+    }
+
     pub(super) fn plan_molded(&self, half: i32, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> Option<PlannedMount> {
         let half_size = self.frame.step_elevation(half);
         let (cu, cv, base, effective) = SurfaceSightRay::new(eye, direction)
             .oriented_placement_for_mold(&self.frame, self.relief.as_ref(), half, half_size, avatar_pos, mold)?;
-        let (cell, floor_elev, domain) = self.relief.resolve_planned_site(cu, cv, base, effective.medium())?;
+        let (cell, floor_elev, resolved_domain) = self.relief.resolve_planned_site(cu, cv, base, effective.medium())?;
+        let domain = match effective.module_spec() {
+            Some(spec) if self.module_obstructed(cell, floor_elev, spec) => MountDomain::Obstructed,
+            _ => resolved_domain,
+        };
         Some(PlannedMount::new(
             MountSite::new(self.frame, cell, floor_elev),
             effective,
@@ -117,8 +141,11 @@ impl ReliefDomain {
         let half_size = self.frame.step_elevation(half);
         let (cu, cv, base, effective) = SurfaceSightRay::new(eye, direction)
             .oriented_placement_for_mold(&self.frame, self.relief.as_ref(), half, half_size, avatar_pos, mold)?;
-        self.relief.resolve_planned_site(cu, cv, base, effective.medium())?;
+        let (cell, floor_elev, _) = self.relief.resolve_planned_site(cu, cv, base, effective.medium())?;
         let ok = if let Some(spec) = effective.module_spec() {
+            if self.module_obstructed(cell, floor_elev, spec) {
+                return None;
+            }
             self.relief.stack_module_cell(cu, cv, base, spec)
         } else {
             let atom = effective.atom_for(direction, &self.frame);

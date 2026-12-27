@@ -163,10 +163,11 @@ impl<C: SatchelConfirmation> SatchelConfirmation for ConstructStanceConfirm<C> {
             return outcome;
         }
         if avatar.tool_muzzle().is_some() {
-            if avatar.mounted_nozzle() != prev_nozzle || avatar.mounted_nozzle().coating_nozzle() {
+            if avatar.mounted_nozzle() != prev_nozzle {
                 let manifest = avatar.snapshot_manifest();
                 *deck = deck.entering_excavate().reconcile_coat(&manifest);
             } else {
+                avatar.mount_nozzle(avatar.mounted_nozzle().for_construct());
                 *deck = deck.entering_construct();
             }
         }

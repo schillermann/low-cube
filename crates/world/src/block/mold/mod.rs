@@ -50,6 +50,7 @@ impl BlockMold {
                 | BlockMedium::CargoPod
                 | BlockMedium::CabinCabinet
                 | BlockMedium::SuitFoundry
+                | BlockMedium::ChromaSynth
         )
     }
 
