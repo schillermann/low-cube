@@ -98,8 +98,10 @@ impl SightLine for DeskSightLine<'_> {
 }
 
 impl OverhangMolds {
-    pub fn board_craft_by_id(&mut self, craft: CraftIdentity) -> Option<VehicleAssembly> {
-        self.fleet.board_by_id(craft)
+    pub fn board_craft_by_id(&mut self, frame: &SurfaceFrame, craft: CraftIdentity) -> Option<VehicleAssembly> {
+        self.fleet
+            .board_by_id(craft)
+            .or_else(|| self.rigs.board_clamped_by_id(frame, craft))
     }
 
     pub fn park_vehicle(

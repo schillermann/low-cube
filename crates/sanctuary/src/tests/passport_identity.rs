@@ -31,7 +31,7 @@ fn test_server_issues_identity_to_client_vault_and_restores_inventory_and_roster
     let roster_toml_path = sandbox.join("world.wal.survivors.toml");
 
     let prop = SolarProportions::true_scale(16);
-    let starter = SatchelManifest::parse_server_kit("gold_ore:2, iron_ore:3", "server.toml");
+    let starter = SatchelManifest::parse_server_kit("gold_ore:2, titanium_billet:2", "server.toml");
     let mars_spot;
 
     {

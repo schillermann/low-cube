@@ -33,14 +33,14 @@ fn test_persistent_x25519_keyfile_and_disk_vault_survivors_survive_offworld_serv
     assert_eq!(keys_first.secret_bytes(), keys_reloaded.secret_bytes());
 
     let prop = SolarProportions::true_scale(16);
-    let server_kit = SatchelManifest::parse_server_kit("gold_ore:2, iron_ore:3, spawn_stone:5", "server.toml");
+    let server_kit = SatchelManifest::parse_server_kit("gold_ore:2, titanium_billet:2, spawn_stone:5", "server.toml");
     assert_eq!(
         server_kit.count_of(world::RelicCatalog::from_medium(world::BlockMedium::SpawnStone)),
         0,
         "Admin SpawnStone must be stripped from guest starter kits"
     );
     assert_eq!(server_kit.count_of(world::RelicCatalog::from_medium(world::BlockMedium::GoldOre)), 2);
-    assert_eq!(server_kit.count_of(world::RelicCatalog::from_medium(world::BlockMedium::IronOre)), 3);
+    assert_eq!(server_kit.count_of(29), 2);
 
     let mars_stand_local;
     {
@@ -156,9 +156,9 @@ fn test_persistent_x25519_keyfile_and_disk_vault_survivors_survive_offworld_serv
         "Consumed GoldOre must not duplicate"
     );
     assert_eq!(
-        restored.manifest().count_of(world::RelicCatalog::from_medium(world::BlockMedium::IronOre)),
+        restored.manifest().count_of(29),
         0,
-        "Consumed IronOre must not duplicate"
+        "Consumed TitaniumBillet must not duplicate"
     );
 
     let _ = std::fs::remove_dir_all(&sandbox);

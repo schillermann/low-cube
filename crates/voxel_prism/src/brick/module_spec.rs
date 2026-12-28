@@ -158,6 +158,27 @@ impl ModuleSpec {
     pub const fn medium(self) -> BlockMedium { self.module.medium() }
     pub const fn cell_mass_kg(self) -> f64 { self.module.cell_mass_kg() * self.integrity.mass_fraction() }
 
+    pub const fn chronicle_stamp(self) -> [u8; 3] {
+        let (b, t, h) = self.span.dimensions();
+        let (cb, ct) = if (self.turn.code() & 1) == 1 { (t, b) } else { (b, t) };
+        let preset = match self.module {
+            SpaceModule::Machine(_) => 0,
+            SpaceModule::Scalable(_) => match (cb, ct, h) {
+                (1, 1, 2) => 1,
+                (2, 2, 3) => 2,
+                (2, 2, 4) => 3,
+                (3, 3, 3) => 4,
+                (3, 3, 4) => 5,
+                (4, 4, 4) => 6,
+                (4, 2, 3) => 7,
+                (6, 1, 3) => 8,
+                (4, 4, 6) => 9,
+                _ => 0,
+            },
+        };
+        [preset, self.integrity.pack_into(self.turn.code()), self.medium().code()]
+    }
+
     pub const fn wire_bytes(self) -> [u8; 5] {
         let (b, t, h) = self.span.dimensions();
         [self.module.code(), b, t, h, self.integrity.pack_into(self.turn.code())]

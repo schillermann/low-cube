@@ -61,10 +61,10 @@ fn test_holo_aura_stage_emits_soft_local_light_for_active_hologram() {
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
     avatar.land_on_world(&mut world);
     let mut manifest = world::SatchelManifest::empty();
-    manifest.credit_code(HeldRelic::ExcavatedEarth.code(), 4);
+    manifest.credit_code(HeldRelic::TitaniumHull.code(), 4);
     avatar.commit_manifest(manifest);
     avatar.apply_attire(
-        EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::EmptyPalm),
+        EvaAttire::astronaut().with_relics(HeldRelic::TitaniumHull, HeldRelic::EmptyPalm),
     );
     avatar.rotate_degrees(0.0, 48.0);
 

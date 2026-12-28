@@ -31,6 +31,13 @@ impl HelmedCraft {
 }
 
 impl VehiclePilot {
+    pub fn helmed_identity(&self) -> Option<world::CraftIdentity> {
+        match self {
+            Self::Driving(craft) => Some(craft.assembly().identity()),
+            _ => None,
+        }
+    }
+
     /// Evaluates whether the active spacecraft is crane-clamped or within realistic docking range of a vacant crane.
     pub fn crane_dock_status(&self, world: &dyn PlanetaryWorld) -> CraneDockStatus {
         let Self::Driving(craft) = self else {

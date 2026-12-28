@@ -139,23 +139,65 @@ impl<'a> ShipyardCraneOps<'a> {
         }
         (painted > 0).then_some((painted, mw, mast))
     }
-}
 
-impl super::RigRegistry {
-    pub fn nearby_occupied_crane(&self, frame: &SurfaceFrame, probe: Vec3) -> Option<(Vec3, u32, u32)> {
-        ShipyardCraneOps::nearby_occupied(&self.rigs, frame, probe)
-    }
-
-    pub fn weld_next_crane_layer(&mut self, frame: &SurfaceFrame, mast_world: Vec3) -> Option<(u32, Vec3, (i32, i32))> {
-        ShipyardCraneOps::new(&mut self.rigs).weld_next_layer(frame, mast_world)
-    }
-
-    pub fn coat_docked_crane_hull(
-        &mut self,
+    pub(super) fn board_clamped_by_id(
+        rigs: &HashMap<(i32, i32), GridBody>,
         frame: &SurfaceFrame,
-        mast_world: Vec3,
-        coat: SurfaceCoat,
-    ) -> Option<(u32, Vec3, (i32, i32))> {
-        ShipyardCraneOps::new(&mut self.rigs).coat_docked_hull(frame, mast_world, coat)
+        craft: crate::CraftIdentity,
+    ) -> Option<crate::VehicleAssembly> {
+        if !craft.assigned() {
+            return None;
+        }
+        for (&mast, rig) in rigs {
+            let Some(arm) = rig.rig_arm() else { continue };
+            if rig.structure().vacant() || arm.slewing() {
+                continue;
+            }
+            let probe = crate::relief::craft_cluster::CraftCluster::new(rig.structure().clone());
+            if !probe.spacefaring() {
+                continue;
+            }
+            let mw = mast_world_point(mast, arm.ground_top(), frame);
+            let ray = crate::relief::SurfaceSightRay::new(mw, frame.tangent());
+            if let Some(assembly) = probe.into_clamped_vehicle(mw, ray, frame) {
+                if assembly.identity() == craft {
+                    return Some(assembly);
+                }
+            }
+        }
+        None
+    }
+
+    pub(super) fn capture_sector(rigs: &HashMap<(i32, i32), GridBody>, gsu: i32, gsv: i32) -> Vec<crate::RigSnapshot> {
+        let (u0, v0) = (gsu * 8, gsv * 8);
+        let mut out: Vec<_> = rigs
+            .iter()
+            .filter(|&(&(u, v), _)| u >= u0 && u < u0 + 8 && v >= v0 && v < v0 + 8)
+            .filter_map(|(&(u, v), r)| r.flange().map(|f| f.snapshot_at(u, v, gsu, gsv)))
+            .collect();
+        out.sort_unstable_by_key(crate::RigSnapshot::local_uv);
+        out
+    }
+
+    pub(super) fn apply_sector(self, gsu: i32, gsv: i32, snaps: &[crate::RigSnapshot]) {
+        let (u0, v0) = (gsu * 8, gsv * 8);
+        self.rigs.retain(|&(u, v), _| u < u0 || u >= u0 + 8 || v < v0 || v >= v0 + 8);
+        for snap in snaps {
+            let (mast, body) = GridBody::flange_from_snapshot(gsu, gsv, snap);
+            self.rigs.insert(mast, body);
+        }
+    }
+
+    pub(super) fn step_slews(self, dt: f32) -> (Vec<(i32, i32)>, bool) {
+        let mut dirty = Vec::new();
+        let mut active = false;
+        for (&mast, rig) in self.rigs.iter_mut() {
+            let (changed, still) = rig.with_flange_mut(|mut f| f.step_slew(dt)).unwrap_or((false, false));
+            if changed {
+                dirty.push(mast);
+            }
+            active |= still;
+        }
+        (dirty, active)
     }
 }

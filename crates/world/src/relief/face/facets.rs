@@ -202,7 +202,7 @@ impl Face for FacetedReliefFace {
     }
 
     fn board_craft_by_id(&mut self, craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
-        self.domain.relief.board_craft_by_id(craft)
+        self.domain.relief.board_craft_by_id(&self.domain.frame, craft)
     }
 
     fn park_vehicle(&mut self, assembly: VehicleAssembly) -> bool {

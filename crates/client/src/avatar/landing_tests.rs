@@ -55,25 +55,25 @@ fn test_reloading_saved_world_restores_space_position_and_reboards_parked_rocket
             ));
         }
         assert!(world.place_molded_surface_block(
-            Vec3::new(1.25, g0 + 2.90, 0.25),
+            Vec3::new(1.75, g0 + 2.90, 0.25),
             Vec3::NEG_Y,
             av,
             BlockMold::cube().turn_clockwise().in_medium(BlockMedium::FlightConsole),
         ));
         assert!(world.place_molded_surface_block(
-            Vec3::new(1.25, g0 + 1.75, 0.75),
+            Vec3::new(1.75, g0 + 1.75, 0.75),
             Vec3::NEG_Z,
             av,
             BlockMold::cube().in_medium(BlockMedium::TitaniumHull),
         ));
         assert!(world.place_molded_surface_block(
-            Vec3::new(1.25, g0 + 1.75, 1.25),
+            Vec3::new(1.75, g0 + 1.75, 1.25),
             Vec3::NEG_Z,
             av,
             BlockMold::cube().in_medium(BlockMedium::RocketCamera),
         ));
 
-        let spawn = world.constrain_to_surface(Vec3::new(1.75, 22.0, 0.75), 1.0);
+        let spawn = world.constrain_to_surface(Vec3::new(2.25, 22.0, 0.75), 1.0);
         let mut pilot = PlanetaryAvatar::with_attire_and_bindings(
             spawn,
             Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
@@ -83,6 +83,7 @@ fn test_reloading_saved_world_restores_space_position_and_reboards_parked_rocket
         pilot.rotate_degrees(-90.0, 10.0);
         assert!(HandGesture::Sit.perform(&mut pilot, &mut world));
         assert!(pilot.use_right_hand(&mut world));
+        assert!(pilot.adjust_aimed_rig(crate::controls::InputTrigger::Key(KeyCode::KeyK), &mut world));
         assert!(pilot.dispatch_trigger(crate::controls::InputTrigger::Key(KeyCode::KeyX)));
 
         let mut throttle = KeyMotion::idle();

@@ -120,6 +120,14 @@ fn test_multi_crew_epstein_ship_at_200_km_per_sec_zero_cabin_slip_and_intercom_c
         .board_vehicle(seat_eye, console_dir, true)
         .or_else(|| alice.board_vehicle(Vec3::new(1.25, stand.y + 2.6, 0.75), Vec3::NEG_Y, true))
         .expect("Alice must board commissioned rig spacecraft");
+    let boarded = if let Some(mast) = boarded.clamped_mast() {
+        match alice.enact_crane_mooring(world::CraneDockOrder::UndockAtMast(mast)) {
+            world::CraneDockResult::Undocked(unclamped, _) => unclamped,
+            _ => panic!("Alice must undock commissioned rig spacecraft from crane"),
+        }
+    } else {
+        boarded
+    };
     let actual_id = boarded.identity();
     for _ in 0..8 {
         let _ = alice.step_surface(0.03);

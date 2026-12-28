@@ -172,8 +172,10 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
     }
 
     fn claim_vehicle_helm(&mut self, craft: CraftIdentity, _pilot_slot: u32, eye: Vec3, direction: Vec3) -> bool {
-        if self.origin.board_craft_by_id(craft, eye).is_some() {
-            return true;
+        if let Some(assembly) = self.origin.board_craft_by_id(craft, eye) {
+            return assembly
+                .clamped_mast()
+                .map_or(true, |mast| self.origin.undock_crane_craft(mast).is_some());
         }
         let Some(assembly) = self.origin.board_vehicle(eye, direction, true) else {
             return false;

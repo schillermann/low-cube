@@ -75,9 +75,9 @@ impl CockpitConsole {
     }
 
     pub(super) fn survivor_stance(&self, pilot: &VehiclePilot) -> world::SurvivorStance {
-        match pilot.pilot_craft() {
-            world::PilotCraft::Driving(driven) => self.optics.helmed_stance(driven.identity()),
-            world::PilotCraft::Pedestrian => world::SurvivorStance::Pedestrian,
+        match pilot.helmed_identity() {
+            Some(id) => self.optics.helmed_stance(id),
+            None => world::SurvivorStance::Pedestrian,
         }
     }
 

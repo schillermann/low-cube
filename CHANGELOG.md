@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.232.1] - 2026-12-28
+
+### Fixed
+- Removed legacy free vehicle-part handouts on `CantileverRig` / `CantileverCrane` pickup from both server `SatchelManifest::credit_medium` (`crates/world/src/survivor/mod.rs`) and client `SatchelIntake::excavated_block` (`crates/client/src/attire/pouch/intake.rs`), enforcing strict resource accounting without exception.
+- Fixed `CraftCluster` sector snapshot round-tripping via `ClusterSnapshot` (`crates/world/src/relief/craft_cluster/snapshot.rs`) and `ModuleSpec::chronicle_stamp` (`crates/voxel_prism/src/brick/module_spec.rs`) so crane-mounted multi-cell `ModuleAnchor` components preserve exact cell counts and `CraftIdentity` across WAL save/reload.
+- Fixed multiplayer guest crane undocking in `WardedPlanet::enact_crane_mooring` (`crates/sanctuary/src/warded_planet.rs`) to register the undocked blueprint and claim the guest's helm on `CraneDockOrder::UndockAtMast`, restoring DeepSpace multi-crew visibility and `FusionDriveStar` sky signals.
+- Fixed reloading a session saved inside a crane-clamped spacecraft helm (`VehiclePilot::helmed_identity`, `ShipyardCraneOps::board_clamped_by_id`, `ChronicledPlanet::board_craft_by_id`, `FleetReplay::claim_vehicle_helm`) so pilots resume directly inside the cockpit and Nose Cam without detaching or duplicating the craft.
+- Refactored `TerracedRelief` crane dock dispatch (`crates/world/src/relief/crane_dock.rs`) and `ShipyardCraneOps` (`crates/world/src/relief/cantilever_rig/registry/shipyard_ops.rs`) into cohesive collaborator structs without split inherent `impl` blocks.
+- Updated stale unit tests (`fleet_wal_persistence`, `multi_crew`, `sky_signals`, `passport_identity`, `survivor_persistence`, `landing_tests`, `expanse_hull_tests`, `hard_scifi_sandbox_tests`, `hand_policy_tests`, `physics_tests`, `stage_cues_tests`) for crane clamping, Expanse smelting recipes, and current MCRN Dart hatch coordinates.
+
 ## [0.232.0] - 2026-12-28
 
 ### Added

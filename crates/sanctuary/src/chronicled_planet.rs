@@ -208,6 +208,9 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
 
     fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
         let assembly = self.origin.board_craft_by_id(craft, near)?;
+        if assembly.crane_clamped() {
+            return Some(assembly);
+        }
         let (eye, direction) = (assembly.origin(), assembly.heading());
         self.claim_and_record(assembly, eye, direction)
     }

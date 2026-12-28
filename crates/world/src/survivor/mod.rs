@@ -137,15 +137,7 @@ impl SatchelManifest {
     }
 
     pub fn credit_medium(&mut self, medium: BlockMedium) {
-        let code = RelicCatalog::from_medium(medium);
-        if code == 8 {
-            for (part, qty) in Self::CRANE_REPLENISH {
-                if self.totals[part as usize] == 0 {
-                    self.totals[part as usize] = qty;
-                }
-            }
-        }
-        self.credit_code(code, 1);
+        self.credit_code(RelicCatalog::from_medium(medium), 1);
     }
 
     pub fn credit_timber_felled(&mut self) {
@@ -244,5 +236,24 @@ impl SatchelManifest {
     pub fn reconcile_from_presence(&mut self, presence: CompanionPresence) {
         let (r, l) = presence.transfer(|_, _, _, attire| attire.held_codes());
         self.reconcile_hands(r, l);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crediting_cantilever_rig_never_grants_free_vehicle_parts() {
+        let mut manifest = SatchelManifest::empty();
+        manifest.credit_medium(BlockMedium::CantileverRig);
+        assert_eq!(manifest.count_of(RelicCatalog::from_medium(BlockMedium::CantileverRig)), 1);
+        for (part, _) in SatchelManifest::CRANE_REPLENISH {
+            assert_eq!(
+                manifest.count_of(part),
+                0,
+                "Picking up a CantileverRig must never grant free part code {part}"
+            );
+        }
     }
 }

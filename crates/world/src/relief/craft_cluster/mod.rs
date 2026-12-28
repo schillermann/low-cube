@@ -1,6 +1,7 @@
 mod commission;
 mod dock_probe;
 mod helm;
+mod snapshot;
 
 use glam::Vec3;
 use crate::{AtomMolding as _, MeshTarget};
@@ -60,31 +61,11 @@ impl CraftCluster {
     }
 
     pub fn snapshot_relative(&self, mast_u: i32, mast_v: i32) -> Vec<(i16, i16, i16, [u8; 3])> {
-        let mut cells = Vec::new();
-        let datum = self.grid.datum();
-        self.grid.bricks().inner().visit_occupied_cells(|coord, cell| {
-            let BrickCell::RawAtom(atom) = cell else { return };
-            let (cu, cv) = coord.planar();
-            let du = (cu - mast_u).clamp(i16::MIN as i32, i16::MAX as i32) as i16;
-            let dv = (cv - mast_v).clamp(i16::MIN as i32, i16::MAX as i32) as i16;
-            let fq = (coord.floor_elev(datum) * 4.0).round().clamp(i16::MIN as f32, i16::MAX as f32) as i16;
-            cells.push((du, dv, fq, atom.stamp()));
-        });
-        cells.sort_unstable();
-        cells
+        snapshot::ClusterSnapshot::new(&self.grid).capture_relative(mast_u, mast_v)
     }
 
     pub fn from_relative_snapshot(mast_u: i32, mast_v: i32, cells: &[(i16, i16, i16, [u8; 3])]) -> Self {
-        let mut out = Self::untouched();
-        for &(du, dv, fq, stamp) in cells {
-            out.insert(
-                mast_u + i32::from(du),
-                mast_v + i32::from(dv),
-                (fq as f32) * 0.25,
-                crate::BlockMold::atom_from_stamp(stamp),
-            );
-        }
-        out
+        snapshot::ClusterSnapshot::restore_relative(mast_u, mast_v, cells)
     }
 
     pub fn clamped_vertical_delta(&self, raw_dz: f32, ground_fn: impl Fn(i32, i32) -> f32) -> f32 {

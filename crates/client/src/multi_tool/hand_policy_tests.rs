@@ -213,6 +213,7 @@ fn test_construct_mode_projects_austere_amber_alignment_lines_for_natural_blocks
 #[test]
 fn test_airlock_ignores_f_key_and_occupied_hand_but_cycles_with_free_hand() {
     use crate::avatar::AirlockAvatar;
+    use world::VesselDeck as _;
 
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
@@ -222,8 +223,22 @@ fn test_airlock_ignores_f_key_and_occupied_hand_but_cycles_with_free_hand() {
     assert!(world.place_molded_surface_block(rig_eye, Vec3::NEG_Y, far, rig_mold));
     assert!(world.build_rig_blueprint(rig_eye, Vec3::NEG_Y, &shipyard::McrnDartBlueprint::new().craft()));
 
-    let panel_eye = (8..18)
-        .map(|s| spot + Vec3::new(0.62, (s as f32) * 0.5, -3.0))
+    struct HatchOrigin(Option<(world::CraftPose, Vec3)>);
+    impl world::VesselSink for HatchOrigin {
+        fn receive_vessel(&mut self, bp: &world::CraftBlueprint, pose: world::CraftPose) {
+            if let Some(p) = bp.parts().iter().find(|p| p.block_medium() == BlockMedium::CockpitHatch) {
+                let (ox, oy, eq, _) = p.canonical_key();
+                let local = Vec3::new(ox as f32 * 0.5, eq as f32 * 0.0625 + bp.wheel_ground_lift() + 1.0, oy as f32 * 0.5);
+                self.0 = Some((pose, local));
+            }
+        }
+    }
+    let mut probe_sink = HatchOrigin(None);
+    world.present_vessels(&mut probe_sink);
+    let (pose, h) = probe_sink.0.expect("MCRN Dart vessel with CockpitHatch");
+    let panel_eye = [-0.5, 0.0, 0.5, 1.0]
+        .into_iter()
+        .map(|dy| pose.world_point_at(h + Vec3::new(0.62, dy, -2.0)))
         .find(|&e| world.aimed_surface_face(e, Vec3::Z).is_some_and(|f| f.medium() == BlockMedium::CockpitHatch))
         .expect("MCRN Dart must expose CockpitHatch jamb panel");
     let bindings = ActionBindings::seeded();

@@ -104,23 +104,6 @@ impl SatchelIntake {
         relic: HeldRelic,
         attire: EvaAttire,
     ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire) {
-        if relic == HeldRelic::CantileverCrane {
-            for (part, qty) in [
-                (HeldRelic::FieldCamera, 1),
-                (HeldRelic::VehicleBlueprint, 1),
-                (HeldRelic::FlightConsole, 1),
-                (HeldRelic::RocketNozzle, 6),
-                (HeldRelic::RocketCamera, 4),
-                (HeldRelic::AircraftEngine, 1),
-                (HeldRelic::SteeringWheel, 1),
-                (HeldRelic::CarWheel, 8),
-                (HeldRelic::PedalCluster, 2),
-            ] {
-                if self.resource_tally(part, attire) == 0 {
-                    self.tray = self.tray.stowed_with(part, qty);
-                }
-            }
-        }
         if !relic.handheld_tool() {
             return (self.palms, self.tray.focused_on(side).stowed_with(relic, 1), self.temper, attire);
         }
@@ -243,5 +226,34 @@ impl SatchelIntake {
         }
         self.palms.reconcile_attire(attire);
         Some((self.palms, self.tray, self.temper, attire))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::attire::{BeltSatchel, EvaAttire, HeldRelic};
+
+    #[test]
+    fn excavating_cantilever_crane_never_grants_free_vehicle_parts() {
+        let attire = EvaAttire::astronaut();
+        let (satchel, next) = BeltSatchel::empty().collect_excavated_block(1.0, HeldRelic::CantileverCrane, attire);
+        assert_eq!(satchel.resource_tally(HeldRelic::CantileverCrane, next), 1);
+        for part in [
+            HeldRelic::FieldCamera,
+            HeldRelic::VehicleBlueprint,
+            HeldRelic::FlightConsole,
+            HeldRelic::RocketNozzle,
+            HeldRelic::RocketCamera,
+            HeldRelic::AircraftEngine,
+            HeldRelic::SteeringWheel,
+            HeldRelic::CarWheel,
+            HeldRelic::PedalCluster,
+        ] {
+            assert_eq!(
+                satchel.resource_tally(part, next),
+                0,
+                "Picking up a CantileverCrane must never gift free {part:?}"
+            );
+        }
     }
 }

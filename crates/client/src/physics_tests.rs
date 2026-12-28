@@ -1,6 +1,14 @@
 use std::fs;
 use glam::Vec3;
-use world::{ClimateZone, CubePlanet, FacetedReliefFace, NullFace, PlanetaryWorld, RawAtom};
+use world::{ClimateZone, CubePlanet, FacetedReliefFace, NullFace, PlanetaryWorld, RawAtom, VesselDeck as _};
+use crate::black_box::PresenceSink;
+
+struct PosSink(Vec3);
+impl PresenceSink for PosSink {
+    fn receive_presence(&mut self, presence: world::CompanionPresence) {
+        self.0 = presence.transfer(|_, k, _, _| k.transfer(|pos, _, _, _, _| pos));
+    }
+}
 use crate::argument_physics::ArgumentPhysics;
 use crate::environment_physics::EnvironmentPhysics;
 use crate::file_physics::FilePhysics;
@@ -165,16 +173,8 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     };
     use crate::attire::{CrewPhysique, EvaAttire};
     use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
-    use crate::black_box::PresenceSink;
     use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
     use crate::flight::SurfaceFlight;
-
-    struct PosSink(Vec3);
-    impl PresenceSink for PosSink {
-        fn receive_presence(&mut self, presence: world::CompanionPresence) {
-            self.0 = presence.transfer(|_, k, _, _| k.transfer(|pos, _, _, _, _| pos));
-        }
-    }
 
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
@@ -184,20 +184,28 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &shipyard::McrnDartBlueprint::new().craft()));
 
-    let mut hatch_hits = Vec::new();
-    for y_step in 4..20 {
-        for x_off in -6..=6 {
-            let probe = spot + Vec3::new((x_off as f32) * 0.5, (y_step as f32) * 0.5, -3.0);
-            if let Some(face) = world.aimed_surface_face(probe, Vec3::Z) {
-                if face.medium() == BlockMedium::CockpitHatch {
-                    hatch_hits.push(face.transfer(|c, n, _, _| c - n * 0.25));
-                }
+    struct HatchSpot(Option<(world::CraftPose, Vec3)>);
+    impl world::VesselSink for HatchSpot {
+        fn receive_vessel(&mut self, bp: &world::CraftBlueprint, pose: world::CraftPose) {
+            if let Some(p) = bp.parts().iter().find(|p| p.block_medium() == BlockMedium::CockpitHatch) {
+                let (ox, oy, eq, _) = p.canonical_key();
+                let lift = bp.wheel_ground_lift();
+                self.0 = Some((pose, Vec3::new(ox as f32 * 0.5, eq as f32 * 0.0625 + lift + 1.0, oy as f32 * 0.5)));
             }
         }
-        if !hatch_hits.is_empty() { break; }
     }
-    assert!(!hatch_hits.is_empty(), "MCRN Dart must have CockpitHatch");
-    let hatch_center = hatch_hits.iter().copied().sum::<Vec3>() / (hatch_hits.len() as f32);
+    let mut hspot = HatchSpot(None);
+    world.present_vessels(&mut hspot);
+    let (hpose, hlocal) = hspot.0.expect("MCRN Dart must have CockpitHatch");
+    let hatch_center = [-0.5, 0.0, 0.5, 1.0]
+        .into_iter()
+        .find_map(|dy| {
+            let probe = hpose.world_point_at(hlocal + Vec3::new(0.0, dy, -2.0));
+            let face = world.aimed_surface_face(probe, Vec3::Z)?;
+            (face.medium() == BlockMedium::CockpitHatch)
+                .then(|| face.transfer(|c, n, _, _| c - n * 0.25))
+        })
+        .expect("MCRN Dart must expose CockpitHatch");
     let sill_y = hatch_center.y - 0.25;
 
     let mut forward = KeyMotion::idle();
@@ -248,15 +256,7 @@ fn test_parked_mcrn_dart_ladder_climbs_from_ground_level() {
         WorldEarthworks,
     };
     use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
-    use crate::black_box::PresenceSink;
     use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
-
-    struct PosSink(Vec3);
-    impl PresenceSink for PosSink {
-        fn receive_presence(&mut self, presence: world::CompanionPresence) {
-            self.0 = presence.transfer(|_, k, _, _| k.transfer(|pos, _, _, _, _| pos));
-        }
-    }
 
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.07, 40.0, 3.21), 0.0);

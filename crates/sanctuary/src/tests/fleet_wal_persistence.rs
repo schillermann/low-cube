@@ -38,7 +38,8 @@ fn orphaned_helm_claim_in_wal_preserves_crane_craft_on_reboot() {
 
     let mut source = BiomedCubeWorld::barren(16);
     let (rig_eye, dart) = build_crane_with_dart(&mut source);
-    let expected_parts = dart.part_count();
+    let expected_parts = rig_craft_parts(&source);
+    assert!(expected_parts >= 340, "Mounted MCRN Dart must populate crane cells, got {expected_parts}");
     let mut snaps = Vec::new();
     source.collect_sector_snapshots(&mut snaps);
 
@@ -83,8 +84,9 @@ fn uncommitted_helm_claim_is_not_persisted_across_crash() {
     let _ = std::fs::remove_file(&wal_path);
 
     let mut source = BiomedCubeWorld::barren(16);
-    let (rig_eye, dart) = build_crane_with_dart(&mut source);
-    let expected_parts = dart.part_count();
+    let (rig_eye, _dart) = build_crane_with_dart(&mut source);
+    let expected_parts = rig_craft_parts(&source);
+    assert!(expected_parts >= 340, "Mounted MCRN Dart must populate crane cells, got {expected_parts}");
     let mut snaps = Vec::new();
     source.collect_sector_snapshots(&mut snaps);
 

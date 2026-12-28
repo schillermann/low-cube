@@ -221,7 +221,7 @@ fn test_fusion_torch_vitrifies_launchpad_crash_deposits_blackbox_pod_and_hand_re
 
 #[test]
 fn test_laser_beacon_multiplayer_attire_roundtrip_recipe_and_instant_pickup() {
-    let mut manifest = SatchelManifest::parse_server_kit("gold_ore:2, copper_ore:1", "test");
+    let mut manifest = SatchelManifest::parse_server_kit("gold_ore:2, alloy_hull:1", "test");
     assert!(manifest.apply_recipe(16) && manifest.count_of(HeldRelic::LaserBeacon.code()) == 1);
 
     let dual = EvaAttire::astronaut().with_relics(HeldRelic::LaserBeacon, HeldRelic::BlackBoxPod);

@@ -187,6 +187,17 @@ impl WorldEarthworks for WardedPlanet<'_> {
             world::CraneDockOrder::ToggleClamp(eye, dir) if !self.ward.eye_within_reach(eye, dir) => {
                 world::CraneDockResult::Unchanged
             }
+            world::CraneDockOrder::UndockAtMast(mast_world) => {
+                let res = self.origin.enact_crane_mooring(world::CraneDockOrder::UndockAtMast(mast_world));
+                if let world::CraneDockResult::Undocked(ref assembly, _) = res {
+                    let id = assembly.identity();
+                    if id.assigned() {
+                        let _ = self.fleet.register_blueprint(assembly.blueprint().clone());
+                        let _ = self.fleet.claim_helm(id, self.slot);
+                    }
+                }
+                res
+            }
             world::CraneDockOrder::DockById(craft, rig_origin, fallback) => {
                 let bp = fallback.or_else(|| self.fleet.blueprint_of(craft)).cloned();
                 let res = self.origin.enact_crane_mooring(world::CraneDockOrder::DockById(

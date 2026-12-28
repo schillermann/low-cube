@@ -2,7 +2,9 @@ use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use super::cantilever_rig::{DeskControlCue, RigClampOutcome};
 use super::craft_entity::{CraftBlueprint, CraftIdentity};
-use super::terraced::TerracedRelief;
+use super::natural_strata::NaturalStrata;
+use super::overhang_molds::OverhangMolds;
+use super::shaft_excavation::ShaftExcavation;
 use super::vehicle_assembly::VehicleAssembly;
 
 /// Read-only crane desk control, vacant-crane range, and occupied shipyard bay query dispatched across `ReliefElevation`.
@@ -160,12 +162,28 @@ impl CraneDockResult {
     }
 }
 
-impl TerracedRelief {
+/// Read-only collaborator dispatching crane dock and diegetic display queries over face relief state (`3` fields).
+pub(super) struct ReliefDockView<'a> {
+    strata: &'a NaturalStrata,
+    shafts: &'a ShaftExcavation,
+    molds: &'a OverhangMolds,
+}
+
+impl<'a> ReliefDockView<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(
+        strata: &'a NaturalStrata,
+        shafts: &'a ShaftExcavation,
+        molds: &'a OverhangMolds,
+    ) -> Self {
+        Self { strata, shafts, molds }
+    }
+
     pub(super) fn query_crane_dock(&self, frame: &SurfaceFrame, order: CraneDockQueryOrder) -> CraneDockQueryReply {
         match order {
             CraneDockQueryOrder::AimedControl(eye, dir) => self
                 .molds
-                .aimed_rig_control(&self.strata, &self.shafts, frame, eye, dir)
+                .aimed_rig_control(self.strata, self.shafts, frame, eye, dir)
                 .map_or(CraneDockQueryReply::Absent, |(cue, anchor)| CraneDockQueryReply::Control(cue, anchor)),
             CraneDockQueryOrder::NearbyVacant(origin) => self
                 .molds
@@ -180,10 +198,44 @@ impl TerracedRelief {
         }
     }
 
-    pub(super) fn enact_crane_dock(&mut self, frame: &SurfaceFrame, order: CraneDockOrder<'_>) -> CraneDockResult {
+    pub(super) fn dispatch_display_query(&self, frame: &SurfaceFrame, query: crate::DisplayQuery<'_>) {
+        match query {
+            crate::DisplayQuery::CraneTerminals { eye, dir, out } => {
+                self.molds.collect_crane_terminals(self.strata, self.shafts, frame, eye, dir, out);
+            }
+            crate::DisplayQuery::WallDisplays { center, radius, out } => {
+                self.molds.collect_wall_displays(frame, center, radius, out);
+            }
+            crate::DisplayQuery::SignAt { anchor, out } => {
+                if out.is_none() {
+                    *out = self.molds.display_inscription(anchor);
+                }
+            }
+        }
+    }
+}
+
+/// Mutable collaborator enacting crane docking, auto-welding, and whole-hull livery orders (`3` fields).
+pub(super) struct ReliefDockBay<'a> {
+    strata: &'a NaturalStrata,
+    shafts: &'a ShaftExcavation,
+    molds: &'a mut OverhangMolds,
+}
+
+impl<'a> ReliefDockBay<'a> {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) fn new(
+        strata: &'a NaturalStrata,
+        shafts: &'a ShaftExcavation,
+        molds: &'a mut OverhangMolds,
+    ) -> Self {
+        Self { strata, shafts, molds }
+    }
+
+    pub(super) fn enact_crane_dock(self, frame: &SurfaceFrame, order: CraneDockOrder<'_>) -> CraneDockResult {
         match order {
             CraneDockOrder::ToggleClamp(eye, dir) => {
-                let (out, mast) = self.molds.toggle_rig_clamp(&self.strata, &self.shafts, frame, eye, dir);
+                let (out, mast) = self.molds.toggle_rig_clamp(self.strata, self.shafts, frame, eye, dir);
                 if out.altered() {
                     CraneDockResult::Toggled(out, mast)
                 } else {
@@ -192,15 +244,15 @@ impl TerracedRelief {
             }
             CraneDockOrder::UndockAtMast(mast_world) => self
                 .molds
-                .undock_crane_craft(&self.strata, &self.shafts, frame, mast_world)
+                .undock_crane_craft(self.strata, self.shafts, frame, mast_world)
                 .map_or(CraneDockResult::Unchanged, |(asm, mast)| CraneDockResult::Undocked(asm, mast)),
             CraneDockOrder::DockAssembly(assembly) => self
                 .molds
-                .dock_craft_to_rig(&self.strata, &self.shafts, frame, assembly)
+                .dock_craft_to_rig(self.strata, self.shafts, frame, assembly)
                 .map_or(CraneDockResult::Unchanged, |(asm, mast, mw)| CraneDockResult::Docked(asm, mast, mw)),
             CraneDockOrder::DockById(craft, rig_origin, fallback) => self
                 .molds
-                .dock_craft_by_id(&self.strata, &self.shafts, frame, craft, rig_origin, fallback)
+                .dock_craft_by_id(self.strata, self.shafts, frame, craft, rig_origin, fallback)
                 .map_or(CraneDockResult::Unchanged, CraneDockResult::DockedCell),
             CraneDockOrder::WeldNextLayer(mast_world) => self
                 .molds
@@ -214,22 +266,6 @@ impl TerracedRelief {
                 .map_or(CraneDockResult::Unchanged, |(painted_parts, mast_world, mast)| {
                     CraneDockResult::HullCoated { painted_parts, mast_world, mast }
                 }),
-        }
-    }
-
-    pub(super) fn dispatch_display_query(&self, frame: &SurfaceFrame, query: crate::DisplayQuery<'_>) {
-        match query {
-            crate::DisplayQuery::CraneTerminals { eye, dir, out } => {
-                self.molds.collect_crane_terminals(&self.strata, &self.shafts, frame, eye, dir, out);
-            }
-            crate::DisplayQuery::WallDisplays { center, radius, out } => {
-                self.molds.collect_wall_displays(frame, center, radius, out);
-            }
-            crate::DisplayQuery::SignAt { anchor, out } => {
-                if out.is_none() {
-                    *out = self.molds.display_inscription(anchor);
-                }
-            }
         }
     }
 }

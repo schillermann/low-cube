@@ -199,8 +199,8 @@ pub trait ReliefElevation: Send + Sync {
         None
     }
 
-    /// Boards a parked drivable craft matching `craft` by exact `CraftIdentity`.
-    fn board_craft_by_id(&mut self, _craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
+    /// Boards a parked or crane-clamped drivable craft matching `craft` by exact `CraftIdentity`.
+    fn board_craft_by_id(&mut self, _frame: &SurfaceFrame, _craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
         None
     }
 

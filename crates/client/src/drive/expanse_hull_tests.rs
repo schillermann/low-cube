@@ -64,9 +64,10 @@ fn test_titanium_and_carbon_silicate_craft_serialize_and_sculpt_3d_laced_meshes(
         attire_ti,
     );
     assert_eq!(satchel_cs.resource_tally(HeldRelic::CarbonSilicate, attire_cs), 4);
-    assert_eq!(attire_cs.held_pair(), (HeldRelic::TitaniumHull, HeldRelic::CarbonSilicate));
+    assert_eq!(attire_cs.held_pair(), (HeldRelic::EmptyPalm, HeldRelic::EmptyPalm));
 
-    let wire = attire_cs.multiplayer_bytes();
+    let dual = EvaAttire::astronaut().with_relics(HeldRelic::TitaniumHull, HeldRelic::CarbonSilicate);
+    let wire = dual.multiplayer_bytes();
     assert_eq!(EvaAttire::from_multiplayer_bytes(wire).held_pair(), (HeldRelic::TitaniumHull, HeldRelic::CarbonSilicate));
 
     let mut manifest = SatchelManifest::empty();

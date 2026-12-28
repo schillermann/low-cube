@@ -215,8 +215,8 @@ impl ReliefElevation for TerracedRelief {
         self.board_vehicle_on_face(frame, u, v, layer_elev, ray, engage_engine).0
     }
 
-    fn board_craft_by_id(&mut self, craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
-        self.molds.board_craft_by_id(craft)
+    fn board_craft_by_id(&mut self, frame: &SurfaceFrame, craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
+        self.molds.board_craft_by_id(frame, craft)
     }
 
     fn park_vehicle_at(&mut self, frame: &SurfaceFrame, assembly: VehicleAssembly) -> (i32, i32) {
@@ -286,8 +286,14 @@ impl ReliefElevation for TerracedRelief {
     }
     fn crown_origin_plinth(&mut self) { self.molds.crown_origin_plinth(); }
     fn allocated_brick_bytes(&self) -> usize { self.molds.allocated_brick_bytes() }
-    fn crane_dock_query(&self, frame: &SurfaceFrame, order: super::CraneDockQueryOrder) -> super::CraneDockQueryReply { self.query_crane_dock(frame, order) }
-    fn crane_dock_enact(&mut self, frame: &SurfaceFrame, order: super::CraneDockOrder<'_>) -> super::CraneDockResult { self.enact_crane_dock(frame, order) }
-    fn query_displays(&self, frame: &SurfaceFrame, query: crate::DisplayQuery<'_>) { self.dispatch_display_query(frame, query); }
+    fn crane_dock_query(&self, frame: &SurfaceFrame, order: super::CraneDockQueryOrder) -> super::CraneDockQueryReply {
+        super::crane_dock::ReliefDockView::new(&self.strata, &self.shafts, &self.molds).query_crane_dock(frame, order)
+    }
+    fn crane_dock_enact(&mut self, frame: &SurfaceFrame, order: super::CraneDockOrder<'_>) -> super::CraneDockResult {
+        super::crane_dock::ReliefDockBay::new(&self.strata, &self.shafts, &mut self.molds).enact_crane_dock(frame, order)
+    }
+    fn query_displays(&self, frame: &SurfaceFrame, query: crate::DisplayQuery<'_>) {
+        super::crane_dock::ReliefDockView::new(&self.strata, &self.shafts, &self.molds).dispatch_display_query(frame, query);
+    }
     fn inscribe_display(&mut self, anchor: crate::SignAnchor, inscription: crate::SignInscription) -> bool { self.molds.inscribe_display(anchor, inscription) }
 }

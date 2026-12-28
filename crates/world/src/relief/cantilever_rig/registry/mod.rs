@@ -4,6 +4,7 @@ mod molded;
 mod shipyard_ops;
 
 use std::collections::HashMap;
+use glam::Vec3;
 use crate::block::BlockMedium;
 use crate::brick_arena::{ModuleSpec, RawAtom};
 use crate::frame::SurfaceFrame;
@@ -50,30 +51,15 @@ impl RigRegistry {
     }
 
     pub fn capture_sector(&self, gsu: i32, gsv: i32) -> Vec<crate::RigSnapshot> {
-        let (u0, v0) = (gsu * 8, gsv * 8);
-        let mut out: Vec<_> = self
-            .rigs
-            .iter()
-            .filter(|&(&(u, v), _)| u >= u0 && u < u0 + 8 && v >= v0 && v < v0 + 8)
-            .filter_map(|(&(u, v), r)| r.flange().map(|f| f.snapshot_at(u, v, gsu, gsv)))
-            .collect();
-        out.sort_unstable_by_key(crate::RigSnapshot::local_uv);
-        out
+        shipyard_ops::ShipyardCraneOps::capture_sector(&self.rigs, gsu, gsv)
     }
 
     pub fn apply_sector(&mut self, gsu: i32, gsv: i32, rigs: &[crate::RigSnapshot]) {
-        let (u0, v0) = (gsu * 8, gsv * 8);
-        self.rigs.retain(|&(u, v), _| u < u0 || u >= u0 + 8 || v < v0 || v >= v0 + 8);
-        for snap in rigs {
-            let (mast, body) = GridBody::flange_from_snapshot(gsu, gsv, snap);
-            self.rigs.insert(mast, body);
-        }
+        shipyard_ops::ShipyardCraneOps::new(&mut self.rigs).apply_sector(gsu, gsv, rigs);
     }
 
     pub fn collect_modified_sectors(&self, out: &mut Vec<(i32, i32)>) {
-        for &(u, v) in self.rigs.keys() {
-            out.push((u.div_euclid(8), v.div_euclid(8)));
-        }
+        out.extend(self.rigs.keys().map(|&(u, v)| (u.div_euclid(8), v.div_euclid(8))));
     }
 
     pub fn boom_slot_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
@@ -182,16 +168,7 @@ impl RigRegistry {
         }
     }
     pub fn step_slews(&mut self, dt: f32) -> (Vec<(i32, i32)>, bool) {
-        let mut dirty = Vec::new();
-        let mut active = false;
-        for (&mast, rig) in &mut self.rigs {
-            let (changed, still) = rig.with_flange_mut(|mut f| f.step_slew(dt)).unwrap_or((false, false));
-            if changed {
-                dirty.push(mast);
-            }
-            active |= still;
-        }
-        (dirty, active)
+        shipyard_ops::ShipyardCraneOps::new(&mut self.rigs).step_slews(dt)
     }
 
     pub fn settle_slews(&mut self) -> Vec<(i32, i32)> {
@@ -295,5 +272,20 @@ impl RigRegistry {
         delta_steps: i32,
     ) -> Option<(i32, i32)> {
         FlangeRelease::new(&mut self.rigs).adjust_joystick_at(strata, shafts, mast, stick, delta_steps)
+    }
+
+    pub fn nearby_occupied_crane(&self, frame: &SurfaceFrame, probe: Vec3) -> Option<(Vec3, u32, u32)> {
+        shipyard_ops::ShipyardCraneOps::nearby_occupied(&self.rigs, frame, probe)
+    }
+
+    pub fn weld_next_crane_layer(&mut self, frame: &SurfaceFrame, mast_world: Vec3) -> Option<(u32, Vec3, (i32, i32))> {
+        shipyard_ops::ShipyardCraneOps::new(&mut self.rigs).weld_next_layer(frame, mast_world)
+    }
+
+    pub fn coat_docked_crane_hull(&mut self, frame: &SurfaceFrame, mast_world: Vec3, coat: crate::SurfaceCoat) -> Option<(u32, Vec3, (i32, i32))> {
+        shipyard_ops::ShipyardCraneOps::new(&mut self.rigs).coat_docked_hull(frame, mast_world, coat)
+    }
+    pub fn board_clamped_by_id(&self, frame: &SurfaceFrame, craft: crate::CraftIdentity) -> Option<VehicleAssembly> {
+        shipyard_ops::ShipyardCraneOps::board_clamped_by_id(&self.rigs, frame, craft)
     }
 }

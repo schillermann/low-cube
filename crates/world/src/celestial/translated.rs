@@ -146,15 +146,12 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn board_vehicle(&mut self, eye: Vec3, direction: Vec3, holding_block: bool) -> Option<VehicleAssembly> {
         let mut assembly = self.origin.board_vehicle(eye - self.center, direction, holding_block)?;
         assembly.translate_to(assembly.origin() + self.center);
-        if let Some(mast) = assembly.clamped_mast() {
-            assembly = assembly.with_crane_clamp(mast + self.center);
-        }
-        Some(assembly)
+        Some(assembly.clamped_mast().map_or_else(|| assembly.clone(), |m| assembly.clone().with_crane_clamp(m + self.center)))
     }
     fn board_craft_by_id(&mut self, craft: CraftIdentity, near: Vec3) -> Option<VehicleAssembly> {
         let mut assembly = self.origin.board_craft_by_id(craft, near - self.center)?;
         assembly.translate_to(assembly.origin() + self.center);
-        Some(assembly)
+        Some(assembly.clamped_mast().map_or_else(|| assembly.clone(), |m| assembly.clone().with_crane_clamp(m + self.center)))
     }
     fn park_vehicle(&mut self, mut assembly: VehicleAssembly) -> bool {
         assembly.translate_to(assembly.origin() - self.center);
