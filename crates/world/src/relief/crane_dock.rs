@@ -5,18 +5,19 @@ use super::craft_entity::{CraftBlueprint, CraftIdentity};
 use super::terraced::TerracedRelief;
 use super::vehicle_assembly::VehicleAssembly;
 
-/// Read-only crane desk control and vacant-crane range query dispatched across `ReliefElevation`.
+/// Read-only crane desk control, vacant-crane range, and occupied shipyard bay query dispatched across `ReliefElevation`.
 #[derive(Clone, Copy, Debug)]
 pub enum CraneDockQueryOrder {
     AimedControl(Vec3, Vec3),
     NearbyVacant(Vec3),
+    NearbyOccupied(Vec3),
 }
 
 impl CraneDockQueryOrder {
     pub const fn probe_point(&self) -> Vec3 {
         match *self {
             Self::AimedControl(eye, _) => eye,
-            Self::NearbyVacant(origin) => origin,
+            Self::NearbyVacant(origin) | Self::NearbyOccupied(origin) => origin,
         }
     }
 
@@ -24,6 +25,7 @@ impl CraneDockQueryOrder {
         match self {
             Self::AimedControl(eye, dir) => Self::AimedControl(eye + delta, dir),
             Self::NearbyVacant(origin) => Self::NearbyVacant(origin + delta),
+            Self::NearbyOccupied(origin) => Self::NearbyOccupied(origin + delta),
         }
     }
 }
@@ -34,30 +36,42 @@ pub enum CraneDockQueryReply {
     Absent,
     Control(DeskControlCue, Vec3),
     VacantRange(f32),
+    OccupiedRig {
+        mast_world: Vec3,
+        paintable_parts: u32,
+        frame_parts: u32,
+    },
 }
 
 impl CraneDockQueryReply {
     pub fn shifted(self, delta: Vec3) -> Self {
         match self {
             Self::Control(cue, anchor) => Self::Control(cue, anchor + delta),
+            Self::OccupiedRig { mast_world, paintable_parts, frame_parts } => Self::OccupiedRig {
+                mast_world: mast_world + delta,
+                paintable_parts,
+                frame_parts,
+            },
             other => other,
         }
     }
 }
 
-/// Mutable manual crane dock/undock command dispatched across `ReliefElevation`.
+/// Mutable manual crane dock, shipyard auto-weld layer, and whole-hull livery command dispatched across `ReliefElevation`.
 pub enum CraneDockOrder<'a> {
     ToggleClamp(Vec3, Vec3),
     UndockAtMast(Vec3),
     DockAssembly(&'a VehicleAssembly),
     DockById(CraftIdentity, Vec3, Option<&'a CraftBlueprint>),
+    WeldNextLayer(Vec3),
+    CoatDockedHull(Vec3, crate::SurfaceCoat),
 }
 
 impl CraneDockOrder<'_> {
     pub fn probe_point(&self) -> Vec3 {
         match self {
             Self::ToggleClamp(eye, _) => *eye,
-            Self::UndockAtMast(mast) => *mast,
+            Self::UndockAtMast(mast) | Self::WeldNextLayer(mast) | Self::CoatDockedHull(mast, _) => *mast,
             Self::DockAssembly(assembly) => assembly.origin(),
             Self::DockById(_, rig_origin, _) => *rig_origin,
         }
@@ -75,6 +89,8 @@ impl CraneDockOrder<'_> {
             Self::DockById(craft, rig_origin, fallback) => {
                 run(CraneDockOrder::DockById(craft, rig_origin + delta, fallback))
             }
+            Self::WeldNextLayer(mast) => run(CraneDockOrder::WeldNextLayer(mast + delta)),
+            Self::CoatDockedHull(mast, coat) => run(CraneDockOrder::CoatDockedHull(mast + delta, coat)),
         }
     }
 }
@@ -86,6 +102,16 @@ pub enum CraneDockResult {
     Undocked(VehicleAssembly, (i32, i32)),
     Docked(VehicleAssembly, (i32, i32), Vec3),
     DockedCell((i32, i32)),
+    LayerWelded {
+        remaining_frames: u32,
+        layer_world: Vec3,
+        mast: (i32, i32),
+    },
+    HullCoated {
+        painted_parts: u32,
+        mast_world: Vec3,
+        mast: (i32, i32),
+    },
 }
 
 impl CraneDockResult {
@@ -120,6 +146,16 @@ impl CraneDockResult {
                 Self::Docked(assembly, mast, mast_world + delta)
             }
             Self::DockedCell(mast) => Self::DockedCell(mast),
+            Self::LayerWelded { remaining_frames, layer_world, mast } => Self::LayerWelded {
+                remaining_frames,
+                layer_world: layer_world + delta,
+                mast,
+            },
+            Self::HullCoated { painted_parts, mast_world, mast } => Self::HullCoated {
+                painted_parts,
+                mast_world: mast_world + delta,
+                mast,
+            },
         }
     }
 }
@@ -135,6 +171,12 @@ impl TerracedRelief {
                 .molds
                 .nearby_vacant_crane(frame, origin)
                 .map_or(CraneDockQueryReply::Absent, CraneDockQueryReply::VacantRange),
+            CraneDockQueryOrder::NearbyOccupied(probe) => self
+                .molds
+                .nearby_occupied_crane(frame, probe)
+                .map_or(CraneDockQueryReply::Absent, |(mast_world, paintable_parts, frame_parts)| {
+                    CraneDockQueryReply::OccupiedRig { mast_world, paintable_parts, frame_parts }
+                }),
         }
     }
 
@@ -160,6 +202,18 @@ impl TerracedRelief {
                 .molds
                 .dock_craft_by_id(&self.strata, &self.shafts, frame, craft, rig_origin, fallback)
                 .map_or(CraneDockResult::Unchanged, CraneDockResult::DockedCell),
+            CraneDockOrder::WeldNextLayer(mast_world) => self
+                .molds
+                .weld_next_crane_layer(frame, mast_world)
+                .map_or(CraneDockResult::Unchanged, |(remaining_frames, layer_world, mast)| {
+                    CraneDockResult::LayerWelded { remaining_frames, layer_world, mast }
+                }),
+            CraneDockOrder::CoatDockedHull(mast_world, coat) => self
+                .molds
+                .coat_docked_crane_hull(frame, mast_world, coat)
+                .map_or(CraneDockResult::Unchanged, |(painted_parts, mast_world, mast)| {
+                    CraneDockResult::HullCoated { painted_parts, mast_world, mast }
+                }),
         }
     }
 

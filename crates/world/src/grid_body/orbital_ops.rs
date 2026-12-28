@@ -41,6 +41,16 @@ impl<'a> OrbitalFleetSurvey<'a> {
         None
     }
 
+    pub fn aimed_integrity(&self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        for body in self.bodies {
+            let survey = HullSurvey::new(body.structure(), body.blueprint(), body.pose());
+            if let Some(integrity) = survey.aimed_integrity(eye, direction) {
+                return Some(integrity);
+            }
+        }
+        None
+    }
+
     pub fn plan_molded(
         &self,
         eye: Vec3,
@@ -163,6 +173,24 @@ impl<'a> OrbitalFleetMason<'a> {
             }
         }
         false
+    }
+
+    pub fn weld_aimed(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        for body in self.bodies.iter_mut() {
+            if let Some(atom) = body.hull_mason().revise_aimed(eye, direction, |a| a.integrity().weldable().then(|| a.welded())) {
+                return Some(atom.medium());
+            }
+        }
+        None
+    }
+
+    pub fn damage_aimed(&mut self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        for body in self.bodies.iter_mut() {
+            if let Some(atom) = body.hull_mason().revise_aimed(eye, direction, |a| (!a.integrity().frame()).then(|| a.damaged())) {
+                return Some(atom.integrity());
+            }
+        }
+        None
     }
 
     pub fn apply_signal(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {

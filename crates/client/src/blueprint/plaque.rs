@@ -21,7 +21,9 @@ impl<'a> FolioPlaque<'a> {
         match self.view {
             FolioView::Closed => {}
             FolioView::NamingDraft { draft, captured } => self.emit_naming(draft, captured, pose, distance, target),
-            FolioView::RigCatalog { entries, cursor, .. } => self.emit_catalog(entries, *cursor, pose, distance, target),
+            FolioView::RigCatalog { entries, cursor, mode, .. } => {
+                self.emit_catalog(entries, *cursor, *mode, pose, distance, target);
+            }
         }
     }
 
@@ -74,7 +76,15 @@ impl<'a> FolioPlaque<'a> {
             .emit_on_frame("TYPE NAME   ENTER/CLICK: SAVE   BACKSPACE: ERASE   ESC: CANCEL", 0.0, -0.128, 0.016, &tray, target);
     }
 
-    fn emit_catalog(&self, entries: &[SavedBlueprint], cursor: usize, pose: &BodyPose, distance: f32, target: &mut dyn MeshTarget) {
+    fn emit_catalog(
+        &self,
+        entries: &[SavedBlueprint],
+        cursor: usize,
+        mode: super::RigBuildMode,
+        pose: &BodyPose,
+        distance: f32,
+        target: &mut dyn MeshTarget,
+    ) {
         let tray = pose.view_frame().shifted(0.0, 0.01, distance);
         tray.emit_framed_plaque(
             0.295,
@@ -84,8 +94,9 @@ impl<'a> FolioPlaque<'a> {
             Vec3::new(0.88, 0.72, 0.26),
             target,
         );
-        PixelStamp::new(0.0028, 0.0028, Vec3::new(0.72, 1.48, 1.65))
-            .emit_on_frame("CRANE BLUEPRINT BUILD", 0.0, 0.205, 0.016, &tray, target);
+        let header = format!("CRANE BLUEPRINT  //  {}", mode.caption());
+        PixelStamp::new(0.0026, 0.0026, Vec3::new(0.72, 1.48, 1.65))
+            .emit_on_frame(&header, 0.0, 0.205, 0.016, &tray, target);
 
         if entries.is_empty() {
             PixelStamp::new(0.0023, 0.0023, Vec3::new(1.48, 1.36, 1.12))

@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{MeshTarget, PlannedMount, Quad};
-use super::projection::{HoloProjection, HOLO_CRIMSON, HOLO_CYAN};
+use super::projection::{HoloProjection, HOLO_CRIMSON};
 
 const BUILD_SLICES: usize = 8;
 
@@ -39,11 +39,6 @@ impl<P> TintedProjection<P> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(origin: P, tint: Vec3) -> Self {
         Self { origin, tint }
-    }
-
-    /// Secondary constructor matching the Excavate-mode cyan marker hue.
-    pub const fn excavate_cyan(origin: P) -> Self {
-        Self::new(origin, HOLO_CYAN)
     }
 
     /// Secondary constructor re-tinting any wrapped hologram into crimson warning hue for unbreakable ore.

@@ -121,6 +121,22 @@ A minimalist, high-performance voxel survival sandbox set on discrete cubic plan
 - **Transit & Animation**: Ancient circular portals bridging distinct cube worlds. Stepping into a Ring Gate initiates a hyper-space wormhole / tunnel animation.
 - **Technical Role**: The tunnel sequence serves as an in-game loading transition, masking network handoff between server processes and chunk streaming.
 
+### 4.7 Space-Age Construction, Refining, Hull Coating & EVA Repair
+- **Hard-Sci-Fi Two-Class Building (No Magic Replicators)**:
+  - **Natural & Earthen Materials (`TurfEarth`, `Sand`, `QuarriedStone`, `RawTimber`, `PlanedPlanks`)**: Held directly in the survivor's hand and placed physically in one click with tactile material feedback and zero sci-fi beam effects.
+  - **Aerospace & Industrial Construction (`AlloyHull`, `TitaniumHull`, `CarbonSilicate`, Spacecraft Fixtures & Machines)**: Placing a construction block sets an open, reversible **metallic structural frame** (`HullIntegrity::Frame`) guided by crisp industrial alignment lasers rather than glowing holographic fields. Completing the block requires the handheld **Arc-Welding Tool (`WeldNozzle`)**, which fuses plating over the frame in a rapid orange-white arc flash and consumes refined feedstock—supporting fluid two-handed construction (left hand sets blocks/frames, right hand welds).
+- **Unified Hull Damage & Zero-G EVA Repair**:
+  - Structural impacts, hard landings, or re-entry heat degrade construction blocks through a single unified integrity model (`Intact` → `Damaged` → `Frame`) without erasing their molded shape (`RampWedge`, `HullPlate`, `FinPlate`, etc.).
+  - Survivors engage `MagBoots` to walk exterior hulls in vacuum or gravity, visually locate exposed structural skeletons, and arc-weld breaches back to airtight `Intact` condition. Freshly welded repairs appear as bare metal (`SurfaceCoat::Bare`) until recoated.
+- **Four-Station ISO Shipyard Pipeline (Identical Hardware on Earth & in Space)**:
+  - **`ArcFurnace` (`ARC SMELTER`)**: Converts raw mined ores and planetary crust into standardized aerospace feedstock via rapid electric-arc pulses—producing terrestrial `AlloyHull` and sintered `CarbonSilicate` at `1.00 ATM`, while unlocking vacuum-refined `TitaniumBillet` (`SPACE TITANIUM`) exclusively in vacuum (`0.00 ATM`).
+  - **`AssemblyBench` (`MACHINE SHOP`)**: Stationary metal 3D printer and CNC workstation fabricating complex precision assemblies (chemical `RocketNozzle`s, `FusionTorch` drives, `FlightConsole`s, `RocketCamera`s, `CockpitHatch`es, `LandingLeg`s, and Multi-Tool attachments) from refined feedstock and electronics.
+  - **`ChromaSynth` (`HULL COAT UNIT`)**: Armored 5-cartridge mineral-oxide coating station (`Signal Red`, `Hazard Yellow`, `Cobalt Blue`, `Ceramic White`, `Matte Black`) synthesizing pressurized vacuum-cured ceramic-polymer canisters directly from raw minerals. The universal handheld `COAT NOZZLE` blends all 15 tones live at equal dose cost across both spacecraft hulls and terrestrial builds (including wood and stone), while crane-adjacent units support full-hull livery application for docked spacecraft.
+  - **`SuitFoundry`**: Dedicated EVA fabrication bench producing `MagBoots`, `EvaJetpack`, and `GCompressionVest`.
+- **Shipyard Gantry Assembly & Earth-to-Orbit Fleet**:
+  - Spacecraft blueprints—starting from the compact, unpainted bare-alloy `EARTH STARTER` chemical prototype up through `UNN VANGUARD`, `UNN ASCENT POD`, and vacuum-forged `MCRN DART`—are constructed on the `CantileverRig` crane gantry as physical frameworks welded section-by-section.
+  - See the phased implementation checklist in [EXPANSE_CONSTRUCTION_AND_REFINING_PLAN.md](EXPANSE_CONSTRUCTION_AND_REFINING_PLAN.md).
+
 ---
 
 ## 5. Technical Architecture & Constraints

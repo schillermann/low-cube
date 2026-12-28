@@ -20,6 +20,7 @@ impl EvaKitSatchel {
 impl StartingSatchel for EvaKitSatchel {
     fn provision(&self, satchel: BeltSatchel) -> BeltSatchel {
         satchel
+            .with_stowed_relic(HeldRelic::WeldTorch, 1)
             .with_stowed_relic(HeldRelic::CantileverCrane, 1)
             .with_stowed_relic(HeldRelic::FieldCamera, 1)
             .with_stowed_relic(HeldRelic::VehicleBlueprint, 1)

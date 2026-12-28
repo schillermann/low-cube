@@ -160,6 +160,9 @@ impl Face for ForestedFace {
     fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
         self.origin.aimed_surface_coat(eye, direction)
     }
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        self.origin.aimed_surface_integrity(eye, direction)
+    }
 
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         self.forest
@@ -176,16 +179,8 @@ impl Face for ForestedFace {
     }
 
     fn cast_litter(&mut self, eye: Vec3, direction: Vec3, find: SurfaceFind) -> bool {
-        if !find.gathered() {
-            return false;
-        }
         let forest = self.forest.get_mut().expect("SectorForest lock poisoned");
-        let landing = LitterLanding::new(self.origin.as_ref(), self.frame);
-        let Some(spot) = landing.resolve(eye, direction, forest) else {
-            return false;
-        };
-        forest.append_litter(spot, find, self.origin.as_ref(), self.frame);
-        true
+        LitterLanding::new(self.origin.as_ref(), self.frame).cast_into(eye, direction, find, forest)
     }
 
     fn plan_molded_block(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> Option<PlannedMount> {
@@ -210,6 +205,12 @@ impl Face for ForestedFace {
 
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
         self.origin.coat_surface(eye, direction, coat)
+    }
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.origin.weld_frame(eye, direction)
+    }
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        self.origin.damage_hull(eye, direction)
     }
 
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {

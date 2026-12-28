@@ -22,7 +22,7 @@ impl ChromaRecipe {
         Self { recipe_idx, product, coat, ingredients }
     }
 
-    /// Complete catalog of the 5 primary pigment canisters synthesized at the Chemo-Synthesizer.
+    /// Complete catalog of the 5 vacuum-rated ceramic-polymer hull-coat cartridges (`HULL COAT UNIT // CS-05`).
     pub const CATALOG: [Self; 5] = [
         Self::new(
             39,
@@ -34,7 +34,7 @@ impl ChromaRecipe {
             41,
             HeldRelic::YellowPigment,
             SurfaceCoat::HazardYellow,
-            &[(HeldRelic::GoldOre, 1), (HeldRelic::ExcavatedEarth, 1)],
+            &[(HeldRelic::IronOre, 1), (HeldRelic::QuarriedStone, 1)],
         ),
         Self::new(
             42,
@@ -52,7 +52,7 @@ impl ChromaRecipe {
             37,
             HeldRelic::BlackPigment,
             SurfaceCoat::Charcoal,
-            &[(HeldRelic::ExcavatedEarth, 2)],
+            &[(HeldRelic::CrustBlock, 1), (HeldRelic::ExcavatedEarth, 1)],
         ),
     ];
 

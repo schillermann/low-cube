@@ -94,6 +94,9 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
         self.origin.aimed_surface_coat(eye - self.center, direction)
     }
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        self.origin.aimed_surface_integrity(eye - self.center, direction)
+    }
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome { self.origin.strike_timber(eye - self.center, direction) }
     fn forage_surface(&mut self, eye: Vec3, direction: Vec3) -> SurfaceFind { self.origin.forage_surface(eye - self.center, direction) }
     fn cast_surface_find(&mut self, eye: Vec3, direction: Vec3, find: SurfaceFind) -> bool { self.origin.cast_surface_find(eye - self.center, direction, find) }
@@ -105,6 +108,12 @@ impl<W: WorldEarthworks> WorldEarthworks for TranslatedWorld<W> {
     }
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
         self.origin.coat_surface(eye - self.center, direction, coat)
+    }
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.origin.weld_frame(eye - self.center, direction)
+    }
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        self.origin.damage_hull(eye - self.center, direction)
     }
     fn inscribe_display(
         &mut self,

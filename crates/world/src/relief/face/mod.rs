@@ -108,4 +108,33 @@ impl FacetedReliefFace {
     fn refresh_neighborhood(&mut self, cu: i32, cv: i32, half: i32, radius: i32) {
         self.cache.refresh_neighborhood(cu, cv, half, radius, &self.domain.frame, self.domain.relief.as_ref(), &self.palette);
     }
+
+    fn scan_column_world(
+        &self,
+        base: glam::Vec3,
+        up_step: glam::Vec3,
+        overhead_probes: usize,
+        out_solid: &mut [bool],
+    ) -> bool {
+        let (u0, v0) = self.domain.frame.decompose(base);
+        let (u1, v1) = self.domain.frame.decompose(base + up_step);
+        if (u1 - u0).abs() < 1e-4 && (v1 - v0).abs() < 1e-4 {
+            let elev0 = self.domain.frame.elevation_of(base);
+            let d_elev = self.domain.frame.elevation_of(base + up_step) - elev0;
+            return self.domain.relief.scan_column_opacity(u0, v0, elev0, d_elev, overhead_probes, out_solid);
+        }
+        for (step, slot) in out_solid.iter_mut().enumerate() {
+            *slot = self.domain.relief.solid_at_world(&self.domain.frame, base + up_step * (step as f32));
+        }
+        if out_solid.last().copied().unwrap_or(false) {
+            return false;
+        }
+        let top_step = out_solid.len();
+        for probe in 0..overhead_probes {
+            if self.domain.relief.solid_at_world(&self.domain.frame, base + up_step * ((top_step + probe) as f32)) {
+                return false;
+            }
+        }
+        true
+    }
 }

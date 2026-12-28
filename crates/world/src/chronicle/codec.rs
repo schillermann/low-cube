@@ -138,6 +138,16 @@ impl<'a> FactCodec<'a> {
                 anchor.inscribe(out);
                 inscription.inscribe(out);
             }
+            WorldFact::FrameWelded { eye, direction } => {
+                out.push(23);
+                WireVector::new(eye).inscribe(out);
+                WireVector::new(direction).inscribe(out);
+            }
+            WorldFact::HullDamaged { eye, direction } => {
+                out.push(24);
+                WireVector::new(eye).inscribe(out);
+                WireVector::new(direction).inscribe(out);
+            }
         }
     }
 }

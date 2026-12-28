@@ -93,6 +93,9 @@ impl Face for FacetedReliefFace {
     fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
         self.domain.aimed_surface_coat(self.cache.half_blocks(), eye, direction)
     }
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        self.domain.aimed_surface_integrity(self.cache.half_blocks(), eye, direction)
+    }
 
     fn plan_molded_block(&self, eye: Vec3, direction: Vec3, avatar_pos: Vec3, mold: BlockMold) -> Option<PlannedMount> {
         self.domain.plan_molded(self.cache.half_blocks(), eye, direction, avatar_pos, mold)
@@ -120,13 +123,27 @@ impl Face for FacetedReliefFace {
 
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> bool {
         let half = self.cache.half_blocks();
-        let Some(domain) = self.domain.coat_surface(half, eye, direction, coat) else {
-            return false;
-        };
+        let Some(domain) = self.domain.coat_surface(half, eye, direction, coat) else { return false };
         if let super::super::AlteredDomain::Terrain((cu, cv)) = domain {
             self.refresh_neighborhood(cu, cv, half, 2);
         }
         true
+    }
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        let half = self.cache.half_blocks();
+        let (med, domain) = self.domain.weld_frame(half, eye, direction)?;
+        if let super::super::AlteredDomain::Terrain((cu, cv)) = domain {
+            self.refresh_neighborhood(cu, cv, half, 2);
+        }
+        Some(med)
+    }
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        let half = self.cache.half_blocks();
+        let (next, domain) = self.domain.damage_hull(half, eye, direction)?;
+        if let super::super::AlteredDomain::Terrain((cu, cv)) = domain {
+            self.refresh_neighborhood(cu, cv, half, 2);
+        }
+        Some(next)
     }
 
     fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {
@@ -236,26 +253,7 @@ impl Face for FacetedReliefFace {
     }
 
     fn scan_opaque_column(&self, base: Vec3, up_step: Vec3, overhead_probes: usize, out_solid: &mut [bool]) -> bool {
-        let (u0, v0) = self.domain.frame.decompose(base);
-        let (u1, v1) = self.domain.frame.decompose(base + up_step);
-        if (u1 - u0).abs() < 1e-4 && (v1 - v0).abs() < 1e-4 {
-            let elev0 = self.domain.frame.elevation_of(base);
-            let d_elev = self.domain.frame.elevation_of(base + up_step) - elev0;
-            return self.domain.relief.scan_column_opacity(u0, v0, elev0, d_elev, overhead_probes, out_solid);
-        }
-        for (step, slot) in out_solid.iter_mut().enumerate() {
-            *slot = self.opaque_at(base + up_step * (step as f32));
-        }
-        if out_solid.last().copied().unwrap_or(false) {
-            return false;
-        }
-        let top_step = out_solid.len();
-        for probe in 0..overhead_probes {
-            if self.opaque_at(base + up_step * ((top_step + probe) as f32)) {
-                return false;
-            }
-        }
-        true
+        self.scan_column_world(base, up_step, overhead_probes, out_solid)
     }
 
     fn confine_beneath_crust(&self, point: Vec3) -> Vec3 {

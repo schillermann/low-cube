@@ -113,32 +113,39 @@ impl<D: PaneDisplay> PaneDisplay for BezelFrame<D> {
     }
 }
 
-/// `PaneDisplay` decorator painting the Port (left) giant 2-line GO / NO-GO status tile (`2` fields).
+/// `PaneDisplay` decorator painting the Port (left) giant 2-line GO / NO-GO / HULL BREACH status tile (`3` fields).
 struct StatusTile<D> {
     origin: D,
     readiness: LaunchReadiness,
+    hull: world::HullBreachState,
 }
 
 impl<D> StatusTile<D> {
-    const fn new(origin: D, readiness: LaunchReadiness) -> Self {
-        Self { origin, readiness }
+    const fn new(origin: D, readiness: LaunchReadiness, hull: world::HullBreachState) -> Self {
+        Self { origin, readiness, hull }
     }
 }
 
 impl<D: PaneDisplay> PaneDisplay for StatusTile<D> {
     fn paint(&self, canvas: &MonitorCanvas, target: &mut dyn MeshTarget) {
         self.origin.paint(canvas, target);
-        let (headline, subline, head_col, sub_col) = if self.readiness.weightless() {
-            ("0G GO", "ORBITAL", CYAN, ICE)
+        let (frames, damaged) = self.hull.counts();
+        let (headline, subline, head_col, sub_col) = if self.hull.breached() {
+            ("HULL BREACH", format!("FRAMES {frames}"), CRIMSON, AMBER)
+        } else if damaged > 0 {
+            ("HULL DMG", format!("PATCH {damaged}"), AMBER, ICE)
+        } else if self.readiness.weightless() {
+            ("0G GO", "ORBITAL".to_owned(), CYAN, ICE)
         } else if self.readiness.capable() {
-            ("GO", "LIFT READY", EMERALD, ICE)
+            ("GO", "LIFT READY".to_owned(), EMERALD, ICE)
         } else if self.readiness.cargo_overloaded() {
-            ("NO-GO", "OVERWEIGHT", CRIMSON, AMBER)
+            ("NO-GO", "OVERWEIGHT".to_owned(), CRIMSON, AMBER)
         } else {
-            ("NO-GO", "LOW THRUST", CRIMSON, AMBER)
+            ("NO-GO", "LOW THRUST".to_owned(), CRIMSON, AMBER)
         };
-        canvas.stamp(headline, 0.0076, 0.052, head_col, target);
-        canvas.stamp(subline, 0.0044, -0.058, sub_col, target);
+        let head_scale = if self.hull.breached() { 0.0052 } else { 0.0076 };
+        canvas.stamp(headline, head_scale, 0.052, head_col, target);
+        canvas.stamp(&subline, 0.0044, -0.058, sub_col, target);
     }
 }
 
@@ -233,11 +240,12 @@ impl LaunchMonitor {
     }
 
     pub(super) fn emit(&self, target: &mut dyn MeshTarget) {
-        let ready = self.readiness.capable();
+        let hull = self.triptych.hull_breach();
+        let ready = self.readiness.capable() && !hull.breached();
         let accent = if ready { CYAN } else { CRIMSON };
         let well = if ready { CYAN_WELL } else { CRIMSON_WELL };
         self.triptych.present_panes(|[port, center, stbd]| {
-            let left = StatusTile::new(BezelFrame::new(ObsidianPane::new(well), accent), self.readiness);
+            let left = StatusTile::new(BezelFrame::new(ObsidianPane::new(well), accent), self.readiness, hull);
             let mid = TwrTile::new(BezelFrame::new(ObsidianPane::new(well), accent), self.readiness);
             let right = PayloadTile::new(BezelFrame::new(ObsidianPane::new(well), accent), self.readiness);
             MonitorCanvas::from_screen(port).paint_with(&left, target);

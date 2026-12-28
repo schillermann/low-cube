@@ -109,6 +109,16 @@ impl<S: PalmStrike> PalmStrike for FreePalmStrike<S> {
         if dig.untouched()
             && !dig.grip().any_held()
             && world
+                .aimed_surface_integrity(reach.eye(), reach.view_dir())
+                .is_some_and(world::HullIntegrity::frame)
+        {
+            if world.harvest_surface(reach.eye(), reach.view_dir()).is_some() {
+                return (satchel, attire, dig.with_grip(DigGrip::idle()), rhythm, true);
+            }
+        }
+        if dig.untouched()
+            && !dig.grip().any_held()
+            && world
                 .aimed_surface_medium(reach.eye(), reach.view_dir())
                 .is_some_and(|m| m.instant_pickup() && m != world::BlockMedium::FieldCamera)
         {

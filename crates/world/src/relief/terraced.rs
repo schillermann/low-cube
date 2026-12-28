@@ -178,20 +178,14 @@ impl ReliefElevation for TerracedRelief {
     }
 
     fn coat_layer(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<super::AlteredDomain> {
-        if let Some(domain) = self.molds.coat_layer(u, v, layer_elev, coat) {
-            return Some(domain);
-        }
         let ground_top = (self.elevation_at(u, v) as f32) * 0.5;
-        if !coat.painted() || layer_elev >= ground_top - 0.06 || !self.shafts.diggable_at(&self.strata, u, v, layer_elev) {
-            return None;
-        }
-        let medium = self.molds.layer_medium_at(&self.strata, &self.shafts, u, v, layer_elev);
-        let atom = RawAtom::full_cube(medium).with_coat(coat);
-        let _ = atom.paintable().then_some(())?;
-        let _ = self.shafts.excavate_layer(&self.strata, &mut self.molds, u, v, layer_elev)?;
-        self.stack_molded_cell(u, v, layer_elev, atom).then_some(super::AlteredDomain::Terrain((u, v)))
+        let sub = layer_elev < (self.crust_floor_at(u, v) as f32) * 0.5 + 0.1;
+        self.molds.coat_surface_or_stratum(&self.strata, &mut self.shafts, u, v, layer_elev, ground_top, sub, coat)
     }
+    fn weld_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<(BlockMedium, super::AlteredDomain)> { self.molds.weld_layer(u, v, layer_elev) }
+    fn damage_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<(crate::HullIntegrity, super::AlteredDomain)> { self.molds.damage_layer(u, v, layer_elev) }
     fn layer_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> crate::SurfaceCoat { self.molds.layer_coat_at(u, v, layer_elev) }
+    fn layer_integrity_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::HullIntegrity> { self.molds.layer_integrity_at(u, v, layer_elev) }
 
     fn adjust_rig_at(&mut self, u: i32, v: i32, delta_steps: i32, rotate_quarter: bool) -> (bool, (i32, i32)) {
         self.molds.adjust_rig(&self.strata, &self.shafts, u, v, delta_steps, rotate_quarter)

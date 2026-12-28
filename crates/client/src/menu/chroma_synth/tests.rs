@@ -57,6 +57,8 @@ fn chroma_synth_opens_on_placed_machine_and_synthesizes_primary_pigment_into_inv
     let mut manifest = avatar.snapshot_manifest();
     manifest.credit_code(HeldRelic::ExcavatedEarth.code(), 4);
     manifest.credit_code(HeldRelic::IronOre.code(), 2);
+    manifest.credit_code(HeldRelic::QuarriedStone.code(), 2);
+    manifest.credit_code(HeldRelic::CrustBlock.code(), 1);
     avatar.commit_manifest(manifest);
 
     let eye = stand + Vec3::Y * 1.62;
@@ -82,11 +84,20 @@ fn chroma_synth_opens_on_placed_machine_and_synthesizes_primary_pigment_into_inv
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::IronOre.code()), 1);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 3);
 
-    // Step up once wraps to idx 4 (Matte Black): 2x Earth -> +32 ml BlackPigment
+    // Step down to idx 1 (Hazard Yellow): 1x IronOre + 1x QuarriedStone (no GoldOre!) -> +32 ml YellowPigment
+    modal.handle_key(KeyCode::KeyS, false, &surface, &mut avatar);
+    modal.handle_key(KeyCode::Enter, false, &surface, &mut avatar);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::YellowPigment.code()), 32);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::IronOre.code()), 0);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::QuarriedStone.code()), 1);
+
+    // Step up twice wraps to idx 4 (Charcoal): 1x CrustBlock + 1x Earth -> +32 ml BlackPigment
+    modal.handle_key(KeyCode::KeyW, false, &surface, &mut avatar);
     modal.handle_key(KeyCode::KeyW, false, &surface, &mut avatar);
     modal.handle_key(KeyCode::Enter, false, &surface, &mut avatar);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::BlackPigment.code()), 32);
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 1);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::CrustBlock.code()), 0);
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::ExcavatedEarth.code()), 2);
 
     modal.toggle_escape(&surface);
     assert!(!modal.open());
@@ -111,6 +122,16 @@ fn glass_slate_moves_pigments_to_chroma_synth_and_lists_machine_in_machines_tab(
         }
     }
     assert!(found_machine, "ChromaSynth must be buildable from the Glass Slate MACHINES tab");
+
+    let mut empty = world::SatchelManifest::empty();
+    assert!(!empty.apply_recipe(53), "ChromaSynth recipe #53 must fail without smelted AlloyHull + CopperOre");
+    let mut stock = world::SatchelManifest::empty();
+    stock.credit_code(HeldRelic::AlloyHull.code(), 2);
+    stock.credit_code(HeldRelic::CopperOre.code(), 2);
+    assert!(stock.apply_recipe(53), "ChromaSynth recipe #53 must craft from 2x AlloyHull + 2x CopperOre");
+    assert_eq!(stock.count_of(HeldRelic::ChromaSynth.code()), 1);
+    assert_eq!(stock.count_of(HeldRelic::AlloyHull.code()), 0);
+    assert_eq!(stock.count_of(HeldRelic::CopperOre.code()), 0);
 }
 
 #[test]
@@ -127,16 +148,16 @@ fn selecting_chroma_synth_in_glass_slate_switches_from_coat_nozzle_and_projects_
     let mut avatar = MultiToolAvatar::wrapping(Box::new(slate), bindings);
     avatar.land_on_world(&mut world);
     let mut manifest = avatar.snapshot_manifest();
-    manifest.credit_code(HeldRelic::ExcavatedEarth.code(), 6);
+    manifest.credit_code(HeldRelic::AlloyHull.code(), 2);
+    manifest.credit_code(HeldRelic::CopperOre.code(), 2);
     manifest.credit_code(HeldRelic::PigmentNozzle.code(), 1);
     avatar.commit_manifest(manifest);
     avatar.mount_nozzle(ToolNozzle::PigmentNozzle);
     avatar.rotate_view(0.0, 42.0_f32.to_radians() / 0.0025);
 
-    // Open Glass Slate (C -> HullParts), move right to MACHINES, down to CHEMO-SYNTHESIZER, press Enter
+    // Open Glass Slate (C -> HullParts), move right to MACHINES (ChromaSynth floats first via ReadyFirstCatalog), press Enter
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyD)));
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyS)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
 
     assert!(avatar.stance().constructing_mode(), "Selecting a machine in Glass Slate must enter Construct mode");

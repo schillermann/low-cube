@@ -3,18 +3,23 @@ mod bundled;
 mod plaque;
 mod saved;
 mod sheet;
+mod shipyard;
+#[cfg(test)]
+mod shipyard_tests;
 
 use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{CraftBlueprint, MeshTarget, PlanetaryWorld};
 use crate::attire::{BeltSatchel, BodyPose, EvaAttire};
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
+use crate::menu::{CargoLedger, DiskCargoLedger};
 pub use self::archive::{BlueprintArchive, DirectoryBlueprints};
 #[cfg(test)]
 pub use self::archive::MemoryBlueprints;
 use self::bundled::BundledBlueprints;
 use self::plaque::FolioPlaque;
 pub use self::saved::SavedBlueprint;
+pub use self::shipyard::{CraneWeldSweep, RigBuildMode};
 
 const MAX_NAME_CHARS: usize = 24;
 
@@ -29,23 +34,36 @@ pub enum FolioView {
         entries: Vec<SavedBlueprint>,
         cursor: usize,
         aim: (Vec3, Vec3),
+        mode: RigBuildMode,
     },
 }
 
-/// Interactive blueprint folio handling custom vehicle naming, persistent storage, and crane blueprint construction.
+/// Interactive blueprint folio handling custom vehicle naming, persistent storage, strict shipyard crane construction, and automated welding (`4` fields).
 pub struct BlueprintFolio {
     view: FolioView,
     archive: Box<dyn BlueprintArchive>,
+    cargo: Box<dyn CargoLedger>,
+    sweep: CraneWeldSweep,
 }
 
 impl BlueprintFolio {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(view: FolioView, archive: Box<dyn BlueprintArchive>) -> Self {
-        Self { view, archive }
+    pub fn with_shipyard(
+        view: FolioView,
+        archive: Box<dyn BlueprintArchive>,
+        cargo: Box<dyn CargoLedger>,
+        sweep: CraneWeldSweep,
+    ) -> Self {
+        Self { view, archive, cargo, sweep }
     }
 
     pub fn with_archive(archive: Box<dyn BlueprintArchive>) -> Self {
-        Self::new(FolioView::Closed, archive)
+        Self::with_shipyard(
+            FolioView::Closed,
+            archive,
+            Box::new(DiskCargoLedger::at_path(std::path::PathBuf::from("worlds/cargo.toml"))),
+            CraneWeldSweep::idle(),
+        )
     }
 
     pub fn profile() -> Self {
@@ -77,7 +95,18 @@ impl BlueprintFolio {
             entries,
             cursor: 0,
             aim: (eye, view_dir),
+            mode: RigBuildMode::AutoWeld,
         };
+    }
+
+    pub fn step_crane_weld(&mut self, dt: f32, world: &mut dyn PlanetaryWorld) -> bool {
+        let was_active = self.sweep.active();
+        self.sweep = self.sweep.step(dt, world);
+        was_active
+    }
+
+    pub fn emit_crane_weld(&self, target: &mut dyn MeshTarget) {
+        self.sweep.emit_arc(target);
     }
 
     pub fn append_text(&mut self, typed: &str) -> bool {
@@ -143,9 +172,13 @@ impl BlueprintFolio {
                 }
                 _ => true,
             },
-            FolioView::RigCatalog { entries, cursor, .. } => {
+            FolioView::RigCatalog { entries, cursor, mode, .. } => {
                 if trigger == InputTrigger::Key(KeyCode::Escape) {
                     self.close();
+                    return true;
+                }
+                if trigger == InputTrigger::Key(KeyCode::KeyF) {
+                    *mode = mode.toggled();
                     return true;
                 }
                 if bindings.matches(ControlAction::Satchel, trigger) {
@@ -239,23 +272,20 @@ impl BlueprintFolio {
         attire: EvaAttire,
         world: &mut dyn PlanetaryWorld,
     ) -> (BeltSatchel, EvaAttire, bool) {
-        let FolioView::RigCatalog { entries, cursor, aim } = &self.view else {
+        let FolioView::RigCatalog { entries, cursor, aim, mode } = &self.view else {
             return (satchel, attire, false);
         };
         if entries.is_empty() {
             return (satchel, attire, false);
         };
-        let selected = &entries[*cursor % entries.len()];
-        if !selected.buildable(&satchel, attire) {
+        let selected = entries[*cursor % entries.len()].clone();
+        let (aim_pair, build_mode) = (*aim, *mode);
+        let Some((ns, na, sweep)) = self::shipyard::CraneBuildOrder::new(self.cargo.as_mut())
+            .enact(&selected, aim_pair, build_mode, satchel, attire, world)
+        else {
             return (satchel, attire, false);
-        }
-        let manifest = selected.manifest();
-        if !world.build_rig_blueprint(aim.0, aim.1, selected.blueprint()) {
-            return (satchel, attire, false);
-        }
-        let (ns, na) = satchel
-            .consume_manifest(&manifest, attire)
-            .expect("verified buildable blueprint manifest");
+        };
+        self.sweep = sweep;
         self.close();
         (ns, na, true)
     }

@@ -1,86 +1,8 @@
 use crate::{
-    BlockMedium, CornerHeading, GridCell, HatchPose, MoldArchetype, NaturalCrown, SurfaceCoat,
+    BlockMedium, GridCell, HatchPose, HullIntegrity, MoldArchetype, NaturalCrown, SurfaceCoat,
     TurfSod, WedgeHeading, NATURAL_OVERHANG_STAMP,
 };
-
-/// Granular settling behavior flag stored directly in `RawAtom` without heap indirection.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum GranularFlag {
-    Rigid,
-    Granular,
-}
-
-impl GranularFlag {
-    pub const fn for_medium(medium: BlockMedium) -> Self {
-        if medium.settles_under_gravity() {
-            Self::Granular
-        } else {
-            Self::Rigid
-        }
-    }
-
-    pub const fn granular(self) -> bool {
-        matches!(self, Self::Granular)
-    }
-}
-
-/// Unboxed 3D mold or natural crown orientation of a `0.5 m` `RawAtom`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum AtomKind {
-    Molded {
-        archetype: MoldArchetype,
-        heading: WedgeHeading,
-        corner: CornerHeading,
-    },
-    Crown(NaturalCrown),
-}
-
-impl AtomKind {
-    pub const fn molded(archetype: MoldArchetype, heading: WedgeHeading) -> Self {
-        Self::Molded {
-            archetype,
-            heading,
-            corner: heading.corner(),
-        }
-    }
-
-    pub fn rotated_quarter(self) -> Self {
-        match self {
-            Self::Molded { archetype, heading, corner } => Self::Molded {
-                archetype,
-                heading: heading.rotated_ccw(),
-                corner: corner.rotated_ccw(),
-            },
-            Self::Crown(crown) => Self::Crown(crown.rotated_quarter()),
-        }
-    }
-}
-
-/// Combined biological sod and painted surface coat encapsulated in a `RawAtom` (`2` fields, `Copy`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct AtomFinish {
-    sod: TurfSod,
-    coat: SurfaceCoat,
-}
-
-impl AtomFinish {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(sod: TurfSod, coat: SurfaceCoat) -> Self {
-        Self { sod, coat }
-    }
-
-    pub const fn bare(sod: TurfSod) -> Self {
-        Self::new(sod, SurfaceCoat::Bare)
-    }
-
-    pub const fn coat(self) -> SurfaceCoat {
-        self.coat
-    }
-
-    pub const fn with_coat(self, coat: SurfaceCoat) -> Self {
-        Self::new(self.sod, coat)
-    }
-}
+use super::atom_state::{AtomFinish, AtomKind, GranularFlag};
 
 /// Unboxed `0.5 m` voxel atom (`4` private fields, `Copy`, `0` heap pointers).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -138,6 +60,7 @@ impl RawAtom {
         let arch = MoldArchetype::from_code(stamp[0]);
         let heading = WedgeHeading::from_code(stamp[1]);
         let coat = SurfaceCoat::from_packed(stamp[1]);
+        let integrity = HullIntegrity::from_packed(stamp[1]);
         let sod = if verdant && matches!(medium, BlockMedium::TurfEarth) {
             TurfSod::verdant()
         } else {
@@ -147,7 +70,7 @@ impl RawAtom {
             medium,
             AtomKind::molded(arch, heading),
             GranularFlag::for_medium(medium),
-            AtomFinish::new(sod, coat),
+            AtomFinish::with_integrity(sod, coat, integrity),
         )
     }
 
@@ -160,12 +83,28 @@ impl RawAtom {
     pub const fn granular(self) -> GranularFlag { self.granular }
     pub const fn kind(self) -> AtomKind { self.kind }
     pub const fn coat(self) -> SurfaceCoat { self.finish.coat() }
+    pub const fn integrity(self) -> HullIntegrity { self.finish.integrity() }
+    pub const fn airtight(self) -> bool { self.finish.integrity().airtight() }
     pub const fn with_coat(mut self, coat: SurfaceCoat) -> Self {
         self.finish = self.finish.with_coat(coat);
         self
     }
+    pub const fn with_integrity(mut self, integrity: HullIntegrity) -> Self {
+        self.finish = self.finish.with_hull_integrity(integrity);
+        self
+    }
+    /// Completes an unwelded `Frame` or repairs a `Damaged` hull plate back to `Intact` in fresh bare metal (`SurfaceCoat::Bare`).
+    pub const fn welded(mut self) -> Self {
+        self.finish = AtomFinish::with_integrity(self.finish.sod(), SurfaceCoat::Bare, HullIntegrity::Intact);
+        self
+    }
+    /// Degrades hull integrity one stage (`Intact -> Damaged -> Frame`) while preserving exact archetype and heading.
+    pub const fn damaged(mut self) -> Self {
+        self.finish = self.finish.with_hull_integrity(self.finish.integrity().degraded());
+        self
+    }
     pub const fn paintable(self) -> bool {
-        !self.settles_under_gravity() && !self.medium.indestructible()
+        self.finish.integrity().intact() && !self.settles_under_gravity() && !self.medium.indestructible()
     }
     pub const fn settles_under_gravity(self) -> bool { self.granular.granular() }
 
@@ -179,9 +118,13 @@ impl RawAtom {
     pub const fn stamp(self) -> [u8; 3] {
         match self.kind {
             AtomKind::Molded { archetype, heading, .. } => {
-                [archetype.code(), self.finish.coat.pack_heading(heading), self.medium.code()]
+                [archetype.code(), self.finish.pack_heading(heading), self.medium.code()]
             }
-            AtomKind::Crown(_) => [NATURAL_OVERHANG_STAMP, self.finish.coat.code() << 2, self.medium.code()],
+            AtomKind::Crown(_) => [
+                NATURAL_OVERHANG_STAMP,
+                self.finish.pack_crown(),
+                self.medium.code(),
+            ],
         }
     }
 
@@ -190,20 +133,20 @@ impl RawAtom {
     }
 
     pub const fn verdant_turf(self) -> bool {
-        self.fertile_soil() && self.finish.sod.verdant_coat()
+        self.fertile_soil() && self.finish.sod().verdant_coat()
     }
 
     pub const fn bare_turf(self) -> bool {
-        self.fertile_soil() && !self.finish.sod.verdant_coat()
+        self.fertile_soil() && !self.finish.sod().verdant_coat()
     }
 
     pub const fn bare_surface(self, ground_bare: bool) -> bool {
-        if self.fertile_soil() { !self.finish.sod.verdant_coat() } else { ground_bare }
+        if self.fertile_soil() { !self.finish.sod().verdant_coat() } else { ground_bare }
     }
 
     pub const fn smothered(mut self) -> Self {
         if self.fertile_soil() {
-            self.finish = AtomFinish::new(TurfSod::bare(), self.finish.coat);
+            self.finish = self.finish.with_sod(TurfSod::bare());
         }
         self
     }
@@ -212,8 +155,8 @@ impl RawAtom {
         if !self.fertile_soil() {
             return (self, false);
         }
-        let (next, grown) = self.finish.sod.colonized(cell, dt, grass_neighbors);
-        self.finish = AtomFinish::new(next, self.finish.coat);
+        let (next, grown) = self.finish.sod().colonized(cell, dt, grass_neighbors);
+        self.finish = self.finish.with_sod(next);
         (self, grown)
     }
 
@@ -265,10 +208,11 @@ impl RawAtom {
             BlockMedium::RocketNozzle | BlockMedium::AircraftEngine => 170.0,
             _ => 85.0,
         };
-        match self.kind {
+        let shaped = match self.kind {
             AtomKind::Molded { archetype: MoldArchetype::HalfSlab, .. } => base * 0.5,
             AtomKind::Molded { archetype, .. } if !archetype.full_height_flat() => base * 0.65,
             _ => base,
-        }
+        };
+        shaped * self.finish.integrity().mass_fraction()
     }
 }

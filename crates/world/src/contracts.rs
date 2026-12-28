@@ -18,12 +18,15 @@ pub trait WorldEarthworks {
     fn aimed_surface_medium(&self, _eye: Vec3, _direction: Vec3) -> Option<BlockMedium> { None }
     fn aimed_surface_face(&self, _eye: Vec3, _direction: Vec3) -> Option<AimedFace> { None }
     fn aimed_surface_coat(&self, _eye: Vec3, _direction: Vec3) -> Option<crate::SurfaceCoat> { None }
+    fn aimed_surface_integrity(&self, _eye: Vec3, _direction: Vec3) -> Option<crate::HullIntegrity> { None }
     fn strike_timber(&mut self, _eye: Vec3, _direction: Vec3) -> CleaveOutcome { CleaveOutcome::Missed }
     fn forage_surface(&mut self, _eye: Vec3, _direction: Vec3) -> SurfaceFind { SurfaceFind::EmptyHanded }
     fn cast_surface_find(&mut self, _eye: Vec3, _direction: Vec3, _find: SurfaceFind) -> bool { false }
     fn place_molded_surface_block(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _mold: BlockMold) -> bool { false }
     fn place_scaled_surface_module(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _spec: crate::ModuleSpec) -> bool { false }
     fn coat_surface(&mut self, _eye: Vec3, _direction: Vec3, _coat: crate::SurfaceCoat) -> bool { false }
+    fn weld_frame(&mut self, _eye: Vec3, _direction: Vec3) -> Option<BlockMedium> { None }
+    fn damage_hull(&mut self, _eye: Vec3, _direction: Vec3) -> Option<crate::HullIntegrity> { None }
     fn inscribe_display(&mut self, _probe: Vec3, _anchor: crate::SignAnchor, _inscription: crate::SignInscription) -> bool { false }
     fn apply_signal_at(&mut self, _world_pos: Vec3, _command: crate::SignalCommand) -> Option<bool> { None }
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }

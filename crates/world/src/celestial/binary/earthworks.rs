@@ -54,6 +54,14 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
         }
     }
 
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        if self.near_moon(eye) {
+            self.moon.aimed_surface_integrity(eye, direction)
+        } else {
+            self.home.aimed_surface_integrity(eye, direction)
+        }
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         if self.near_moon(eye) { CleaveOutcome::Missed } else { self.home.strike_timber(eye, direction) }
     }
@@ -91,6 +99,22 @@ impl<G: GravityField + Send> WorldEarthworks for BinaryPlanet<G> {
             self.moon.coat_surface(eye, direction, coat)
         } else {
             self.home.coat_surface(eye, direction, coat)
+        }
+    }
+
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        if self.near_moon(eye) {
+            self.moon.weld_frame(eye, direction)
+        } else {
+            self.home.weld_frame(eye, direction)
+        }
+    }
+
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        if self.near_moon(eye) {
+            self.moon.damage_hull(eye, direction)
+        } else {
+            self.home.damage_hull(eye, direction)
         }
     }
 

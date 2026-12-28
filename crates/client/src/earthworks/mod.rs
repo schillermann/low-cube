@@ -223,23 +223,11 @@ impl PalmEarthworks {
     }
 
     pub fn planned_mount(&self, reach: SurfaceReach, attire: EvaAttire, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
-        if self.satchel.open() || !self.dig.untouched() {
-            return None;
-        }
-        let (_side, mold) = self.satchel.active_preview_mold(attire, self.dig.grip().pending_place_side())?;
-        world.plan_molded_block(reach.eye(), reach.view_dir(), reach.stance_origin(), mold)
+        PalmContact::new(*self).planned_mount(reach, attire, world)
     }
 
     pub fn emit_preview(&self, reach: SurfaceReach, attire: EvaAttire, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        if self.satchel.open() {
-            return;
-        }
-        if self.drag.emit_preview(reach, &self.satchel, attire, world, target) {
-            return;
-        }
-        if let Some(planned) = self.planned_mount(reach, attire, world) {
-            planned.emit_hologram(target);
-        }
+        PalmContact::new(*self).emit_preview(reach, attire, world, target);
     }
 
     pub const fn halt_dig(self) -> Self {

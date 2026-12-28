@@ -2,6 +2,7 @@ use glam::Vec3;
 use crate::frame::SurfaceFrame;
 use crate::Face;
 use super::super::sector_forest::SectorForest;
+use super::super::timber_yield::SurfaceFind;
 
 /// Resolves deterministic resting ground coordinates when an item is cast onto a face.
 pub(super) struct LitterLanding<'a> {
@@ -86,5 +87,22 @@ impl<'a> LitterLanding<'a> {
         }
         let yaw = (bu * 3.7 + bv * 5.3 + salt * 0.85).rem_euclid(std::f32::consts::TAU);
         Some((bu, bv, belev, yaw))
+    }
+
+    pub(super) fn cast_into(
+        &self,
+        eye: Vec3,
+        direction: Vec3,
+        find: SurfaceFind,
+        forest: &mut SectorForest,
+    ) -> bool {
+        if !find.gathered() {
+            return false;
+        }
+        let Some(spot) = self.resolve(eye, direction, forest) else {
+            return false;
+        };
+        forest.append_litter(spot, find, self.origin, self.frame);
+        true
     }
 }

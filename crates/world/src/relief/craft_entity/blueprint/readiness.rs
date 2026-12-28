@@ -148,24 +148,36 @@ impl BulkheadPane {
     }
 }
 
-/// Three lower cockpit bulkhead tablets `[Port, Center, Starboard]` paired with dry propulsion envelope (`4` fields).
+/// Three lower cockpit bulkhead tablets `[Port, Center, Starboard]` paired with propulsion & hull breach state (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LaunchTriptych {
     panes: [CockpitScreen; 3],
-    dry_mass: f32,
-    upward_thrust: f32,
-    accel_cap: f32,
+    propulsion: (f32, f32, f32),
+    hull: crate::HullBreachState,
 }
 
 impl LaunchTriptych {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_hull(
+        panes: [CockpitScreen; 3],
+        propulsion: (f32, f32, f32),
+        hull: crate::HullBreachState,
+    ) -> Self {
+        Self { panes, propulsion, hull }
+    }
+
+    /// Secondary constructor initializing an intact-hull cockpit triptych.
     pub const fn new(
         panes: [CockpitScreen; 3],
         dry_mass: f32,
         upward_thrust: f32,
         accel_cap: f32,
     ) -> Self {
-        Self { panes, dry_mass, upward_thrust, accel_cap }
+        Self::with_hull(panes, (dry_mass, upward_thrust, accel_cap), crate::HullBreachState::intact())
+    }
+
+    pub const fn hull_breach(self) -> crate::HullBreachState {
+        self.hull
     }
 
     pub fn resolve(blueprint: &CraftBlueprint, pose: CraftPose) -> Option<Self> {
@@ -205,12 +217,12 @@ impl LaunchTriptych {
         ];
 
         let dry = LaunchReadiness::sampled(blueprint, pose, 0.0, 0.0);
-        Some(Self::new(panes, dry.mass.0, dry.thrust, dry.accel_cap))
+        Some(Self::with_hull(panes, (dry.mass.0, dry.thrust, dry.accel_cap), blueprint.hull_breach()))
     }
 
     pub fn shifted(self, delta: Vec3) -> Self {
         let [p, c, s] = self.panes;
-        Self::new([p.shifted(delta), c.shifted(delta), s.shifted(delta)], self.dry_mass, self.upward_thrust, self.accel_cap)
+        Self::with_hull([p.shifted(delta), c.shifted(delta), s.shifted(delta)], self.propulsion, self.hull)
     }
 
     pub fn within_sight(self, eye: Vec3, max_dist_sq: f32) -> bool {
@@ -219,7 +231,12 @@ impl LaunchTriptych {
     }
 
     pub fn readiness_at(self, cargo_mass: f32, gravity: f32) -> LaunchReadiness {
-        LaunchReadiness::new((self.dry_mass, cargo_mass.max(0.0)), self.upward_thrust, self.accel_cap, gravity.max(0.0))
+        LaunchReadiness::new(
+            (self.propulsion.0, cargo_mass.max(0.0)),
+            self.propulsion.1,
+            self.propulsion.2,
+            gravity.max(0.0),
+        )
     }
 
     pub fn readiness_in(self, cargo_mass: f32, field: &dyn GravityField) -> LaunchReadiness {

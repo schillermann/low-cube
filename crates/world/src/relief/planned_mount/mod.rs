@@ -114,6 +114,16 @@ impl MountSite {
             .emit_span_brackets(anchor, spec, target);
     }
 
+    pub(super) fn emit_alignment_brackets(
+        self,
+        spec: Option<crate::ModuleSpec>,
+        domain: MountDomain,
+        target: &mut dyn MeshTarget,
+    ) {
+        hologram::SiteCanvas::new(&self.frame, self.shift, domain)
+            .emit_alignment_only(self.cell, self.floor_elev, spec, target);
+    }
+
     pub(super) fn emit_atom_hologram(
         self,
         mold: BlockMold,
@@ -209,12 +219,21 @@ impl PlannedMount {
         Self::new(self.site.translated(delta), self.mold, self.bearing.translated(delta), self.domain)
     }
 
+    pub const fn as_frame(self) -> Self {
+        Self::new(self.site, self.mold.as_frame(), self.bearing, self.domain)
+    }
+
     /// Commits this planned marker directly into `world` using its exact resolved mold and bearing.
     pub fn mount_into(&self, world: &mut dyn crate::WorldEarthworks) -> bool {
         if self.domain.obstructed() {
             return false;
         }
         self.bearing.commit_mold(self.mold, world)
+    }
+
+    /// Emits austere amber/red corner edge alignment lines without any glowing blue sci-fi hologram fill.
+    pub fn emit_alignment_lines(&self, target: &mut dyn MeshTarget) {
+        self.site.emit_alignment_brackets(self.mold.module_spec(), self.domain, target);
     }
 
     /// Emits the shape-faithful luminous hologram preview and 3D corner docking brackets.

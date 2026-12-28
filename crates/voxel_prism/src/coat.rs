@@ -87,9 +87,9 @@ impl SurfaceCoat {
         (self.code() << 2) | (heading.code() & 0x03)
     }
 
-    /// Extracts the `SurfaceCoat` from a packed heading byte (`0` bits yield `Bare`).
+    /// Extracts the `SurfaceCoat` from bits `2..=5` of a packed heading byte (`0` bits yield `Bare`).
     pub const fn from_packed(packed: u8) -> Self {
-        Self::from_code(packed >> 2)
+        Self::from_code((packed >> 2) & 0x0F)
     }
 
     /// True strictly when a pigment coat covers the underlying block material.

@@ -106,6 +106,51 @@ impl<'a> SiteCanvas<'a> {
             .emit(0.0, self.frame, self.domain.obstructed(), &mut shifted);
     }
 
+    /// Emits austere construction-laser edge alignment brackets (amber when clear, red when obstructed, zero hologram fill).
+    pub(super) fn emit_alignment_only(
+        self,
+        cell: GridCell,
+        floor_elev: f32,
+        spec: Option<crate::ModuleSpec>,
+        target: &mut dyn MeshTarget,
+    ) {
+        let col = if self.domain.obstructed() {
+            Vec3::new(0.96, 0.24, 0.20)
+        } else {
+            Vec3::new(0.98, 0.62, 0.14)
+        };
+        if let Some(module_spec) = spec {
+            let (u, v) = cell.feed_coordinates(|cu, cv| (cu, cv));
+            let anchor = crate::CellCoord::from_floor(u, v, floor_elev, 0.0);
+            let mut shifted = BracketShiftTarget { shift: self.shift, col, inner: target };
+            crate::SpanHologram::new(anchor, module_spec, self.domain)
+                .emit(0.0, self.frame, self.domain.obstructed(), &mut shifted);
+            return;
+        }
+        let ((u0, u1), (v0, v1)) = (cell.u_bounds(), cell.v_bounds());
+        let (z0, z1) = (floor_elev, floor_elev + BLOCK_STEP);
+        let (arm, thick) = (0.105, 0.012);
+        let mut rod = |au0: f32, au1: f32, av0: f32, av1: f32, az0: f32, az1: f32| {
+            let mut shifted = BracketShiftTarget { shift: self.shift, col, inner: target };
+            BlockMedium::emit_box(au0, au1, av0, av1, az0, az1, self.frame, col, col, false, &mut shifted);
+        };
+        for &(cu, su) in &[(u0, 1.0f32), (u1, -1.0f32)] {
+            let (bu0, bu1) = if su > 0.0 { (cu, cu + arm) } else { (cu - arm, cu) };
+            let (tu0, tu1) = if su > 0.0 { (cu, cu + thick) } else { (cu - thick, cu) };
+            for &(cv, sv) in &[(v0, 1.0f32), (v1, -1.0f32)] {
+                let (bv0, bv1) = if sv > 0.0 { (cv, cv + arm) } else { (cv - arm, cv) };
+                let (tv0, tv1) = if sv > 0.0 { (cv, cv + thick) } else { (cv - thick, cv) };
+                for &(cz, sz) in &[(z0, 1.0f32), (z1, -1.0f32)] {
+                    let (bz0, bz1) = if sz > 0.0 { (cz, cz + arm) } else { (cz - arm, cz) };
+                    let (tz0, tz1) = if sz > 0.0 { (cz, cz + thick) } else { (cz - thick, cz) };
+                    rod(bu0, bu1, tv0, tv1, tz0, tz1);
+                    rod(tu0, tu1, bv0, bv1, tz0, tz1);
+                    rod(tu0, tu1, tv0, tv1, bz0, bz1);
+                }
+            }
+        }
+    }
+
     pub(super) fn emit_atom(
         self,
         atom: RawAtom,

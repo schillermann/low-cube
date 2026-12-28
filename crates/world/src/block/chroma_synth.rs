@@ -98,17 +98,16 @@ impl ChromaFrame {
     fn emit_cartridge(&self, idx: usize, coat: SurfaceCoat, target: &mut dyn MeshTarget) {
         let cx = -0.30 + (idx as f32) * 0.15;
         let pigment = if coat == SurfaceCoat::Charcoal { Vec3::new(0.10, 0.11, 0.14) } else { coat.swatch_rgb() };
-        // Top & bottom titanium bayonet locking collars
+        // Top & bottom titanium bayonet locking collars + matte ISO pigment band
         self.emit_prism([cx - 0.056, 0.04, 0.84], [cx + 0.056, 0.34, 0.89], TITANIUM, target);
+        self.emit_prism([cx - 0.058, 0.036, 0.855], [cx + 0.058, 0.344, 0.875], pigment, target);
         self.emit_prism([cx - 0.056, 0.04, 0.56], [cx + 0.056, 0.34, 0.61], TITANIUM, target);
         // Armored gunmetal side-cages shielding the pressure cylinder (Expanse high-G rating)
         self.emit_prism([cx - 0.052, 0.08, 0.61], [cx - 0.022, 0.32, 0.84], GUNMETAL, target);
         self.emit_prism([cx + 0.022, 0.08, 0.61], [cx + 0.052, 0.32, 0.84], GUNMETAL, target);
         self.emit_prism([cx - 0.046, 0.18, 0.61], [cx + 0.046, 0.33, 0.84], CHARCOAL, target);
-        // Recessed vertical sight-glass slit revealing the primary pigment fill
-        self.emit_prism([cx - 0.024, 0.08, 0.61], [cx + 0.024, 0.18, 0.84], pigment, target);
-        let glow = if coat == SurfaceCoat::Charcoal { 0.18 } else { 0.72 };
-        self.emit_front_glow([cx - 0.020, 0.076, 0.62], [cx + 0.020, 0.076, 0.83], pigment, glow, target);
+        // Matte saturated pigment fill visible through armored sight-glass slit (no neon tube glow)
+        self.emit_prism([cx - 0.024, 0.078, 0.61], [cx + 0.024, 0.18, 0.84], pigment, target);
         // Rigid bolted titanium feed pipe + color-coded ISO collar descending into mixing drum
         self.emit_prism([cx - 0.018, 0.14, 0.49], [cx + 0.018, 0.22, 0.56], TITANIUM, target);
         self.emit_prism([cx - 0.024, 0.13, 0.52], [cx + 0.024, 0.23, 0.545], pigment, target);
@@ -148,10 +147,12 @@ impl ChromaFrame {
         self.emit_prism([-0.46, 0.20, 0.64], [-0.44, 0.36, 0.80], HAZARD_ORANGE, target);
         self.emit_prism([0.44, 0.20, 0.64], [0.46, 0.36, 0.80], HAZARD_ORANGE, target);
         self.emit_handrails(target);
-        // 5 armored cylindrical primary pigment cartridges with glowing sight-glass slits
+        // 5 armored cylindrical hull-coat cartridges (matte pigment fill + ISO band) & crisp pressure/ready LEDs
         for (idx, coat) in CARTRIDGE_COATS.into_iter().enumerate() {
             self.emit_cartridge(idx, coat, target);
         }
+        self.emit_front_glow([-0.425, 0.136, 0.76], [-0.395, 0.136, 0.795], EMERALD_GLOW, 0.92, target);
+        self.emit_front_glow([0.395, 0.136, 0.76], [0.425, 0.136, 0.795], HANDRAIL_AMBER, 0.90, target);
         // Horizontal armored mixing drum with MCRN hazard collar band
         self.emit_prism([-0.37, -0.14, 0.36], [0.37, 0.28, 0.51], TITANIUM, target);
         self.emit_prism([-0.33, -0.16, 0.42], [0.33, -0.13, 0.48], CHARCOAL, target);
@@ -240,7 +241,7 @@ mod tests {
         let mut mini = ChromaSink { quads: 0, glowing: 0, max_z: 0.0 };
         ChromaSynthMesh::new(WedgeHeading::North).emit(GridCell::new(0, 0), 0.0, &frame, &mut mini);
         assert!(mini.quads >= 260, "ChromaSynth must emit armored cartridges, handrails, drum, and console");
-        assert_eq!(mini.glowing, 9, "ChromaSynth must emit 5 sight-glass slits + 4 console readouts");
+        assert_eq!(mini.glowing, 6, "ChromaSynth must emit 2 crisp gantry status LEDs + 4 console readouts (zero neon vials)");
 
         let mut full = ChromaSink { quads: 0, glowing: 0, max_z: 0.0 };
         SpanChromaSynth::new([0.0, 1.0, 0.0, 1.0, 0.0, 1.5], CardinalTurn::Forward).emit(&frame, &mut full);

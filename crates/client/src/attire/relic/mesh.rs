@@ -100,6 +100,17 @@ impl RelicFigure {
         if self.relic.free_palm() {
             return;
         }
+        if self.relic.placeable_block() && self.relic.block_medium().hand_placed() {
+            frame.emit_upright_block(
+                Vec3::new(gx, 0.048, gz + 0.028),
+                self.mold.in_medium(self.relic.block_medium()),
+                0.155,
+                Vec3::new(0.44, 0.31, 0.19),
+                Vec3::new(0.28, 0.65, 0.25),
+                target,
+            );
+            return;
+        }
         if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {
             ToolSculpture::with_spin(self.relic, self.condition, ToolNozzle::from_mold(self.mold), spin)
                 .emit_in_palm(gx, gz, frame, target);
@@ -178,7 +189,7 @@ impl RelicFigure {
         } else if self.relic == HeldRelic::TitaniumBillet {
             TitaniumIngot::vacuum_cast().emit(&showcase.shifted(0.0, -0.018, 0.0).scaled(0.68), true, target);
         } else {
-            let (scale, yaw, mid_y, mid_z) = if self.relic == HeldRelic::RigWrench {
+            let (scale, yaw, mid_y, mid_z) = if matches!(self.relic, HeldRelic::RigWrench | HeldRelic::WeldTorch) {
                 (0.210, 1.15, 0.022, 0.125)
             } else {
                 (0.215, 0.55, 0.056, 0.054)

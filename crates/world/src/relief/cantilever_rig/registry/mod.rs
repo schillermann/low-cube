@@ -1,6 +1,7 @@
 mod dock_query;
 mod docking;
 mod molded;
+mod shipyard_ops;
 
 use std::collections::HashMap;
 use crate::block::BlockMedium;
@@ -152,6 +153,16 @@ impl RigRegistry {
 
     pub fn step_camera_turn(&mut self, u: i32, v: i32, delta_steps: i32) -> Option<(i32, i32)> {
         self.rigs.values_mut().find_map(|rig| rig.step_camera_turn(u, v, delta_steps))
+    }
+
+    pub fn revise_atom_at(
+        &mut self,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        edit: impl Fn(crate::RawAtom) -> Option<crate::RawAtom>,
+    ) -> Option<(i32, i32, crate::RawAtom)> {
+        self.rigs.values_mut().find_map(|rig| rig.revise_atom_at(u, v, layer_elev, &edit))
     }
 
     pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {

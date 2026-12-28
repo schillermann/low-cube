@@ -35,6 +35,10 @@ impl ModuleSculpture {
 
     pub fn emit(self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let (u0, u1, v0, v1, h0, h1) = self.bounds();
+        if self.spec.integrity().frame() {
+            crate::block::SpanFrameMesh::new([u0, u1, v0, v1, h0, h1]).emit(frame, target);
+            return;
+        }
         let (b_span, t_span, h_span) = (u1 - u0, v1 - v0, h1 - h0);
         let titanium = Vec3::new(0.66, 0.72, 0.80);
         let carbon = Vec3::new(0.20, 0.24, 0.30);

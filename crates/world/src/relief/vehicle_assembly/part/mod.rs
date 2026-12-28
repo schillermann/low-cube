@@ -1,5 +1,6 @@
 pub(super) mod dock;
 mod propulsion;
+mod render;
 mod wire;
 
 use glam::Vec3;
@@ -7,7 +8,7 @@ use crate::block::{
     BlockMedium, BlockMold, GridCell, MoldArchetype, NozzleAxis, SensorPodAxis, WedgeHeading,
 };
 use crate::brick_arena::RawAtom;
-use crate::{AtomMolding as _, MeshTarget, SurfaceFrame};
+use crate::{AtomMolding as _, SurfaceFrame};
 use super::super::craft_cluster::CraftCluster;
 use super::super::craft_entity::{ExhaustJet, WireframeCell, MAX_EXHAUST_JETS, MAX_WIRE_CELLS};
 use super::impulse::{CockpitAxes, PilotOrder, RigidImpulse};
@@ -87,7 +88,7 @@ impl VehiclePart {
         let v = self.offset.1 * v_sign;
         if let Some(spec) = crate::ModuleSpec::from_medium_turn(atom.medium(), crate::CardinalTurn::from_code(atom.heading().code())) {
             let anchor = crate::CellCoord::from_floor(u, v, self.floor_offset, craft.structure().datum());
-            if craft.place_module(anchor, spec) {
+            if craft.place_module(anchor, spec.with_hull_integrity(atom.integrity())) {
                 return;
             }
         }
@@ -281,19 +282,5 @@ impl VehiclePart {
         sinks: (&mut ([WireframeCell; MAX_WIRE_CELLS], usize), &mut ([ExhaustJet; MAX_EXHAUST_JETS], usize)),
     ) {
         self.with_prop(lift, |p| p.collect_wireframe(frame, axes, hull_metrics, command, sinks));
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub(in crate::relief) fn emit_space_kinematic(
-        &self, lift: f32, frame: &SurfaceFrame, com: Vec3, order: &PilotOrder, lin: Vec3, torq: Vec3, out: &mut dyn MeshTarget,
-    ) -> bool {
-        let mut coated = crate::block::CoatedMeshTarget::new(out, self.atom.coat());
-        self.with_prop(lift, |p| p.emit_space_part(frame, com, order, lin, torq, &mut coated))
-    }
-    pub(in crate::relief) fn emit_driven(&self, lift: f32, spin: f32, turn: f32, frame: &SurfaceFrame, top: Vec3, wall: Vec3, out: &mut dyn MeshTarget) {
-        let cell = GridCell::new(self.offset.0, self.offset.1);
-        let floor = self.floor_offset + lift;
-        let mut coated = crate::block::CoatedMeshTarget::new(out, self.atom.coat());
-        self.atom.at_floor(floor).with_shape(|s| s.emit_driven_part(cell, floor, spin, turn, frame, top, wall, &mut coated));
     }
 }

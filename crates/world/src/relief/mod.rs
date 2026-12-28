@@ -82,8 +82,8 @@ pub use planned_mount::{MountBearing, MountDomain, MountSite, PlannedMount};
 pub use sight_ray::SurfaceSightRay;
 pub use terraced::TerracedRelief;
 pub use vehicle_assembly::{
-    AttitudeGuidance, CockpitAxes, PerchedOptic, PilotOrder, RigidImpulse, VehicleAssembly,
-    VehiclePart,
+    AttitudeGuidance, CockpitAxes, HullBreachState, HullStress, PerchedOptic, PilotOrder,
+    RigidImpulse, VehicleAssembly, VehiclePart,
 };
 #[cfg(test)]
 pub use elevation::ZonedRelief;

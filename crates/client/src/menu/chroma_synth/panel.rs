@@ -9,6 +9,7 @@ use crate::holo_slate::{
 };
 use crate::menu::widget::{AspectCanvas, ScreenPoint};
 use super::catalog::{ChromaRecipe, VialSelection};
+use super::livery::{DockedLiveryBay, HullLivery};
 
 const ACTION_PLANE_Z: f32 = 0.0142;
 const FOCUS_GLOW: f32 = -8.36;
@@ -24,6 +25,8 @@ const EMERALD: Vec3 = Vec3::new(0.26, 0.96, 0.62);
 pub(super) enum ChromaClick {
     Idle,
     Select(usize),
+    SelectLivery(HullLivery),
+    SprayHull,
     Synthesize,
     Close,
 }
@@ -55,6 +58,18 @@ impl ChromaRect {
         } else {
             Self::new(-rx + 0.022, y0, 0.032, y0 + 0.030)
         }
+    }
+
+    fn livery_chip(contour: SlabContour, idx: usize) -> Self {
+        let (rx, ry) = contour.measure(|rx, ry| (rx, ry));
+        let span = (rx - 0.022 - 0.048) / 4.0;
+        let x0 = 0.048 + (idx as f32) * span;
+        Self::new(x0, -ry + 0.072, x0 + span - 0.004, -ry + 0.096)
+    }
+
+    fn spray_button(contour: SlabContour) -> Self {
+        let (rx, ry) = contour.measure(|rx, ry| (rx, ry));
+        Self::new(0.048, -ry + 0.040, rx - 0.132, -ry + 0.070)
     }
 
     fn contains(self, pt: (f32, f32)) -> bool {
@@ -110,7 +125,7 @@ impl ChromaRect {
 struct ChromaContentSlab<'a> {
     contour: SlabContour,
     manifest: &'a SatchelManifest,
-    selection: VialSelection,
+    selection: (VialSelection, DockedLiveryBay),
     pointer: (f32, f32),
 }
 
@@ -118,7 +133,7 @@ impl<'a> ChromaContentSlab<'a> {
     const fn new(
         contour: SlabContour,
         manifest: &'a SatchelManifest,
-        selection: VialSelection,
+        selection: (VialSelection, DockedLiveryBay),
         pointer: (f32, f32),
     ) -> Self {
         Self { contour, manifest, selection, pointer }
@@ -129,12 +144,13 @@ impl GlassSlab for ChromaContentSlab<'_> {
     fn emit(&self, slate: &LimbFrame, target: &mut dyn MeshTarget) {
         let (rx, ry) = self.contour.measure(|rx, ry| (rx, ry));
         let normal = self.contour.normal_on(slate);
+        let (vial, bay) = self.selection;
         DaylightInk::new(SlabInk::heading(ICE))
-            .center("CHEMO-SYNTHESIZER  //  PRIMARY PIGMENT SYNTHESIS", -0.024, ry - 0.022, slate, target);
+            .center("HULL COAT UNIT // CS-05  -  CERAMIC-POLYMER", -0.024, ry - 0.022, slate, target);
 
         for (idx, &recipe) in ChromaRecipe::CATALOG.iter().enumerate() {
             let rect = ChromaRect::row(self.contour, idx);
-            let focused = self.selection.matches(idx) || rect.contains(self.pointer);
+            let focused = vial.matches(idx) || rect.contains(self.pointer);
             let bg = if focused { Vec3::new(0.18, 0.42, 0.68) } else { Vec3::new(0.05, 0.14, 0.24) };
             rect.emit_glow(slate, normal, 0.0138, bg, if focused { FOCUS_GLOW } else { IDLE_GLOW }, target);
             rect.swatch_strip()
@@ -143,17 +159,33 @@ impl GlassSlab for ChromaContentSlab<'_> {
         }
 
         // Right preview well with rotating 3D pigment canister and live coat tone swatch
-        let selected = self.selection.recipe();
-        let preview_well = ChromaRect::new(0.048, -ry + 0.082, rx - 0.022, ry - 0.055);
+        let selected = vial.recipe();
+        let preview_well = ChromaRect::new(0.048, -ry + 0.102, rx - 0.022, ry - 0.055);
         preview_well.emit_glow(slate, normal, 0.0144, Vec3::new(0.02, 0.06, 0.11), WELL_GLOW, target);
         let (pcx, pcy) = preview_well.center();
-        let stage = slate.shifted(pcx, pcy + 0.036, -0.028).yawed(self.selection.spin()).scaled(1.70);
+        let stage = slate.shifted(pcx, pcy + 0.032, -0.028).yawed(vial.spin()).scaled(1.62);
         selected.emit_showcase(&stage, target);
-        ChromaRect::new(0.064, -ry + 0.132, rx - 0.038, -ry + 0.152)
+        ChromaRect::new(0.064, -ry + 0.146, rx - 0.038, -ry + 0.164)
             .emit_glow(slate, normal, 0.0147, selected.swatch_rgb(), SWATCH_GLOW, target);
-        let batch = format!("PRIMARY VIAL  //  +32 ML {}", selected.label());
-        DaylightInk::new(SlabInk::meta(CYAN)).center(&batch, pcx, -ry + 0.116, slate, target);
-        selected.emit_brief(pcx, -ry + 0.100, slate, target);
+        let batch = format!("COAT CARTRIDGE  //  +32 ML {}", selected.label());
+        DaylightInk::new(SlabInk::meta(CYAN)).center(&batch, pcx, -ry + 0.130, slate, target);
+        selected.emit_brief(pcx, -ry + 0.116, slate, target);
+
+        if let DockedLiveryBay::Linked { paintable_parts, selected: livery, .. } = bay {
+            for (idx, &preset) in HullLivery::ALL.iter().enumerate() {
+                let chip = ChromaRect::livery_chip(self.contour, idx);
+                let active = preset == livery;
+                let bg = if active { Vec3::new(0.20, 0.44, 0.66) } else { Vec3::new(0.05, 0.14, 0.24) };
+                chip.emit_glow(slate, normal, 0.0142, bg, if active { FOCUS_GLOW } else { IDLE_GLOW }, target);
+                chip.emit_centered_label(preset.label().split(' ').next().unwrap_or("COAT"), if active { ORANGE } else { ICE }, slate, target);
+            }
+            let spray_btn = ChromaRect::spray_button(self.contour);
+            let ready = livery.affordable_in(paintable_parts, self.manifest);
+            let ml = livery.ml_required(paintable_parts);
+            let cap = format!("SPRAY {ml}ML [L]");
+            spray_btn.emit_glow(slate, normal, 0.0142, Vec3::new(0.08, 0.26, 0.36), if spray_btn.contains(self.pointer) { FOCUS_GLOW } else { IDLE_GLOW }, target);
+            spray_btn.emit_centered_label(&cap, if ready { EMERALD } else { Vec3::new(0.46, 0.62, 0.74) }, slate, target);
+        }
 
         let craft_btn = ChromaRect::button(self.contour, false);
         let close_btn = ChromaRect::button(self.contour, true);
@@ -162,13 +194,12 @@ impl GlassSlab for ChromaContentSlab<'_> {
         close_btn.emit_glow(slate, normal, 0.0142, Vec3::new(0.08, 0.20, 0.34), if close_btn.contains(self.pointer) { FOCUS_GLOW } else { IDLE_GLOW }, target);
         craft_btn.emit_centered_label("SYNTHESIZE +32 ML", craft_col, slate, target);
         close_btn.emit_centered_label("CLOSE", ICE, slate, target);
-        DaylightInk::new(SlabInk::meta(Vec3::new(0.56, 0.90, 1.0))).center(
-            "W/S: SELECT VIAL   ENTER: SYNTHESIZE +32 ML   MOUNT COAT NOZZLE [N]   ESC: CLOSE",
-            0.0,
-            -ry + 0.017,
-            slate,
-            target,
-        );
+        let footer = if bay.linked() {
+            "W/S: CARTRIDGE  ENTER: +32ML  A/D: SHIP LIVERY  L: SPRAY HULL  ESC: CLOSE"
+        } else {
+            "W/S: SELECT COAT   ENTER: SYNTHESIZE +32 ML   MOUNT COAT NOZZLE [N]   ESC: CLOSE"
+        };
+        DaylightInk::new(SlabInk::meta(Vec3::new(0.56, 0.90, 1.0))).center(footer, 0.0, -ry + 0.017, slate, target);
     }
 }
 
@@ -176,7 +207,7 @@ impl GlassSlab for ChromaContentSlab<'_> {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ChromaSynthPanel {
     manifest: SatchelManifest,
-    selection: VialSelection,
+    selection: (VialSelection, DockedLiveryBay),
     cursor: ScreenPoint,
     canvas: AspectCanvas,
 }
@@ -185,7 +216,7 @@ impl ChromaSynthPanel {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(
         manifest: SatchelManifest,
-        selection: VialSelection,
+        selection: (VialSelection, DockedLiveryBay),
         cursor: ScreenPoint,
         canvas: AspectCanvas,
     ) -> Self {
@@ -203,6 +234,16 @@ impl ChromaSynthPanel {
         for idx in 0..ChromaRecipe::CATALOG.len() {
             if ChromaRect::row(contour, idx).contains(pt) {
                 return ChromaClick::Select(idx);
+            }
+        }
+        if self.selection.1.linked() {
+            for (idx, &livery) in HullLivery::ALL.iter().enumerate() {
+                if ChromaRect::livery_chip(contour, idx).contains(pt) {
+                    return ChromaClick::SelectLivery(livery);
+                }
+            }
+            if ChromaRect::spray_button(contour).contains(pt) {
+                return ChromaClick::SprayHull;
             }
         }
         if ChromaRect::button(contour, false).contains(pt) {

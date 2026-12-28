@@ -41,6 +41,10 @@ impl WorldEarthworks for HeliosphereWorld {
         NearBodyView::new(self).query(eye, |w| w.aimed_surface_coat(eye, direction))
     }
 
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        NearBodyView::new(self).query(eye, |w| w.aimed_surface_integrity(eye, direction))
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         if self.near_earth(eye) { self.earth.strike_timber(eye, direction) } else { CleaveOutcome::Missed }
     }
@@ -75,6 +79,32 @@ impl WorldEarthworks for HeliosphereWorld {
             |w| w.coat_surface(eye, direction, coat),
             |c| WorldFact::SurfaceCoated { eye: eye - c, direction, coat },
         )
+    }
+
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        let mut welded = None;
+        let _ = NearBody::new(self).enact_chronicled(
+            eye,
+            |w| {
+                welded = w.weld_frame(eye, direction);
+                welded.is_some()
+            },
+            |c| WorldFact::FrameWelded { eye: eye - c, direction },
+        );
+        welded
+    }
+
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        let mut next = None;
+        let _ = NearBody::new(self).enact_chronicled(
+            eye,
+            |w| {
+                next = w.damage_hull(eye, direction);
+                next.is_some()
+            },
+            |c| WorldFact::HullDamaged { eye: eye - c, direction },
+        );
+        next
     }
 
     fn inscribe_display(

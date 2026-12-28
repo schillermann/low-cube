@@ -1,10 +1,11 @@
 use glam::Vec3;
 use crate::{CrateredMeshTarget, MeshTarget};
 use crate::block::{
-    BlockMedium, CoatedMeshTarget, CuboidShape, DiagonalSlope, FinPlate, FinWedge, GentleRidge,
-    GentleValley, GentleWedge, GridCell, HullPlate, InvertedRidge, InvertedWedge, MediumShape,
-    MoldArchetype, PyramidPeak, RampWedge, RidgeCorner, StairCorner, StairFlight, SteepCornerWedge,
-    SteepWedge, ValleyCorner, VerticalChamfer, VoxelShape, LOAM_CROWN,
+    BlockMedium, CoatedMeshTarget, CuboidShape, DamagedHullTarget, DiagonalSlope, FinPlate,
+    FinWedge, GentleRidge, GentleValley, GentleWedge, GridCell, HullFrameMesh, HullPlate,
+    InvertedRidge, InvertedWedge, MediumShape, MoldArchetype, PyramidPeak, RampWedge, RidgeCorner,
+    SpanFrameMesh, StairCorner, StairFlight, SteepCornerWedge, SteepWedge, ValleyCorner,
+    VerticalChamfer, VoxelShape, LOAM_CROWN,
 };
 use crate::frame::SurfaceFrame;
 use crate::relief::NaturalCrown;
@@ -166,6 +167,30 @@ impl AtomSurface {
         stage: u8,
         target: &mut dyn MeshTarget,
     ) {
+        if self.atom.integrity().frame() {
+            if self.atom.medium().heavy_machine() {
+                let ((u0, u1), (v0, v1)) = (cell.u_bounds(), cell.v_bounds());
+                let span = GridCell::SPAN;
+                SpanFrameMesh::new([u0, u1 + span, v0, v1 + span, self.floor_elev, self.floor_elev + span * 3.0])
+                    .emit(frame, target);
+                return;
+            }
+            if let AtomKind::Molded { archetype, heading, .. } = self.atom.kind() {
+                HullFrameMesh::new(archetype, heading).emit(cell, self.floor_elev, frame, target);
+            }
+            return;
+        }
+        if self.atom.integrity().damaged() {
+            if let AtomKind::Molded { archetype, heading, .. } = self.atom.kind() {
+                HullFrameMesh::new(archetype, heading).emit(cell, self.floor_elev, frame, target);
+                let (uc, vc) = cell.center();
+                let pivot = frame.point_at(uc, vc, self.floor_elev + GridCell::SPAN * 0.5);
+                let mut scorched_coat = CoatedMeshTarget::new(target, self.atom.coat());
+                let mut damaged = DamagedHullTarget::new(&mut scorched_coat, pivot);
+                self.with_shape(|s| s.emit_terraced_shape(cell, self.floor_elev, frame, top_color, wall_color, true, &mut damaged));
+                return;
+            }
+        }
         let mut coated = CoatedMeshTarget::new(target, self.atom.coat());
         let bare_top = covered_above || !self.atom.verdant_turf();
         if stage > 0 && self.atom.medium().mechanical_part() {

@@ -45,6 +45,9 @@ impl AvatarPresence for MultiToolAvatar {
             SilentProjection::new().project(target);
             return;
         }
+        if self.weld.project(self.origin.as_ref(), world, target) {
+            return;
+        }
         self.active_stance().dispatch_with(
             (self, world, target),
             |(_, _, t)| SilentProjection::new().project(t),

@@ -5,6 +5,7 @@ mod hatch_motion;
 mod module_mesh;
 mod niche;
 mod structure;
+mod structure_molded;
 mod sweep;
 
 #[cfg(test)]

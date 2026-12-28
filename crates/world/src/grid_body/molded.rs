@@ -3,7 +3,44 @@ use crate::MeshTarget;
 use crate::block::{BlockMedium, GridCell, SurfaceCoat};
 use crate::frame::SurfaceFrame;
 use crate::relief::{MoldedStructure, SanctuaryPlinth, TurfScars, VehicleAssembly};
-use super::GridBody;
+use super::{BodyMooring, GridBody};
+
+impl GridBody {
+    pub fn step_camera_turn(&mut self, u: i32, v: i32, delta: i32) -> Option<(i32, i32)> {
+        let out = self.grid.step_camera_turn(u, v, delta)?;
+        if matches!(self.mooring, BodyMooring::MagneticFlange(_)) {
+            self.hull_mason().sync_blueprint();
+        }
+        Some(out)
+    }
+
+    pub fn revise_atom_at(
+        &mut self,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        edit: impl FnOnce(crate::RawAtom) -> Option<crate::RawAtom>,
+    ) -> Option<(i32, i32, crate::RawAtom)> {
+        let out = self.grid.revise_atom_at(u, v, layer_elev, edit)?;
+        if !matches!(self.mooring, BodyMooring::CrustAnchored(_)) {
+            self.hull_mason().sync_blueprint();
+        }
+        Some(out)
+    }
+
+    pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: SurfaceCoat) -> Option<(i32, i32)> {
+        self.revise_atom_at(u, v, layer_elev, |a| (a.paintable() && a.coat() != coat).then(|| a.with_coat(coat)))
+            .map(|(cu, cv, _)| (cu, cv))
+    }
+
+    pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
+        let out = self.grid.apply_signal_at(u, v, layer_elev, command)?;
+        if !matches!(self.mooring, BodyMooring::CrustAnchored(_)) {
+            self.hull_mason().sync_blueprint();
+        }
+        Some(out)
+    }
+}
 
 impl MoldedStructure for GridBody {
     fn vacant(&self) -> bool {
@@ -30,6 +67,9 @@ impl MoldedStructure for GridBody {
     }
     fn surface_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<SurfaceCoat> {
         self.grid.surface_coat_at(u, v, layer_elev)
+    }
+    fn hull_integrity_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::HullIntegrity> {
+        self.grid.hull_integrity_at(u, v, layer_elev)
     }
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.grid.hit_top_at(cu, cv, u, v, ray_elev).or_else(|| self.sanctuary_plinth().hit_top(cu, cv, ray_elev))

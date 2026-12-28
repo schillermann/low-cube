@@ -1,3 +1,4 @@
+mod damage;
 mod impulse;
 mod part;
 
@@ -7,6 +8,7 @@ use super::craft_entity::{
     BlueprintScreen, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, HullOptic,
     HullWireframe, LaunchReadiness, LaunchTriptych, OpticMount, PosedHull,
 };
+pub use self::damage::{HullBreachState, HullStress};
 pub(in crate::relief) use self::impulse::{
     CraftPropulsion, MAX_FUSION_ACCEL, MAX_KEEL_FUSION_ACCEL, MAX_THRUST_ACCEL, MIN_CRAFT_MASS,
 };
@@ -111,6 +113,17 @@ impl VehicleAssembly {
     pub fn attitude_capable(&self) -> bool { self.blueprint.attitude_capable() }
     pub fn aerospace_framed(&self) -> bool { self.blueprint.aerospace_framed() }
     pub fn thermal_shielded(&self) -> bool { self.blueprint.thermal_shielded() }
+    pub fn hull_breach(&self) -> HullBreachState { self.blueprint.hull_breach() }
+
+    /// Degrades lower/outer hull plating on a hard landing and refreshes blueprint digest.
+    pub fn apply_touchdown_impact(&mut self, impact_speed_mps: f32) -> usize {
+        self.blueprint.apply_touchdown_impact(impact_speed_mps)
+    }
+
+    /// Degrades unshielded outer hull plating during high-speed atmospheric entry and refreshes blueprint digest.
+    pub fn apply_reentry_heat(&mut self, speed_mps: f32, density: f32) -> usize {
+        self.blueprint.apply_reentry_heat(speed_mps, density)
+    }
     pub fn camera_equipped(&self) -> bool { self.blueprint.camera_equipped() }
     pub fn push_camera_views(&self, out: &mut Vec<HullOptic>) { self.blueprint.push_camera_views(self.pose, out); }
     pub fn cockpit_screen(&self) -> Option<CockpitScreen> { BlueprintScreen::new(&self.blueprint).resolve(self.pose) }

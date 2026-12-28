@@ -1,10 +1,54 @@
 use glam::Vec3;
 use world::{PlanetaryWorld, VehicleAssembly};
 use super::clearance::HullClearance;
-use super::space_step::{SpaceState, SpaceStep};
+use super::space_step::{PadContact, SpaceState, SpaceStep};
 
 const REENTRY_CEILING: f32 = 14.0;
 const REENTRY_SPEED_THRESHOLD: f32 = 50.0;
+
+/// Evaluates hard-landing impacts and unshielded atmospheric reentry heating against spacecraft `HullIntegrity` (`0` fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct HullFlightStress;
+
+impl HullFlightStress {
+    pub(super) fn evaluate(
+        assembly: &mut VehicleAssembly,
+        pre_vel: Vec3,
+        next_vel: Vec3,
+        contact: PadContact,
+        world: &dyn PlanetaryWorld,
+    ) -> usize {
+        let mut hits = 0usize;
+        if matches!(contact, PadContact::Grounded { .. }) {
+            let impact_dv = (next_vel - pre_vel).length();
+            hits += assembly.apply_touchdown_impact(impact_dv);
+        }
+        let pos = assembly.origin();
+        let speed = pre_vel.length();
+        if !assembly.thermal_shielded() && speed >= 36.0 {
+            let density = world
+                .surface_contact(pos, 0.0)
+                .resolve_gas(0.0_f32, |drag| drag.clamp(0.0, 1.0));
+            let env_density = if density > 0.0 {
+                density
+            } else if world.apply_pull(pos, 1.0).length_squared() > 0.04 {
+                let probe = HullClearance::new(assembly, pos, pre_vel, glam::Quat::IDENTITY);
+                match probe.crust_contact(world) {
+                    Some((_, _, alt, v_norm)) if alt > 0.0 && alt < REENTRY_CEILING && v_norm < -36.0 => {
+                        (1.0 - alt / REENTRY_CEILING).clamp(0.0, 1.0)
+                    }
+                    _ => 0.0,
+                }
+            } else {
+                0.0
+            };
+            if env_density > 0.12 {
+                hits += assembly.apply_reentry_heat(speed, env_density);
+            }
+        }
+        hits
+    }
+}
 
 /// `SpaceStep` decorator modeling gas-envelope drag and carbon-silicate ceramic aerobraking vs. buffeting.
 pub(super) struct AtmosphericEntryStep<'a, S> {

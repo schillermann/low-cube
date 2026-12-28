@@ -20,6 +20,7 @@ mod gentle_ridge;
 mod gentle_valley;
 mod gentle_wedge;
 mod hex_shield;
+mod hull_frame;
 mod hull_plate;
 mod inverted_ridge;
 mod inverted_wedge;
@@ -71,6 +72,7 @@ pub use forensic_blocks::{BlackBoxPodMesh, LaserBeaconMesh, VitrifiedBasaltMesh}
 pub use gentle_ridge::GentleRidge;
 pub use gentle_valley::GentleValley;
 pub use gentle_wedge::GentleWedge;
+pub use hull_frame::{DamagedHullTarget, HullFrameMesh, SpanFrameMesh};
 pub use hull_plate::HullPlate;
 pub use inverted_ridge::InvertedRidge;
 pub use inverted_wedge::InvertedWedge;

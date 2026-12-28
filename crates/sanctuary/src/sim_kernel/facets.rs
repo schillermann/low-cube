@@ -179,6 +179,9 @@ impl WorldEarthworks for LoopbackPlanet {
     fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<world::SurfaceCoat> {
         self.kernel().world().aimed_surface_coat(eye, direction)
     }
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.kernel().world().aimed_surface_integrity(eye, direction)
+    }
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         self.with_chronicled(|w| w.strike_timber(eye, direction))
     }
@@ -196,6 +199,12 @@ impl WorldEarthworks for LoopbackPlanet {
     }
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
         self.with_chronicled(|w| w.coat_surface(eye, direction, coat))
+    }
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.with_chronicled(|w| w.weld_frame(eye, direction))
+    }
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.with_chronicled(|w| w.damage_hull(eye, direction))
     }
     fn inscribe_display(&mut self, probe: Vec3, anchor: world::SignAnchor, inscription: world::SignInscription) -> bool {
         self.with_chronicled(|w| w.inscribe_display(probe, anchor, inscription))

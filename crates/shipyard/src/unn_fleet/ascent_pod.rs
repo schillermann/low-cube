@@ -163,7 +163,7 @@ impl UnnAscentPodBlueprint {
     /// Composes the ceramic-white, pinched-waist, cobalt-striped 20-layer UNN Ascent Pod via ordered `UnnSection` stages.
     pub fn craft(&self) -> CraftBlueprint {
         let mut parts = Vec::with_capacity(320);
-        let skirt = ChemicalSkirt::new(8);
+        let skirt = ChemicalSkirt::new(8, SurfaceCoat::Charcoal);
         let stage = AscentPodStage::new();
         let cabin = AscentPodCabin::new();
         let nose = AscentPodNose::new();

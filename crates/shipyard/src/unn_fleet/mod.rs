@@ -1,8 +1,10 @@
 mod ascent_pod;
+mod earth_capsule;
 mod ring;
 mod vanguard;
 
 pub use self::ascent_pod::UnnAscentPodBlueprint;
+pub use self::earth_capsule::EarthCapsuleBlueprint;
 pub use self::vanguard::UnnVanguardBlueprint;
 
 #[cfg(test)]
@@ -10,7 +12,7 @@ mod tests {
     use glam::{Quat, Vec3};
     use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
     use world::{BlueprintScreen, CraftBlueprint, CraftPose, LaunchReadiness, LaunchTriptych};
-    use super::{UnnAscentPodBlueprint, UnnVanguardBlueprint};
+    use super::{EarthCapsuleBlueprint, UnnAscentPodBlueprint, UnnVanguardBlueprint};
 
     fn assert_earth_launchable(name: &str, bp: &CraftBlueprint) {
         assert!(bp.drivable(), "{name} must be drivable");
@@ -64,6 +66,26 @@ mod tests {
     #[test]
     fn unn_ascent_pod_variant_a_lifts_off_earth_without_titanium() {
         assert_earth_launchable(UnnAscentPodBlueprint::TITLE, &UnnAscentPodBlueprint::new().craft());
+    }
+
+    #[test]
+    fn earth_capsule_starter_lifts_off_earth_unpainted_and_compact() {
+        let bp = EarthCapsuleBlueprint::new().craft();
+        assert_earth_launchable(EarthCapsuleBlueprint::TITLE, &bp);
+        assert!(
+            bp.part_count() < UnnVanguardBlueprint::new().craft().part_count(),
+            "Starter rocket must be more compact than UNN Vanguard ({} vs {})",
+            bp.part_count(),
+            UnnVanguardBlueprint::new().craft().part_count()
+        );
+        for part in bp.parts() {
+            let (_, _, _, stamp) = part.canonical_key();
+            assert_eq!(
+                SurfaceCoat::from_packed(stamp[1]),
+                SurfaceCoat::Bare,
+                "Starter rocket must ship completely unpainted (Bare) ready for ChromaSynth coating"
+            );
+        }
     }
 
     #[test]

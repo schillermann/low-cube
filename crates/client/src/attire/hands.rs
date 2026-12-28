@@ -59,7 +59,7 @@ impl HeldPalms {
         }
     }
 
-    /// Resolves the exact world-space nozzle tip of a gripped Multi-Tool (`RigWrench`), preferring the right hand.
+    /// Resolves the exact world-space emitter tip of a gripped Multi-Tool (`RigWrench`) or standalone `WeldTorch`.
     pub fn tool_muzzle(self, pose: &BodyPose, sight: SightMode, nozzle: super::relic::ToolNozzle) -> Option<Vec3> {
         for side in [1.0_f32, -1.0_f32] {
             if side > 0.0 && self.tablet.right_hand_stowed() {
@@ -69,6 +69,10 @@ impl HeldPalms {
             if hand_relic == HeldRelic::RigWrench {
                 let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);
                 return Some(super::relic::ToolSculpture::muzzle_tip(side, nozzle, &arm_frame));
+            }
+            if hand_relic == HeldRelic::WeldTorch {
+                let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);
+                return Some(super::relic::ToolSculpture::weld_tip(side, &arm_frame));
             }
         }
         None

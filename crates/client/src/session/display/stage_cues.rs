@@ -100,6 +100,7 @@ impl DynamicStage for PhysicalFigureStage {
             for board in &wall_boards {
                 super::digital_screen::WallDisplayFace::new(board, viewer).emit(figures);
             }
+            super::station_console::StationConsoleStage::new(viewer).emit(world, figures);
         });
     }
 }

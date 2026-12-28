@@ -179,7 +179,7 @@ fn test_open_glass_slate_in_construct_mode_bypasses_world_block_placement() {
 }
 
 #[test]
-fn test_construct_mode_hologram_matches_excavate_marker_color() {
+fn test_construct_mode_projects_austere_amber_alignment_lines_for_natural_blocks() {
     use world::{MeshTarget, Quad};
     use crate::avatar::AvatarPresence;
 
@@ -197,11 +197,6 @@ fn test_construct_mode_hologram_matches_excavate_marker_color() {
         HeldRelic::EmptyPalm,
         &[(HeldRelic::ExcavatedEarth, 2)],
     );
-    let mut excavate_colors = ChromaLedger(Vec::new());
-    avatar.emit_placement_preview(&world, &mut excavate_colors);
-    assert!(!excavate_colors.0.is_empty());
-    let marker_chroma = excavate_colors.0[0];
-
     assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
     assert_eq!(avatar.stance(), ToolStance::Equipped(ToolMode::Construct));
     let mut construct_colors = ChromaLedger(Vec::new());
@@ -209,8 +204,8 @@ fn test_construct_mode_hologram_matches_excavate_marker_color() {
     assert!(construct_colors.0.len() > 20);
     for col in &construct_colors.0 {
         assert!(
-            (*col - marker_chroma).length() < 1e-3,
-            "Construct holo chromaticity {col:?} must match Excavate marker chromaticity {marker_chroma:?}"
+            col.x > 0.75 && col.x > col.z * 2.0,
+            "Natural block alignment lines must stay austere amber (zero blue sci-fi hologram), got {col:?}"
         );
     }
 }

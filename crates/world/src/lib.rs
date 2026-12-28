@@ -67,16 +67,17 @@ pub use celestial::{
     TranslatedWorld, VicinityCache, DEEP_SPACE_SECTOR_SPAN, MAJOR_BODY_COUNT,
     OFFWORLD_IDLE_TTL_SECS,
 };
+pub use voxel_prism::HullIntegrity;
 pub use block::{
     AttitudeNozzleMesh, BellFinish, BlackBoxPodMesh, BlockMedium, BlockMold,
     BlueprintBlockMesh, CardinalTurn, CoatBlend, CoatedMeshTarget, ConsoleOrrery, CornerHeading, CuboidShape,
-    DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FlushCornerPod, FootwellPlinth,
+    DamagedHullTarget, DiagonalSlope, FieldCameraTripod, FlightConsoleMesh, FlushCornerPod, FootwellPlinth,
     FusionTorchMesh, GearFold, GentleRidge, GentleValley, GentleWedge, GridCell, HatchForm,
-    HatchPose, LandingLegMesh,
+    HatchPose, HullFrameMesh, LandingLegMesh,
     LaserBeaconMesh, MediumShape,
     MineralSeam, MiningEdge, MoldArchetype, NozzleAxis, NozzleCluster, OriginPlinthMesh, PalmMolds,
     PedalClusterMesh, PyramidPeak, RampWedge, RcsManifold, RcsMount, RcsSculpture, RidgeCorner,
-    RocketNozzleMesh, SideFlangePod,
+    RocketNozzleMesh, SideFlangePod, SpanFrameMesh,
     SpawnPlinthMesh, StairCorner, StairFlight, StrutMount, SurfaceCoat, TurfSod, ValleyCorner, VitrifiedBasaltMesh,
     VoxelShape, WalnutFloorPan, WedgeHeading, WheelProfile,
 };
@@ -133,8 +134,9 @@ pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,
     CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CraneDockOrder,
     CraneDockQueryOrder, CraneDockQueryReply, CraneDockResult, CrustVault, DeckFrame,
-    DeskControlCue, ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullOptic,
-    HullVolume, HullWireframe, JetTone, LaunchReadiness, LaunchTriptych, LivingVeins, MeadowRing,
+    DeskControlCue, ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullBreachState,
+    HullOptic, HullStress, HullVolume, HullWireframe, JetTone, LaunchReadiness, LaunchTriptych,
+    LivingVeins, MeadowRing,
     MeadowStamp, MountBearing, MountDomain, MountSite, OpticMount, PerchedOptic, PilotOrder,
     PlanetHeightClipmap, PlannedMount, ReliefElevation, ReliefFacet, ReliefPalette,
     RigClampOutcome, RigJoystick, RigidImpulse, SeatOccupancy, SubterraneanVeins, SurfaceSightRay,
@@ -206,6 +208,7 @@ pub trait Face: Send + Sync {
     fn aimed_surface_medium(&self, _eye: Vec3, _direction: Vec3) -> Option<BlockMedium> { None }
     fn aimed_surface_face(&self, _eye: Vec3, _direction: Vec3) -> Option<AimedFace> { None }
     fn aimed_surface_coat(&self, _eye: Vec3, _direction: Vec3) -> Option<SurfaceCoat> { None }
+    fn aimed_surface_integrity(&self, _eye: Vec3, _direction: Vec3) -> Option<HullIntegrity> { None }
     fn strike_timber(&mut self, _eye: Vec3, _direction: Vec3) -> CleaveOutcome { CleaveOutcome::Missed }
     fn forage_timber(&mut self, _eye: Vec3, _direction: Vec3) -> SurfaceFind { SurfaceFind::EmptyHanded }
     fn cast_litter(&mut self, _eye: Vec3, _direction: Vec3, _find: SurfaceFind) -> bool { false }
@@ -213,6 +216,8 @@ pub trait Face: Send + Sync {
     fn place_molded_block(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _mold: BlockMold) -> bool { false }
     fn place_scaled_module(&mut self, _eye: Vec3, _direction: Vec3, _avatar_pos: Vec3, _spec: ModuleSpec) -> bool { false }
     fn coat_surface(&mut self, _eye: Vec3, _direction: Vec3, _coat: SurfaceCoat) -> bool { false }
+    fn weld_frame(&mut self, _eye: Vec3, _direction: Vec3) -> Option<BlockMedium> { None }
+    fn damage_hull(&mut self, _eye: Vec3, _direction: Vec3) -> Option<HullIntegrity> { None }
     fn apply_signal_at(&mut self, _world_pos: Vec3, _command: SignalCommand) -> Option<bool> { None }
     fn adjust_rig(&mut self, _eye: Vec3, _direction: Vec3, _delta_steps: i32, _rotate_quarter: bool) -> bool { false }
     fn settle_rigs(&mut self) -> bool { false }

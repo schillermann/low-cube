@@ -100,6 +100,10 @@ impl MoldedStructure for RigRegistry {
         self.rigs.values().find_map(|r| r.structure().surface_coat_at(u, v, layer_elev))
     }
 
+    fn hull_integrity_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::HullIntegrity> {
+        self.rigs.values().find_map(|r| r.structure().hull_integrity_at(u, v, layer_elev))
+    }
+
     fn hit_top_at(&self, cu: i32, cv: i32, u: f32, v: f32, ray_elev: f32) -> Option<f32> {
         self.rigs
             .iter()

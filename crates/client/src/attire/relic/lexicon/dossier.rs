@@ -191,8 +191,8 @@ impl RelicDossier {
             ),
             HeldRelic::ArcFurnace => Self::new(
                 "FABRICATION",
-                "High-temp 2x2x3 electric arc smelter unit.",
-                "Refines raw ores & crust into alloy billets.",
+                "High-temp 2x2x3 electric & vacuum arc smelter.",
+                "Click empty-handed to smelt alloys & titanium.",
             ),
             HeldRelic::AssemblyBench => Self::new(
                 "FABRICATION",

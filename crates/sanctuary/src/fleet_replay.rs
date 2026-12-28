@@ -44,6 +44,10 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
         self.origin.aimed_surface_coat(eye, direction)
     }
 
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.origin.aimed_surface_integrity(eye, direction)
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         self.origin.strike_timber(eye, direction)
     }
@@ -78,6 +82,14 @@ impl WorldEarthworks for FleetReplayWorld<'_> {
 
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: SurfaceCoat) -> bool {
         self.origin.coat_surface(eye, direction, coat)
+    }
+
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.origin.weld_frame(eye, direction)
+    }
+
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.origin.damage_hull(eye, direction)
     }
 
     fn inscribe_display(

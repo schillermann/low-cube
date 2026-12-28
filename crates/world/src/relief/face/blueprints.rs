@@ -65,6 +65,20 @@ impl ReliefDomain {
         Some(domain)
     }
 
+    pub(super) fn weld_frame(&mut self, half: i32, eye: Vec3, direction: Vec3) -> Option<(BlockMedium, super::super::AlteredDomain)> {
+        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let out = self.relief.weld_layer(cu, cv, layer)?;
+        self.awake = true;
+        Some(out)
+    }
+
+    pub(super) fn damage_hull(&mut self, half: i32, eye: Vec3, direction: Vec3) -> Option<(crate::HullIntegrity, super::super::AlteredDomain)> {
+        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let out = self.relief.damage_layer(cu, cv, layer)?;
+        self.awake = true;
+        Some(out)
+    }
+
     pub(super) fn apply_signal_at(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<(bool, super::super::AlteredDomain)> {
         let cell = self.frame.cell_at(world_pos);
         let (cu, cv) = cell.feed_coordinates(|u, v| (u, v));
@@ -248,6 +262,11 @@ impl ReliefDomain {
         let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
         Some(self.relief.layer_coat_at(cu, cv, layer))
     }
+
+    pub(super) fn aimed_surface_integrity(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        self.relief.layer_integrity_at(cu, cv, layer)
+    }
 }
 
 impl super::FacetedReliefFace {
@@ -258,7 +277,9 @@ impl super::FacetedReliefFace {
             crate::CraneDockResult::Toggled(_, m) => *m,
             crate::CraneDockResult::Undocked(_, m)
             | crate::CraneDockResult::Docked(_, m, _)
-            | crate::CraneDockResult::DockedCell(m) => Some(*m),
+            | crate::CraneDockResult::DockedCell(m)
+            | crate::CraneDockResult::LayerWelded { mast: m, .. }
+            | crate::CraneDockResult::HullCoated { mast: m, .. } => Some(*m),
             crate::CraneDockResult::Unchanged => None,
         };
         if let Some((mu, mv)) = mast {

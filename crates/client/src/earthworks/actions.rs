@@ -1,4 +1,4 @@
-use world::PlanetaryWorld;
+use world::{MeshTarget, PlanetaryWorld};
 use crate::attire::{EvaAttire, StrideRhythm};
 use crate::blueprint::BlueprintFolio;
 use crate::controls::{ActionBindings, InputTrigger};
@@ -72,5 +72,43 @@ impl PalmContact {
             super::ScaleDrag::Idle
         };
         (PalmEarthworks::with_full_state(ns, nd, ew.toss, next_drag), na, nr, changed)
+    }
+
+    pub(super) fn planned_mount(
+        self,
+        reach: SurfaceReach,
+        attire: EvaAttire,
+        world: &dyn PlanetaryWorld,
+    ) -> Option<world::PlannedMount> {
+        if self.state.satchel.open() || !self.state.dig.untouched() {
+            return None;
+        }
+        let (_side, mold) = self
+            .state
+            .satchel
+            .active_preview_mold(attire, self.state.dig.grip().pending_place_side())?;
+        world.plan_molded_block(reach.eye(), reach.view_dir(), reach.stance_origin(), mold)
+    }
+
+    pub(super) fn emit_preview(
+        self,
+        reach: SurfaceReach,
+        attire: EvaAttire,
+        world: &dyn PlanetaryWorld,
+        target: &mut dyn MeshTarget,
+    ) {
+        if self.state.satchel.open() {
+            return;
+        }
+        if self.state.drag.emit_preview(reach, &self.state.satchel, attire, world, target) {
+            return;
+        }
+        if let Some(planned) = self.planned_mount(reach, attire, world) {
+            if planned.transfer_mold(|m| m.medium().hand_placed()) {
+                planned.emit_alignment_lines(target);
+            } else {
+                planned.emit_hologram(target);
+            }
+        }
     }
 }

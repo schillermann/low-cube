@@ -9,6 +9,7 @@ mod shaded;
 mod stage_cues;
 #[cfg(test)]
 mod stage_cues_tests;
+mod station_console;
 mod vessel_stage;
 
 use world::PlanetaryWorld;

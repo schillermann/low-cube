@@ -4,6 +4,7 @@ mod crane_dock_wal;
 mod driving;
 mod fleet_wal_persistence;
 mod horizon_isolation;
+mod hull_welding;
 mod massive;
 mod multi_crew;
 mod offworld_sync;

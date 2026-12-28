@@ -64,6 +64,24 @@ impl SettledCell {
             .or_else(|| body.surface_coat_at(self.uv.0, self.uv.1, self.layer + BLOCK_STEP))
     }
 
+    fn hull_integrity_in(self, body: &GridBody) -> Option<crate::HullIntegrity> {
+        body.hull_integrity_at(self.uv.0, self.uv.1, self.layer)
+            .or_else(|| body.hull_integrity_at(self.uv.0, self.uv.1, self.layer + BLOCK_STEP))
+    }
+
+    fn revise_in(
+        self,
+        body: &mut GridBody,
+        edit: impl FnOnce(crate::RawAtom) -> Option<crate::RawAtom>,
+    ) -> Option<(i32, i32, crate::RawAtom)> {
+        let target_layer = if body.hull_integrity_at(self.uv.0, self.uv.1, self.layer).is_some() {
+            self.layer
+        } else {
+            self.layer + BLOCK_STEP
+        };
+        body.revise_atom_at(self.uv.0, self.uv.1, target_layer, edit)
+    }
+
     fn coat_in(self, body: &mut GridBody, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
         let target_layer = if body.surface_coat_at(self.uv.0, self.uv.1, self.layer).is_some() {
             self.layer
@@ -168,6 +186,10 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         self.bodies.iter().find_map(|b| SettledCell::of(b, u, v, layer_elev)?.surface_coat_in(b))
     }
 
+    fn hull_integrity_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::HullIntegrity> {
+        self.bodies.iter().find_map(|b| SettledCell::of(b, u, v, layer_elev)?.hull_integrity_in(b))
+    }
+
     fn hit_top_at(&self, _cu: i32, _cv: i32, _u: f32, _v: f32, _ray_elev: f32) -> Option<f32> {
         None
     }
@@ -197,6 +219,17 @@ impl<'a> FleetSurfaceOps<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub fn new(fleet: &'a mut super::GridFleet) -> Self {
         Self { fleet }
+    }
+
+    pub fn revise_atom_at(
+        self,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        edit: impl Fn(crate::RawAtom) -> Option<crate::RawAtom>,
+    ) -> Option<(i32, i32, crate::RawAtom)> {
+        self.fleet
+            .mutate_first_body(|body| SettledCell::of(body, u, v, layer_elev)?.revise_in(body, &edit))
     }
 
     pub fn coat_at(self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {

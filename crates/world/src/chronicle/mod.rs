@@ -46,6 +46,8 @@ pub enum WorldFact {
     RigUndocked { craft: CraftIdentity, mast_world: Vec3 },
     CraftDockedOnRig { craft: CraftIdentity, rig_origin: Vec3 },
     SignInscribed { probe: Vec3, anchor: crate::SignAnchor, inscription: crate::SignInscription },
+    FrameWelded { eye: Vec3, direction: Vec3 },
+    HullDamaged { eye: Vec3, direction: Vec3 },
 }
 
 impl WorldFact {
@@ -96,6 +98,8 @@ impl WorldFact {
                 anchor: anchor.translated_by(shift),
                 inscription: inscription.clone(),
             },
+            Self::FrameWelded { eye, direction } => Self::FrameWelded { eye: eye + shift, direction },
+            Self::HullDamaged { eye, direction } => Self::HullDamaged { eye: eye + shift, direction },
         }
     }
 
@@ -149,6 +153,8 @@ impl WorldFact {
             Self::SignInscribed { probe, anchor, ref inscription } => {
                 world.inscribe_display(probe, anchor, inscription.clone())
             }
+            Self::FrameWelded { eye, direction } => world.weld_frame(eye, direction).is_some(),
+            Self::HullDamaged { eye, direction } => world.damage_hull(eye, direction).is_some(),
         }
     }
 
@@ -163,7 +169,9 @@ impl WorldFact {
             | Self::RigLowered { .. }
             | Self::RigBlueprintBuilt { .. }
             | Self::SectorSnapshot { .. }
-            | Self::SurfaceCoated { .. } => true,
+            | Self::SurfaceCoated { .. }
+            | Self::FrameWelded { .. }
+            | Self::HullDamaged { .. } => true,
             Self::OffWorld { fact, .. } => fact.snapshot_foldable(),
             _ => false,
         }

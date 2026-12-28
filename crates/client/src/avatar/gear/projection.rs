@@ -79,6 +79,7 @@ impl<'a> GearStage<'a> {
     }
 
     pub fn emit_preview(&self, reach: SurfaceReach, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
+        self.folio.emit_crane_weld(target);
         if !self.folio.open() {
             self.earthworks.emit_preview(reach, *self.attire, world, target);
         }

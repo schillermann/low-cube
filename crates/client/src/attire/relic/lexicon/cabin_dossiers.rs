@@ -63,9 +63,9 @@ impl CabinDossierCatalog {
                 "Interact empty-handed to craft Mag-Boots & Jetpack.",
             )),
             HeldRelic::ChromaSynth => Some(RelicDossier::new(
-                "PIGMENT LAB",
-                "2x2x3 Expanse armored 5-cartridge pigment unit.",
-                "Place on deck & click empty-handed to synthesize.",
+                "HULL COAT UNIT // CS-05",
+                "2x2x3 vacuum-rated ceramic-polymer coating unit.",
+                "Synthesizes 5 hull-coat cartridges from raw ore.",
             )),
             HeldRelic::MagBoots => Some(RelicDossier::new(
                 "EVA GEAR",
@@ -81,6 +81,11 @@ impl CabinDossierCatalog {
                 "EVA GEAR",
                 "Pneumatic high-G torso compression rig.",
                 "Equip in [EVA SUIT] to resist hard-burn G-forces.",
+            )),
+            HeldRelic::WeldTorch => Some(RelicDossier::new(
+                "EVA WELDING",
+                "Expanse handheld twin-jaw electric arc torch.",
+                "Welds hull skeletons & repairs EVA hull breaches.",
             )),
             HeldRelic::BlackPigment
             | HeldRelic::WhitePigment

@@ -3,8 +3,8 @@ mod recipes;
 use crate::{BlockMedium, SurfaceFind};
 use self::recipes::RecipeLedger;
 
-/// Total number of Space-Age held/stowed item codes (`0..=65`, fitting inside the 7-bit `0..=127` palm wire span).
-pub const RELIC_SLOT_COUNT: usize = 66;
+/// Total number of Space-Age held/stowed item codes (`0..=66`, fitting inside the 7-bit `0..=127` palm wire span).
+pub const RELIC_SLOT_COUNT: usize = 67;
 
 /// Domain catalog mapping `BlockMedium`, `SurfaceFind`, config tokens, and Space-Age fabrication recipes to item codes (`<= 4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,7 +25,7 @@ impl RelicCatalog {
     pub const fn guest_permitted(self) -> bool {
         self.code > 0
             && (self.code as usize) < RELIC_SLOT_COUNT
-            && !matches!(self.code, 12 | 23)
+            && self.code != 23
     }
 
     /// Indicates whether a survivor may expend this item through wear or consumption.
@@ -46,6 +46,7 @@ impl RelicCatalog {
             9 => "steering_wheel",
             10 => "aircraft_engine",
             11 => "flight_console",
+            12 => "crash_couch",
             13 => "car_wheel",
             14 => "field_camera",
             15 => "pedal_cluster",
@@ -99,6 +100,7 @@ impl RelicCatalog {
             63 => "g_vest",
             64 => "wall_display",
             65 => "chroma_synth",
+            66 => "weld_torch",
             _ => "empty",
         }
     }
@@ -173,6 +175,7 @@ impl RelicCatalog {
             SurfaceFind::MagBoots => 61,
             SurfaceFind::EvaJetpack => 62,
             SurfaceFind::GCompressionVest => 63,
+            SurfaceFind::WeldTorch => 66,
             SurfaceFind::LooseBlock(m) => Self::from_medium(m),
         }
     }

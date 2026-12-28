@@ -18,7 +18,7 @@ use crate::controls::KeyboardControls;
 use crate::menu::GuidanceReadout;
 use super::helm_chart::{HelmChart, OpticTelemetry, OrrerySnapshot};
 use super::pad_stiction::PadStictionStep;
-use super::reentry_step::AtmosphericEntryStep;
+use super::reentry_step::{AtmosphericEntryStep, HullFlightStress};
 use super::space_step::{
     ContactStep, GravitationStep, GyroStep, InertialDrift, NozzleThrustStep, PadContact,
     PropulsionEnvelope, SpaceStep, TouchdownStep,
@@ -270,6 +270,7 @@ impl CraftDrive for RocketDrive {
         let fusion_lit = fusion && order.vertical_burn() > 0.35;
         self.trim.residue_mut().note_fusion_exhaust(fusion_lit, next_origin, world);
         self.trim.residue_mut().note_touchdown(next_origin, pre_vel, next_vel, world);
+        let _ = HullFlightStress::evaluate(assembly, pre_vel, next_vel, contact, world);
 
         let readiness = assembly.launch_readiness(cargo, gravity);
         self.kinematics = self.kinematics.stepped(

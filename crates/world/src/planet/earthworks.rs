@@ -31,6 +31,10 @@ impl WorldEarthworks for CubePlanet {
         self.inspect_aimed_faces(eye, direction, |f| f.aimed_surface_coat(eye, direction))
     }
 
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        self.inspect_aimed_faces(eye, direction, |f| f.aimed_surface_integrity(eye, direction))
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         self.try_aimed_faces(eye, direction, true, |f| {
             let outcome = f.strike_timber(eye, direction);
@@ -84,6 +88,14 @@ impl WorldEarthworks for CubePlanet {
             f.coat_surface(eye, direction, coat).then_some(())
         })
         .is_some()
+    }
+
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.try_aimed_faces(eye, direction, false, |f| f.weld_frame(eye, direction))
+    }
+
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
+        self.try_aimed_faces(eye, direction, false, |f| f.damage_hull(eye, direction))
     }
 
     fn inscribe_display(

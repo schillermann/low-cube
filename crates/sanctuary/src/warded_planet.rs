@@ -51,13 +51,20 @@ impl WorldEarthworks for WardedPlanet<'_> {
         self.origin.aimed_surface_coat(eye, direction)
     }
 
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.origin.aimed_surface_integrity(eye, direction)
+    }
+
     fn harvest_surface(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
         if !self.ward.eye_within_reach(eye, direction) || !self.ward.consume_harvest_token() {
             return None;
         }
+        let was_frame = self.origin.aimed_surface_integrity(eye, direction).is_some_and(world::HullIntegrity::frame);
         let medium = self.origin.harvest_surface(eye, direction)?;
-        self.ward.credit_blocks(1);
-        self.ward.manifest_mut().credit_medium(medium);
+        if !was_frame {
+            self.ward.credit_blocks(1);
+            self.ward.manifest_mut().credit_medium(medium);
+        }
         Some(medium)
     }
 
@@ -101,17 +108,18 @@ impl WorldEarthworks for WardedPlanet<'_> {
         if !self.ward.eye_within_reach(eye, direction) {
             return false;
         }
+        let free_frame = mold.integrity().frame();
         let residue = mold.medium().flight_residue() && self.ward.piloting_craft();
-        if !residue && !self.ward.spend_block() {
+        if !free_frame && !residue && !self.ward.spend_block() {
             return false;
         }
         if self.origin.place_molded_surface_block(eye, direction, avatar_pos, mold) {
-            if !residue {
+            if !free_frame && !residue {
                 self.ward.manifest_mut().deduct_medium_if_present(mold.medium());
             }
             return true;
         }
-        if !residue {
+        if !free_frame && !residue {
             self.ward.credit_blocks(1);
         }
         false
@@ -131,6 +139,22 @@ impl WorldEarthworks for WardedPlanet<'_> {
 
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
         self.ward.eye_within_reach(eye, direction) && self.origin.coat_surface(eye, direction, coat)
+    }
+
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        if !self.ward.eye_within_reach(eye, direction) || !self.ward.spend_block() {
+            return None;
+        }
+        let Some(med) = self.origin.weld_frame(eye, direction) else {
+            self.ward.credit_blocks(1);
+            return None;
+        };
+        self.ward.manifest_mut().deduct_medium_if_present(med);
+        Some(med)
+    }
+
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.origin.damage_hull(eye, direction)
     }
 
     fn inscribe_display(

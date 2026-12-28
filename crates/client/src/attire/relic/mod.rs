@@ -88,10 +88,11 @@ pub enum HeldRelic {
     GCompressionVest,
     WallDisplay,
     ChromaSynth,
+    WeldTorch,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 66;
+    pub const COUNT: usize = 67;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -119,7 +120,8 @@ impl HeldRelic {
     pub fn parse_token(&self, token: &str) -> Option<Self> { RelicLexicon::new(*self).parse(token) }
     pub const fn gripped(self) -> bool { !matches!(self, Self::EmptyPalm) }
     pub const fn free_palm(self) -> bool { matches!(self, Self::EmptyPalm) }
-    pub const fn right_hand_tool(self) -> bool { matches!(self, Self::RigWrench) }
+    pub const fn right_hand_tool(self) -> bool { matches!(self, Self::RigWrench | Self::WeldTorch) }
+    pub const fn welding_torch(self) -> bool { matches!(self, Self::WeldTorch) }
     pub const fn offhand_defense(self) -> bool { false }
     pub const fn fits_hand(self, side: f32) -> bool {
         if side > 0.0 { self.right_hand_tool() } else { self.offhand_defense() }

@@ -99,7 +99,13 @@ impl SurfaceReach {
             }
             BeamAdvance::Cleaved => {
                 let recipient = if other.free_palm() || other.placeable_block() { -side } else { side };
+                let was_frame = world
+                    .aimed_surface_integrity(self.eye, self.view_dir)
+                    .is_some_and(world::HullIntegrity::frame);
                 if let Some(med) = world.harvest_surface(self.eye, self.view_dir) {
+                    if was_frame {
+                        return (satchel, attire, dig.cleaved_tick(next_grip, site, med), rhythm, true);
+                    }
                     let (ns, na) = satchel.collect_excavated_block(recipient, HeldRelic::from_medium(med), attire);
                     let (ns, na) = ns.strain_hand(side, HeldRelic::harvest_strain(med), na, world);
                     return (ns, na, dig.cleaved_tick(next_grip, site, med), rhythm, true);

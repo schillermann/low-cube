@@ -8,6 +8,26 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.232.0] - 2026-12-28
+
+### Added
+- Added interactive `ArcFurnaceOverlay` (`crates/client/src/menu/arc_furnace/`) with live atmospheric vs. vacuum chamber telemetry (`1.00 ATM` locks `#103 TitaniumBillet`, `0.00 ATM` unlocks space titanium), crucible arc glow (`CrucibleArcPulse`), and smelting acoustics (`ArcSmeltBurst` in `crates/acoustics/src/arc_smelt.rs`).
+- Added backward-compatible 2-bit `HullIntegrity` (`Intact`, `Frame`, `Damaged`) packed into bits `6..=7` of `RawAtom::stamp()[1]` and `ModuleSpec::wire_bytes()[4]` (`crates/voxel_prism/src/integrity.rs`), `HullFrameMesh` / `SpanFrameMesh` / `DamagedHullTarget` open girder & scorched hull geometry (`crates/world/src/block/hull_frame.rs`), and WAL/P2P replication via `WorldFact::FrameWelded` (tag `23`) & `WorldFact::HullDamaged` (tag `24`) with cheat-proof `WardedPlanet` accounting.
+- Added standalone *The Expanse* handheld electric arc welder (`HeldRelic::WeldTorch`, `WeldTorchChassis` in `crates/client/src/attire/relic/tools/weld_torch.rs`, `WeldDeck` in `crates/client/src/multi_tool/weld_action.rs`) with two-hand building flow (natural blocks held physically in palm with austere amber alignment lines and 1-click mechanical placement; structural & `2×2×3` machine blocks placed as reversible `Frame` skeletons and welded with hot orange-white arc seams, Fail-Fast feedstock alerts, and `MaterialSettle` / `WeldArcCrackle` / `MagClampClonk` / `CartridgeVentHiss` acoustics).
+- Added unified spacecraft hull damage (`HullBreachState`, `HullStress` in `crates/world/src/relief/vehicle_assembly/damage.rs`, `HullFlightStress` in `crates/client/src/drive/reentry_step.rs`) degrading outer plating on hard landings and unshielded atmospheric reentry while preserving `MoldArchetype` & `WedgeHeading`, surfacing `HULL BREACH` / `HULL DMG` on the cockpit `LaunchTriptych` / `LaunchMonitor`, and enabling zero-G EVA `MagBoots` + `WeldTorch` bare-metal (`SurfaceCoat::Bare`) hull patching.
+- Added stationary `AssemblyBenchOverlay` (`MACHINE SHOP // FAB-01`, `crates/client/src/menu/assembly_bench/`) fabricating precision propulsion, avionics, `WeldTorch`, and Multi-Tool attachments from smelted feedstock (`AlloyHull`, `TitaniumBillet`, `TitaniumHull`, `CarbonSilicate`).
+- Added strict resource-enforced shipyard crane construction (`ShipyardStock` checking player satchel + nearby `CargoPod` bays without exception, `RigBuildMode::AutoWeld` / `HangSkeleton`, automated bottom-to-top `CraneWeldSweep`, and `ShipyardCraneOps` in `crates/world/src/relief/cantilever_rig/registry/shipyard_ops.rs`), coupled `ChromaSynth` whole-hull livery spraying (`DockedLiveryBay`, `LiverySweep` with exact base-cartridge `ml` deduction), and diegetic `DigitalCanvas` front consoles (`StationConsoleStage`) on `ArcFurnace`, `ChromaSynth`, and `AssemblyBench`.
+- Added compact `EarthCapsuleBlueprint` starter rocket (`crates/shipyard/src/unn_fleet/earth_capsule.rs`) and full offline unit, headless EVA, and P2P multiplayer verification suites (`weld_tests`, `eva_repair_tests`, `assembly_bench`, `arc_furnace`, `shipyard_tests`, `station_console`, `hull_welding`).
+
+### Changed
+- Focused the Glass Slate (`crates/client/src/holo_slate/catalog.rs`) on handheld field construction by moving smelting recipes to `ArcFurnace` and precision propulsion, avionics, and tools to `AssemblyBench` (removing the `MODS` tab).
+- Refined `ChromaSynth` (`HULL COAT UNIT // CS-05`) to matte industrial sight-glass bands with crisp gantry LEDs, smelted `AlloyHull + CopperOre` build cost, and gold-free `HazardYellow` / basalt `Charcoal` pigment chemistry.
+- Split oversized modules (`grid_body/molded.rs`, `brick_arena/structure_molded.rs`, `overhang_molds/revision.rs`, `orbital_fleet/earthworks.rs`, `vehicle_assembly/part/render.rs`, `voxel_prism/src/brick/atom_state.rs`) to keep all modified source files strictly within `<= 300` lines.
+
+### Fixed
+- Fixed `RelicCatalog::guest_permitted` (`crates/world/src/survivor/catalog/mod.rs`) blocking `CrashCouch` (code `12`) from being credited or stored inside `CargoPod` manifests.
+- Fixed `SatchelIntake::from_manifest` (`crates/client/src/attire/pouch/intake.rs`) to preserve the equipped right-hand tool (`WeldTorch` / `RigWrench`) and left-hand stowed block across session restores.
+
 ## [0.231.0] - 2026-12-27
 
 ### Added

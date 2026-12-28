@@ -5,7 +5,12 @@ use super::super::archive::MemoryBlueprints;
 fn bundled_blueprints_include_mcrn_dart_and_unn_earth_rockets_when_empty() {
     let archive = BundledBlueprints::new(MemoryBlueprints::empty());
     let saved = archive.load_saved();
-    for title in [McrnDartBlueprint::TITLE, UnnVanguardBlueprint::TITLE, UnnAscentPodBlueprint::TITLE] {
+    for title in [
+        EarthCapsuleBlueprint::TITLE,
+        McrnDartBlueprint::TITLE,
+        UnnVanguardBlueprint::TITLE,
+        UnnAscentPodBlueprint::TITLE,
+    ] {
         let entry = saved
             .iter()
             .find(|e| e.title_text() == title)
@@ -238,21 +243,24 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
     }
     let vanguard_parts = UnnVanguardBlueprint::new().craft().part_count();
     let ascent_parts = UnnAscentPodBlueprint::new().craft().part_count();
+    let starter_parts = EarthCapsuleBlueprint::new().craft().part_count();
     let van_mast = masts.iter().find(|&&(_, _, c, _, _)| c == vanguard_parts).copied();
     let asc_mast = masts.iter().find(|&&(_, _, c, _, _)| c == ascent_parts).copied();
+    let start_mast = masts.iter().find(|&&(_, _, c, _, _)| c == starter_parts).copied();
     assert!(van_mast.is_some(), "Expected UNN VANGUARD on its own crane tower in tes_world");
     assert!(asc_mast.is_some(), "Expected UNN ASCENT POD on its own crane tower in tes_world");
+    assert!(start_mast.is_some(), "Expected EARTH STARTER on its own crane tower in tes_world");
     assert_eq!(van_mast.unwrap().3, 1, "UNN VANGUARD in tes_world must have 1 hull-width chemical engine");
     assert_eq!(asc_mast.unwrap().3, 1, "UNN ASCENT POD in tes_world must have 1 hull-width chemical engine");
-    assert_ne!(
-        (van_mast.unwrap().0, van_mast.unwrap().1),
-        (asc_mast.unwrap().0, asc_mast.unwrap().1),
-        "UNN VANGUARD and UNN ASCENT POD must stand on separate towers"
-    );
+    assert_eq!(start_mast.unwrap().3, 1, "EARTH STARTER in tes_world must have 1 hull-width chemical engine");
+    assert_ne!((van_mast.unwrap().0, van_mast.unwrap().1), (asc_mast.unwrap().0, asc_mast.unwrap().1));
+    assert_ne!((start_mast.unwrap().0, start_mast.unwrap().1), (van_mast.unwrap().0, van_mast.unwrap().1));
+    assert_ne!((start_mast.unwrap().0, start_mast.unwrap().1), (asc_mast.unwrap().0, asc_mast.unwrap().1));
     let half = spec.proportions(1.0).earth_blocks() as f32 * 0.25;
     for (label, (_, _, _, _, (u0, u1, v0, v1))) in [
         ("UNN VANGUARD", van_mast.unwrap()),
         ("UNN ASCENT POD", asc_mast.unwrap()),
+        ("EARTH STARTER", start_mast.unwrap()),
     ] {
         for u in u0..=u1 {
             for v in v0..=v1 {

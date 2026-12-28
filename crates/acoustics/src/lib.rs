@@ -1,4 +1,6 @@
+mod arc_smelt;
 mod attitude_hiss;
+mod construction;
 mod deck;
 mod dig_decorators;
 mod eva_gear;
@@ -21,7 +23,11 @@ mod work_waves;
 use std::f32::consts::PI;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
+pub use self::arc_smelt::ArcSmeltBurst;
 pub use self::attitude_hiss::AttitudeHiss;
+pub use self::construction::{
+    CartridgeVentHiss, MagClampClonk, MaterialSettle, PlaceTimbre, WeldArcCrackle,
+};
 pub use self::deck::HullDriveDemand;
 pub use self::dig_decorators::{
     BrightenedWave, CadencedWave, CrumbledWave, DigWaveTrace, InflectedWave, PalmBed, SuctionBed,

@@ -68,6 +68,13 @@ impl<'a> HullSurvey<'a> {
         self.grid.surface_coat_at(cu, cv, floor_elev)
     }
 
+    pub fn aimed_integrity(&self, eye_world: Vec3, dir_world: Vec3) -> Option<crate::HullIntegrity> {
+        let (local_eye, local_dir) = self.local_ray(eye_world, dir_world)?;
+        let ((cu, cv, cw), _) = self.trace_hit(local_eye, local_dir)?;
+        let floor_elev = self.grid.datum() + (cw as f32) * GridCell::SPAN;
+        self.grid.hull_integrity_at(cu, cv, floor_elev)
+    }
+
     pub fn plan_molded(
         &self,
         eye_world: Vec3,
@@ -169,19 +176,23 @@ impl<'a> HullMason<'a> {
         Some(med)
     }
 
-    pub fn coat(&mut self, eye_world: Vec3, dir_world: Vec3, coat: crate::SurfaceCoat) -> bool {
-        let Some((local_eye, local_dir)) = self.survey().local_ray(eye_world, dir_world) else {
-            return false;
-        };
-        let Some(((cu, cv, cw), _)) = self.survey().trace_hit(local_eye, local_dir) else {
-            return false;
-        };
+    pub fn revise_aimed(
+        &mut self,
+        eye_world: Vec3,
+        dir_world: Vec3,
+        edit: impl FnOnce(RawAtom) -> Option<RawAtom>,
+    ) -> Option<RawAtom> {
+        let (local_eye, local_dir) = self.survey().local_ray(eye_world, dir_world)?;
+        let ((cu, cv, cw), _) = self.survey().trace_hit(local_eye, local_dir)?;
         let floor_elev = self.grid.datum() + (cw as f32) * GridCell::SPAN;
-        if self.grid.coat_at(cu, cv, floor_elev, coat).is_none() {
-            return false;
-        }
+        let (_, _, atom) = self.grid.revise_atom_at(cu, cv, floor_elev, edit)?;
         self.sync_blueprint();
-        true
+        Some(atom)
+    }
+
+    pub fn coat(&mut self, eye_world: Vec3, dir_world: Vec3, coat: crate::SurfaceCoat) -> bool {
+        self.revise_aimed(eye_world, dir_world, |a| (a.paintable() && a.coat() != coat).then(|| a.with_coat(coat)))
+            .is_some()
     }
 
     pub fn apply_signal(&mut self, world_pos: Vec3, command: crate::SignalCommand) -> Option<bool> {

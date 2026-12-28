@@ -2,11 +2,13 @@ mod hologram;
 mod nozzle_module;
 mod placard;
 mod rotary_chassis;
+mod weld_torch;
 
 use glam::Vec3;
 use world::MeshTarget;
 use self::nozzle_module::{NozzleBayonet, NozzleModule};
 use self::rotary_chassis::RotaryChassis;
+use self::weld_torch::WeldTorchChassis;
 use super::super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
 use super::nozzle::ToolNozzle;
 use super::temper::ToolCondition;
@@ -99,6 +101,12 @@ impl ToolSculpture {
         frame.point(gx, 0.066, gz + RotaryChassis::BAYONET_Z_OFFSET + nozzle.tip_reach())
     }
 
+    /// Exact world-space twin-electrode arc focal point of the standalone Expanse `WeldTorch`.
+    pub(crate) fn weld_tip(side: f32, frame: &LimbFrame) -> Vec3 {
+        let (gx, gz) = (-side * 0.025, 0.054);
+        frame.point(gx, WeldTorchChassis::TIP_Y_OFFSET, gz + WeldTorchChassis::TIP_Z_OFFSET)
+    }
+
     pub(super) fn emit_in_palm(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         if let Some(coat) = self.relic.pigment_coat() {
             PigmentCanister::new(coat).sculpt(gx, gz, frame, target);
@@ -106,6 +114,7 @@ impl ToolSculpture {
         }
         match self.relic {
             HeldRelic::RigWrench => self.emit_multi_tool_gun(gx, gz, frame, target),
+            HeldRelic::WeldTorch => WeldTorchChassis::new(self.condition, self.spin > 0.0).sculpt(gx, gz, frame, target),
             HeldRelic::SuitRadio => self.emit_suit_radio(gx, gz, frame, target),
             HeldRelic::CarbideBore => {
                 NozzleModule::new(ToolNozzle::CarbideBore, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);

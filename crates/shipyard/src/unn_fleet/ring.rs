@@ -7,15 +7,16 @@ pub(super) trait UnnSection {
     fn assemble(&self, parts: &mut Vec<VehiclePart>);
 }
 
-/// Shared UNN chemical propulsion skirt mounting main bell, landing struts, faired belly optic, and ladder (`1` field).
+/// Shared UNN chemical propulsion skirt mounting main bell, landing struts, faired belly optic, and ladder (`2` fields).
 pub(super) struct ChemicalSkirt {
     ladder_top_layer: i32,
+    belly_coat: SurfaceCoat,
 }
 
 impl ChemicalSkirt {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(ladder_top_layer: i32) -> Self {
-        Self { ladder_top_layer }
+    pub(super) const fn new(ladder_top_layer: i32, belly_coat: SurfaceCoat) -> Self {
+        Self { ladder_top_layer, belly_coat }
     }
 }
 
@@ -26,12 +27,12 @@ impl UnnSection for ChemicalSkirt {
         parts.push(HullCell::new(2, -2, 0).part(MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::LandingLeg));
         parts.push(HullCell::new(2, 2, 0).part(MoldArchetype::VerticalChamfer, WedgeHeading::South, BlockMedium::LandingLeg));
         parts.push(HullCell::new(-2, 2, 0).part(MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::LandingLeg));
-        parts.push(HullCell::new(0, 3, 1).alloy(MoldArchetype::RampWedge, WedgeHeading::South, SurfaceCoat::Charcoal));
+        parts.push(HullCell::new(0, 3, 1).alloy(MoldArchetype::RampWedge, WedgeHeading::South, self.belly_coat));
         parts.push(HullCell::new(0, 3, 0).coated(
             MoldArchetype::PyramidApex,
             WedgeHeading::North,
             BlockMedium::RocketCamera,
-            SurfaceCoat::Charcoal,
+            self.belly_coat,
         ));
         for layer in 0..=self.ladder_top_layer {
             parts.push(HullCell::new(0, -3, layer).part(

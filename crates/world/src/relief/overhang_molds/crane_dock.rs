@@ -212,6 +212,23 @@ impl OverhangMolds {
         self.rigs.nearby_vacant_crane(&self.fleet, frame, craft_origin)
     }
 
+    pub fn nearby_occupied_crane(&self, frame: &SurfaceFrame, probe: Vec3) -> Option<(Vec3, u32, u32)> {
+        self.rigs.nearby_occupied_crane(frame, probe)
+    }
+
+    pub fn weld_next_crane_layer(&mut self, frame: &SurfaceFrame, mast_world: Vec3) -> Option<(u32, Vec3, (i32, i32))> {
+        self.rigs.weld_next_crane_layer(frame, mast_world)
+    }
+
+    pub fn coat_docked_crane_hull(
+        &mut self,
+        frame: &SurfaceFrame,
+        mast_world: Vec3,
+        coat: crate::SurfaceCoat,
+    ) -> Option<(u32, Vec3, (i32, i32))> {
+        self.rigs.coat_docked_crane_hull(frame, mast_world, coat)
+    }
+
     pub fn toggle_rig_clamp(
         &mut self,
         strata: &NaturalStrata,

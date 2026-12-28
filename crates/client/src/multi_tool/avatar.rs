@@ -19,21 +19,25 @@ use super::projection::{
 use super::satchel_confirm::SatchelConfirmImpulse;
 use super::stance::{SatchelBlockChoice, ToolStance};
 use super::trigger::{ModalBypassTrigger, NozzleTriggers, SatchelHoloTrigger, ToolTrigger};
+use super::weld_action::WeldDeck;
+use super::weld_projection::WELD_ORANGE;
 use super::MultiToolAvatar;
 
 impl MultiToolAvatar {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(origin: Box<dyn Avatar>, deck: ToolDeck, bindings: ActionBindings) -> Self {
-        Self { origin, deck, bindings }
+    pub fn with_weld(origin: Box<dyn Avatar>, deck: ToolDeck, weld: WeldDeck, bindings: ActionBindings) -> Self {
+        Self { origin, deck, weld, bindings }
     }
 
     /// Secondary constructor starting in `Excavate` mode on the right-hand Multi-Tool.
     pub fn wrapping(origin: Box<dyn Avatar>, bindings: ActionBindings) -> Self {
-        Self::new(origin, ToolDeck::excavating(), bindings)
+        Self::with_weld(origin, ToolDeck::excavating(), WeldDeck::dormant(), bindings)
     }
 
     pub(super) fn active_stance(&self) -> ToolStance {
-        let drawn = self.origin.tool_muzzle().is_some();
+        let holds_multi = super::stance::GripManifest::new(self.origin.snapshot_manifest())
+            .holds_any(crate::attire::HeldRelic::RigWrench.code());
+        let drawn = holds_multi && self.origin.tool_muzzle().is_some();
         if drawn && self.origin.mounted_nozzle().coating_nozzle() {
             return ToolStance::Equipped(super::stance::ToolMode::Excavate);
         }
@@ -45,6 +49,10 @@ impl MultiToolAvatar {
     #[cfg(test)]
     pub(super) fn active_notice(&self) -> super::nozzle_notice::NozzleNotice { self.deck.notice() }
     #[cfg(test)]
+    pub(super) fn feedstock_notice(&self) -> super::weld_action::FeedstockNotice { self.weld.feedstock_notice() }
+    #[cfg(test)]
+    pub(super) fn active_weld_progress(&self) -> Option<f32> { self.weld.active_weld_progress() }
+    #[cfg(test)]
     pub(super) fn nozzle_spin(&self) -> f32 { self.deck.nozzle_spin() }
     #[cfg(test)]
     pub(super) fn build_progress(&self) -> Option<f32> { self.deck.active_build().map(|(_, p)| p) }
@@ -52,6 +60,7 @@ impl MultiToolAvatar {
     pub(super) fn land_on_tooled_world(&mut self, world: &mut dyn PlanetaryWorld) {
         self.origin.land_on_world(world);
         self.deck = self.deck.reset_excavate();
+        self.weld = WeldDeck::dormant();
         self.origin.turn_nozzle(self.deck.nozzle_spin());
     }
 
@@ -139,13 +148,17 @@ impl MultiToolAvatar {
             let (floor_origin, up) = mount.floor_plane();
             let plane = RisePlane::from_progress(floor_origin, up, mount.build_height(), progress);
             let rising = RisingBuildProjection::new(BuildBlockProjection::new(mount), plane);
-            TintedProjection::excavate_cyan(rising).project(target);
+            TintedProjection::new(rising, WELD_ORANGE).project(target);
         } else if let Some(planned) = self.construct_mount(world) {
-            let projection = BuildBlockProjection::new(planned);
-            if planned.obstructed() {
-                TintedProjection::crimson_warning(projection).project(target);
+            if planned.transfer_mold(|m| m.medium().hand_placed()) {
+                planned.emit_alignment_lines(target);
             } else {
-                TintedProjection::excavate_cyan(projection).project(target);
+                let projection = BuildBlockProjection::new(planned);
+                if planned.obstructed() {
+                    TintedProjection::crimson_warning(projection).project(target);
+                } else {
+                    TintedProjection::new(projection, WELD_ORANGE).project(target);
+                }
             }
         } else {
             SilentProjection::new().project(target);
@@ -179,6 +192,9 @@ impl AvatarMotor for MultiToolAvatar {
     fn rotate_view(&mut self, dx: f32, dy: f32) { self.origin.rotate_view(dx, dy); }
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
+        if let Some(acted) = self.weld.try_act_hand(side, self.origin.as_mut(), world) {
+            return acted;
+        }
         let stance = self.active_stance();
         match stance
             .constructing_mode()
@@ -193,11 +209,16 @@ impl AvatarMotor for MultiToolAvatar {
 
     fn release_hand(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         self.deck = self.deck.without_stream();
+        self.weld = self.weld.cease();
+        self.origin.turn_nozzle(0.0);
         self.origin.release_hand(world)
     }
 
     fn step_digging(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
         let changed = self.origin.step_digging(world);
+        if self.weld.step_weld(1.0 / 120.0, self.origin.as_mut(), world) {
+            return true;
+        }
         if self.origin.satchel_open() || self.origin.helm_occupied() {
             self.deck = self.deck.without_stream();
             return changed;
@@ -263,6 +284,7 @@ impl AvatarMotor for MultiToolAvatar {
     fn step_motion(&mut self, dt: f32, controls: &dyn KeyboardControls, world: &dyn PlanetaryWorld) {
         self.origin.step_motion(dt, controls, world);
         self.deck = self.deck.advanced_notice(dt, self.origin.mounted_nozzle());
+        self.weld = self.weld.advance_notice(dt);
     }
 
     fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
@@ -271,6 +293,7 @@ impl AvatarMotor for MultiToolAvatar {
             let slate_key = self.bindings.label_for(ControlAction::GlassSlate);
             let satchel_key = self.bindings.label_for(ControlAction::Satchel);
             self.deck.emit_notice(slate_key, satchel_key, target);
+            self.weld.emit_notice(target);
         }
     }
 }

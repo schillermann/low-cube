@@ -90,6 +90,10 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
         self.origin.aimed_surface_coat(eye, direction)
     }
 
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.origin.aimed_surface_integrity(eye, direction)
+    }
+
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome {
         let out = self.origin.strike_timber(eye, direction);
         if out.struck() {
@@ -136,6 +140,18 @@ impl WorldEarthworks for ChronicledPlanet<'_> {
             self.record_scoped(eye, WorldFact::SurfaceCoated { eye, direction, coat });
         }
         ok
+    }
+
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        let med = self.origin.weld_frame(eye, direction)?;
+        self.record_scoped(eye, WorldFact::FrameWelded { eye, direction });
+        Some(med)
+    }
+
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        let next = self.origin.damage_hull(eye, direction)?;
+        self.record_scoped(eye, WorldFact::HullDamaged { eye, direction });
+        Some(next)
     }
 
     fn inscribe_display(

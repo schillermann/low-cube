@@ -129,6 +129,7 @@ impl RelicWorldBridge {
             HeldRelic::MagBoots => SurfaceFind::MagBoots,
             HeldRelic::EvaJetpack => SurfaceFind::EvaJetpack,
             HeldRelic::GCompressionVest => SurfaceFind::GCompressionVest,
+            HeldRelic::WeldTorch => SurfaceFind::WeldTorch,
             relic if relic.pigment_coat().is_some() => match relic.pigment_coat() {
                 Some(coat) => SurfaceFind::PigmentCanister(coat),
                 None => SurfaceFind::EmptyHanded,
@@ -149,6 +150,7 @@ impl RelicWorldBridge {
             SurfaceFind::MagBoots => HeldRelic::MagBoots,
             SurfaceFind::EvaJetpack => HeldRelic::EvaJetpack,
             SurfaceFind::GCompressionVest => HeldRelic::GCompressionVest,
+            SurfaceFind::WeldTorch => HeldRelic::WeldTorch,
             SurfaceFind::PigmentCanister(coat) => match HeldRelic::from_pigment_coat(coat) {
                 Some(relic) => relic,
                 None => HeldRelic::EmptyPalm,

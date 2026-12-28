@@ -30,12 +30,14 @@ impl SatchelIntake {
         let clean = manifest.sanitized();
         let (rc, lc) = clean.held_codes();
         let (raw_r, raw_l) = (HeldRelic::from_code(rc), HeldRelic::from_code(lc));
-        let right = if raw_r.right_hand_tool() || raw_l.right_hand_tool() {
-            HeldRelic::RigWrench
+        let right = if raw_r.right_hand_tool() {
+            raw_r
+        } else if raw_l.right_hand_tool() {
+            raw_l
         } else {
             HeldRelic::EmptyPalm
         };
-        let left = if raw_l.offhand_defense() {
+        let left = if raw_l.offhand_defense() || raw_l.stowed_block() {
             raw_l
         } else {
             HeldRelic::EmptyPalm

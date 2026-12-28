@@ -9,21 +9,41 @@ use super::corner::CornerHeading;
 use super::timber_grain::BlockMedium;
 use super::wedge::WedgeHeading;
 
-pub use voxel_prism::{CardinalTurn, MoldArchetype};
+pub use voxel_prism::{CardinalTurn, HullIntegrity, MoldArchetype};
 pub use self::palms::PalmMolds;
 
-/// Immutable palm-molded block specification pairing form archetype, 4-way directional turn, and material medium.
+/// Immutable palm-molded block specification pairing form archetype, 4-way directional turn, material medium, and integrity (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct BlockMold {
     archetype: MoldArchetype,
     turn: CardinalTurn,
     medium: BlockMedium,
+    integrity: HullIntegrity,
 }
 
 impl BlockMold {
-    /// Primary constructor assigning archetype, turn, and medium.
+    /// Primary constructor assigning archetype, turn, medium, and structural integrity.
+    pub const fn with_integrity(
+        archetype: MoldArchetype,
+        turn: CardinalTurn,
+        medium: BlockMedium,
+        integrity: HullIntegrity,
+    ) -> Self {
+        Self { archetype, turn, medium, integrity }
+    }
+
+    /// Secondary constructor assigning archetype, turn, and medium with intact hull integrity.
     pub const fn with_medium(archetype: MoldArchetype, turn: CardinalTurn, medium: BlockMedium) -> Self {
-        Self { archetype, turn, medium }
+        Self::with_integrity(archetype, turn, medium, HullIntegrity::Intact)
+    }
+
+    /// Secondary constructor returning this mold configured as an open unwelded structural skeleton (`HullIntegrity::Frame`).
+    pub const fn as_frame(self) -> Self {
+        Self::with_integrity(self.archetype, self.turn, self.medium, HullIntegrity::Frame)
+    }
+
+    pub const fn integrity(self) -> HullIntegrity {
+        self.integrity
     }
 
     /// Secondary constructor initializing a turf-earth mold with archetype and turn.
@@ -143,13 +163,18 @@ impl BlockMold {
         }
     }
     pub const fn chronicle_bytes(self) -> [u8; 3] {
-        [self.archetype.code(), self.turn.code(), self.medium.code()]
+        [
+            self.archetype.code(),
+            self.integrity.pack_into(self.turn.code()),
+            self.medium.code(),
+        ]
     }
     pub const fn from_chronicle_bytes(bytes: [u8; 3]) -> Self {
-        Self::with_medium(
+        Self::with_integrity(
             MoldArchetype::from_code(bytes[0]),
-            CardinalTurn::from_code(bytes[1]),
+            CardinalTurn::from_code(bytes[1] & 0x03),
             BlockMedium::from_code(bytes[2]),
+            HullIntegrity::from_packed(bytes[1]),
         )
     }
     pub const fn camera_turn(self) -> u8 { self.archetype.code() % 8 }
@@ -177,7 +202,7 @@ impl BlockMold {
         crate::RawAtom::from_stamp(stamp, false)
     }
 
-    /// Resolves an unboxed `RawAtom` oriented along the placement direction and current turn.
+    /// Resolves an unboxed `RawAtom` oriented along the placement direction, current turn, and integrity.
     pub fn atom_for(self, direction: Vec3, frame: &SurfaceFrame) -> crate::RawAtom {
         let (arch, wedge, corner) = self.resolve_orientation(direction, frame);
         let medium = self.medium();
@@ -187,6 +212,7 @@ impl BlockMold {
             crate::GranularFlag::for_medium(medium),
             super::sod::TurfSod::bare(),
         )
+        .with_integrity(self.integrity)
     }
 
     /// Resolves the multi-block `ModuleSpec` if this mold targets a Space-Age machine or scalable module.

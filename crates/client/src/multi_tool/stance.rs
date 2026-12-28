@@ -97,6 +97,18 @@ impl GripManifest {
         Self { manifest }
     }
 
+    /// Resolves the `HeldRelic` currently gripped in the specified hand (`side > 0.0` right, `side < 0.0` left).
+    pub fn held_on_side(self, side: f32) -> HeldRelic {
+        let (right, left) = self.manifest.held_codes();
+        HeldRelic::from_code(if side > 0.0 { right } else { left })
+    }
+
+    /// True when either hand currently grips `code`.
+    pub fn holds_any(self, code: u8) -> bool {
+        let (right, left) = self.manifest.held_codes();
+        right == code || left == code
+    }
+
     /// True strictly when the clicked hand (`side > 0.0` right, `side < 0.0` left) holds `tool_code`.
     pub fn holds_on_side(self, tool_code: u8, side: f32) -> bool {
         let (right, left) = self.manifest.held_codes();

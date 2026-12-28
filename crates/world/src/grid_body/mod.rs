@@ -260,27 +260,6 @@ impl GridBody {
     pub fn covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool { self.grid.covers_ground_at(u, v, ground_top) }
     pub fn bare_surface_at(&self, u: i32, v: i32, ground_bare: bool) -> bool { self.grid.bare_surface_at(u, v, ground_bare) }
     pub fn verdant_near_step(&self, u: i32, v: i32, target_step: i32) -> bool { self.grid.verdant_near_step(u, v, target_step) }
-    pub fn step_camera_turn(&mut self, u: i32, v: i32, delta: i32) -> Option<(i32, i32)> {
-        let out = self.grid.step_camera_turn(u, v, delta)?;
-        if matches!(self.mooring, BodyMooring::MagneticFlange(_)) {
-            self.hull_mason().sync_blueprint();
-        }
-        Some(out)
-    }
-    pub fn coat_at(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
-        let out = self.grid.coat_at(u, v, layer_elev, coat)?;
-        if !matches!(self.mooring, BodyMooring::CrustAnchored(_)) {
-            self.hull_mason().sync_blueprint();
-        }
-        Some(out)
-    }
-    pub fn apply_signal_at(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
-        let out = self.grid.apply_signal_at(u, v, layer_elev, command)?;
-        if !matches!(self.mooring, BodyMooring::CrustAnchored(_)) {
-            self.hull_mason().sync_blueprint();
-        }
-        Some(out)
-    }
     pub fn confine_niche_elevation(&self, u: i32, v: i32, ground_h: f32, elev: f32) -> Option<f32> {
         self.grid.confine_niche(u, v, ground_h, elev)
     }

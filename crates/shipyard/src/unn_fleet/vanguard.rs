@@ -159,7 +159,7 @@ impl UnnVanguardBlueprint {
     /// Composes the ceramic-white, UN-blue, and charcoal-capped 18-layer UNN Vanguard lander via ordered `UnnSection` stages.
     pub fn craft(&self) -> CraftBlueprint {
         let mut parts = Vec::with_capacity(280);
-        let skirt = ChemicalSkirt::new(7);
+        let skirt = ChemicalSkirt::new(7, SurfaceCoat::Charcoal);
         let hull = VanguardHull::new();
         let bridge = VanguardBridge::new();
         let nose = VanguardNose::new();

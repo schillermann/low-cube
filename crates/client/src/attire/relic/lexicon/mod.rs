@@ -18,6 +18,7 @@ impl RelicLexicon {
         HeldRelic::EvaJetpack,
         HeldRelic::GCompressionVest,
         HeldRelic::RigWrench,
+        HeldRelic::WeldTorch,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
         HeldRelic::PigmentNozzle,
@@ -91,6 +92,7 @@ impl RelicLexicon {
             self.relic,
             HeldRelic::EmptyPalm
                 | HeldRelic::RigWrench
+                | HeldRelic::WeldTorch
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
                 | HeldRelic::PigmentNozzle
@@ -115,6 +117,7 @@ impl RelicLexicon {
             self.relic,
             HeldRelic::EmptyPalm
                 | HeldRelic::RigWrench
+                | HeldRelic::WeldTorch
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
                 | HeldRelic::PigmentNozzle
@@ -195,7 +198,8 @@ impl RelicLexicon {
             HeldRelic::EvaJetpack => "COLD-GAS JETPACK",
             HeldRelic::GCompressionVest => "HIGH-G VEST",
             HeldRelic::WallDisplay => "WALL DISPLAY",
-            HeldRelic::ChromaSynth => "CHEMO-SYNTHESIZER",
+            HeldRelic::ChromaSynth => "HULL COAT UNIT",
+            HeldRelic::WeldTorch => "EVA ARC TORCH",
         }
     }
 

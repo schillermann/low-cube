@@ -60,6 +60,9 @@ impl ChronicledPlanet<'_> {
                 }
                 res
             }
+            other @ (CraneDockOrder::WeldNextLayer(_) | CraneDockOrder::CoatDockedHull(_, _)) => {
+                self.origin.enact_crane_mooring(other)
+            }
         }
     }
 

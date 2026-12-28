@@ -173,6 +173,20 @@ impl<'a> FactBytes<'a> {
                 let (inscription, i_used) = crate::SignInscription::decode(&bytes[13 + a_used..])?;
                 Some((WorldFact::SignInscribed { probe, anchor, inscription }, 13 + a_used + i_used))
             }
+            23 if bytes.len() >= 25 => Some((
+                WorldFact::FrameWelded {
+                    eye: WireSlice::new(&bytes[1..13]).vec3()?,
+                    direction: WireSlice::new(&bytes[13..25]).vec3()?,
+                },
+                25,
+            )),
+            24 if bytes.len() >= 25 => Some((
+                WorldFact::HullDamaged {
+                    eye: WireSlice::new(&bytes[1..13]).vec3()?,
+                    direction: WireSlice::new(&bytes[13..25]).vec3()?,
+                },
+                25,
+            )),
             _ => None,
         }
     }

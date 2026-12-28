@@ -62,6 +62,46 @@ pub enum BlockMedium {
 }
 
 impl BlockMedium {
+    /// True when this natural or timber material is held directly in hand and placed mechanically in one click.
+    pub const fn hand_placed(self) -> bool {
+        matches!(
+            self,
+            Self::TurfEarth
+                | Self::Sand
+                | Self::QuarriedStone
+                | Self::RawTimber
+                | Self::PlanedPlanks
+                | Self::CrustRock
+        )
+    }
+
+    /// True when this structural aerospace or station hardware block places an open metal skeleton (`Frame`) first
+    /// and is finished with the standalone Expanse `WeldTorch`.
+    pub const fn weld_assembled(self) -> bool {
+        !self.hand_placed()
+            && !self.indestructible()
+            && !self.mineral_ore()
+            && !self.flight_residue()
+            && !matches!(self, Self::SpawnStone)
+    }
+
+    /// True when this medium is a heavy `2×2×3` shipyard machine requiring extended bolting/welding (`1.75 s`).
+    pub const fn heavy_machine(self) -> bool {
+        matches!(
+            self,
+            Self::ArcFurnace
+                | Self::ChromaSynth
+                | Self::SuitFoundry
+                | Self::AssemblyBench
+                | Self::ElectrolysisPlant
+        )
+    }
+
+    /// Welding duration in seconds required by the standalone `WeldTorch` to finish a `Frame` into `Intact`.
+    pub const fn weld_duration_secs(self) -> f32 {
+        if self.heavy_machine() { 1.75 } else { 0.32 }
+    }
+
     /// Indicates whether placement and removal of this block medium are restricted to the server admin.
     pub const fn admin_restricted(self) -> bool {
         matches!(self, Self::SpawnStone | Self::OriginStone)

@@ -62,3 +62,32 @@ impl HullDigest {
         }
     }
 }
+
+impl super::CraftBlueprint {
+    /// Returns a copy of this blueprint with every `weld_assembled()` part converted to an open `HullIntegrity::Frame` skeleton.
+    pub fn as_skeleton(&self) -> Self {
+        let parts = self.parts.iter().copied().map(VehiclePart::as_frame).collect();
+        Self::new(self.identity, parts).with_signs(self.signs.clone())
+    }
+
+    pub fn hull_breach(&self) -> crate::HullBreachState {
+        crate::HullBreachState::survey(&self.parts)
+    }
+
+    pub fn apply_touchdown_impact(&mut self, impact_speed_mps: f32) -> usize {
+        let hits = crate::HullStress::new(&mut self.parts).apply_touchdown_impact(impact_speed_mps);
+        if hits > 0 {
+            self.digest = HullDigest::of(&self.parts);
+        }
+        hits
+    }
+
+    pub fn apply_reentry_heat(&mut self, speed_mps: f32, density: f32) -> usize {
+        let shielded = self.thermal_shielded();
+        let hits = crate::HullStress::new(&mut self.parts).apply_reentry_heat(speed_mps, density, shielded);
+        if hits > 0 {
+            self.digest = HullDigest::of(&self.parts);
+        }
+        hits
+    }
+}

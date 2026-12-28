@@ -1,4 +1,4 @@
-use crate::{BlockMedium, CardinalTurn};
+use crate::{BlockMedium, CardinalTurn, HullIntegrity};
 use super::coord::{AnchorOffset, CellCoord};
 use super::module::{MachineKind, ScalableKind, SpaceModule, MAX_MODULE_AXIS_CELLS};
 
@@ -65,18 +65,29 @@ impl ModuleSpan {
     }
 }
 
-/// Complete specification stored in a `BrickCell::ModuleAnchor` cell (`3` fields, `Copy`, `0` heap pointers).
+/// Complete specification stored in a `BrickCell::ModuleAnchor` cell (`4` fields, `Copy`, `0` heap pointers).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ModuleSpec {
     module: SpaceModule,
     span: ModuleSpan,
     turn: CardinalTurn,
+    integrity: HullIntegrity,
 }
 
 impl ModuleSpec {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_integrity(
+        module: SpaceModule,
+        span: ModuleSpan,
+        turn: CardinalTurn,
+        integrity: HullIntegrity,
+    ) -> Self {
+        Self { module, span, turn, integrity }
+    }
+
+    /// Secondary constructor initializing an intact `ModuleSpec`.
     pub const fn new(module: SpaceModule, span: ModuleSpan, turn: CardinalTurn) -> Self {
-        Self { module, span, turn }
+        Self::with_integrity(module, span, turn, HullIntegrity::Intact)
     }
 
     pub const fn machine(kind: MachineKind, turn: CardinalTurn) -> Self {
@@ -97,9 +108,10 @@ impl ModuleSpec {
     }
 
     pub const fn from_chronicle_stamp(bytes: [u8; 3]) -> Option<Self> {
-        let turn = CardinalTurn::from_code(bytes[1]);
+        let turn = CardinalTurn::from_code(bytes[1] & 0x03);
+        let integrity = HullIntegrity::from_packed(bytes[1]);
         match SpaceModule::from_medium(BlockMedium::from_code(bytes[2])) {
-            Some(SpaceModule::Machine(k)) => Some(Self::machine(k, turn)),
+            Some(SpaceModule::Machine(k)) => Some(Self::machine(k, turn).with_hull_integrity(integrity)),
             Some(SpaceModule::Scalable(k)) => {
                 let (b, t, h) = match bytes[0] & 0x0F {
                     0 => match k {
@@ -123,7 +135,7 @@ impl ModuleSpec {
                 } else {
                     ModuleSpan::clamped(b, t, h)
                 };
-                Some(Self::scalable(k, span, turn))
+                Some(Self::scalable(k, span, turn).with_hull_integrity(integrity))
             }
             None => None,
         }
@@ -132,29 +144,35 @@ impl ModuleSpec {
     pub const fn rotated_quarter(self) -> Self {
         let next_turn = CardinalTurn::from_code(self.turn.code().wrapping_add(1));
         let (b, t, h) = self.span.dimensions();
-        Self::new(self.module, ModuleSpan::clamped(t, b, h), next_turn)
+        Self::with_integrity(self.module, ModuleSpan::clamped(t, b, h), next_turn, self.integrity)
+    }
+
+    pub const fn with_hull_integrity(self, integrity: HullIntegrity) -> Self {
+        Self::with_integrity(self.module, self.span, self.turn, integrity)
     }
 
     pub const fn module(self) -> SpaceModule { self.module }
     pub const fn span(self) -> ModuleSpan { self.span }
     pub const fn turn(self) -> CardinalTurn { self.turn }
+    pub const fn integrity(self) -> HullIntegrity { self.integrity }
     pub const fn medium(self) -> BlockMedium { self.module.medium() }
-    pub const fn cell_mass_kg(self) -> f64 { self.module.cell_mass_kg() }
+    pub const fn cell_mass_kg(self) -> f64 { self.module.cell_mass_kg() * self.integrity.mass_fraction() }
 
     pub const fn wire_bytes(self) -> [u8; 5] {
         let (b, t, h) = self.span.dimensions();
-        [self.module.code(), b, t, h, self.turn.code()]
+        [self.module.code(), b, t, h, self.integrity.pack_into(self.turn.code())]
     }
 
     pub const fn from_wire_bytes(bytes: [u8; 5]) -> Option<Self> {
         let Some(module) = SpaceModule::from_code(bytes[0]) else {
             return None;
         };
-        let turn = CardinalTurn::from_code(bytes[4]);
+        let turn = CardinalTurn::from_code(bytes[4] & 0x03);
+        let integrity = HullIntegrity::from_packed(bytes[4]);
         let span = match module {
             SpaceModule::Machine(k) => k.footprint(turn),
             SpaceModule::Scalable(_) => ModuleSpan::clamped(bytes[1], bytes[2], bytes[3]),
         };
-        Some(Self::new(module, span, turn))
+        Some(Self::with_integrity(module, span, turn, integrity))
     }
 }

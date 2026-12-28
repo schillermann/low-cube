@@ -1,4 +1,6 @@
+mod arc_furnace;
 mod archetype;
+mod assembly_bench;
 mod black_box_panel;
 mod cargo_pod;
 mod chat_modal;
@@ -40,11 +42,13 @@ mod wall_display;
 mod widget;
 mod worlds;
 
+pub use arc_furnace::ArcFurnaceOverlay;
+pub use assembly_bench::AssemblyBenchOverlay;
 #[cfg(test)]
 pub use archetype::AvatarArchetype;
 #[cfg(test)]
 pub use black_box_panel::{BlackBoxLayout, BlackBoxPanel};
-pub use cargo_pod::CargoPodOverlay;
+pub use cargo_pod::{CargoAnchor, CargoLedger, CargoPodOverlay, DiskCargoLedger};
 pub use chat_modal::ProximityChatOverlay;
 pub use chroma_synth::ChromaSynthOverlay;
 #[cfg(test)]

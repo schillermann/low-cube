@@ -286,7 +286,7 @@ impl AvatarGear {
         let (next_ew, next_attire, next_rhythm, changed) =
             self.earthworks.continue_digging(reach, self.attire, rhythm, world);
         (self.earthworks, self.attire) = (next_ew, next_attire);
-        (next_rhythm, changed)
+        (next_rhythm, changed | self.folio.step_crane_weld(1.0 / 120.0, world))
     }
 
     pub const fn stage(&self) -> GearStage<'_> {

@@ -151,6 +151,7 @@ impl WorldEarthworks for RemotePlanet {
     fn aimed_surface_medium(&self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> { self.world.aimed_surface_medium(eye, direction) }
     fn aimed_surface_face(&self, eye: Vec3, direction: Vec3) -> Option<world::AimedFace> { self.world.aimed_surface_face(eye, direction) }
     fn aimed_surface_coat(&self, eye: Vec3, direction: Vec3) -> Option<world::SurfaceCoat> { self.world.aimed_surface_coat(eye, direction) }
+    fn aimed_surface_integrity(&self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> { self.world.aimed_surface_integrity(eye, direction) }
     fn strike_timber(&mut self, eye: Vec3, direction: Vec3) -> CleaveOutcome { self.with_chronicled(|w| w.strike_timber(eye, direction)) }
     fn forage_surface(&mut self, eye: Vec3, direction: Vec3) -> SurfaceFind { self.with_chronicled(|w| w.forage_surface(eye, direction)) }
     fn cast_surface_find(&mut self, eye: Vec3, direction: Vec3, find: SurfaceFind) -> bool { self.with_chronicled(|w| w.cast_surface_find(eye, direction, find)) }
@@ -162,6 +163,12 @@ impl WorldEarthworks for RemotePlanet {
     }
     fn coat_surface(&mut self, eye: Vec3, direction: Vec3, coat: world::SurfaceCoat) -> bool {
         self.with_chronicled(|w| w.coat_surface(eye, direction, coat))
+    }
+    fn weld_frame(&mut self, eye: Vec3, direction: Vec3) -> Option<BlockMedium> {
+        self.with_chronicled(|w| w.weld_frame(eye, direction))
+    }
+    fn damage_hull(&mut self, eye: Vec3, direction: Vec3) -> Option<world::HullIntegrity> {
+        self.with_chronicled(|w| w.damage_hull(eye, direction))
     }
     fn inscribe_display(&mut self, probe: Vec3, anchor: world::SignAnchor, inscription: world::SignInscription) -> bool {
         self.with_chronicled(|w| w.inscribe_display(probe, anchor, inscription))

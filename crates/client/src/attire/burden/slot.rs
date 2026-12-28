@@ -82,6 +82,7 @@ impl SlotBurden {
             | HeldRelic::GreenPigment
             | HeldRelic::GreyPigment => WeightGrade::Light,
             HeldRelic::RigWrench
+            | HeldRelic::WeldTorch
             | HeldRelic::ExcavatedEarth
             | HeldRelic::TimberBlock
             | HeldRelic::RocketCamera

@@ -70,6 +70,23 @@ impl<'a> DomainAlteration<'a> {
         Self { rigs, fleet, crust }
     }
 
+    pub fn revise_at(
+        self,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        edit: impl Fn(crate::RawAtom) -> Option<crate::RawAtom>,
+    ) -> Option<(crate::RawAtom, AlteredDomain)> {
+        if let Some((_, _, atom)) = self.rigs.revise_atom_at(u, v, layer_elev, &edit).or_else(|| {
+            crate::grid_body::FleetSurfaceOps::new(self.fleet).revise_atom_at(u, v, layer_elev, &edit)
+        }) {
+            return Some((atom, AlteredDomain::Vessel));
+        }
+        self.crust
+            .revise_atom_at(u, v, layer_elev, edit)
+            .map(|(cu, cv, atom)| (atom, AlteredDomain::Terrain((cu, cv))))
+    }
+
     pub fn coat_at(self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<AlteredDomain> {
         if self.rigs.coat_at(u, v, layer_elev, coat).is_some()
             || crate::grid_body::FleetSurfaceOps::new(self.fleet)

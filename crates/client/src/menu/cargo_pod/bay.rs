@@ -24,6 +24,12 @@ impl CargoAnchor {
         Self::Vessel(craft, local)
     }
 
+    /// Secondary constructor anchoring a container at quantized `0.5 m` world-space coordinates.
+    pub fn from_world_point(point: Vec3) -> Self {
+        let q = |v: f32| (v * 2.0).round() as i32;
+        Self::World((q(point.x), q(point.y), q(point.z)))
+    }
+
     pub fn from_aimed(face: AimedFace) -> Self {
         face.transfer(|center, normal, _, _| {
             let block_center = center - normal * AimedFace::HALF_SPAN;
