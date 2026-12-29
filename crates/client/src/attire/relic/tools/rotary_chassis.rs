@@ -49,14 +49,8 @@ impl RotaryChassis {
         Self { condition }
     }
 
-    /// Front Z coordinate of the hexagonal brass bayonet collar relative to palm grip `gz`.
+    /// Front Z coordinate of the hexagonal brass chuck collar relative to palm grip `gz`.
     pub(super) const BAYONET_Z_OFFSET: f32 = 0.146;
-
-    /// Top holo-deck Z offset relative to palm grip `gz` (`0.054 + 0.036 = 0.090`).
-    pub(super) const HOLO_DECK_Z_OFFSET: f32 = 0.036;
-
-    /// Local `(dx, y, dz)` tip coordinates of the four titanium emitter prongs framing the holo lens.
-    pub(super) const HOLO_PRONG_TIP: (f32, f32, f32) = (0.019, 0.118, 0.020);
 
     fn emit_rear_battery(self, gx: f32, gz: f32, pal: RotaryPalette, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let amber_cap = Vec3::new(0.99, 0.78, 0.22);
@@ -170,38 +164,18 @@ impl RotaryChassis {
         .emit(frame, true, target);
     }
 
-    fn emit_holo_pad(self, gx: f32, gz: f32, pal: RotaryPalette, frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        let deck_z = gz + Self::HOLO_DECK_Z_OFFSET;
-        let (tip_x, tip_y, tip_z) = Self::HOLO_PRONG_TIP;
-        TaperedPrism::new(
-            8,
-            Vec3::new(gx, 0.098, deck_z),
-            Vec3::new(gx, 0.106, deck_z),
-            0.023,
-            0.026,
-            0.021,
-            0.024,
-            pal.slate.0,
+    fn emit_top_rail(self, gx: f32, gz: f32, pal: RotaryPalette, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+        // Rugged Expanse industrial top carry/heat-vent rail (no sci-fi holo emitter deck)
+        SquarePlinth::new(
+            (Vec3::new(gx - 0.012, 0.098, gz - 0.040), Vec3::new(gx + 0.012, 0.110, gz + 0.094)),
+            (pal.slate.0, pal.alloy.0),
         )
         .emit(frame, true, target);
-        TaperedPrism::new(
-            8,
-            Vec3::new(gx, 0.106, deck_z),
-            Vec3::new(gx, 0.113, deck_z),
-            0.017,
-            0.020,
-            0.015,
-            0.018,
-            pal.accents.1,
-        )
-        .emit(frame, true, target);
-        for (px, pz) in [(-1.0_f32, -1.0_f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-            AxialLimb::new(
-                Vec3::new(gx + px * 0.016, 0.105, deck_z + pz * 0.017),
-                Vec3::new(gx + px * tip_x, tip_y, deck_z + pz * tip_z),
-                0.0028,
-                0.0018,
-                pal.alloy.1,
+        for slot in 0..3 {
+            let sz = gz - 0.024 + (slot as f32) * 0.040;
+            SquarePlinth::new(
+                (Vec3::new(gx - 0.014, 0.106, sz), Vec3::new(gx + 0.014, 0.114, sz + 0.018)),
+                (pal.brass.0, pal.brass.1),
             )
             .emit(frame, true, target);
         }
@@ -214,6 +188,6 @@ impl ToolSculpt for RotaryChassis {
         self.emit_rear_battery(gx, gz, pal, frame, target);
         self.emit_grip_and_guard(gx, gz, pal, frame, target);
         self.emit_bullpup_body(gx, gz, pal, frame, target);
-        self.emit_holo_pad(gx, gz, pal, frame, target);
+        self.emit_top_rail(gx, gz, pal, frame, target);
     }
 }

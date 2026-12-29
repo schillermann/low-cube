@@ -1,5 +1,5 @@
 use glam::Vec3;
-use crate::attire::ToolNozzle;
+use crate::attire::DrillBit;
 use super::super::nostromo_button::{AMBER, COBALT};
 
 const VISOR_BOOT_SECONDS: f32 = 1.35;
@@ -74,29 +74,29 @@ impl VisorBoot {
 pub struct SuitTelemetry {
     boots: SuitBootsState,
     lamp_lit: bool,
-    nozzle: ToolNozzle,
+    bit: DrillBit,
     rig_tag: &'static str,
 }
 
 impl SuitTelemetry {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn with_tag(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle, rig_tag: &'static str) -> Self {
-        Self { boots, lamp_lit, nozzle, rig_tag }
+    pub const fn with_tag(boots: SuitBootsState, lamp_lit: bool, bit: DrillBit, rig_tag: &'static str) -> Self {
+        Self { boots, lamp_lit, bit, rig_tag }
     }
 
-    pub const fn from_rig(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle, rig: world::SuitRig) -> Self {
+    pub const fn from_rig(boots: SuitBootsState, lamp_lit: bool, bit: DrillBit, rig: world::SuitRig) -> Self {
         let tag = match (rig.jetpack_equipped(), rig.g_vest_equipped()) {
             (true, true) => "EVA // FULL",
             (true, false) => "EVA // JET",
             (false, true) => "EVA // G-RIG",
             (false, false) => "EVA SUIT",
         };
-        Self::with_tag(boots, lamp_lit, nozzle, tag)
+        Self::with_tag(boots, lamp_lit, bit, tag)
     }
 
     #[cfg(test)]
-    pub const fn new(boots: SuitBootsState, lamp_lit: bool, nozzle: ToolNozzle) -> Self {
-        Self::with_tag(boots, lamp_lit, nozzle, "EVA SUIT")
+    pub const fn new(boots: SuitBootsState, lamp_lit: bool, bit: DrillBit) -> Self {
+        Self::with_tag(boots, lamp_lit, bit, "EVA SUIT")
     }
 
     pub const fn suit_tag(self) -> &'static str {
@@ -104,16 +104,15 @@ impl SuitTelemetry {
     }
 
     /// Transfers encapsulated toggle states to a consumer without exposing raw getters.
-    pub fn transfer<R>(self, f: impl FnOnce(SuitBootsState, bool, ToolNozzle) -> R) -> R {
-        f(self.boots, self.lamp_lit, self.nozzle)
+    pub fn transfer<R>(self, f: impl FnOnce(SuitBootsState, bool, DrillBit) -> R) -> R {
+        f(self.boots, self.lamp_lit, self.bit)
     }
 
-    pub(super) fn nozzle_readout(nozzle: ToolNozzle) -> (&'static str, Vec3) {
-        match nozzle {
-            ToolNozzle::RegolithNozzle => ("REGOLITH", SOFT_COBALT),
-            ToolNozzle::CarbideBore => ("CARBIDE", SOFT_AMBER),
-            ToolNozzle::PlasmaCutter => ("PLASMA", nozzle.muzzle_glow() * 0.90),
-            ToolNozzle::PigmentNozzle => ("PIGMENT", Vec3::new(0.76, 0.88, 0.94)),
+    pub(super) fn bit_readout(bit: DrillBit) -> (&'static str, Vec3) {
+        match bit {
+            DrillBit::RegolithBit => ("REGOLITH", SOFT_COBALT),
+            DrillBit::CarbideBore => ("CARBIDE", SOFT_AMBER),
+            DrillBit::PlasmaCutter => ("PLASMA", bit.muzzle_glow() * 0.90),
         }
     }
 

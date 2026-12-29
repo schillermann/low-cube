@@ -37,7 +37,7 @@ impl SatchelIntake {
         } else {
             HeldRelic::EmptyPalm
         };
-        let left = if raw_l.offhand_defense() || raw_l.stowed_block() {
+        let left = if raw_l.offhand_defense() || raw_l.placeable_block() {
             raw_l
         } else {
             HeldRelic::EmptyPalm
@@ -62,20 +62,20 @@ impl SatchelIntake {
         attire: EvaAttire,
     ) -> (PalmStack, SatchelTray, SatchelTemper, EvaAttire) {
         let (selected, _) = self.tray.selected_slot();
-        let previous = self.temper.mounted_nozzle();
-        let spin = self.temper.nozzle_spin();
+        let previous = self.temper.mounted_bit();
+        let spin = self.temper.bit_spin();
         let fresh = Self::new(
             PalmStack::new(0, 0, self.palms.palm_molds()),
             self.tray.cleared_closed(),
             SatchelTemper::empty(),
         );
         let (p, t, tm, next_attire) = fresh.from_manifest(manifest, attire);
-        let nozzle = if previous.owned_in(&manifest) {
+        let bit = if previous.owned_in(&manifest) {
             previous
         } else {
-            super::super::relic::ToolNozzle::RegolithNozzle
+            super::super::relic::DrillBit::RegolithBit
         };
-        (p, t.selecting_relic(selected), tm.with_nozzle(nozzle).with_nozzle_spin(spin), next_attire)
+        (p, t.selecting_relic(selected), tm.with_bit(bit).with_bit_spin(spin), next_attire)
     }
 
     pub(super) fn to_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {

@@ -92,9 +92,6 @@ impl AvatarPresence for PlanetaryAvatar {
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) { self.core().emit_appearance_for_sight(sight, target); }
     fn emit_figure(&self, target: &mut dyn MeshTarget) { self.core().emit_figure(target); }
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) { self.core().emit_figure_for_sight(sight, target); }
-    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
-        self.core().emit_tool_hologram(sight, hologram, target);
-    }
     fn tool_muzzle(&self) -> Option<Vec3> { self.core().tool_muzzle() }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.core().present_vessel(sink); }
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> { self.core().planned_mount(world) }
@@ -126,15 +123,12 @@ impl super::SatchelPort for PlanetaryAvatar {
     fn satchel_open(&self) -> bool { self.core().satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.core().snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.core_mut().commit_manifest(manifest); }
-    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.core().mounted_nozzle() }
-    fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) { self.core_mut().mount_nozzle(nozzle); }
+    fn mounted_bit(&self) -> crate::attire::DrillBit { self.core().mounted_bit() }
+    fn mount_bit(&mut self, bit: crate::attire::DrillBit) { self.core_mut().mount_bit(bit); }
     fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) { self.core_mut().present_tablet(tablet); }
-    fn turn_nozzle(&mut self, radians: f32) { self.core_mut().turn_nozzle(radians); }
+    fn turn_bit(&mut self, radians: f32) { self.core_mut().turn_bit(radians); }
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
         self.core().selected_satchel_block()
-    }
-    fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
-        self.core_mut().sync_placed_tripod(world);
     }
 }
 

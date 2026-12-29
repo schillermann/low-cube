@@ -1,6 +1,6 @@
 use glam::{Mat4, Vec3};
 use world::{BlockMold, MeshTarget, PlanetaryWorld, SightCone};
-use crate::attire::{EvaAttire, LimbFrame, SightMode, ToolHologram};
+use crate::attire::{EvaAttire, LimbFrame, SightMode};
 use crate::avatar::{Avatar, AvatarOptics, AvatarPresence};
 use crate::black_box::PresenceSink;
 use crate::controls::{ActionBindings, InputTrigger};
@@ -10,7 +10,7 @@ use super::lift::SlateLift;
 use super::sight::SightCapture;
 use super::state::{SlateConsole, SlateOutcome};
 
-/// Pure-OOP `Avatar` decorator adding the frameless Expanse glass slate and EVA Multi-Tool holo-printing (`4` fields).
+/// Pure-OOP `Avatar` decorator adding the frameless Expanse Hand Terminal (`4` fields).
 pub struct HoloSlateAvatar {
     pub(super) origin: Box<dyn Avatar>,
     pub(super) console: SlateConsole,
@@ -47,60 +47,14 @@ impl HoloSlateAvatar {
         SightCapture::from_avatar(self.origin.as_ref())
     }
 
-    fn armed_blueprint_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
-        let sight = self.capture();
-        if !sight.multi_tool_held() {
-            return None;
-        }
-        let (entry, mold) = self.console.blueprint().selected_entry()?;
-        let (eye, forward, foot_pos, _, _) = sight.aim_ray();
-        world.plan_molded_block(eye, forward, foot_pos, entry.print_mold(mold))
-    }
-
-    pub(super) fn try_holo_print(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        let Some((entry, _)) = self.console.blueprint().selected_entry() else {
-            return false;
-        };
-        let Some(planned) = self.armed_blueprint_mount(world) else {
-            return false;
-        };
-        let manifest = self.origin.snapshot_manifest();
-        let Some(remaining) = entry.consume_for_world_print(manifest) else {
-            return false;
-        };
-        if !planned.mount_into(world) {
-            return false;
-        }
-        if entry.product() == crate::attire::HeldRelic::FieldCamera {
-            self.origin.sync_placed_tripod(world);
-        }
-        self.origin.commit_manifest(remaining);
-        true
-    }
-
     fn apply_outcome(&mut self, outcome: SlateOutcome) -> bool {
         match outcome {
             SlateOutcome::Ignored => false,
-            SlateOutcome::Consumed | SlateOutcome::ArmedWorldPrint => true,
+            SlateOutcome::Consumed => true,
             SlateOutcome::Fabricated(updated) => {
                 self.origin.commit_manifest(updated);
                 true
             }
-        }
-    }
-
-    fn gun_hologram_active(&self) -> bool {
-        self.console.blueprint().selected_entry().is_some()
-    }
-
-    fn emit_gun_hologram(&self, sight: Option<SightMode>, target: &mut dyn MeshTarget) {
-        if self.console.open() || self.lift.presentation().right_hand_stowed() {
-            return;
-        }
-        if let Some((entry, mold)) = self.console.blueprint().selected_entry() {
-            let ready = entry.affordable_in(&self.origin.snapshot_manifest());
-            let holo = ToolHologram::for_readiness(entry.product(), entry.print_mold(mold), self.console.spin_phase(), ready);
-            self.origin.emit_tool_hologram(sight, holo, target);
         }
     }
 }
@@ -137,9 +91,8 @@ impl AvatarOptics for HoloSlateAvatar {
         let manifest = self.origin.snapshot_manifest();
         let mut entries = Vec::with_capacity(8);
         self.catalog.collect_category(category, &manifest, &mut entries);
-        let armed_mold = self.console.blueprint().selected_entry().map_or(BlockMold::cube(), |(_, m)| m);
         SlateProjection::new(category, &entries, (cursor, self.console.spin_phase()), &manifest)
-            .emit_for_canvas(&view_frame, frame.dialog_canvas(), self.lift.presentation(), armed_mold, target);
+            .emit_for_canvas(&view_frame, frame.dialog_canvas(), self.lift.presentation(), BlockMold::cube(), target);
         let vp = self.origin.view_projection_for_sight(frame.aspect(), SightMode::FirstPersonSight);
         let light = (cam_up * 0.55 - forward * 0.80 + right * 0.20).normalize_or_zero();
         Some((vp, light))
@@ -147,49 +100,25 @@ impl AvatarOptics for HoloSlateAvatar {
 }
 
 impl AvatarPresence for HoloSlateAvatar {
-    fn emit_appearance(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit_appearance(target);
-        self.emit_gun_hologram(None, target);
-    }
+    fn emit_appearance(&self, target: &mut dyn MeshTarget) { self.origin.emit_appearance(target); }
     fn emit_appearance_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_appearance_for_sight(sight, target);
-        self.emit_gun_hologram(Some(sight), target);
     }
-    fn emit_figure(&self, target: &mut dyn MeshTarget) {
-        self.origin.emit_figure(target);
-        self.emit_gun_hologram(None, target);
-    }
+    fn emit_figure(&self, target: &mut dyn MeshTarget) { self.origin.emit_figure(target); }
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_figure_for_sight(sight, target);
-        self.emit_gun_hologram(Some(sight), target);
-    }
-    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: ToolHologram, target: &mut dyn MeshTarget) {
-        if self.console.open() || (self.gun_hologram_active() && hologram.yields_to_blueprint()) {
-            return;
-        }
-        self.origin.emit_tool_hologram(sight, hologram.at_spin(self.console.spin_phase()), target);
     }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
     fn tool_muzzle(&self) -> Option<Vec3> { self.origin.tool_muzzle() }
 
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
-        if self.console.open() {
-            return None;
-        }
-        self.armed_blueprint_mount(world).or_else(|| self.origin.planned_mount(world))
+        (!self.console.open()).then(|| self.origin.planned_mount(world)).flatten()
     }
 
     fn emit_placement_preview(&self, world: &dyn PlanetaryWorld, target: &mut dyn MeshTarget) {
-        if self.console.open() {
-            return;
+        if !self.console.open() {
+            self.origin.emit_placement_preview(world, target);
         }
-        if self.capture().multi_tool_held() && self.console.blueprint().selected_entry().is_some() {
-            if let Some(planned) = self.planned_mount(world) {
-                planned.emit_hologram(target);
-            }
-            return;
-        }
-        self.origin.emit_placement_preview(world, target);
     }
 
     fn sector_stamp(&self) -> (u8, i32, i32, i32) { self.origin.sector_stamp() }
@@ -222,9 +151,7 @@ impl Avatar for HoloSlateAvatar {
         }
         let was_open = self.console.open();
         let manifest = self.origin.snapshot_manifest();
-        let (next, outcome) = self.console.handle_trigger(
-            trigger, self.capture().multi_tool_held(), manifest, self.catalog.as_ref(),
-        );
+        let (next, outcome) = self.console.handle_trigger(trigger, manifest, self.catalog.as_ref());
         self.console = next;
         self.lift = self.lift.synced(self.console.mode());
         if !was_open && self.console.open() {
@@ -233,12 +160,6 @@ impl Avatar for HoloSlateAvatar {
         if self.apply_outcome(outcome) {
             true
         } else {
-            if !was_open
-                && self.origin.satchel_open()
-                && trigger == InputTrigger::Key(winit::keyboard::KeyCode::Enter)
-            {
-                self.console = self.console.disarmed();
-            }
             self.origin.dispatch_trigger(trigger)
         }
     }

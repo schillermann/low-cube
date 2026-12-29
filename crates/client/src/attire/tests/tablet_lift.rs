@@ -26,7 +26,7 @@ fn level_pose() -> BodyPose {
 #[test]
 fn test_right_hand_stows_downward_in_phase_one_and_lifts_tablet_in_phase_two() {
     let pose = level_pose();
-    let style = HeldRelic::RigWrench.martial_style();
+    let style = HeldRelic::CoreDrill.martial_style();
     let (_, _, rest_hand, _) = SightMode::FirstPersonSight.arm_joints(
         &pose,
         1.0,
@@ -81,7 +81,7 @@ fn test_lifted_tablet_frame_rises_from_below_to_reading_eye_level() {
 #[test]
 fn test_right_hand_relic_geometry_is_stowed_once_tablet_rises() {
     let pose = level_pose();
-    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm);
     let mut held_mesh = QuadLedger::empty();
     let mut stowed_mesh = QuadLedger::empty();
     MoldedWardrobe::new(attire, PalmMolds::cubes(), TabletPresentation::stowed())
@@ -99,7 +99,7 @@ fn test_inventory_and_holo_slate_animate_tablet_up_and_reverse_on_close() {
     let world = BiomedCubeWorld::barren(16);
     let controls = KeyMotion::idle();
     let mut inner = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
-    inner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    inner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     let mut avatar = HoloSlateAvatar::wrapping(Box::new(inner), ActionBindings::seeded());
 
     let mean_y = |ledger: &QuadLedger| -> f32 {

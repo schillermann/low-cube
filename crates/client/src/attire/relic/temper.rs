@@ -97,7 +97,7 @@ impl ToolTemper {
     }
 
     pub(super) const fn rig_tool(self) -> bool {
-        matches!(self.relic, HeldRelic::RigWrench)
+        matches!(self.relic, HeldRelic::CoreDrill)
     }
 
     pub(super) const fn harvest_strain(medium: BlockMedium) -> u16 {
@@ -117,7 +117,7 @@ impl ToolTemper {
 
     pub(super) const fn martial_style(self) -> MartialStyle {
         match self.relic {
-            HeldRelic::RigWrench => MartialStyle::RigTorque,
+            HeldRelic::CoreDrill => MartialStyle::RigTorque,
             HeldRelic::SuitRadio | HeldRelic::FieldCamera => MartialStyle::RadioSignal,
             _ => MartialStyle::Unarmed,
         }

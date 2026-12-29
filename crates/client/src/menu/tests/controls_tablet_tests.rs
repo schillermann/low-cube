@@ -72,7 +72,7 @@ fn test_help_key_animates_controls_glass_tablet_up_stows_tool_and_reverses_on_cl
     let world = BiomedCubeWorld::barren(16);
     let controls = KeyMotion::idle();
     let mut inner = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
-    inner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    inner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     let mut avatar = HoloSlateAvatar::wrapping(Box::new(inner), ActionBindings::seeded());
 
     let mut armed_mesh = TabletLedger::empty();

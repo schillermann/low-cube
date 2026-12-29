@@ -53,7 +53,7 @@ pub use pose::{
 };
 pub use pouch::BeltSatchel;
 pub use proportion::{BodyRegion, CrewPhysique, PartProportion};
-pub use relic::{HeldRelic, MartialStyle, ToolHologram, ToolNozzle};
+pub use relic::{DrillBit, HeldRelic, MartialStyle};
 #[cfg(test)]
 pub use relic::ToolCondition;
 pub use rhythm::StrideRhythm;
@@ -124,9 +124,9 @@ impl EvaAttire {
         Self::with_overlays(self.suit, self.identity, self.hands, self.overlays.with_jetpack_firing(firing))
     }
 
-    /// Full EVA mission kit from second 1: pressure suit + illuminated helmet lamp + right-hand `RigWrench`.
+    /// Full EVA mission kit from second 1: pressure suit + illuminated helmet lamp + right-hand `CoreDrill`.
     pub const fn eva_equipped() -> Self {
-        Self::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm)
+        Self::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm)
     }
 
     pub const fn lamp_illuminated(&self) -> bool { self.overlays.lamp_illuminated() }
@@ -232,24 +232,10 @@ impl EvaAttire {
         pose.with_physique(self.identity.physique())
     }
 
-    /// Projects a floating 3D block hologram atop every gripped Multi-Tool using this suit's scaled physique.
-    pub fn emit_tool_hologram(
-        &self,
-        pose: &BodyPose,
-        sight: SightMode,
-        tablet: TabletPresentation,
-        hologram: ToolHologram,
-        target: &mut dyn MeshTarget,
-    ) {
+    /// Resolves the exact world-space emitter tip of a gripped `CoreDrill`, `CoatGun`, or `WeldTorch`.
+    pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode, tablet: TabletPresentation, bit: DrillBit) -> Option<glam::Vec3> {
         let scaled_pose = self.scaled_pose(pose);
-        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tablet)
-            .emit_tool_hologram(&scaled_pose, sight, hologram, target);
-    }
-
-    /// Resolves the exact world-space nozzle tip of a gripped Multi-Tool using this suit's scaled physique.
-    pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode, tablet: TabletPresentation, nozzle: ToolNozzle) -> Option<glam::Vec3> {
-        let scaled_pose = self.scaled_pose(pose);
-        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tablet).tool_muzzle(&scaled_pose, sight, nozzle)
+        HeldPalms::new(self.held_pair(), PalmMolds::cubes(), tablet).tool_muzzle(&scaled_pose, sight, bit)
     }
 
     pub(super) fn emit_bust_with_headset(&self, pose: &BodyPose, target: &mut dyn MeshTarget) -> BodyPose {

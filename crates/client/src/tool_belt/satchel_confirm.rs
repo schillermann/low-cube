@@ -7,12 +7,13 @@ use super::impulse::HandImpulse;
 use super::nozzle_notice::ToolDeck;
 use super::stance::GripManifest;
 
-/// Result of confirming the highlighted inventory slot across the Multi-Tool decorator pipeline.
+/// Result of confirming the highlighted inventory slot across the tool-belt confirmation pipeline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ConfirmOutcome {
     Ignored,
+    Consumed,
     EquippedOffhand,
-    SelectedForTool,
+    Selected,
 }
 
 impl ConfirmOutcome {
@@ -20,12 +21,12 @@ impl ConfirmOutcome {
         !matches!(self, Self::Ignored)
     }
 
-    pub(super) const fn for_right_tool(self) -> bool {
-        matches!(self, Self::SelectedForTool)
+    pub(super) const fn selected(self) -> bool {
+        matches!(self, Self::Selected)
     }
 }
 
-/// Focused contract confirming the highlighted inventory slot on an EVA survivor's Multi-Tool deck.
+/// Focused contract confirming the highlighted inventory slot on an EVA survivor's tool belt.
 pub(super) trait SatchelConfirmation {
     fn confirm(&mut self, avatar: &mut dyn Avatar, deck: &mut ToolDeck) -> ConfirmOutcome;
 }
@@ -44,10 +45,12 @@ impl TrayEnterSelection {
 impl SatchelConfirmation for TrayEnterSelection {
     fn confirm(&mut self, avatar: &mut dyn Avatar, _deck: &mut ToolDeck) -> ConfirmOutcome {
         let handled = avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter));
-        if handled && !avatar.satchel_open() {
-            ConfirmOutcome::SelectedForTool
-        } else {
+        if !handled {
             ConfirmOutcome::Ignored
+        } else if avatar.satchel_open() {
+            ConfirmOutcome::Consumed
+        } else {
+            ConfirmOutcome::Selected
         }
     }
 }
@@ -71,12 +74,12 @@ impl SatchelConfirmation for TrayClickSelection<'_> {
         if avatar.satchel_open() {
             ConfirmOutcome::Ignored
         } else {
-            ConfirmOutcome::SelectedForTool
+            ConfirmOutcome::Selected
         }
     }
 }
 
-/// `SatchelConfirmation` decorator routing left-hand defensive gear (e.g. shields) strictly to the left hand (`1` field).
+/// `SatchelConfirmation` decorator routing left-hand defensive gear strictly to the left hand (`1` field).
 pub(super) struct OffhandDefenseConfirm<C> {
     origin: C,
 }
@@ -91,7 +94,7 @@ impl<C> OffhandDefenseConfirm<C> {
 impl<C: SatchelConfirmation> SatchelConfirmation for OffhandDefenseConfirm<C> {
     fn confirm(&mut self, avatar: &mut dyn Avatar, deck: &mut ToolDeck) -> ConfirmOutcome {
         let outcome = self.origin.confirm(avatar, deck);
-        if !outcome.for_right_tool() {
+        if !outcome.selected() {
             return outcome;
         }
         let defense = avatar
@@ -101,108 +104,91 @@ impl<C: SatchelConfirmation> SatchelConfirmation for OffhandDefenseConfirm<C> {
         let Some(defense_code) = defense else {
             return outcome;
         };
-        let nozzle = avatar.mounted_nozzle();
+        let bit = avatar.mounted_bit();
         let grip = GripManifest::new(avatar.snapshot_manifest());
         let (updated, changed) = grip.toggle_offhand_defense(defense_code);
         if changed {
             avatar.commit_manifest(updated);
-            avatar.mount_nozzle(nozzle);
+            avatar.mount_bit(bit);
         }
         ConfirmOutcome::EquippedOffhand
     }
 }
 
-/// `SatchelConfirmation` decorator auto-drawing the right-hand Multi-Tool when confirming from `HandsFree` (`1` field).
-pub(super) struct RightToolDraw<C> {
+/// `SatchelConfirmation` decorator equipping confirmed belt tools, drill bits, or placeable blocks (`1` field).
+pub(super) struct BeltItemConfirm<C> {
     origin: C,
 }
 
-impl<C> RightToolDraw<C> {
+impl<C> BeltItemConfirm<C> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(origin: C) -> Self {
         Self { origin }
     }
 }
 
-impl<C: SatchelConfirmation> SatchelConfirmation for RightToolDraw<C> {
+impl<C: SatchelConfirmation> SatchelConfirmation for BeltItemConfirm<C> {
     fn confirm(&mut self, avatar: &mut dyn Avatar, deck: &mut ToolDeck) -> ConfirmOutcome {
+        let prev_bit = avatar.mounted_bit();
         let outcome = self.origin.confirm(avatar, deck);
-        if !outcome.for_right_tool() {
+        if !outcome.selected() {
             return outcome;
         }
-        if avatar.tool_muzzle().is_none() {
-            let nozzle = avatar.mounted_nozzle();
-            let grip = GripManifest::new(avatar.snapshot_manifest());
-            let (updated, drawn) = grip.draw_right_tool(HeldRelic::RigWrench.code());
+        let bit = avatar.mounted_bit();
+        let manifest = avatar.snapshot_manifest();
+        let grip = GripManifest::new(manifest);
+        if bit != prev_bit {
+            let (updated, drawn) = grip.draw_right_tool(HeldRelic::CoreDrill.code());
             if drawn {
                 avatar.commit_manifest(updated);
-                avatar.mount_nozzle(nozzle);
+                avatar.mount_bit(bit);
             }
-        }
-        outcome
-    }
-}
-
-/// `SatchelConfirmation` decorator switching the Multi-Tool into Construct mode (or Excavate on nozzle swap) (`1` field).
-pub(super) struct ConstructStanceConfirm<C> {
-    origin: C,
-}
-
-impl<C> ConstructStanceConfirm<C> {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(origin: C) -> Self {
-        Self { origin }
-    }
-}
-
-impl<C: SatchelConfirmation> SatchelConfirmation for ConstructStanceConfirm<C> {
-    fn confirm(&mut self, avatar: &mut dyn Avatar, deck: &mut ToolDeck) -> ConfirmOutcome {
-        let prev_nozzle = avatar.mounted_nozzle();
-        let outcome = self.origin.confirm(avatar, deck);
-        if !outcome.for_right_tool() {
+            *deck = deck.without_stream();
             return outcome;
         }
-        if avatar.tool_muzzle().is_some() {
-            if avatar.mounted_nozzle() != prev_nozzle {
-                let manifest = avatar.snapshot_manifest();
-                *deck = deck.entering_excavate().reconcile_coat(&manifest);
-            } else {
-                avatar.mount_nozzle(avatar.mounted_nozzle().for_construct());
-                *deck = deck.entering_construct();
-            }
+        let Some((chosen, _)) = avatar.selected_satchel_block() else {
+            return outcome;
+        };
+        let (updated, changed) = if chosen.right_hand_tool() {
+            grip.draw_right_tool(chosen.code())
+        } else if chosen.placeable_block() {
+            grip.equip_placeable_block(chosen.code())
+        } else {
+            (manifest, false)
+        };
+        if changed {
+            avatar.commit_manifest(updated);
+            avatar.mount_bit(bit);
         }
+        *deck = deck.without_stream().reconcile_coat(&updated);
         outcome
     }
 }
 
-/// Composed Multi-Tool inventory confirmation pipeline unifying keyboard `Enter` and mouse clicks (`1` field).
-pub(super) struct HoloSatchelConfirm<C> {
-    pipeline: ConstructStanceConfirm<RightToolDraw<OffhandDefenseConfirm<C>>>,
+/// Composed inventory confirmation pipeline unifying keyboard `Enter` and mouse clicks (`1` field).
+pub(super) struct BeltSatchelConfirm<C> {
+    pipeline: BeltItemConfirm<OffhandDefenseConfirm<C>>,
 }
 
-impl<C: SatchelConfirmation> HoloSatchelConfirm<C> {
+impl<C: SatchelConfirmation> BeltSatchelConfirm<C> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(
-        pipeline: ConstructStanceConfirm<RightToolDraw<OffhandDefenseConfirm<C>>>,
-    ) -> Self {
+    const fn new(pipeline: BeltItemConfirm<OffhandDefenseConfirm<C>>) -> Self {
         Self { pipeline }
     }
 
-    /// Secondary constructor composing the full decorator chain around the leaf confirmation source.
+    /// Secondary constructor composing the decorator chain around the leaf confirmation source.
     pub(super) const fn around(leaf: C) -> Self {
-        Self::new(ConstructStanceConfirm::new(RightToolDraw::new(
-            OffhandDefenseConfirm::new(leaf),
-        )))
+        Self::new(BeltItemConfirm::new(OffhandDefenseConfirm::new(leaf)))
     }
 }
 
-impl<C: SatchelConfirmation> SatchelConfirmation for HoloSatchelConfirm<C> {
+impl<C: SatchelConfirmation> SatchelConfirmation for BeltSatchelConfirm<C> {
     fn confirm(&mut self, avatar: &mut dyn Avatar, deck: &mut ToolDeck) -> ConfirmOutcome {
         self.pipeline.confirm(avatar, deck)
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator routing open-satchel mouse clicks through `HoloSatchelConfirm` (`1` field).
+/// Pure-OOP `HandImpulse` decorator routing open-satchel mouse clicks through `BeltSatchelConfirm` (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct SatchelConfirmImpulse<I: HandImpulse> {
     inner: I,
@@ -225,7 +211,7 @@ impl<I: HandImpulse> HandImpulse for SatchelConfirmImpulse<I> {
     ) -> bool {
         if origin.satchel_open() {
             *deck = deck.without_stream();
-            let _ = HoloSatchelConfirm::around(TrayClickSelection::new(side, world))
+            let _ = BeltSatchelConfirm::around(TrayClickSelection::new(side, world))
                 .confirm(origin, deck);
             return false;
         }

@@ -20,7 +20,7 @@ use self::actions::PalmContact;
 use self::debris::DigOperation;
 #[cfg(test)]
 pub use self::beam::{
-    BeamAdvance, ExcavationBeam, MultiToolBeam, NozzleGatedBeam, ResonantBeam, StratumHardnessBeam,
+    BeamAdvance, CoreDrillBeam, ExcavationBeam, NozzleGatedBeam, ResonantBeam, StratumHardnessBeam,
     ToolGatedBeam,
 };
 pub use self::reach::SurfaceReach;
@@ -100,9 +100,9 @@ impl PalmEarthworks {
         self.satchel.selected_holo_relic(attire)
     }
 
-    pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.satchel.mounted_nozzle() }
-    pub fn with_nozzle(self, nozzle: crate::attire::ToolNozzle) -> Self { self.with_satchel(self.satchel.with_nozzle(nozzle)) }
-    pub fn with_nozzle_spin(self, spin: f32) -> Self { self.with_satchel(self.satchel.with_nozzle_spin(spin)) }
+    pub const fn mounted_bit(&self) -> crate::attire::DrillBit { self.satchel.mounted_bit() }
+    pub fn with_bit(self, bit: crate::attire::DrillBit) -> Self { self.with_satchel(self.satchel.with_bit(bit)) }
+    pub fn with_bit_spin(self, spin: f32) -> Self { self.with_satchel(self.satchel.with_bit_spin(spin)) }
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest { self.satchel.survivor_manifest(attire) }
 
     pub fn sync_placed_tripod(self, world: &dyn PlanetaryWorld) -> Self {
@@ -145,8 +145,8 @@ impl PalmEarthworks {
             return (Self::with_dig(next_satchel, self.dig.with_grip(DigGrip::idle())), next_attire, ok);
         }
         let left_hand_key = trigger == InputTrigger::Key(winit::keyboard::KeyCode::KeyQ);
-        if bindings.matches(ControlAction::MultiTool, trigger) || left_hand_key {
-            let side = if bindings.matches(ControlAction::MultiTool, trigger) { 1.0 } else { -1.0 };
+        if bindings.matches(ControlAction::BeltTool, trigger) || left_hand_key {
+            let side = if bindings.matches(ControlAction::BeltTool, trigger) { 1.0 } else { -1.0 };
             let (hand, _) = attire.hand_pair(side);
             let next_toss = if !self.satchel.open() && hand.gripped() {
                 TossCadence::prime(side, hand)
@@ -206,7 +206,7 @@ impl PalmEarthworks {
         &self, attire: &EvaAttire, pose: &BodyPose, sight: SightMode,
         tablet: TabletPresentation, target: &mut dyn MeshTarget,
     ) {
-        MoldedWardrobe::with_nozzle_spin(*attire, self.satchel.wardrobe_molds(*attire), tablet, self.satchel.nozzle_spin()).emit(pose, sight, target);
+        MoldedWardrobe::with_nozzle_spin(*attire, self.satchel.wardrobe_molds(*attire), tablet, self.satchel.bit_spin()).emit(pose, sight, target);
     }
 
     pub fn emit_inspection(&self, folio: &BlueprintFolio, attire: EvaAttire, pose: &BodyPose, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) {

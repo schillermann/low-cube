@@ -223,7 +223,7 @@ fn test_multiplayer_narrow_shaft_looking_down_clamps_crosshair_and_rejects_under
     let fwd_down = (inv.project_point3(Vec3::new(0.0, 0.0, 0.5)) - eye_before).normalize();
     assert!(fwd_down.y > -0.84, "Crosshair in narrow shaft must stop before reaching under the player's feet, got dir={fwd_down:?}");
 
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::RigWrench));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::CoreDrill));
     let _ = avatar.use_right_hand(&mut guest_planet);
     assert!(!avatar.release_hand(&mut guest_planet), "Looking down in 1-block shaft must never place a block beneath or inside the player");
     assert!(
@@ -269,13 +269,13 @@ fn test_releasing_hand_while_perished_halts_digging_and_preserves_full_respawn_p
     }
     let core_y = world.constrain_to_surface(Vec3::new(0.25, 35.0, 0.25), 0.0).y;
     let mut avatar = PlanetaryAvatar::at(Vec3::new(0.25, core_y + 1.5, 0.25));
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     avatar.rotate_degrees(0.0, 82.0);
     let _ = avatar.use_right_hand(&mut world);
 
     // Touch lethal core while hand is held, then release hand during blackout!
     let mut avatar_core = PlanetaryAvatar::at(Vec3::new(0.25, core_y + 1.0, 0.25));
-    avatar_core.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    avatar_core.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     avatar_core.rotate_degrees(0.0, 82.0);
     avatar_core.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
     let _ = avatar_core.release_hand(&mut world);

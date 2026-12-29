@@ -119,7 +119,7 @@ fn test_proximity_chat_ignores_enter_while_glass_slate_or_satchel_is_open() {
     let world = world::BiomedCubeWorld::barren(16);
     let bindings = crate::controls::ActionBindings::seeded();
     let attire = crate::attire::EvaAttire::astronaut()
-        .with_relics(crate::attire::HeldRelic::RigWrench, crate::attire::HeldRelic::EmptyPalm);
+        .with_relics(crate::attire::HeldRelic::CoreDrill, crate::attire::HeldRelic::EmptyPalm);
     let inner = PlanetaryAvatar::with_attire_and_bindings(
         world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0),
         Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),

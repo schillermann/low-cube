@@ -80,7 +80,7 @@ impl RecipeLedger {
             .collect();
         match key.as_str() {
             "stoneblock" | "quarriedstone" | "stone" => Some(1),
-            "rigwrench" | "assemblytool" | "evawrench" | "wrench" | "montagewerkzeug" => Some(2),
+            "coredrill" | "drill" | "kernbohrer" => Some(2),
             "suitradio" | "evaradio" | "radio" | "funkgeraet" | "transceiver" => Some(3),
             "earthblock" | "excavatedearth" | "earth" | "dirt" => Some(4),
             "woodblock" | "timberblock" | "timber" => Some(5),
@@ -120,7 +120,7 @@ impl RecipeLedger {
             "thermalfin" | "scalableradiator" | "kuehlfinne" => Some(40),
             "carbidebore" | "carbide" | "stonecutter" | "steinaufsatz" => Some(41),
             "plasmacutter" | "plasma" | "plasmabrenner" | "plasmaaufsatz" => Some(42),
-            "pigmentnozzle" | "coatnozzle" | "paintnozzle" | "farbaufsatz" | "lackieraufsatz" => Some(43),
+            "coatgun" | "spraygun" | "paintgun" | "lackierpistole" => Some(43),
             "armoredviewport" | "viewport" | "sichtluke" | "visor" => Some(44),
             "landingleg" | "landingstrut" | "landebein" | "stuetze" => Some(45),
             "cockpithatch" | "hatch" | "einstiegsluke" | "luke" => Some(46),

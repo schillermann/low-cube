@@ -4,7 +4,7 @@ use crate::holo_slate::{CubeLogoSlab, GlassSlab, HandheldGlassSlab, PresentedSla
 use super::burden::{CarryLoad, SatchelBurden, SlotBurden};
 use super::inventory_slab::{InventoryFooterSlab, InventoryHeaderSlab};
 use super::pose::{BodyPose, TabletPresentation};
-use super::relic::{HeldRelic, ToolCondition, ToolNozzle};
+use super::relic::{DrillBit, HeldRelic, ToolCondition};
 use super::suit_rig_slab::{SuitRigOps, SuitRigSlab};
 use super::tray_lattice::TrayLattice;
 use super::tray_manifest::SatchelManifestSlab;
@@ -217,7 +217,7 @@ impl SatchelTray {
         pose: &BodyPose,
         attire: EvaAttire,
         canvas: crate::menu::AspectCanvas,
-        mounted: ToolNozzle,
+        mounted: DrillBit,
         condition_at: impl Fn(HeldRelic, usize) -> ToolCondition,
         target: &mut dyn MeshTarget,
     ) {

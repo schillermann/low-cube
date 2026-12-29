@@ -2,9 +2,8 @@ use world::PlanetaryWorld;
 use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::holo_slate::SightCapture;
-use super::marker_mount::BuildSeed;
 use super::nozzle_notice::ToolDeck;
-use super::stance::{GripManifest, ToolStance};
+use super::stance::GripManifest;
 
 /// Focused contract for executing a single hand-side impulse against an avatar origin and world.
 pub(super) trait HandImpulse {
@@ -40,43 +39,20 @@ impl HandImpulse for OriginImpulse {
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator routing clicks only on the hand gripping the Multi-Tool (`3` fields).
+/// Pure-OOP `HandImpulse` decorator starting `CoreDrill` excavation when the clicked hand grips `CoreDrill` (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ToolHandImpulse<I: HandImpulse, S: BuildSeed> {
+pub(super) struct DrillHandImpulse<I: HandImpulse> {
     inner: I,
-    stance: ToolStance,
-    seed: S,
 }
 
-impl<I: HandImpulse, S: BuildSeed> ToolHandImpulse<I, S> {
+impl<I: HandImpulse> DrillHandImpulse<I> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: I, stance: ToolStance, seed: S) -> Self {
-        Self { inner, stance, seed }
-    }
-
-    fn begin_excavation(
-        &self,
-        side: f32,
-        origin: &mut dyn Avatar,
-        deck: &mut ToolDeck,
-        world: &mut dyn PlanetaryWorld,
-    ) -> bool {
-        let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
-        let edge = origin.mounted_nozzle().mining_edge();
-        if let Some(face) = world.aimed_surface_face(eye, forward) {
-            if world.surface_yields_to(eye, forward, edge) {
-                *deck = deck.with_stream(face);
-            }
-        }
-        self.inner.act(side, origin, deck, world)
-    }
-
-    fn begin_construction(&self, deck: &mut ToolDeck) -> bool {
-        self.seed.ignite(deck)
+    pub(super) const fn new(inner: I) -> Self {
+        Self { inner }
     }
 }
 
-impl<I: HandImpulse, S: BuildSeed> HandImpulse for ToolHandImpulse<I, S> {
+impl<I: HandImpulse> HandImpulse for DrillHandImpulse<I> {
     fn act(
         &self,
         side: f32,
@@ -85,35 +61,34 @@ impl<I: HandImpulse, S: BuildSeed> HandImpulse for ToolHandImpulse<I, S> {
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let grip = GripManifest::new(origin.snapshot_manifest());
-        if !grip.holds_on_side(HeldRelic::RigWrench.code(), side) {
+        if !grip.holds_on_side(HeldRelic::CoreDrill.code(), side) {
             return self.inner.act(side, origin, deck, world);
         }
-        self.stance.dispatch_with(
-            (origin, deck, world),
-            |(orig, dk, w)| {
-                *dk = dk.without_stream();
-                self.inner.act(side, orig, dk, w)
-            },
-            |(orig, dk, w)| self.begin_excavation(side, orig, dk, w),
-            |(_, dk, _)| self.begin_construction(dk),
-        )
+        let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
+        let edge = origin.mounted_bit().mining_edge();
+        if let Some(face) = world.aimed_surface_face(eye, forward) {
+            if world.surface_yields_to(eye, forward, edge) {
+                *deck = deck.with_stream(face);
+            }
+        }
+        self.inner.act(side, origin, deck, world)
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator handling pigment spraying, canister consumption, and stripping (`1` field).
+/// Pure-OOP `HandImpulse` decorator handling standalone `CoatGun` pigment spraying and stripping (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub(super) struct CoatNozzleImpulse<I: HandImpulse> {
+pub(super) struct CoatGunImpulse<I: HandImpulse> {
     inner: I,
 }
 
-impl<I: HandImpulse> CoatNozzleImpulse<I> {
+impl<I: HandImpulse> CoatGunImpulse<I> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(inner: I) -> Self {
         Self { inner }
     }
 }
 
-impl<I: HandImpulse> HandImpulse for CoatNozzleImpulse<I> {
+impl<I: HandImpulse> HandImpulse for CoatGunImpulse<I> {
     fn act(
         &self,
         side: f32,
@@ -123,7 +98,7 @@ impl<I: HandImpulse> HandImpulse for CoatNozzleImpulse<I> {
     ) -> bool {
         let manifest = origin.snapshot_manifest();
         let grip = GripManifest::new(manifest);
-        if !grip.holds_on_side(HeldRelic::RigWrench.code(), side) || !origin.mounted_nozzle().coating_nozzle() {
+        if !grip.holds_on_side(HeldRelic::CoatGun.code(), side) {
             return self.inner.act(side, origin, deck, world);
         }
         let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
@@ -144,17 +119,16 @@ impl<I: HandImpulse> HandImpulse for CoatNozzleImpulse<I> {
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator emitting a `NozzleNotice` when excavating an ore too hard for the mounted nozzle (`2` fields).
+/// Pure-OOP `HandImpulse` decorator emitting a `NozzleNotice` when `CoreDrill` strikes ore too hard for the mounted bit (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct OreWarningImpulse<I: HandImpulse> {
     inner: I,
-    stance: ToolStance,
 }
 
 impl<I: HandImpulse> OreWarningImpulse<I> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(inner: I, stance: ToolStance) -> Self {
-        Self { inner, stance }
+    pub(super) const fn new(inner: I) -> Self {
+        Self { inner }
     }
 }
 
@@ -167,14 +141,11 @@ impl<I: HandImpulse> HandImpulse for OreWarningImpulse<I> {
         world: &mut dyn PlanetaryWorld,
     ) -> bool {
         let grip = GripManifest::new(origin.snapshot_manifest());
-        if self.stance.excavating_mode()
-            && !origin.mounted_nozzle().coating_nozzle()
-            && grip.holds_on_side(HeldRelic::RigWrench.code(), side)
-        {
+        if grip.holds_on_side(HeldRelic::CoreDrill.code(), side) {
             let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
-            let edge = origin.mounted_nozzle().mining_edge();
+            let edge = origin.mounted_bit().mining_edge();
             if let Some(face) = world.aimed_surface_face(eye, forward) {
-                if !world.surface_yields_to(eye, forward, edge) && face.medium().ore() {
+                if !world.surface_yields_to(eye, forward, edge) && face.medium().heavy_stratum() {
                     *deck = deck.with_ore_warning(face.medium(), &origin.snapshot_manifest());
                 }
             }
@@ -241,7 +212,7 @@ impl<I: HandImpulse> HandImpulse for EmptyHandGuardImpulse<I> {
     }
 }
 
-/// Pure-OOP `HandImpulse` decorator bypassing Multi-Tool routing while ship helm is occupied (`1` field).
+/// Pure-OOP `HandImpulse` decorator bypassing tool-belt routing while ship helm is occupied (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ModalGuardImpulse<I: HandImpulse> {
     inner: I,

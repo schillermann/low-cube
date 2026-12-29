@@ -80,7 +80,7 @@ impl OverlayGate for ArcFurnaceOverlay {
         if self.open()
             || avatar.satchel_open()
             || avatar.helm_occupied()
-            || !crate::multi_tool::GripManifest::new(avatar.snapshot_manifest()).palm_free_on_side(side)
+            || !crate::tool_belt::GripManifest::new(avatar.snapshot_manifest()).palm_free_on_side(side)
         {
             return false;
         }

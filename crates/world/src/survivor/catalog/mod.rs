@@ -36,7 +36,7 @@ impl RelicCatalog {
     pub const fn slug(self) -> &'static str {
         match self.code {
             1 => "quarried_stone",
-            2 => "rig_wrench",
+            2 => "core_drill",
             3 => "suit_radio",
             4 => "earth",
             5 => "timber",
@@ -77,7 +77,7 @@ impl RelicCatalog {
             40 => "thermal_fin",
             41 => "carbide_bore",
             42 => "plasma_cutter",
-            43 => "pigment_nozzle",
+            43 => "coat_gun",
             44 => "armored_viewport",
             45 => "landing_leg",
             46 => "cockpit_hatch",
@@ -162,12 +162,12 @@ impl RelicCatalog {
     pub const fn from_find(find: SurfaceFind) -> u8 {
         match find {
             SurfaceFind::EmptyHanded => 0,
-            SurfaceFind::RigWrench => 2,
+            SurfaceFind::CoreDrill => 2,
             SurfaceFind::SuitRadio => 3,
             SurfaceFind::TitaniumBillet => 29,
             SurfaceFind::CarbideBore => 41,
             SurfaceFind::PlasmaCutter => 42,
-            SurfaceFind::PigmentNozzle => 43,
+            SurfaceFind::CoatGun => 43,
             SurfaceFind::PigmentCanister(coat) => match coat.canister_code() {
                 Some(code) => code,
                 None => 0,

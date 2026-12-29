@@ -66,7 +66,7 @@ impl TossCadence {
         view_dir: Vec3,
         world: &mut dyn PlanetaryWorld,
     ) -> (BeltSatchel, Self, StrideRhythm, bool) {
-        let side = if bindings.matches(ControlAction::MultiTool, trigger) {
+        let side = if bindings.matches(ControlAction::BeltTool, trigger) {
             1.0
         } else if trigger == InputTrigger::Key(winit::keyboard::KeyCode::KeyQ) {
             -1.0

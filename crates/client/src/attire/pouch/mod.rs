@@ -7,7 +7,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, ModuleSpec, PalmMolds, PlanetaryWorld};
 use super::burden::{CarryLoad, JoinedLoad, SatchelBurden};
 use super::pose::{BodyPose, TabletPresentation};
-use super::relic::{HeldRelic, ToolNozzle};
+use super::relic::{DrillBit, HeldRelic};
 #[cfg(test)]
 use super::relic::ToolCondition;
 use super::sight::{CameraMount, TripodMount};
@@ -55,13 +55,13 @@ impl BeltSatchel {
         (Self::new(p, t, self.tripod, tm), next_attire)
     }
 
-    pub const fn mounted_nozzle(&self) -> ToolNozzle { self.temper.mounted_nozzle() }
-    pub const fn with_nozzle(self, nozzle: ToolNozzle) -> Self {
-        Self::new(self.palms, self.tray, self.tripod, self.temper.with_nozzle(nozzle))
+    pub const fn mounted_bit(&self) -> DrillBit { self.temper.mounted_bit() }
+    pub const fn with_bit(self, bit: DrillBit) -> Self {
+        Self::new(self.palms, self.tray, self.tripod, self.temper.with_bit(bit))
     }
-    pub const fn nozzle_spin(&self) -> f32 { self.temper.nozzle_spin() }
-    pub const fn with_nozzle_spin(self, spin: f32) -> Self {
-        Self::new(self.palms, self.tray, self.tripod, self.temper.with_nozzle_spin(spin))
+    pub const fn bit_spin(&self) -> f32 { self.temper.bit_spin() }
+    pub const fn with_bit_spin(self, spin: f32) -> Self {
+        Self::new(self.palms, self.tray, self.tripod, self.temper.with_bit_spin(spin))
     }
     pub fn survivor_manifest(&self, attire: EvaAttire) -> world::SatchelManifest {
         SatchelIntake::new(self.palms, self.tray, self.temper).to_manifest(attire)
@@ -93,10 +93,6 @@ impl BeltSatchel {
         self.temper.palm_condition(side, attire.hand_pair(side).0)
     }
 
-    pub fn selected_construct_block(&self, attire: EvaAttire) -> Option<(HeldRelic, BlockMold)> {
-        SatchelTransfer::new(self.palms, self.tray, self.temper).selected_construct_block(attire)
-    }
-
     pub fn selected_holo_relic(&self, attire: EvaAttire) -> Option<(HeldRelic, BlockMold)> {
         SatchelTransfer::new(self.palms, self.tray, self.temper).selected_holo_relic(attire)
     }
@@ -112,9 +108,10 @@ impl BeltSatchel {
             }
         }
         let (right, left) = attire.held_pair();
-        if right.placeable_block() || left.placeable_block() || right == HeldRelic::RigWrench || left == HeldRelic::RigWrench {
-            let side = if right.placeable_block() || right == HeldRelic::RigWrench { 1.0 } else { -1.0 };
-            return self.selected_construct_block(attire).map(|(_, mold)| (side, mold));
+        if right.placeable_block() || left.placeable_block() {
+            let side = if right.placeable_block() { 1.0 } else { -1.0 };
+            let relic = if side > 0.0 { right } else { left };
+            return Some((side, self.palms.mold_on(side).in_medium(relic.block_medium())));
         }
         None
     }
@@ -142,16 +139,8 @@ impl BeltSatchel {
 
     pub fn map_mold(mut self, attire: EvaAttire, op: fn(BlockMold) -> BlockMold) -> Self {
         let (r, l) = attire.held_pair();
-        let tool_medium = (r == HeldRelic::RigWrench)
-            .then(|| self.selected_construct_block(attire).map(|(relic, _)| relic.block_medium()))
-            .flatten();
         let (mr, ml) = if r.rotatable_in_palm() || l.rotatable_in_palm() {
-            (
-                r.rotatable_in_palm() || r == HeldRelic::RigWrench,
-                l.rotatable_in_palm() || l == HeldRelic::RigWrench,
-            )
-        } else if r == HeldRelic::RigWrench || l == HeldRelic::RigWrench {
-            (r == HeldRelic::RigWrench, l == HeldRelic::RigWrench)
+            (r.rotatable_in_palm(), l.rotatable_in_palm())
         } else if self.tripod.placed_sight().is_some() {
             self.tripod = self.tripod.map_mold(op);
             (false, false)
@@ -160,7 +149,7 @@ impl BeltSatchel {
         } else {
             self.tray.focused_sides()
         };
-        self.palms.map_sides(attire, mr, ml, tool_medium, op);
+        self.palms.map_sides(attire, mr, ml, None, op);
         self
     }
 
@@ -284,7 +273,7 @@ impl BeltSatchel {
             &scaled,
             attire,
             canvas,
-            temper.mounted_nozzle(),
+            temper.mounted_bit(),
             |item, rank| temper.stowed_condition(item, rank),
             target,
         );

@@ -1,31 +1,30 @@
-mod hologram;
+mod coat_gun;
 mod nozzle_module;
-mod placard;
 mod rotary_chassis;
 mod weld_torch;
 
 use glam::Vec3;
 use world::MeshTarget;
+use self::coat_gun::CoatGunChassis;
 use self::nozzle_module::{NozzleBayonet, NozzleModule};
 use self::rotary_chassis::RotaryChassis;
 use self::weld_torch::WeldTorchChassis;
 use super::super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
-use super::nozzle::ToolNozzle;
+use super::nozzle::DrillBit;
 use super::temper::ToolCondition;
 use super::HeldRelic;
-pub use self::hologram::ToolHologram;
 
 /// Narrow polymorphic contract for handheld Space-Age tool chassis composed via decorators.
 pub(super) trait ToolSculpt {
     fn sculpt(&self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget);
 }
 
-/// Sculpted 3D Space-Age EVA Multi-Tool ("ROTARY-04"), snap-on nozzle modules, and transceiver geometry (`4` fields).
+/// Sculpted 3D Expanse industrial hand tools (`CoreDrill`, `CoatGun`, `WeldTorch`), drill bits, and transceiver (`4` fields).
 #[derive(Clone, Copy)]
 pub(crate) struct ToolSculpture {
     relic: HeldRelic,
     condition: ToolCondition,
-    nozzle: ToolNozzle,
+    bit: DrillBit,
     spin: f32,
 }
 
@@ -64,16 +63,16 @@ impl ToolSculpture {
     pub(super) const fn with_spin(
         relic: HeldRelic,
         condition: ToolCondition,
-        nozzle: ToolNozzle,
+        bit: DrillBit,
         spin: f32,
     ) -> Self {
-        Self { relic, condition, nozzle, spin }
+        Self { relic, condition, bit, spin }
     }
 
-    fn emit_multi_tool_gun(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
+    fn emit_core_drill(self, gx: f32, gz: f32, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         NozzleBayonet::new(
             RotaryChassis::new(self.condition),
-            NozzleModule::new(self.nozzle, self.condition),
+            NozzleModule::new(self.bit, self.condition),
             self.spin,
         )
         .sculpt(gx, gz, frame, target);
@@ -95,10 +94,16 @@ impl ToolSculpture {
             .emit(frame, true, target);
     }
 
-    /// Exact world-space emitter tip of a gripped Multi-Tool (`RigWrench`) matching `NozzleBayonet<RotaryChassis>`.
-    pub(crate) fn muzzle_tip(side: f32, nozzle: ToolNozzle, frame: &LimbFrame) -> Vec3 {
+    /// Exact world-space chuck bit tip of a gripped `CoreDrill`.
+    pub(crate) fn muzzle_tip(side: f32, bit: DrillBit, frame: &LimbFrame) -> Vec3 {
         let (gx, gz) = (-side * 0.025, 0.054);
-        frame.point(gx, 0.066, gz + RotaryChassis::BAYONET_Z_OFFSET + nozzle.tip_reach())
+        frame.point(gx, 0.066, gz + RotaryChassis::BAYONET_Z_OFFSET + bit.tip_reach())
+    }
+
+    /// Exact world-space electrostatic fan-spray nozzle tip of the standalone `CoatGun`.
+    pub(crate) fn coat_tip(side: f32, frame: &LimbFrame) -> Vec3 {
+        let (gx, gz) = (-side * 0.025, 0.054);
+        frame.point(gx, CoatGunChassis::TIP_Y_OFFSET, gz + CoatGunChassis::TIP_Z_OFFSET)
     }
 
     /// Exact world-space twin-electrode arc focal point of the standalone Expanse `WeldTorch`.
@@ -113,17 +118,15 @@ impl ToolSculpture {
             return;
         }
         match self.relic {
-            HeldRelic::RigWrench => self.emit_multi_tool_gun(gx, gz, frame, target),
+            HeldRelic::CoreDrill => self.emit_core_drill(gx, gz, frame, target),
+            HeldRelic::CoatGun => CoatGunChassis::new(self.condition).sculpt(gx, gz, frame, target),
             HeldRelic::WeldTorch => WeldTorchChassis::new(self.condition, self.spin > 0.0).sculpt(gx, gz, frame, target),
             HeldRelic::SuitRadio => self.emit_suit_radio(gx, gz, frame, target),
             HeldRelic::CarbideBore => {
-                NozzleModule::new(ToolNozzle::CarbideBore, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);
+                NozzleModule::new(DrillBit::CarbideBore, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);
             }
             HeldRelic::PlasmaCutter => {
-                NozzleModule::new(ToolNozzle::PlasmaCutter, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);
-            }
-            HeldRelic::PigmentNozzle => {
-                NozzleModule::new(ToolNozzle::PigmentNozzle, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);
+                NozzleModule::new(DrillBit::PlasmaCutter, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);
             }
             _ => {}
         }

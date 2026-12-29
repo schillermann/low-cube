@@ -120,12 +120,12 @@ impl RelicWorldBridge {
     pub(super) const fn surface_find(&self) -> SurfaceFind {
         match self.relic {
             HeldRelic::EmptyPalm => SurfaceFind::EmptyHanded,
-            HeldRelic::RigWrench => SurfaceFind::RigWrench,
+            HeldRelic::CoreDrill => SurfaceFind::CoreDrill,
             HeldRelic::SuitRadio => SurfaceFind::SuitRadio,
             HeldRelic::TitaniumBillet => SurfaceFind::TitaniumBillet,
             HeldRelic::CarbideBore => SurfaceFind::CarbideBore,
             HeldRelic::PlasmaCutter => SurfaceFind::PlasmaCutter,
-            HeldRelic::PigmentNozzle => SurfaceFind::PigmentNozzle,
+            HeldRelic::CoatGun => SurfaceFind::CoatGun,
             HeldRelic::MagBoots => SurfaceFind::MagBoots,
             HeldRelic::EvaJetpack => SurfaceFind::EvaJetpack,
             HeldRelic::GCompressionVest => SurfaceFind::GCompressionVest,
@@ -141,12 +141,12 @@ impl RelicWorldBridge {
     pub(super) const fn from_surface_find(find: SurfaceFind) -> HeldRelic {
         match find {
             SurfaceFind::EmptyHanded => HeldRelic::EmptyPalm,
-            SurfaceFind::RigWrench => HeldRelic::RigWrench,
+            SurfaceFind::CoreDrill => HeldRelic::CoreDrill,
             SurfaceFind::SuitRadio => HeldRelic::SuitRadio,
             SurfaceFind::TitaniumBillet => HeldRelic::TitaniumBillet,
             SurfaceFind::CarbideBore => HeldRelic::CarbideBore,
             SurfaceFind::PlasmaCutter => HeldRelic::PlasmaCutter,
-            SurfaceFind::PigmentNozzle => HeldRelic::PigmentNozzle,
+            SurfaceFind::CoatGun => HeldRelic::CoatGun,
             SurfaceFind::MagBoots => HeldRelic::MagBoots,
             SurfaceFind::EvaJetpack => HeldRelic::EvaJetpack,
             SurfaceFind::GCompressionVest => HeldRelic::GCompressionVest,

@@ -4,14 +4,14 @@ use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, MeshTarget, MoldArchetype,
     PlanetaryWorld, Quad, WorldEarthworks,
 };
-use crate::attire::{EvaAttire, HeldRelic, ToolNozzle};
+use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, PlanetaryAvatar, SatchelPort};
 use crate::controls::{ActionBindings, InputTrigger};
 use crate::flight::SurfaceFlight;
 use crate::holo_slate::{HoloSlateAvatar, SlateCatalog, SlateCategory, SpaceAgeCatalog};
 use crate::menu::tests::FakeSurface;
 use crate::menu::{EscapeMenu, ModalFrame, ModalGameplay, ModalKeyboard, ModalStage, OverlayDeck};
-use crate::multi_tool::MultiToolAvatar;
+use crate::tool_belt::ToolBeltAvatar;
 use super::ChromaSynthOverlay;
 
 /// Probe tallying emitted UI and hologram quads (`1` private field).
@@ -135,40 +135,45 @@ fn glass_slate_moves_pigments_to_chroma_synth_and_lists_machine_in_machines_tab(
 }
 
 #[test]
-fn selecting_chroma_synth_in_glass_slate_switches_from_coat_nozzle_and_projects_3d_ground_hologram() {
+fn fabricating_chroma_synth_in_glass_slate_equips_free_hand_and_projects_3d_ground_preview() {
     let mut world = BiomedCubeWorld::barren(16);
     let bindings = ActionBindings::seeded();
     let inner = PlanetaryAvatar::with_attire_and_bindings(
         world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0),
         Box::new(SurfaceFlight::terrestrial(1.0)),
-        EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm),
+        EvaAttire::astronaut().with_relics(HeldRelic::CoatGun, HeldRelic::EmptyPalm),
         bindings,
     );
     let slate = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
-    let mut avatar = MultiToolAvatar::wrapping(Box::new(slate), bindings);
+    let mut avatar = ToolBeltAvatar::wrapping(Box::new(slate), bindings);
     avatar.land_on_world(&mut world);
     let mut manifest = avatar.snapshot_manifest();
     manifest.credit_code(HeldRelic::AlloyHull.code(), 2);
     manifest.credit_code(HeldRelic::CopperOre.code(), 2);
-    manifest.credit_code(HeldRelic::PigmentNozzle.code(), 1);
+    manifest.credit_code(HeldRelic::CoatGun.code(), 1);
+    manifest.reconcile_hands(HeldRelic::CoatGun.code(), 0);
     avatar.commit_manifest(manifest);
-    avatar.mount_nozzle(ToolNozzle::PigmentNozzle);
     avatar.rotate_view(0.0, 42.0_f32.to_radians() / 0.0025);
 
-    // Open Glass Slate (C -> HullParts), move right to MACHINES (ChromaSynth floats first via ReadyFirstCatalog), press Enter
+    // Open Glass Slate (C -> HullParts), move right to MACHINES (ChromaSynth floats first), press Enter to fabricate, then close slate
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyD)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Escape)));
 
-    assert!(avatar.stance().constructing_mode(), "Selecting a machine in Glass Slate must enter Construct mode");
-    let planned = avatar.planned_mount(&world).expect("Armed ChromaSynth must project a ground PlannedMount");
+    assert_eq!(
+        avatar.snapshot_manifest().held_codes(),
+        (HeldRelic::CoatGun.code(), HeldRelic::ChromaSynth.code()),
+        "Fabricating ChromaSynth with free left hand must equip it for physical Frame placement"
+    );
+    let planned = avatar.planned_mount(&world).expect("Held ChromaSynth must project a ground PlannedMount");
     assert!((planned.build_height() - 1.5).abs() < 1e-4, "2x2x3 ChromaSynth must report 1.5m build height");
 
     let mut tally = QuadTally::empty();
     avatar.emit_placement_preview(&world, &mut tally);
     assert!(
-        tally.total() > 300,
-        "Multi-block ChromaSynth ground hologram must project full 3D machine silhouette + brackets, got {} quads",
+        tally.total() > 16,
+        "Multi-block ChromaSynth ground preview must emit alignment/frame geometry, got {} quads",
         tally.total()
     );
 

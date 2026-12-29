@@ -1,6 +1,6 @@
 use acoustics::{AcousticWave, CadencedWave, StratumTimbre};
 use world::BlockMedium;
-use crate::attire::{HeldRelic, ToolNozzle};
+use crate::attire::{DrillBit, HeldRelic};
 
 const EVA_SOFT_TICKS: u32 = 144;
 
@@ -24,11 +24,11 @@ pub trait ExcavationBeam {
 
 /// Core continuous EVA Multi-Tool emitter beam advancing one tick at a time (`1` field).
 #[derive(Clone, Copy, Debug)]
-pub struct MultiToolBeam {
+pub struct CoreDrillBeam {
     soft_ticks: u32,
 }
 
-impl MultiToolBeam {
+impl CoreDrillBeam {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(soft_ticks: u32) -> Self {
         Self { soft_ticks }
@@ -49,7 +49,7 @@ impl MultiToolBeam {
     }
 }
 
-impl ExcavationBeam for MultiToolBeam {
+impl ExcavationBeam for CoreDrillBeam {
     fn required_ticks(&self, _medium: BlockMedium) -> u32 {
         self.soft_ticks
     }
@@ -102,7 +102,7 @@ impl<B: ExcavationBeam> ExcavationBeam for StratumHardnessBeam<B> {
     }
 
     fn advance_tick(&self, active: HeldRelic, medium: BlockMedium, elapsed_ticks: u32) -> BeamAdvance {
-        MultiToolBeam::new(self.required_ticks(medium)).advance_tick(active, medium, elapsed_ticks)
+        CoreDrillBeam::new(self.required_ticks(medium)).advance_tick(active, medium, elapsed_ticks)
     }
 }
 
@@ -132,30 +132,40 @@ impl<B: ExcavationBeam> ExcavationBeam for ToolGatedBeam<B> {
     }
 }
 
-/// `ExcavationBeam` decorator gating planetary strata against the mounted Multi-Tool barrel attachment (`2` fields).
+/// `ExcavationBeam` decorator gating planetary strata against the mounted `CoreDrill` bit (`2` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct NozzleGatedBeam<B> {
     origin: B,
-    nozzle: ToolNozzle,
+    bit: DrillBit,
 }
 
 impl<B> NozzleGatedBeam<B> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(origin: B, nozzle: ToolNozzle) -> Self {
-        Self { origin, nozzle }
+    pub const fn new(origin: B, bit: DrillBit) -> Self {
+        Self { origin, bit }
     }
 }
 
 impl<B: ExcavationBeam> ExcavationBeam for NozzleGatedBeam<B> {
     fn required_ticks(&self, medium: BlockMedium) -> u32 {
-        self.origin.required_ticks(medium)
+        let base = self.origin.required_ticks(medium);
+        match (self.bit, medium) {
+            (
+                DrillBit::CarbideBore | DrillBit::PlasmaCutter,
+                BlockMedium::QuarriedStone | BlockMedium::CopperOre | BlockMedium::IronOre,
+            ) => base / 2,
+            (DrillBit::PlasmaCutter, BlockMedium::CrustRock | BlockMedium::VitrifiedBasalt) => {
+                base.saturating_mul(3) / 4
+            }
+            _ => base,
+        }
     }
 
     fn advance_tick(&self, active: HeldRelic, medium: BlockMedium, elapsed_ticks: u32) -> BeamAdvance {
-        if !medium.yields_to(self.nozzle.mining_edge()) {
+        if !medium.yields_to(self.bit.mining_edge()) {
             return BeamAdvance::Blocked;
         }
-        self.origin.advance_tick(active, medium, elapsed_ticks)
+        CoreDrillBeam::new(self.required_ticks(medium)).advance_tick(active, medium, elapsed_ticks)
     }
 }
 

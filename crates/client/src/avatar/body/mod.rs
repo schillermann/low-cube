@@ -116,7 +116,7 @@ impl AvatarBody {
     }
     pub fn latched_hull_up(&self) -> Option<Vec3> { self.flight.mag_boot_lock().latched_up() }
     pub fn emit_hud(
-        &self, sight: &AvatarSight, suit_gear: (bool, crate::attire::ToolNozzle, world::SuitRig),
+        &self, sight: &AvatarSight, suit_gear: (bool, crate::attire::DrillBit, world::SuitRig),
         bindings: &ActionBindings, vp: Mat4, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget,
     ) {
         let (lamp, nozzle, rig) = suit_gear;

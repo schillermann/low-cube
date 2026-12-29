@@ -235,7 +235,7 @@ impl BlueprintFolio {
         let confirm = matches!(trigger, InputTrigger::Key(KeyCode::Enter | KeyCode::NumpadEnter))
             || bindings.matches(ControlAction::Jump, trigger)
             || bindings.matches(ControlAction::MoldForm, trigger)
-            || bindings.matches(ControlAction::MultiTool, trigger)
+            || bindings.matches(ControlAction::BeltTool, trigger)
             || bindings.matches(ControlAction::ToolMode, trigger);
         if !confirm {
             return (satchel, attire, false);

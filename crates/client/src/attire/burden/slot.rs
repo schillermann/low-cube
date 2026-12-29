@@ -72,7 +72,7 @@ impl SlotBurden {
             | HeldRelic::CarbonSilicate
             | HeldRelic::CarbideBore
             | HeldRelic::PlasmaCutter
-            | HeldRelic::PigmentNozzle
+            | HeldRelic::CoatGun
             | HeldRelic::BlackPigment
             | HeldRelic::WhitePigment
             | HeldRelic::RedPigment
@@ -81,7 +81,7 @@ impl SlotBurden {
             | HeldRelic::BluePigment
             | HeldRelic::GreenPigment
             | HeldRelic::GreyPigment => WeightGrade::Light,
-            HeldRelic::RigWrench
+            HeldRelic::CoreDrill
             | HeldRelic::WeldTorch
             | HeldRelic::ExcavatedEarth
             | HeldRelic::TimberBlock

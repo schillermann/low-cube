@@ -97,7 +97,7 @@ impl StudioAnimation {
             }
             Self::RigTorque => {
                 let cleave = (elapsed * 1.15).fract();
-                let armed = if attire.armed() { *attire } else { attire.with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm) };
+                let armed = if attire.armed() { *attire } else { attire.with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm) };
                 (0.0, 0.80, 0.0, StrideRhythm::with_cleave((elapsed * 3.2) % TAU, 0.25, cleave), armed)
             }
             Self::RadioCall => {

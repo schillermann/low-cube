@@ -7,7 +7,7 @@ use crate::attire::{EvaAttire, HeldRelic, LimbFrame};
 use crate::avatar::{Avatar, AvatarMotor, AvatarPresence, PlanetaryAvatar, SatchelPort};
 use crate::controls::ActionBindings;
 use crate::holo_slate::{HoloSlateAvatar, SightCapture};
-use super::MultiToolAvatar;
+use super::ToolBeltAvatar;
 
 struct HueProbe {
     quads: usize,
@@ -37,7 +37,7 @@ fn two_hand_avatar(
     right: HeldRelic,
     left: HeldRelic,
     stock: &[(HeldRelic, u32)],
-) -> MultiToolAvatar {
+) -> ToolBeltAvatar {
     let bindings = ActionBindings::seeded();
     let attire = EvaAttire::astronaut().with_relics(right, left);
     let mut inner = PlanetaryAvatar::with_attire_and_bindings(
@@ -53,7 +53,7 @@ fn two_hand_avatar(
     inner.commit_manifest(manifest);
     inner.rotate_degrees(0.0, 48.0);
     let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
-    MultiToolAvatar::wrapping(Box::new(slated), bindings)
+    ToolBeltAvatar::wrapping(Box::new(slated), bindings)
 }
 
 #[test]

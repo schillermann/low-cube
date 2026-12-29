@@ -1,16 +1,16 @@
 use world::PalmMolds;
-use super::super::relic::{HeldRelic, ToolCondition, ToolNozzle};
+use super::super::relic::{DrillBit, HeldRelic, ToolCondition};
 use super::super::EvaAttire;
 
 const TRACKED_COPIES: usize = 4;
 
-/// Per-hand tool surface-finish memory, mounted Multi-Tool barrel attachment, and nozzle spin angle (`4` fields).
+/// Per-hand tool surface-finish memory, mounted `CoreDrill` bit attachment, and chuck spin angle (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct SatchelTemper {
     palms: (u16, u16),
     stowed: [[u16; TRACKED_COPIES]; HeldRelic::COUNT],
-    nozzle: ToolNozzle,
-    nozzle_spin: f32,
+    bit: DrillBit,
+    bit_spin: f32,
 }
 
 impl SatchelTemper {
@@ -18,30 +18,30 @@ impl SatchelTemper {
     pub(super) const fn with_spin(
         palms: (u16, u16),
         stowed: [[u16; TRACKED_COPIES]; HeldRelic::COUNT],
-        nozzle: ToolNozzle,
-        nozzle_spin: f32,
+        bit: DrillBit,
+        bit_spin: f32,
     ) -> Self {
-        Self { palms, stowed, nozzle, nozzle_spin }
+        Self { palms, stowed, bit, bit_spin }
     }
 
     pub(super) const fn empty() -> Self {
-        Self::with_spin((0, 0), [[0; TRACKED_COPIES]; HeldRelic::COUNT], ToolNozzle::RegolithNozzle, 0.0)
+        Self::with_spin((0, 0), [[0; TRACKED_COPIES]; HeldRelic::COUNT], DrillBit::RegolithBit, 0.0)
     }
 
-    pub(super) const fn mounted_nozzle(self) -> ToolNozzle {
-        self.nozzle
+    pub(super) const fn mounted_bit(self) -> DrillBit {
+        self.bit
     }
 
-    pub(super) const fn with_nozzle(self, nozzle: ToolNozzle) -> Self {
-        Self::with_spin(self.palms, self.stowed, nozzle, self.nozzle_spin)
+    pub(super) const fn with_bit(self, bit: DrillBit) -> Self {
+        Self::with_spin(self.palms, self.stowed, bit, self.bit_spin)
     }
 
-    pub(super) const fn nozzle_spin(self) -> f32 {
-        self.nozzle_spin
+    pub(super) const fn bit_spin(self) -> f32 {
+        self.bit_spin
     }
 
-    pub(super) const fn with_nozzle_spin(self, nozzle_spin: f32) -> Self {
-        Self::with_spin(self.palms, self.stowed, self.nozzle, nozzle_spin)
+    pub(super) const fn with_bit_spin(self, bit_spin: f32) -> Self {
+        Self::with_spin(self.palms, self.stowed, self.bit, bit_spin)
     }
 
     pub(super) const fn palm_wear(self, side: f32) -> u16 {
@@ -73,7 +73,7 @@ impl SatchelTemper {
         let (r, l) = attire.held_pair();
         let rm = if r.rig_tool() {
             let cond = ToolCondition::from_wear(self.palm_wear(1.0), r.endurance_span());
-            self.nozzle.into_mold(cond)
+            self.bit.into_mold(cond)
         } else if r.wearable() {
             ToolCondition::from_wear(self.palm_wear(1.0), r.endurance_span()).into_mold()
         } else {
@@ -81,7 +81,7 @@ impl SatchelTemper {
         };
         let lm = if l.rig_tool() {
             let cond = ToolCondition::from_wear(self.palm_wear(-1.0), l.endurance_span());
-            self.nozzle.into_mold(cond)
+            self.bit.into_mold(cond)
         } else if l.wearable() {
             ToolCondition::from_wear(self.palm_wear(-1.0), l.endurance_span()).into_mold()
         } else {

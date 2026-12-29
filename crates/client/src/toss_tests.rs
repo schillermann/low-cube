@@ -47,7 +47,7 @@ fn test_single_tap_stows_while_double_tap_casts_to_ground_and_retrieves() {
     let mut base_flora = QuadTally::empty();
     world.emit_face(6, &mut base_flora);
 
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::GoldOre));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::GoldOre));
 
     // Multi-Tool (RigWrench) must remain permanently bound to the EVA suit and never cast onto the ground
     assert!(avatar.press_world_key(KeyCode::KeyE, &mut world));
@@ -112,7 +112,7 @@ fn test_cast_litter_world_fact_roundtrips_and_syncs_in_multiplayer() {
     use sanctuary::{HostedPlanet, JoinTarget, RemotePlanet, SanctuaryHost};
 
     for find in [
-        SurfaceFind::RigWrench,
+        SurfaceFind::CoreDrill,
         SurfaceFind::SuitRadio,
         SurfaceFind::TitaniumBillet,
         SurfaceFind::LooseBlock(BlockMedium::CopperOre),

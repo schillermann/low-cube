@@ -1,7 +1,7 @@
 use glam::Vec3;
 use crate::{MeshTarget, Quad, WedgeHeading};
 
-/// Pigment composition used by the Multi-Tool Coat Nozzle to spray a `SurfaceCoat`.
+/// Pigment composition used by the standalone `CoatGun` to spray a `SurfaceCoat`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CoatBlend {
     Strip,
@@ -97,7 +97,7 @@ impl SurfaceCoat {
         !matches!(self, Self::Bare)
     }
 
-    /// Base pigment cartridge(s) blended on the fly by the Multi-Tool Coat Nozzle.
+    /// Base pigment cartridge(s) blended on the fly by the standalone `CoatGun`.
     pub const fn blend(self) -> CoatBlend {
         match self {
             Self::Bare => CoatBlend::Strip,
@@ -159,7 +159,7 @@ impl SurfaceCoat {
         Self::PIGMENTS[(current + delta).rem_euclid(len) as usize]
     }
 
-    /// Representative RGB swatch tone displayed on the Multi-Tool holo glass and canister band.
+    /// Representative RGB swatch tone displayed on the `CoatGun` canister band and preview.
     pub const fn swatch_rgb(self) -> Vec3 {
         match self {
             Self::Bare => Vec3::new(0.84, 0.92, 0.98),
@@ -181,7 +181,7 @@ impl SurfaceCoat {
         }
     }
 
-    /// Subtle beam and target-face tint projected by the Multi-Tool coat nozzle.
+    /// Subtle spray and target-face tint projected by the standalone `CoatGun`.
     pub const fn beam_tint(self) -> Vec3 {
         match self {
             Self::Bare => Vec3::new(0.88, 0.95, 1.00),

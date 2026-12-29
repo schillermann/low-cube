@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.233.0] - 2026-12-29
+
+### Changed
+- Replaced the sci-fi Multi-Tool (`RigWrench`, `ToolMode::Construct`, `MULTI-TOOL HOLO PRINT`, `ToolHologram`, `MultiToolAvatar`) with grounded *The Expanse* standalone industrial belt tools in `crates/client/src/tool_belt/` (`ToolBeltAvatar`, `CoreDrill`, `CoatGun`, `WeldTorch`) and `DrillBit` (`RegolithBit`, `CarbideBore`, `PlasmaCutter`), removing all legacy token and config-key aliases (`ControlAction::BeltTool` / `belt_tool`, `ControlAction::BitCycle` / `bit_cycle`).
+- Added standalone `CoatGunChassis` (`crates/client/src/attire/relic/tools/coat_gun.rs`) with `CoatSprayProjection`, industrial amber `CoreDrill` target brackets with spark debris (`ExtractionParticles`), and `DRILL BIT` visor HUD readout (`crates/client/src/menu/suit_status/`).
+- Focused the Glass Slate (`crates/client/src/holo_slate/`) into a pure Hand Terminal that fabricates items directly into the satchel and equips placeable blocks/machines into a free left hand for physical placement and `WeldTorch` frame assembly.
+- Implemented deadlock-free 3-tier *The Expanse* mining & refining progression: `SatchelManifest::starter_kit()` equips `CoreDrill` + `WeldTorch` on the belt, `RegolithBit` mines soil, timber, `QuarriedStone`, `CopperOre`, and `IronOre`, `CarbideBore` doubles speed on stone/ore and cuts `CrustRock`/`AlloyHull`, and `PlasmaCutter` slices `GoldOre` and `TitaniumHull`.
+- Encapsulated `ToolActionImpulse` (`DrillImpulse`) and `BeltTriggers` (`ActiveBeltTriggers`) into `<= 3`-layer Pure-OOP domain envelopes with `BitNotice` naming.
+
 ## [0.232.1] - 2026-12-28
 
 ### Fixed

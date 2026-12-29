@@ -3,23 +3,23 @@ use world::PlanetaryWorld;
 use crate::attire::{BeltSatchel, EvaAttire, HeldRelic, StrideRhythm};
 use crate::grip::DigGrip;
 use super::beam::{
-    BeamAdvance, ExcavationBeam, MultiToolBeam, NozzleGatedBeam, ResonantBeam, StratumHardnessBeam,
+    BeamAdvance, CoreDrillBeam, ExcavationBeam, NozzleGatedBeam, ResonantBeam, StratumHardnessBeam,
     ToolGatedBeam,
 };
 use super::debris::DigOperation;
 use super::palm_strike::{FreePalmStrike, OccupiedPalmStrike, PalmStrike};
 
 struct StratumBeam {
-    origin: ToolGatedBeam<StratumHardnessBeam<MultiToolBeam>>,
+    origin: ToolGatedBeam<StratumHardnessBeam<CoreDrillBeam>>,
 }
 
 impl StratumBeam {
-    const fn new(origin: ToolGatedBeam<StratumHardnessBeam<MultiToolBeam>>) -> Self {
+    const fn new(origin: ToolGatedBeam<StratumHardnessBeam<CoreDrillBeam>>) -> Self {
         Self { origin }
     }
 
     const fn eva() -> Self {
-        Self::new(ToolGatedBeam::new(StratumHardnessBeam::new(MultiToolBeam::eva_emitter())))
+        Self::new(ToolGatedBeam::new(StratumHardnessBeam::new(CoreDrillBeam::eva_emitter())))
     }
 }
 
@@ -85,12 +85,12 @@ impl SurfaceReach {
             let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
             return (satchel, attire, dig.with_grip(next_grip), rhythm, cleared);
         };
-        let nozzle = satchel.mounted_nozzle();
-        if !world.surface_yields_to(self.eye, self.view_dir, nozzle.mining_edge()) {
+        let bit = satchel.mounted_bit();
+        if !world.surface_yields_to(self.eye, self.view_dir, bit.mining_edge()) {
             let cleared = dig.clear_cracks(self.eye, self.view_dir, world);
             return (satchel, attire, dig.with_grip(next_grip), rhythm, cleared);
         }
-        let beam = ResonantBeam::new(NozzleGatedBeam::new(StratumBeam::eva(), nozzle), dig.cadence());
+        let beam = ResonantBeam::new(NozzleGatedBeam::new(StratumBeam::eva(), bit), dig.cadence());
         let site = dig.resolve_site(self.eye, self.view_dir, world);
         match beam.advance_tick(active, medium, dig.elapsed_ticks()) {
             BeamAdvance::Blocked => {

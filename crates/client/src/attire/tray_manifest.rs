@@ -7,20 +7,20 @@ use super::compartment::{
     TalliedCompartment, TelemetryPlaque, WeightedCompartment,
 };
 use super::limb::LimbFrame;
-use super::relic::{HeldRelic, ToolCondition, ToolNozzle};
+use super::relic::{DrillBit, HeldRelic, ToolCondition};
 use super::tray::SatchelTray;
 use super::tray_lattice::TrayLattice;
 
 /// `GlassSlab` layer painting the 5×3 satchel slot lattice and obsidian dossier plaque onto the handheld glass slab (`3` private fields).
 pub(super) struct SatchelManifestSlab<'a, F> {
     tray: &'a SatchelTray,
-    context: (Vec3, Vec3, ToolNozzle),
+    context: (Vec3, Vec3, DrillBit),
     condition_at: F,
 }
 
 impl<'a, F> SatchelManifestSlab<'a, F> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(tray: &'a SatchelTray, context: (Vec3, Vec3, ToolNozzle), condition_at: F) -> Self {
+    pub(super) const fn new(tray: &'a SatchelTray, context: (Vec3, Vec3, DrillBit), condition_at: F) -> Self {
         Self { tray, context, condition_at }
     }
 }
@@ -37,7 +37,7 @@ impl<F: Fn(HeldRelic, usize) -> ToolCondition> GlassSlab for SatchelManifestSlab
         for (i, &item) in slots.iter().enumerate() {
             let selected = i == sel;
             let sz = if selected { -0.015 } else { 0.0 };
-            let mounted_slot = ToolNozzle::from_attachment(item) == Some(mounted);
+            let mounted_slot = DrillBit::from_attachment(item) == Some(mounted);
             let rim_col = if selected {
                 Vec3::new(0.95, 0.78, 0.24)
             } else if mounted_slot || item.suit_slot().is_some() {

@@ -40,12 +40,13 @@ impl SatchelManifest {
         Self::new([0; RELIC_SLOT_COUNT], (0, 0))
     }
 
-    /// Space-Age starter kit equipping `RigWrench` (`2`) in the right hand while keeping the left hand free for future defense gear.
+    /// Space-Age starter kit equipping `CoreDrill` (`2`) in the right hand with `WeldTorch` (`66`) on the belt.
     pub fn starter_kit() -> Self {
         let mut totals = [0u32; RELIC_SLOT_COUNT];
         totals[2] = 1;
         totals[3] = 1;
         totals[8] = 1;
+        totals[66] = 1;
         for (code, qty) in Self::CRANE_REPLENISH.into_iter().chain(Self::ROCKET_PARTS) {
             totals[code as usize] = qty;
         }

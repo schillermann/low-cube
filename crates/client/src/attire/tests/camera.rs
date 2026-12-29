@@ -9,7 +9,7 @@ use crate::avatar::{
 use acoustics::{AcousticWave, ShutterClick};
 use crate::controls::{ActionBindings, InputTrigger, KeyMotion, KeyboardControls};
 use crate::holo_slate::HoloSlateAvatar;
-use crate::multi_tool::MultiToolAvatar;
+use crate::tool_belt::ToolBeltAvatar;
 use crate::photo_plate::PhotoPlate;
 use crate::server_satchel::{ArgumentSatchel, EvaKitSatchel, FileSatchel, ParsedSatchel, StartingSatchel};
 use super::QuadLedger;
@@ -25,9 +25,9 @@ fn test_server_satchel_parses_cli_and_custom_inventory_specs() {
     assert!(HeldRelic::EmptyPalm.parse_token("cross_axle").is_none());
     assert!(HeldRelic::EmptyPalm.parse_token("knightly_sword").is_none());
 
-    let custom = ParsedSatchel::parse("field_camera:2, rig_wrench, car_wheel:4", "test").provision(BeltSatchel::empty());
+    let custom = ParsedSatchel::parse("field_camera:2, core_drill, car_wheel:4", "test").provision(BeltSatchel::empty());
     assert_eq!(custom.resource_tally(HeldRelic::FieldCamera, cadet), 2);
-    assert_eq!(custom.resource_tally(HeldRelic::RigWrench, cadet), 1);
+    assert_eq!(custom.resource_tally(HeldRelic::CoreDrill, cadet), 1);
     assert_eq!(custom.resource_tally(HeldRelic::CarWheel, cadet), 4);
     assert_eq!(custom.resource_tally(HeldRelic::FlightConsole, cadet), 0);
 
@@ -60,7 +60,7 @@ fn test_server_satchel_parses_cli_and_custom_inventory_specs() {
     }
 
     let cheated = ParsedSatchel::parse("fusion_torch:99, gold_ore:99", "cheat");
-    let server_kit = world::SatchelManifest::parse_server_kit("rig_wrench:1, suit_radio:1", "server");
+    let server_kit = world::SatchelManifest::parse_server_kit("core_drill:1, suit_radio:1", "server");
     let (synced_satchel, synced_attire) = BeltSatchel::empty().apply_manifest(
         server_kit,
         cadet.with_next_shell().with_relics(HeldRelic::FusionTorch, HeldRelic::GoldOre),
@@ -68,14 +68,14 @@ fn test_server_satchel_parses_cli_and_custom_inventory_specs() {
     let _ = cheated;
     assert_eq!(synced_satchel.resource_tally(HeldRelic::FusionTorch, synced_attire), 0);
     assert_eq!(synced_satchel.resource_tally(HeldRelic::GoldOre, synced_attire), 0);
-    assert_eq!(synced_satchel.resource_tally(HeldRelic::RigWrench, synced_attire), 1);
+    assert_eq!(synced_satchel.resource_tally(HeldRelic::CoreDrill, synced_attire), 1);
     assert_eq!(synced_satchel.resource_tally(HeldRelic::SuitRadio, synced_attire), 1);
     assert_eq!(synced_satchel.resource_tally(HeldRelic::CantileverCrane, synced_attire), 1);
 }
 
-fn multi_tool_avatar_with_camera(spawn: Vec3) -> MultiToolAvatar {
+fn multi_tool_avatar_with_camera(spawn: Vec3) -> ToolBeltAvatar {
     let bindings = ActionBindings::seeded();
-    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm);
     let mut inner = PlanetaryAvatar::with_attire_and_bindings(
         spawn,
         Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
@@ -86,22 +86,15 @@ fn multi_tool_avatar_with_camera(spawn: Vec3) -> MultiToolAvatar {
     manifest.credit_code(HeldRelic::FieldCamera.code(), 1);
     inner.commit_manifest(manifest);
     let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
-    MultiToolAvatar::wrapping(Box::new(slated), bindings)
+    ToolBeltAvatar::wrapping(Box::new(slated), bindings)
 }
 
-fn place_camera_with_multi_tool(avatar: &mut MultiToolAvatar, world: &mut dyn PlanetaryWorld) {
-    assert!(avatar.dispatch_trigger(InputTrigger::WheelClick));
-    assert_eq!(avatar.selected_satchel_block().map(|(r, _)| r), Some(HeldRelic::FieldCamera));
-    assert!(!avatar.use_right_hand(world));
-    let mut placed = false;
-    for _ in 0..60 {
-        if avatar.step_digging(world) {
-            placed = true;
-            break;
-        }
-    }
+fn place_camera_with_multi_tool(avatar: &mut ToolBeltAvatar, world: &mut dyn PlanetaryWorld) {
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    let placed = avatar.use_left_hand(world);
     let _ = avatar.release_hand(world);
-    assert!(placed, "Multi-Tool Construct mode must place FieldCamera tripod into the world");
+    assert!(placed, "Placing FieldCamera from hand must mount tripod into the world");
 }
 
 #[test]
@@ -209,12 +202,12 @@ fn test_camera_on_three_dirt_blocks_photographs_from_tripod_lens_and_picks_up_in
     assert!((live_eye - shot_eye).length() > 1.5);
 
     let mut pickup_avatar = PlanetaryAvatar::at(spawn);
-    pickup_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    pickup_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     pickup_avatar.rotate_degrees(0.0, -6.0);
     assert!(pickup_avatar.use_right_hand(&mut world), "Multi-Tool Excavate must dismantle placed FieldCamera in one click");
     assert!(world.placed_camera_tripod().is_none());
     assert_eq!(pickup_avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()), 1);
-    assert_eq!(pickup_avatar.snapshot_manifest().held_codes(), (HeldRelic::RigWrench.code(), 0));
+    assert_eq!(pickup_avatar.snapshot_manifest().held_codes(), (HeldRelic::CoreDrill.code(), 0));
 }
 
 #[test]
@@ -222,7 +215,7 @@ fn test_glass_slate_prints_field_camera_directly_into_world_via_multi_tool() {
     let mut world = world::BiomedCubeWorld::barren_beveled(16, 1.0);
     let spawn = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 1.0);
     let bindings = ActionBindings::seeded();
-    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm);
     let mut inner = PlanetaryAvatar::with_attire_and_bindings(
         spawn,
         Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),
@@ -234,16 +227,17 @@ fn test_glass_slate_prints_field_camera_directly_into_world_via_multi_tool() {
     manifest.credit_code(HeldRelic::GoldOre.code(), 1);
     inner.commit_manifest(manifest);
     inner.rotate_degrees(0.0, 52.0);
-    let mut avatar = MultiToolAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
+    let mut avatar = ToolBeltAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
 
-    // Open Glass Slate (C -> HullParts), switch left to EvaTools (A), move down to FieldCamera (S), arm with Enter
+    // Open Glass Slate (C -> HullParts), switch left to EvaTools (A), move down to FieldCamera (S), fabricate with Enter
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyS)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
-    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()), 0);
-    assert!(avatar.print_armed_blueprint(&mut world), "FieldCamera blueprint must print directly into world");
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Escape)));
+    assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()), 1);
+    assert!(avatar.use_left_hand(&mut world), "Placing fabricated FieldCamera from free left hand must mount tripod");
     assert!(world.placed_camera_tripod().is_some());
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
-    assert!(avatar.use_right_hand(&mut world), "Holstered click on printed FieldCamera must arm self-timer shutter");
+    assert!(avatar.use_right_hand(&mut world), "Empty-hand click on placed FieldCamera must arm self-timer shutter");
 }

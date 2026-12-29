@@ -151,7 +151,12 @@ impl WeldDeck {
         if planned.obstructed() {
             return false;
         }
-        if medium.hand_placed() {
+        if medium.hand_placed()
+            || matches!(
+                gripped,
+                HeldRelic::FieldCamera | HeldRelic::BlackBoxPod | HeldRelic::CantileverCrane
+            )
+        {
             if !planned.mount_into(world) {
                 return false;
             }
@@ -188,7 +193,7 @@ impl WeldDeck {
             elapsed: 0.0,
             duration: medium.weld_duration_secs(),
         };
-        origin.turn_nozzle(1.0);
+        origin.turn_bit(1.0);
         WeldArcCrackle::torch().thump();
         false
     }
@@ -201,25 +206,25 @@ impl WeldDeck {
         let grip = GripManifest::new(origin.snapshot_manifest());
         if origin.satchel_open() || origin.helm_occupied() || !grip.holds_any(HeldRelic::WeldTorch.code()) {
             self.stream = WeldStream::Dormant;
-            origin.turn_nozzle(0.0);
+            origin.turn_bit(0.0);
             return false;
         }
         let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
         let Some(face) = world.aimed_surface_face(eye, forward) else {
             self.stream = WeldStream::Armed;
-            origin.turn_nozzle(0.0);
+            origin.turn_bit(0.0);
             return false;
         };
         if !world.aimed_surface_integrity(eye, forward).is_some_and(HullIntegrity::weldable) {
             self.stream = WeldStream::Armed;
-            origin.turn_nozzle(0.0);
+            origin.turn_bit(0.0);
             return false;
         }
         let medium = face.medium();
         if !Self::feedstock_available(origin, medium) {
             self.stream = WeldStream::Dormant;
             self.notice = FeedstockNotice::missing(medium);
-            origin.turn_nozzle(0.0);
+            origin.turn_bit(0.0);
             return false;
         }
         let duration = medium.weld_duration_secs();
@@ -234,7 +239,7 @@ impl WeldDeck {
                 dt.max(0.0)
             }
         };
-        origin.turn_nozzle(1.0);
+        origin.turn_bit(1.0);
         if next_elapsed >= duration {
             if let Some(welded_med) = world.weld_frame(eye, forward) {
                 Self::spend_feedstock(origin, welded_med);

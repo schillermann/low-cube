@@ -76,7 +76,6 @@ pub trait AvatarPresence {
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.emit_appearance_for_sight(sight, target);
     }
-    fn emit_tool_hologram(&self, _sight: Option<SightMode>, _hologram: crate::attire::ToolHologram, _target: &mut dyn MeshTarget) {}
     fn tool_muzzle(&self) -> Option<Vec3> { None }
     fn present_vessel(&self, _sink: &mut dyn world::VesselSink) {}
     fn planned_mount(&self, _world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
@@ -123,15 +122,13 @@ pub trait SatchelPort {
         world::SatchelManifest::empty()
     }
     fn commit_manifest(&mut self, _manifest: world::SatchelManifest) {}
-    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
-        crate::attire::ToolNozzle::RegolithNozzle
+    fn mounted_bit(&self) -> crate::attire::DrillBit {
+        crate::attire::DrillBit::RegolithBit
     }
-    fn mount_nozzle(&mut self, _nozzle: crate::attire::ToolNozzle) {}
-    fn turn_nozzle(&mut self, _radians: f32) {}
+    fn mount_bit(&mut self, _bit: crate::attire::DrillBit) {}
+    fn turn_bit(&mut self, _radians: f32) {}
     fn present_tablet(&mut self, _tablet: crate::attire::TabletPresentation) {}
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> { None }
-    fn print_armed_blueprint(&mut self, _world: &mut dyn PlanetaryWorld) -> bool { false }
-    fn sync_placed_tripod(&mut self, _world: &dyn PlanetaryWorld) {}
 }
 
 /// Focused active motor, hand interaction, and reticle contract decorated by guard layers.

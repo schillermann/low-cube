@@ -1,6 +1,5 @@
 use glam::{Quat, Vec3};
 use world::{CompanionPresence, PresenceAttire, PresenceKinematics};
-use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::black_box::PresenceSink;
 
@@ -24,15 +23,6 @@ impl SightCapture {
         ));
         avatar.report_presence(&mut sink);
         sink
-    }
-
-    pub(super) fn hand_codes(&self) -> (u8, u8) {
-        self.captured.transfer(|_, _, _, attire| attire.held_codes())
-    }
-
-    pub(super) fn multi_tool_held(&self) -> bool {
-        let (right, left) = self.hand_codes();
-        right == HeldRelic::RigWrench.code() || left == HeldRelic::RigWrench.code()
     }
 
     pub(crate) fn aim_ray(&self) -> (Vec3, Vec3, Vec3, Vec3, Vec3) {

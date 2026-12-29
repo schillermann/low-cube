@@ -2,7 +2,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad};
 use super::super::compartment::{CompartmentBackplate, ShowcasedCompartment, SlotPlaque};
 use super::super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
-use super::nozzle::ToolNozzle;
+use super::nozzle::DrillBit;
 use super::plinth::{SlopedBeam, SquarePlinth, TitaniumIngot};
 use super::temper::ToolCondition;
 use super::tools::ToolSculpture;
@@ -112,7 +112,7 @@ impl RelicFigure {
             return;
         }
         if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {
-            ToolSculpture::with_spin(self.relic, self.condition, ToolNozzle::from_mold(self.mold), spin)
+            ToolSculpture::with_spin(self.relic, self.condition, DrillBit::from_mold(self.mold), spin)
                 .emit_in_palm(gx, gz, frame, target);
         }
     }
@@ -189,7 +189,10 @@ impl RelicFigure {
         } else if self.relic == HeldRelic::TitaniumBillet {
             TitaniumIngot::vacuum_cast().emit(&showcase.shifted(0.0, -0.018, 0.0).scaled(0.68), true, target);
         } else {
-            let (scale, yaw, mid_y, mid_z) = if matches!(self.relic, HeldRelic::RigWrench | HeldRelic::WeldTorch) {
+            let (scale, yaw, mid_y, mid_z) = if matches!(
+                self.relic,
+                HeldRelic::CoreDrill | HeldRelic::WeldTorch | HeldRelic::CoatGun
+            ) {
                 (0.210, 1.15, 0.022, 0.125)
             } else {
                 (0.215, 0.55, 0.056, 0.054)
@@ -197,14 +200,6 @@ impl RelicFigure {
             let tool_frame = tool_base.yawed(yaw).scaled(scale).shifted(0.025, -mid_y, -mid_z);
             self.emit_in_palm(1.0, &tool_frame, target);
         }
-    }
-
-    pub fn emit_gun_hologram(self, holo_frame: &LimbFrame, target: &mut dyn MeshTarget) {
-        if self.relic.free_palm() {
-            return;
-        }
-        let scaled = holo_frame.scaled(0.84);
-        self.emit_miniature(&scaled, &scaled, target);
     }
 
     pub fn emit_showcase(self, slot_frame: &LimbFrame, target: &mut dyn MeshTarget) {

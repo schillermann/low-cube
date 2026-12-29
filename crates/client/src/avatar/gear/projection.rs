@@ -1,7 +1,7 @@
 use glam::{Mat4, Vec3};
 use world::{MeshTarget, PlanetaryWorld, PlannedMount};
 use crate::attire::{
-    BodyPose, EvaAttire, IntercomBust, SightMode, StrideRhythm, TabletPresentation, ToolHologram,
+    BodyPose, EvaAttire, IntercomBust, SightMode, StrideRhythm, TabletPresentation,
 };
 use crate::blueprint::BlueprintFolio;
 use crate::earthworks::{PalmEarthworks, SurfaceReach};
@@ -56,18 +56,8 @@ impl<'a> GearStage<'a> {
         self.earthworks.emit_debris(view_dir, up, rhythm, target);
     }
 
-    pub fn emit_tool_hologram(
-        &self,
-        pose: &BodyPose,
-        sight: SightMode,
-        hologram: ToolHologram,
-        target: &mut dyn MeshTarget,
-    ) {
-        self.attire.emit_tool_hologram(pose, sight, self.tablet_presentation(), hologram, target);
-    }
-
     pub fn tool_muzzle(&self, pose: &BodyPose, sight: SightMode) -> Option<Vec3> {
-        self.attire.tool_muzzle(pose, sight, self.tablet_presentation(), self.earthworks.mounted_nozzle())
+        self.attire.tool_muzzle(pose, sight, self.tablet_presentation(), self.earthworks.mounted_bit())
     }
 
     pub fn emit_inspection(&self, pose: &BodyPose, canvas: crate::menu::AspectCanvas, target: &mut dyn MeshTarget) {

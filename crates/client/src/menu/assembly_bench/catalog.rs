@@ -124,7 +124,7 @@ const TOOLS_SHOP: [ShopRecipe; 4] = [
     ShopRecipe::new(54, HeldRelic::WeldTorch, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
     ShopRecipe::new(30, HeldRelic::CarbideBore, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
     ShopRecipe::new(31, HeldRelic::PlasmaCutter, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 2)]),
-    ShopRecipe::new(32, HeldRelic::PigmentNozzle, 1, &[(HeldRelic::AlloyHull, 1), (HeldRelic::CopperOre, 2)]),
+    ShopRecipe::new(32, HeldRelic::CoatGun, 1, &[(HeldRelic::AlloyHull, 1), (HeldRelic::CopperOre, 2)]),
 ];
 
 /// Active category, highlighted recipe row, and showcase turntable phase (`3` private fields).

@@ -90,7 +90,7 @@ fn test_sdf_pixel_stamp_and_halo_ink_emit_one_quad_per_glyph_with_halo() {
 fn test_split_stage_target_separates_expanse_glass_and_sdf_text_from_3d_hologram() {
     let world = BiomedCubeWorld::barren(16);
     let bindings = ActionBindings::seeded();
-    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio);
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::SuitRadio);
     let inner = PlanetaryAvatar::with_attire_and_bindings(
         world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0),
         Box::new(crate::flight::SurfaceFlight::terrestrial(1.0)),

@@ -17,11 +17,11 @@ impl RelicLexicon {
         HeldRelic::MagBoots,
         HeldRelic::EvaJetpack,
         HeldRelic::GCompressionVest,
-        HeldRelic::RigWrench,
+        HeldRelic::CoreDrill,
         HeldRelic::WeldTorch,
+        HeldRelic::CoatGun,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
-        HeldRelic::PigmentNozzle,
         HeldRelic::BlackPigment,
         HeldRelic::WhitePigment,
         HeldRelic::RedPigment,
@@ -91,11 +91,11 @@ impl RelicLexicon {
         !matches!(
             self.relic,
             HeldRelic::EmptyPalm
-                | HeldRelic::RigWrench
+                | HeldRelic::CoreDrill
                 | HeldRelic::WeldTorch
+                | HeldRelic::CoatGun
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
-                | HeldRelic::PigmentNozzle
                 | HeldRelic::BlackPigment
                 | HeldRelic::WhitePigment
                 | HeldRelic::RedPigment
@@ -116,11 +116,11 @@ impl RelicLexicon {
         !matches!(
             self.relic,
             HeldRelic::EmptyPalm
-                | HeldRelic::RigWrench
+                | HeldRelic::CoreDrill
                 | HeldRelic::WeldTorch
+                | HeldRelic::CoatGun
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
-                | HeldRelic::PigmentNozzle
                 | HeldRelic::SuitRadio
                 | HeldRelic::FieldCamera
                 | HeldRelic::VehicleBlueprint
@@ -135,10 +135,10 @@ impl RelicLexicon {
         match self.relic {
             HeldRelic::EmptyPalm => "EMPTY SATCHEL",
             HeldRelic::QuarriedStone => "STONE BLOCK",
-            HeldRelic::RigWrench => "MULTI-TOOL",
+            HeldRelic::CoreDrill => "CORE DRILL",
             HeldRelic::CarbideBore => "CARBIDE BORE",
             HeldRelic::PlasmaCutter => "PLASMA CUTTER",
-            HeldRelic::PigmentNozzle => "COAT NOZZLE",
+            HeldRelic::CoatGun => "COAT GUN",
             HeldRelic::BlackPigment => "BLACK PIGMENT",
             HeldRelic::WhitePigment => "WHITE PIGMENT",
             HeldRelic::RedPigment => "RED PIGMENT",

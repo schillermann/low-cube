@@ -95,7 +95,7 @@ fn test_inventory_weight_reduces_player_speed_without_lowering_jump_height() {
     );
 
     let held_burden = BeltSatchel::empty()
-        .carried_burden(EvaAttire::astronaut().with_relics(HeldRelic::QuarriedStone, HeldRelic::RigWrench));
+        .carried_burden(EvaAttire::astronaut().with_relics(HeldRelic::QuarriedStone, HeldRelic::CoreDrill));
     assert!(
         held_burden.scale_pace(6.0) < 6.0,
         "Items carried in hands must also contribute to horizontal movement encumbrance"
@@ -127,7 +127,7 @@ fn test_heavily_burdened_miner_clears_one_block_step_inside_dug_chamber() {
             }
         }
     }
-    let attire = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio);
+    let attire = EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::SuitRadio);
     let mut kits: Vec<Box<dyn StartingSatchel>> = vec![
         Box::new(EvaKitSatchel::new()),
         Box::new(ParsedSatchel::parse("crust_block:80,excavated_earth:60", "test")),

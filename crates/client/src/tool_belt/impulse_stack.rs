@@ -1,34 +1,57 @@
 use world::PlanetaryWorld;
 use crate::avatar::Avatar;
 use super::impulse::{
-    CoatNozzleImpulse, EmptyHandGuardImpulse, FreeHandInteractImpulse, HandImpulse,
-    OreWarningImpulse, OriginImpulse, ToolHandImpulse,
+    CoatGunImpulse, DrillHandImpulse, EmptyHandGuardImpulse, FreeHandInteractImpulse, HandImpulse,
+    OreWarningImpulse, OriginImpulse,
 };
-use super::marker_mount::BuildSeed;
 use super::nozzle_notice::ToolDeck;
-use super::stance::ToolStance;
 
-/// Domain envelope concealing the Multi-Tool coat-nozzle, ore-warning, and tool-hand action stack (`1` field).
-pub(super) struct ToolActionImpulse<S: BuildSeed> {
-    origin: CoatNozzleImpulse<OreWarningImpulse<ToolHandImpulse<OriginImpulse, S>>>,
+/// Domain envelope concealing the `CoreDrill` ore-warning and excavation impulse pair (`1` field).
+struct DrillImpulse {
+    origin: OreWarningImpulse<DrillHandImpulse<OriginImpulse>>,
 }
 
-impl<S: BuildSeed> ToolActionImpulse<S> {
+impl DrillImpulse {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(
-        origin: CoatNozzleImpulse<OreWarningImpulse<ToolHandImpulse<OriginImpulse, S>>>,
-    ) -> Self {
+    const fn new(origin: OreWarningImpulse<DrillHandImpulse<OriginImpulse>>) -> Self {
         Self { origin }
     }
 
-    /// Secondary constructor assembling the Multi-Tool hand action stack for `stance` and `seed`.
-    pub(super) const fn armed(stance: ToolStance, seed: S) -> Self {
-        let hand = ToolHandImpulse::new(OriginImpulse::new(), stance, seed);
-        Self::new(CoatNozzleImpulse::new(OreWarningImpulse::new(hand, stance)))
+    const fn armed() -> Self {
+        Self::new(OreWarningImpulse::new(DrillHandImpulse::new(OriginImpulse::new())))
     }
 }
 
-impl<S: BuildSeed> HandImpulse for ToolActionImpulse<S> {
+impl HandImpulse for DrillImpulse {
+    fn act(
+        &self,
+        side: f32,
+        origin: &mut dyn Avatar,
+        deck: &mut ToolDeck,
+        world: &mut dyn PlanetaryWorld,
+    ) -> bool {
+        self.origin.act(side, origin, deck, world)
+    }
+}
+
+/// Domain envelope concealing the `CoatGun` and `CoreDrill` hand action stack (`1` field).
+pub(super) struct ToolActionImpulse {
+    origin: CoatGunImpulse<DrillImpulse>,
+}
+
+impl ToolActionImpulse {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(origin: CoatGunImpulse<DrillImpulse>) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor assembling the industrial belt tool action stack.
+    pub(super) const fn armed() -> Self {
+        Self::new(CoatGunImpulse::new(DrillImpulse::armed()))
+    }
+}
+
+impl HandImpulse for ToolActionImpulse {
     fn act(
         &self,
         side: f32,

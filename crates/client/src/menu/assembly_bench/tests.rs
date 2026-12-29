@@ -94,7 +94,7 @@ fn glass_slate_moves_precision_propulsion_avionics_and_tools_to_assembly_bench()
         HeldRelic::WeldTorch,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
-        HeldRelic::PigmentNozzle,
+        HeldRelic::CoatGun,
         HeldRelic::RocketNozzle,
         HeldRelic::FusionTorch,
         HeldRelic::FlightConsole,

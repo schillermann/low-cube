@@ -163,8 +163,8 @@ fn test_wardrobe_customization_keys_and_file_persistence() {
 fn test_rig_wrench_fells_timber_and_salvages_placed_planks() {
     let mut world = world::BiomedCubeWorld::beveled(32, 1.0);
     let (satchel, attire) = super::BeltSatchel::empty()
-        .collect_felled_timber(1.0, EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
-    assert_eq!(attire.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+        .collect_felled_timber(1.0, EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
+    assert_eq!(attire.held_pair(), (HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert_eq!(satchel.resource_tally(HeldRelic::TimberBlock, attire), 3, "Felling a tree must stow 3 WOOD BLOCKs in satchel without filling hands");
     let (satchel_planks, attire_planks) = satchel.consume_and_equip(
         [(HeldRelic::TimberBlock, 1), (HeldRelic::EmptyPalm, 0)],
@@ -173,7 +173,7 @@ fn test_rig_wrench_fells_timber_and_salvages_placed_planks() {
         -1.0,
         attire,
     );
-    assert_eq!(attire_planks.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    assert_eq!(attire_planks.held_pair(), (HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert_eq!(satchel_planks.resource_tally(HeldRelic::TimberBlock, attire_planks), 2);
     assert_eq!(satchel_planks.resource_tally(HeldRelic::PlankBlock, attire_planks), 4);
     let (aim_eye, aim_dir) = (Vec3::new(0.25, 16.92, 0.25), Vec3::new(0.0, -0.75, -0.75).normalize());
@@ -185,27 +185,27 @@ fn test_rig_wrench_fells_timber_and_salvages_placed_planks() {
 fn test_excavated_items_stow_in_satchel_without_entering_player_hands() {
     let eva_kit = EvaAttire::eva_equipped();
     let (satchel, next_attire) = super::BeltSatchel::empty().collect_excavated_block(1.0, HeldRelic::ExcavatedEarth, eva_kit);
-    assert_eq!(next_attire.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    assert_eq!(next_attire.held_pair(), (HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert_eq!(satchel.resource_tally(HeldRelic::ExcavatedEarth, next_attire), 1);
 
-    let right_tool = EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+    let right_tool = EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm);
     let crust_harvested = HeldRelic::from_medium(world::BlockMedium::CrustRock);
     assert_eq!(crust_harvested, HeldRelic::CrustBlock);
     let (satchel_after_crust, attire_after_crust) = super::BeltSatchel::empty()
         .collect_excavated_block(1.0, HeldRelic::ExcavatedEarth, right_tool);
     let (satchel_after_crust, attire_after_crust) = satchel_after_crust
         .collect_excavated_block(-1.0, crust_harvested, attire_after_crust);
-    assert_eq!(attire_after_crust.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    assert_eq!(attire_after_crust.held_pair(), (HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert_eq!(satchel_after_crust.resource_tally(HeldRelic::ExcavatedEarth, attire_after_crust), 1);
     assert_eq!(satchel_after_crust.resource_tally(HeldRelic::CrustBlock, attire_after_crust), 1);
     let (satchel_same, attire_same) = satchel_after_crust.collect_excavated_block(-1.0, HeldRelic::CrustBlock, attire_after_crust);
-    assert_eq!(attire_same.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    assert_eq!(attire_same.held_pair(), (HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert_eq!(satchel_same.resource_tally(HeldRelic::CrustBlock, attire_same), 2);
 
     let (satchel_after_wheel, attire_after_wheel) = super::BeltSatchel::empty()
         .with_stowed_relic(HeldRelic::CarWheel, 1)
         .collect_excavated_block(1.0, HeldRelic::CarWheel, right_tool);
-    assert_eq!(attire_after_wheel.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    assert_eq!(attire_after_wheel.held_pair(), (HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert_eq!(satchel_after_wheel.resource_tally(HeldRelic::CarWheel, attire_after_wheel), 2);
     let pose = BodyPose::new(
         Vec3::new(0.0, 9.0, 0.0), Quat::IDENTITY, Quat::IDENTITY, 0.8,

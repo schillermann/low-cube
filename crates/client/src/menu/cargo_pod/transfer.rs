@@ -81,12 +81,12 @@ impl CargoExchange {
     fn stowable(&self, code: u8) -> bool {
         !matches!(
             HeldRelic::from_code(code),
-            HeldRelic::RigWrench
+            HeldRelic::CoreDrill
                 | HeldRelic::SuitRadio
                 | HeldRelic::VehicleBlueprint
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
-                | HeldRelic::PigmentNozzle
+                | HeldRelic::CoatGun
                 | HeldRelic::FieldCamera
         )
     }

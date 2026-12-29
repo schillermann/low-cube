@@ -6,10 +6,10 @@ use winit::keyboard::KeyCode;
 pub enum ControlAction {
     MoveForward, MoveBackward, MoveLeft, MoveRight,
     Jump, Sneak, Sprint,
-    Satchel, HelmetLamp, ToolMode, MultiTool,
+    Satchel, HelmetLamp, ToolMode, BeltTool,
     MoldForm, MoldLeft, MoldRight, GlassSlate,
     FlightGuidance, RollLeft, RollRight, RcsTranslate, RetroFlip, ControlsLegend, SystemMap,
-    LandingGear, MagBoots, NozzleCycle, Sit, DriveOverdrive, EnginePower, CraneDock,
+    LandingGear, MagBoots, BitCycle, Sit, DriveOverdrive, EnginePower, CraneDock,
 }
 
 impl ControlAction {
@@ -17,11 +17,11 @@ impl ControlAction {
         [
             Self::MoveForward, Self::MoveBackward, Self::MoveLeft, Self::MoveRight,
             Self::Jump, Self::Sneak, Self::Sprint,
-            Self::Satchel, Self::HelmetLamp, Self::ToolMode, Self::MultiTool,
+            Self::Satchel, Self::HelmetLamp, Self::ToolMode, Self::BeltTool,
             Self::MoldForm, Self::MoldLeft, Self::MoldRight, Self::GlassSlate,
             Self::FlightGuidance, Self::RollLeft, Self::RollRight,
             Self::RcsTranslate, Self::RetroFlip, Self::ControlsLegend, Self::SystemMap,
-            Self::LandingGear, Self::MagBoots, Self::NozzleCycle,
+            Self::LandingGear, Self::MagBoots, Self::BitCycle,
             Self::Sit, Self::DriveOverdrive, Self::EnginePower, Self::CraneDock,
         ]
     }
@@ -30,12 +30,12 @@ impl ControlAction {
         match self {
             Self::MoveForward => 0, Self::MoveBackward => 1, Self::MoveLeft => 2, Self::MoveRight => 3,
             Self::Jump => 4, Self::Sneak => 5, Self::Sprint => 6,
-            Self::Satchel => 7, Self::HelmetLamp => 8, Self::ToolMode => 9, Self::MultiTool => 10,
+            Self::Satchel => 7, Self::HelmetLamp => 8, Self::ToolMode => 9, Self::BeltTool => 10,
             Self::MoldForm => 11, Self::MoldLeft => 12, Self::MoldRight => 13, Self::GlassSlate => 14,
             Self::FlightGuidance => 15, Self::RollLeft => 16, Self::RollRight => 17,
             Self::RcsTranslate => 18, Self::RetroFlip => 19, Self::ControlsLegend => 20,
             Self::SystemMap => 21, Self::LandingGear => 22, Self::MagBoots => 23,
-            Self::NozzleCycle => 24, Self::Sit => 25, Self::DriveOverdrive => 26,
+            Self::BitCycle => 24, Self::Sit => 25, Self::DriveOverdrive => 26,
             Self::EnginePower => 27, Self::CraneDock => 28,
         }
     }
@@ -51,14 +51,14 @@ impl ControlAction {
             Self::MoveLeft => "MOVE LEFT", Self::MoveRight => "MOVE RIGHT",
             Self::Jump => "JUMP", Self::Sneak => "SNEAK", Self::Sprint => "SPRINT",
             Self::Satchel => "SATCHEL", Self::HelmetLamp => "HELMET LAMP",
-            Self::ToolMode => "TOOL MODE", Self::MultiTool => "MULTI-TOOL",
+            Self::ToolMode => "TOOL MODE", Self::BeltTool => "BELT TOOL",
             Self::MoldForm => "TURN BLOCK", Self::MoldLeft => "PREV SHAPE", Self::MoldRight => "NEXT SHAPE",
             Self::GlassSlate => "GLASS SLATE",
             Self::FlightGuidance => "FLIGHT COMPUTER", Self::RollLeft => "ROLL LEFT",
             Self::RollRight => "ROLL RIGHT", Self::RcsTranslate => "RCS STRAFE",
             Self::RetroFlip => "RETRO FLIP", Self::ControlsLegend => "CONTROLS HUD",
             Self::SystemMap => "SYSTEM MAP", Self::LandingGear => "LANDING GEAR",
-            Self::MagBoots => "MAG BOOTS", Self::NozzleCycle => "CYCLE NOZZLE",
+            Self::MagBoots => "MAG BOOTS", Self::BitCycle => "CYCLE BIT",
             Self::Sit => "SIT", Self::DriveOverdrive => "EPSTEIN OVERDRIVE",
             Self::EnginePower => "ENGINE ON/OFF", Self::CraneDock => "CRANE DOCK",
         }
@@ -70,14 +70,14 @@ impl ControlAction {
             Self::MoveLeft => "move_left", Self::MoveRight => "move_right",
             Self::Jump => "jump", Self::Sneak => "sneak", Self::Sprint => "sprint",
             Self::Satchel => "satchel", Self::HelmetLamp => "helmet_lamp",
-            Self::ToolMode => "tool_mode", Self::MultiTool => "satchel_right",
+            Self::ToolMode => "tool_mode", Self::BeltTool => "belt_tool",
             Self::MoldForm => "mold_form", Self::MoldLeft => "mold_left", Self::MoldRight => "mold_right",
             Self::GlassSlate => "glass_slate",
             Self::FlightGuidance => "flight_guidance", Self::RollLeft => "roll_left",
             Self::RollRight => "roll_right", Self::RcsTranslate => "rcs_translate",
             Self::RetroFlip => "retro_flip", Self::ControlsLegend => "controls_legend",
             Self::SystemMap => "system_map", Self::LandingGear => "landing_gear",
-            Self::MagBoots => "mag_boots", Self::NozzleCycle => "nozzle_cycle",
+            Self::MagBoots => "mag_boots", Self::BitCycle => "bit_cycle",
             Self::Sit => "sit", Self::DriveOverdrive => "drive_overdrive",
             Self::EnginePower => "engine_power", Self::CraneDock => "crane_dock",
         }

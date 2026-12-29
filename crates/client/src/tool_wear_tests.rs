@@ -39,7 +39,7 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     assert!(world.place_molded_surface_block(aim_eye, aim_dir, stand, BlockMold::cube().in_medium(BlockMedium::CrustRock)));
     let mut engineer = PlanetaryAvatar::at(stand);
     engineer.rotate_degrees(0.0, 70.5);
-    engineer.apply_attire(cadet.with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
+    engineer.apply_attire(cadet.with_relics(HeldRelic::CoreDrill, HeldRelic::SuitRadio));
     assert!(!engineer.use_right_hand(&mut world));
     let mut cleaved = false;
     for _ in 0..287 {
@@ -76,7 +76,7 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     ] {
         let molds = world::PalmMolds::new(stage.into_mold(), BlockMold::cube());
         let presence = world::PresenceAttire::new(
-            cadet.with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio).multiplayer_bytes(),
+            cadet.with_relics(HeldRelic::CoreDrill, HeldRelic::SuitRadio).multiplayer_bytes(),
             cadet.region_bytes(),
             molds,
         );
@@ -90,21 +90,21 @@ fn test_space_age_rig_wrench_and_suit_radio_sculpt_distinct_conditions_and_cast_
     }
 
     let manifest = SatchelManifest::starter_kit();
-    assert_eq!(manifest.held_codes(), (HeldRelic::RigWrench.code(), 0));
-    assert_eq!(manifest.count_of(HeldRelic::RigWrench.code()), 1);
+    assert_eq!(manifest.held_codes(), (HeldRelic::CoreDrill.code(), 0));
+    assert_eq!(manifest.count_of(HeldRelic::CoreDrill.code()), 1);
     assert_eq!(manifest.count_of(HeldRelic::SuitRadio.code()), 1);
     assert_eq!(manifest.count_of(HeldRelic::CantileverCrane.code()), 1);
 
     let spawn = world.constrain_to_surface(Vec3::new(2.25, 16.0, 2.25), 1.0);
     let mut dropper = PlanetaryAvatar::at(spawn);
     dropper.rotate_degrees(0.0, 68.0);
-    dropper.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
+    dropper.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::SuitRadio));
     assert!(dropper.press_world_key(KeyCode::KeyQ, &mut world));
     assert!(dropper.press_world_key(KeyCode::KeyQ, &mut world));
     let mut surface_mesh = MeshDigest::empty();
     world.emit_surface(&mut surface_mesh);
     assert!(!surface_mesh.colors.is_empty());
-    for find in [SurfaceFind::RigWrench, SurfaceFind::SuitRadio, SurfaceFind::TitaniumBillet] {
+    for find in [SurfaceFind::CoreDrill, SurfaceFind::SuitRadio, SurfaceFind::TitaniumBillet] {
         assert_eq!(SurfaceFind::from_code(find.code()), find);
     }
 }

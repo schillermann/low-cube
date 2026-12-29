@@ -191,19 +191,33 @@ impl BlockMedium {
         matches!(self, Self::CopperOre | Self::IronOre | Self::GoldOre)
     }
 
+    /// Indicates whether this medium requires an upgraded `CoreDrill` bit (`CarbideBore` or `PlasmaCutter`).
+    pub const fn heavy_stratum(self) -> bool {
+        matches!(
+            self,
+            Self::CrustRock
+                | Self::VitrifiedBasalt
+                | Self::AlloyHull
+                | Self::CarbonSilicate
+                | Self::GoldOre
+                | Self::TitaniumHull
+        )
+    }
+
     /// Indicates whether this medium yields to the given `MiningEdge` during excavation.
+    ///
+    /// Grounded Expanse 3-tier progression:
+    /// - `RegolithBit` (`BarePalm`): soil, timber, `QuarriedStone`, surface `CopperOre` & `IronOre`
+    /// - `CarbideBore` (`CopperPick`): deep `CrustRock`, `VitrifiedBasalt`, `AlloyHull`, `CarbonSilicate` (+ 2x speed on rock/ore)
+    /// - `PlasmaCutter` (`TitaniumPick`): `GoldOre` & armored `TitaniumHull`
     pub const fn yields_to(self, edge: MiningEdge) -> bool {
         match self {
             Self::OriginStone => false,
-            Self::QuarriedStone
-            | Self::CopperOre
-            | Self::IronOre
+            Self::CrustRock
+            | Self::VitrifiedBasalt
             | Self::AlloyHull
             | Self::CarbonSilicate => edge.pierces_stone(),
-            Self::CrustRock
-            | Self::GoldOre
-            | Self::VitrifiedBasalt
-            | Self::TitaniumHull => edge.pierces_crust(),
+            Self::GoldOre | Self::TitaniumHull => edge.pierces_crust(),
             _ => true,
         }
     }

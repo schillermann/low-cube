@@ -124,18 +124,15 @@ impl AvatarGear {
     pub fn survivor_manifest(&self) -> world::SatchelManifest {
         self.earthworks.survivor_manifest(self.attire)
     }
-    pub const fn mounted_nozzle(&self) -> crate::attire::ToolNozzle {
-        self.earthworks.mounted_nozzle()
+    pub const fn mounted_bit(&self) -> crate::attire::DrillBit {
+        self.earthworks.mounted_bit()
     }
-    pub fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) {
-        self.earthworks = self.earthworks.with_nozzle(nozzle);
+    pub fn mount_bit(&mut self, bit: crate::attire::DrillBit) {
+        self.earthworks = self.earthworks.with_bit(bit);
     }
-    pub fn turn_nozzle(&mut self, radians: f32) { self.earthworks = self.earthworks.with_nozzle_spin(radians); }
+    pub fn turn_bit(&mut self, radians: f32) { self.earthworks = self.earthworks.with_bit_spin(radians); }
     pub fn selected_construct_block(&self) -> Option<(HeldRelic, world::BlockMold)> {
         self.earthworks.selected_construct_block(self.attire)
-    }
-    pub fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
-        self.earthworks = self.earthworks.sync_placed_tripod(world);
     }
     pub fn step_timers(&mut self, dt: f32) { self.earthworks = self.earthworks.step_timers(dt); }
 

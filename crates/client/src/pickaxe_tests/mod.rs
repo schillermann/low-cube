@@ -31,16 +31,22 @@ impl MeshTarget for QuadTally {
 #[test]
 fn test_bare_gloves_reject_stone_and_ores_while_digging_earth_and_planks() {
     for hard in [
+        BlockMedium::CrustRock,
+        BlockMedium::GoldOre,
+        BlockMedium::VitrifiedBasalt,
+        BlockMedium::TitaniumHull,
+    ] {
+        assert!(!hard.yields_to(MiningEdge::BarePalm), "{hard:?} must reject starter RegolithBit");
+    }
+    for tier_one in [
+        BlockMedium::TurfEarth,
+        BlockMedium::Sand,
+        BlockMedium::PlanedPlanks,
         BlockMedium::QuarriedStone,
         BlockMedium::CopperOre,
         BlockMedium::IronOre,
-        BlockMedium::GoldOre,
-        BlockMedium::CrustRock,
     ] {
-        assert!(!hard.yields_to(MiningEdge::BarePalm), "{hard:?} must reject bare hands");
-    }
-    for soft in [BlockMedium::TurfEarth, BlockMedium::Sand, BlockMedium::PlanedPlanks] {
-        assert!(soft.yields_to(MiningEdge::BarePalm), "{soft:?} must remain diggable with EVA gloves");
+        assert!(tier_one.yields_to(MiningEdge::BarePalm), "{tier_one:?} must yield to starter RegolithBit");
     }
 
     let mut world = BiomedCubeWorld::barren_beveled(16, 1.0);
@@ -89,7 +95,7 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     let mut wire = Vec::new();
     manifest.inscribe_sparse(&mut wire);
     let (decoded_manifest, _) = SatchelManifest::decode_sparse(&wire).expect("decode manifest");
-    assert_eq!(decoded_manifest.count_of(HeldRelic::RigWrench.code()), 1);
+    assert_eq!(decoded_manifest.count_of(HeldRelic::CoreDrill.code()), 1);
     assert_eq!(decoded_manifest.count_of(HeldRelic::SuitRadio.code()), 1);
 
     let mut world = BiomedCubeWorld::barren_beveled(16, 1.0);
@@ -118,16 +124,16 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     let _ = miner.release_hand(&mut world);
     let _ = world.harvest_surface(aim_eye, aim_dir);
 
-    use crate::attire::ToolNozzle;
+    use crate::attire::DrillBit;
     use crate::avatar::SatchelPort as _;
     for (nozzle, stratum, required_ticks) in [
-        (ToolNozzle::CarbideBore, BlockMedium::QuarriedStone, 216usize),
-        (ToolNozzle::CarbideBore, BlockMedium::CopperOre, 216),
-        (ToolNozzle::CarbideBore, BlockMedium::IronOre, 216),
-        (ToolNozzle::PlasmaCutter, BlockMedium::GoldOre, 288),
-        (ToolNozzle::PlasmaCutter, BlockMedium::CrustRock, 288),
+        (DrillBit::CarbideBore, BlockMedium::QuarriedStone, 216usize),
+        (DrillBit::CarbideBore, BlockMedium::CopperOre, 216),
+        (DrillBit::CarbideBore, BlockMedium::IronOre, 216),
+        (DrillBit::PlasmaCutter, BlockMedium::GoldOre, 288),
+        (DrillBit::PlasmaCutter, BlockMedium::CrustRock, 288),
     ] {
-        miner.mount_nozzle(nozzle);
+        miner.mount_bit(nozzle);
         assert!(world.place_molded_surface_block(
             aim_eye,
             aim_dir,
@@ -150,7 +156,7 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
 
     let eva = EvaAttire::eva_equipped();
     let decoded = EvaAttire::from_multiplayer_bytes(eva.multiplayer_bytes());
-    assert_eq!(decoded.held_pair(), (HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    assert_eq!(decoded.held_pair(), (HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
 
     let mut bare_quads = QuadTally::empty();
     let mut armed_quads = QuadTally::empty();
@@ -160,9 +166,9 @@ fn test_rig_wrench_pierces_crust_ores_and_stone_and_syncs_multiplayer_manifest()
     avatar.emit_appearance(&mut armed_quads);
     assert!(armed_quads.count > bare_quads.count + 20, "RigWrench must render 3D chassis geometry");
 
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::SuitRadio));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::SuitRadio));
     assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world));
     assert!(avatar.press_world_key(KeyCode::KeyQ, &mut world), "Double-tap Q must cast SuitRadio onto ground");
-    assert_eq!(SurfaceFind::from_code(SurfaceFind::RigWrench.code()), SurfaceFind::RigWrench);
+    assert_eq!(SurfaceFind::from_code(SurfaceFind::CoreDrill.code()), SurfaceFind::CoreDrill);
     assert_eq!(SurfaceFind::from_code(SurfaceFind::SuitRadio.code()), SurfaceFind::SuitRadio);
 }

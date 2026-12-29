@@ -109,7 +109,7 @@ fn test_excavating_beneath_tree_and_floor_litter_settles_them_onto_new_ground() 
         0.65,
         3.0,
     ));
-    let litter = Box::new(FloorLitter::new(frame, 0.75, 0.25, 0.0, SurfaceFind::RigWrench, 0.0));
+    let litter = Box::new(FloorLitter::new(frame, 0.75, 0.25, 0.0, SurfaceFind::CoreDrill, 0.0));
     let mut forested = ForestedFace::new(relief, frame, vec![tree, litter], std::sync::RwLock::new(Vec::new()));
     assert!(
         forested.canopy_drag(frame.point_at(0.5, 0.5, 3.0)) > 0.8,
@@ -128,7 +128,7 @@ fn test_excavating_beneath_tree_and_floor_litter_settles_them_onto_new_ground() 
     let settled_aim = (frame.point_at(0.75, 0.25, -0.45) - eye).normalize();
     assert_eq!(
         forested.forage_timber(eye, settled_aim),
-        SurfaceFind::RigWrench,
+        SurfaceFind::CoreDrill,
         "Cast rig tool must settle down to -0.5m when the block underneath it is excavated"
     );
 }

@@ -44,7 +44,7 @@ fn rocket_hud_emits_high_g_tunnel_vision_and_perish_blackout_above_all_hud_layer
     let suit = crate::menu::SuitTelemetry::new(
         crate::menu::SuitBootsState::Off,
         true,
-        crate::attire::ToolNozzle::RegolithNozzle,
+        crate::attire::DrillBit::RegolithBit,
     );
     let mut high_g_probe = LayerProbe { trailing_vignette: 0 };
     console.emit_hud(&pilot, strained, suit, &sight, &bindings, Mat4::IDENTITY, DisplayFrame::hd(), &mut high_g_probe);

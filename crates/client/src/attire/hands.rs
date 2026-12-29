@@ -3,7 +3,7 @@ use world::{MeshTarget, PalmMolds};
 use super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
 use super::palette::{ComplexionSwatch, PigmentSwatch};
 use super::pose::{BodyPose, TabletPresentation};
-use super::relic::{HeldRelic, ToolHologram};
+use super::relic::{DrillBit, HeldRelic};
 use super::sight::SightMode;
 
 /// Encapsulated dual-hand held relics, active palm molds, tablet presentation state, and Multi-Tool nozzle spin (`4` fields).
@@ -44,31 +44,20 @@ impl HeldPalms {
             .emit_in_palm_with_spin(side, self.nozzle_spin, frame, target);
     }
 
-    /// Projects a floating 3D block hologram atop every currently gripped Multi-Tool gun.
-    pub fn emit_tool_hologram(self, pose: &BodyPose, sight: SightMode, hologram: ToolHologram, target: &mut dyn MeshTarget) {
-        for side in [-1.0_f32, 1.0_f32] {
-            if side > 0.0 && self.tablet.right_hand_stowed() {
-                continue;
-            }
-            let hand_relic = self.relic_on(side);
-            if hand_relic != HeldRelic::RigWrench {
-                continue;
-            }
-            let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);
-            hologram.emit_atop_gun(side, &arm_frame, target);
-        }
-    }
-
-    /// Resolves the exact world-space emitter tip of a gripped Multi-Tool (`RigWrench`) or standalone `WeldTorch`.
-    pub fn tool_muzzle(self, pose: &BodyPose, sight: SightMode, nozzle: super::relic::ToolNozzle) -> Option<Vec3> {
+    /// Resolves the exact world-space emitter tip of a gripped `CoreDrill`, `CoatGun`, or `WeldTorch`.
+    pub fn tool_muzzle(self, pose: &BodyPose, sight: SightMode, bit: DrillBit) -> Option<Vec3> {
         for side in [1.0_f32, -1.0_f32] {
             if side > 0.0 && self.tablet.right_hand_stowed() {
                 continue;
             }
             let hand_relic = self.relic_on(side);
-            if hand_relic == HeldRelic::RigWrench {
+            if hand_relic == HeldRelic::CoreDrill {
                 let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);
-                return Some(super::relic::ToolSculpture::muzzle_tip(side, nozzle, &arm_frame));
+                return Some(super::relic::ToolSculpture::muzzle_tip(side, bit, &arm_frame));
+            }
+            if hand_relic == HeldRelic::CoatGun {
+                let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);
+                return Some(super::relic::ToolSculpture::coat_tip(side, &arm_frame));
             }
             if hand_relic == HeldRelic::WeldTorch {
                 let (_, _, arm_frame, _) = sight.arm_joints(pose, side, hand_relic.gripped(), hand_relic.martial_style(), self.tablet);

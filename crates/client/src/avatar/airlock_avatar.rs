@@ -3,7 +3,7 @@ use world::{AimedFace, BlockMedium, MeshTarget, PlanetaryWorld, SightCone, Signa
 use crate::attire::{EvaAttire, PhotoShutter, SightMode};
 use crate::black_box::{IncidentMedium, PresenceSink};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
-use crate::multi_tool::GripManifest;
+use crate::tool_belt::GripManifest;
 use super::{Avatar, AvatarMotor, AvatarOptics, AvatarPresence, BlackBoxDeck, PhotoPort, SatchelPort};
 
 /// Pure-OOP `Avatar` decorator routing empty-palm clicks on `CockpitHatch` panels to world actuation (`1` field).
@@ -61,9 +61,6 @@ impl AvatarPresence for AirlockAvatar {
     fn emit_figure_for_sight(&self, sight: SightMode, target: &mut dyn MeshTarget) {
         self.origin.emit_figure_for_sight(sight, target);
     }
-    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
-        self.origin.emit_tool_hologram(sight, hologram, target);
-    }
     fn tool_muzzle(&self) -> Option<Vec3> { self.origin.tool_muzzle() }
     fn present_vessel(&self, sink: &mut dyn world::VesselSink) { self.origin.present_vessel(sink); }
     fn planned_mount(&self, world: &dyn PlanetaryWorld) -> Option<world::PlannedMount> {
@@ -105,18 +102,12 @@ impl SatchelPort for AirlockAvatar {
     fn satchel_open(&self) -> bool { self.origin.satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
-    fn mounted_nozzle(&self) -> crate::attire::ToolNozzle { self.origin.mounted_nozzle() }
-    fn mount_nozzle(&mut self, nozzle: crate::attire::ToolNozzle) { self.origin.mount_nozzle(nozzle); }
-    fn turn_nozzle(&mut self, radians: f32) { self.origin.turn_nozzle(radians); }
+    fn mounted_bit(&self) -> crate::attire::DrillBit { self.origin.mounted_bit() }
+    fn mount_bit(&mut self, bit: crate::attire::DrillBit) { self.origin.mount_bit(bit); }
+    fn turn_bit(&mut self, radians: f32) { self.origin.turn_bit(radians); }
     fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) { self.origin.present_tablet(tablet); }
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
         self.origin.selected_satchel_block()
-    }
-    fn print_armed_blueprint(&mut self, world: &mut dyn PlanetaryWorld) -> bool {
-        self.origin.print_armed_blueprint(world)
-    }
-    fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
-        self.origin.sync_placed_tripod(world);
     }
 }
 

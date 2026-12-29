@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{ModuleSpec, PlanetaryWorld};
-use super::super::relic::{HeldRelic, ToolNozzle};
+use super::super::relic::{DrillBit, HeldRelic};
 use super::super::tray::SatchelTray;
 use super::super::EvaAttire;
 use super::palms::PalmStack;
@@ -55,7 +55,7 @@ impl<O: SatchelSelection> SatchelSelection for SelectedRelicSelection<O> {
     fn selected(&self, attire: EvaAttire) -> Option<(HeldRelic, world::BlockMold)> {
         let (chosen, _) = self.tray.selected_slot();
         if chosen.gripped()
-            && ToolNozzle::from_attachment(chosen).is_none()
+            && DrillBit::from_attachment(chosen).is_none()
             && chosen.pigment_coat().is_none()
             && chosen.suit_slot().is_none()
         {
@@ -145,11 +145,11 @@ impl SatchelTransfer {
                 return (self.palms, next_tray, self.temper, attire.with_suit_rig(next_tray.suit_rig()), true);
             }
         }
-        let next_temper = match ToolNozzle::from_attachment(chosen) {
-            Some(nozzle) if self.temper.mounted_nozzle() == nozzle => {
-                self.temper.with_nozzle(ToolNozzle::RegolithNozzle)
+        let next_temper = match DrillBit::from_attachment(chosen) {
+            Some(bit) if self.temper.mounted_bit() == bit => {
+                self.temper.with_bit(DrillBit::RegolithBit)
             }
-            Some(nozzle) => self.temper.with_nozzle(nozzle),
+            Some(bit) => self.temper.with_bit(bit),
             None => self.temper,
         };
         (self.palms, self.tray.closed(), next_temper, attire, true)

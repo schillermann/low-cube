@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::PlanetaryWorld;
-use crate::attire::{HeldRelic, PhotoShutter, TabletPresentation, ToolNozzle};
+use crate::attire::{DrillBit, HeldRelic, PhotoShutter, TabletPresentation};
 use super::super::condition::{AvatarCondition, BlackoutStep};
 use super::super::{BlackBoxDeck, PhotoPort, SatchelPort};
 use super::EmbodiedAvatar;
@@ -80,16 +80,16 @@ impl SatchelPort for EmbodiedAvatar {
         self.gear.apply_survivor_manifest(manifest);
     }
 
-    fn mounted_nozzle(&self) -> ToolNozzle {
-        self.gear.mounted_nozzle()
+    fn mounted_bit(&self) -> DrillBit {
+        self.gear.mounted_bit()
     }
 
-    fn mount_nozzle(&mut self, nozzle: ToolNozzle) {
-        self.gear.mount_nozzle(nozzle);
+    fn mount_bit(&mut self, bit: DrillBit) {
+        self.gear.mount_bit(bit);
     }
 
-    fn turn_nozzle(&mut self, radians: f32) {
-        self.gear.turn_nozzle(radians);
+    fn turn_bit(&mut self, radians: f32) {
+        self.gear.turn_bit(radians);
     }
 
     fn present_tablet(&mut self, tablet: TabletPresentation) {
@@ -101,8 +101,5 @@ impl SatchelPort for EmbodiedAvatar {
 
     fn selected_satchel_block(&self) -> Option<(HeldRelic, world::BlockMold)> {
         self.gear.selected_construct_block()
-    }
-    fn sync_placed_tripod(&mut self, world: &dyn world::PlanetaryWorld) {
-        self.gear.sync_placed_tripod(world);
     }
 }

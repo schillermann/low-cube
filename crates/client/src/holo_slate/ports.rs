@@ -1,6 +1,6 @@
 use glam::Vec3;
 use world::{MeshTarget, PlanetaryWorld};
-use crate::attire::ToolNozzle;
+use crate::attire::DrillBit;
 use crate::avatar::{AvatarMotor, BlackBoxDeck, PhotoPort, SatchelPort};
 use crate::black_box::IncidentMedium;
 use crate::controls::{InputTrigger, KeyboardControls};
@@ -71,17 +71,11 @@ impl SatchelPort for HoloSlateAvatar {
     fn satchel_open(&self) -> bool { self.console.open() || self.origin.satchel_open() }
     fn snapshot_manifest(&self) -> world::SatchelManifest { self.origin.snapshot_manifest() }
     fn commit_manifest(&mut self, manifest: world::SatchelManifest) { self.origin.commit_manifest(manifest); }
-    fn mounted_nozzle(&self) -> ToolNozzle { self.origin.mounted_nozzle() }
-    fn mount_nozzle(&mut self, nozzle: ToolNozzle) { self.origin.mount_nozzle(nozzle); }
-    fn turn_nozzle(&mut self, radians: f32) { self.origin.turn_nozzle(radians); }
+    fn mounted_bit(&self) -> DrillBit { self.origin.mounted_bit() }
+    fn mount_bit(&mut self, bit: DrillBit) { self.origin.mount_bit(bit); }
+    fn turn_bit(&mut self, radians: f32) { self.origin.turn_bit(radians); }
     fn present_tablet(&mut self, tablet: crate::attire::TabletPresentation) { self.origin.present_tablet(tablet); }
     fn selected_satchel_block(&self) -> Option<(crate::attire::HeldRelic, world::BlockMold)> {
         self.origin.selected_satchel_block()
-    }
-    fn print_armed_blueprint(&mut self, world: &mut dyn world::PlanetaryWorld) -> bool {
-        self.try_holo_print(world)
-    }
-    fn sync_placed_tripod(&mut self, world: &dyn PlanetaryWorld) {
-        self.origin.sync_placed_tripod(world);
     }
 }

@@ -61,7 +61,7 @@ impl VisorContent for SuitStatusBody<'_> {
     fn emit(&self, aperture: VisorAperture, target: &mut dyn MeshTarget) {
         self.emit_header(aperture, target);
         let label_ink = MUTED_BLUE * 0.86;
-        self.telemetry.transfer(|boots, lamp_lit, nozzle| {
+        self.telemetry.transfer(|boots, lamp_lit, bit| {
             let (boots_text, boots_col) = boots.readout();
             let boots_band = aperture.row_band(-0.740, 0.32, 0.35, RowRule::Hairline(RIM_COL));
             VisorRow::new(self.span, self.frame, boots_band, RowInk::new(label_ink, boots_col)).emit(
@@ -80,12 +80,12 @@ impl VisorContent for SuitStatusBody<'_> {
                 target,
             );
 
-            let (nozzle_text, nozzle_col) = SuitTelemetry::nozzle_readout(nozzle);
-            let nozzle_band = aperture.row_band(-0.852, 0.72, 0.28, RowRule::Absent);
-            VisorRow::new(self.span, self.frame, nozzle_band, RowInk::new(label_ink, nozzle_col)).emit(
-                self.bindings.badge_for(ControlAction::NozzleCycle),
-                "NOZZLE",
-                nozzle_text,
+            let (bit_text, bit_col) = SuitTelemetry::bit_readout(bit);
+            let bit_band = aperture.row_band(-0.852, 0.72, 0.28, RowRule::Absent);
+            VisorRow::new(self.span, self.frame, bit_band, RowInk::new(label_ink, bit_col)).emit(
+                self.bindings.badge_for(ControlAction::BitCycle),
+                "DRILL BIT",
+                bit_text,
                 target,
             );
         });
@@ -126,7 +126,7 @@ impl<'a> SuitStatusPanel<'a> {
 mod tests {
     use winit::keyboard::KeyCode;
     use world::{MeshTarget, Quad};
-    use crate::attire::ToolNozzle;
+    use crate::attire::DrillBit;
     use crate::controls::{ActionBindings, ControlAction};
     use crate::surface::DisplayFrame;
     use super::{SuitBootsState, SuitStatusPanel, SuitTelemetry, VisorBoot};
@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn suit_status_panel_sweeps_corners_outward_then_fades_in_subtly() {
         let bindings = ActionBindings::seeded();
-        let suit = SuitTelemetry::new(SuitBootsState::Armed, true, ToolNozzle::RegolithNozzle);
+        let suit = SuitTelemetry::new(SuitBootsState::Armed, true, DrillBit::RegolithBit);
         let early = audit(suit, &bindings, VisorBoot::Booting(0.06));
         assert_eq!(early.quads, 8, "Initial boot must emit only the 4 expanding corner brackets");
 
@@ -201,16 +201,16 @@ mod tests {
     #[test]
     fn suit_status_panel_uses_tablet_palette_and_reflects_live_toggle_states() {
         let bindings = ActionBindings::seeded();
-        let off = audit(SuitTelemetry::new(SuitBootsState::Off, false, ToolNozzle::PigmentNozzle), &bindings, VisorBoot::Online);
-        let armed = audit(SuitTelemetry::new(SuitBootsState::Armed, false, ToolNozzle::PigmentNozzle), &bindings, VisorBoot::Online);
-        let locked = audit(SuitTelemetry::new(SuitBootsState::Locked, true, ToolNozzle::RegolithNozzle), &bindings, VisorBoot::Online);
+        let off = audit(SuitTelemetry::new(SuitBootsState::Off, false, DrillBit::PlasmaCutter), &bindings, VisorBoot::Online);
+        let armed = audit(SuitTelemetry::new(SuitBootsState::Armed, false, DrillBit::PlasmaCutter), &bindings, VisorBoot::Online);
+        let locked = audit(SuitTelemetry::new(SuitBootsState::Locked, true, DrillBit::RegolithBit), &bindings, VisorBoot::Online);
 
         assert!(off.quads > 60 && off.amber_rows == 0 && off.cobalt_rows == 0);
         assert!(armed.amber_rows > 0, "Armed Mag Boots must highlight in soft tablet AMBER");
         assert!(locked.cobalt_rows > 0 && locked.amber_rows == 0, "Locked boots + lamp ON must highlight in soft tablet COBALT");
 
         let custom = bindings.with_key_binding(ControlAction::MagBoots, KeyCode::Space);
-        let rebound = audit(SuitTelemetry::new(SuitBootsState::Off, false, ToolNozzle::PigmentNozzle), &custom, VisorBoot::Online);
+        let rebound = audit(SuitTelemetry::new(SuitBootsState::Off, false, DrillBit::PlasmaCutter), &custom, VisorBoot::Online);
         assert!(rebound.quads > off.quads, "Longer rebound key badge [SPACE] must emit more glyph quads than [B]");
     }
 }

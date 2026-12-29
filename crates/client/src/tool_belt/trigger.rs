@@ -1,12 +1,11 @@
 use winit::keyboard::KeyCode;
-use crate::attire::HeldRelic;
 use crate::avatar::Avatar;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 use super::nozzle_notice::ToolDeck;
-use super::satchel_confirm::{HoloSatchelConfirm, SatchelConfirmation, TrayEnterSelection};
+use super::satchel_confirm::{BeltSatchelConfirm, SatchelConfirmation, TrayEnterSelection};
 use super::stance::GripManifest;
 
-/// Focused contract dispatching keyboard and wheel triggers through composable Multi-Tool decorators.
+/// Focused contract dispatching keyboard and wheel triggers through composable tool-belt decorators.
 pub(super) trait ToolTrigger {
     fn dispatch(
         &self,
@@ -39,19 +38,19 @@ impl ToolTrigger for OriginTrigger {
     }
 }
 
-/// `ToolTrigger` decorator cycling owned Multi-Tool barrel attachments on `ControlAction::NozzleCycle` (`1` field).
-pub(super) struct NozzleCycleTrigger<T> {
+/// `ToolTrigger` decorator cycling owned `CoreDrill` bits on `ControlAction::BitCycle` (`1` field).
+pub(super) struct BitCycleTrigger<T> {
     origin: T,
 }
 
-impl<T> NozzleCycleTrigger<T> {
+impl<T> BitCycleTrigger<T> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(origin: T) -> Self {
         Self { origin }
     }
 }
 
-impl<T: ToolTrigger> ToolTrigger for NozzleCycleTrigger<T> {
+impl<T: ToolTrigger> ToolTrigger for BitCycleTrigger<T> {
     fn dispatch(
         &self,
         trigger: InputTrigger,
@@ -59,21 +58,21 @@ impl<T: ToolTrigger> ToolTrigger for NozzleCycleTrigger<T> {
         origin: &mut dyn Avatar,
         deck: &mut ToolDeck,
     ) -> bool {
-        if bindings.matches(ControlAction::NozzleCycle, trigger) {
-            if origin.tool_muzzle().is_none() {
+        if bindings.matches(ControlAction::BitCycle, trigger) {
+            let manifest = origin.snapshot_manifest();
+            if !GripManifest::new(manifest).active_belt_tool().drilling() {
                 return false;
             }
-            let manifest = origin.snapshot_manifest();
-            let next = origin.mounted_nozzle().next_owned(&manifest);
-            origin.mount_nozzle(next);
-            *deck = deck.entering_excavate().reconcile_coat(&manifest);
+            let next = origin.mounted_bit().next_owned(&manifest);
+            origin.mount_bit(next);
+            *deck = deck.without_stream();
             return true;
         }
         self.origin.dispatch(trigger, bindings, origin, deck)
     }
 }
 
-/// `ToolTrigger` decorator cycling owned pigment canisters on mouse wheel when `COAT NOZZLE` is mounted (`1` field).
+/// `ToolTrigger` decorator cycling owned pigment canisters on mouse wheel when `CoatGun` is held (`1` field).
 pub(super) struct CoatWheelTrigger<T> {
     origin: T,
 }
@@ -93,14 +92,13 @@ impl<T: ToolTrigger> ToolTrigger for CoatWheelTrigger<T> {
         origin: &mut dyn Avatar,
         deck: &mut ToolDeck,
     ) -> bool {
-        if origin.mounted_nozzle().coating_nozzle() && origin.tool_muzzle().is_some() {
+        let manifest = origin.snapshot_manifest();
+        if GripManifest::new(manifest).active_belt_tool().coating() {
             if bindings.matches(ControlAction::MoldLeft, trigger) || trigger == InputTrigger::WheelUp {
-                let manifest = origin.snapshot_manifest();
                 *deck = deck.cycled_owned_coat(-1, &manifest);
                 return true;
             }
             if bindings.matches(ControlAction::MoldRight, trigger) || trigger == InputTrigger::WheelDown {
-                let manifest = origin.snapshot_manifest();
                 *deck = deck.cycled_owned_coat(1, &manifest);
                 return true;
             }
@@ -109,19 +107,19 @@ impl<T: ToolTrigger> ToolTrigger for CoatWheelTrigger<T> {
     }
 }
 
-/// `ToolTrigger` decorator handling Multi-Tool holster (`MultiTool`) and mode toggle (`ToolMode`) (`1` field).
-pub(super) struct ToolStanceTrigger<T> {
+/// `ToolTrigger` decorator cycling owned belt tools on `E` (`MultiTool`) and toggling `CoatGun` strip mode (`1` field).
+pub(super) struct BeltCycleTrigger<T> {
     origin: T,
 }
 
-impl<T> ToolStanceTrigger<T> {
+impl<T> BeltCycleTrigger<T> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(origin: T) -> Self {
         Self { origin }
     }
 }
 
-impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
+impl<T: ToolTrigger> ToolTrigger for BeltCycleTrigger<T> {
     fn dispatch(
         &self,
         trigger: InputTrigger,
@@ -129,28 +127,24 @@ impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
         origin: &mut dyn Avatar,
         deck: &mut ToolDeck,
     ) -> bool {
-        if bindings.matches(ControlAction::MultiTool, trigger) {
-            let nozzle = origin.mounted_nozzle();
-            let grip = GripManifest::new(origin.snapshot_manifest());
-            let (updated, next_deck, changed) = deck.toggled_holster(grip, HeldRelic::RigWrench.code());
-            *deck = next_deck;
+        if bindings.matches(ControlAction::BeltTool, trigger) {
+            let bit = origin.mounted_bit();
+            let manifest = origin.snapshot_manifest();
+            let (updated, changed) = GripManifest::new(manifest).cycle_belt_tool();
+            *deck = deck.without_stream().reconcile_coat(&updated);
             if changed {
                 origin.commit_manifest(updated);
-                origin.mount_nozzle(nozzle);
+                origin.mount_bit(bit);
             }
             return true;
         }
         if bindings.matches(ControlAction::ToolMode, trigger) {
-            if origin.tool_muzzle().is_none() {
-                return false;
-            }
-            if origin.mounted_nozzle().coating_nozzle() {
-                let manifest = origin.snapshot_manifest();
+            let manifest = origin.snapshot_manifest();
+            if GripManifest::new(manifest).active_belt_tool().coating() {
                 *deck = deck.toggled_coat_action().reconcile_coat(&manifest);
-            } else {
-                *deck = deck.toggled_mode();
+                return true;
             }
-            return true;
+            return false;
         }
         if trigger == InputTrigger::Key(KeyCode::KeyQ) {
             return false;
@@ -159,19 +153,19 @@ impl<T: ToolTrigger> ToolTrigger for ToolStanceTrigger<T> {
     }
 }
 
-/// `ToolTrigger` decorator intercepting open-inventory triggers to block hand-equip keys and confirm Multi-Tool holograms (`1` field).
-pub(super) struct SatchelHoloTrigger<T> {
+/// `ToolTrigger` decorator intercepting open-inventory triggers to confirm belt tools and blocks (`1` field).
+pub(super) struct SatchelBeltTrigger<T> {
     origin: T,
 }
 
-impl<T> SatchelHoloTrigger<T> {
+impl<T> SatchelBeltTrigger<T> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(origin: T) -> Self {
         Self { origin }
     }
 }
 
-impl<T: ToolTrigger> ToolTrigger for SatchelHoloTrigger<T> {
+impl<T: ToolTrigger> ToolTrigger for SatchelBeltTrigger<T> {
     fn dispatch(
         &self,
         trigger: InputTrigger,
@@ -183,13 +177,13 @@ impl<T: ToolTrigger> ToolTrigger for SatchelHoloTrigger<T> {
             return self.origin.dispatch(trigger, bindings, origin, deck);
         }
         if bindings.matches(ControlAction::ToolMode, trigger)
-            || bindings.matches(ControlAction::MultiTool, trigger)
+            || bindings.matches(ControlAction::BeltTool, trigger)
             || trigger == InputTrigger::Key(KeyCode::KeyQ)
         {
             return false;
         }
         if matches!(trigger, InputTrigger::Key(KeyCode::Enter | KeyCode::NumpadEnter)) {
-            return HoloSatchelConfirm::around(TrayEnterSelection::new())
+            return BeltSatchelConfirm::around(TrayEnterSelection::new())
                 .confirm(origin, deck)
                 .handled();
         }
@@ -197,7 +191,7 @@ impl<T: ToolTrigger> ToolTrigger for SatchelHoloTrigger<T> {
     }
 }
 
-/// `ToolTrigger` decorator bypassing Multi-Tool trigger handling while chat input or ship helm is active (`1` field).
+/// `ToolTrigger` decorator bypassing tool-belt trigger handling while chat input or ship helm is active (`1` field).
 pub(super) struct ModalBypassTrigger<T> {
     origin: T,
 }
@@ -224,28 +218,52 @@ impl<T: ToolTrigger> ToolTrigger for ModalBypassTrigger<T> {
     }
 }
 
-/// Domain envelope concealing the nozzle-cycle, coat-wheel, and tool-stance trigger stack (`1` field).
-pub(super) struct NozzleTriggers {
-    origin: NozzleCycleTrigger<CoatWheelTrigger<ToolStanceTrigger<OriginTrigger>>>,
+/// Domain envelope concealing the coat-wheel and belt-cycle trigger pair (`1` field).
+struct ActiveBeltTriggers {
+    origin: CoatWheelTrigger<BeltCycleTrigger<OriginTrigger>>,
 }
 
-impl NozzleTriggers {
+impl ActiveBeltTriggers {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(
-        origin: NozzleCycleTrigger<CoatWheelTrigger<ToolStanceTrigger<OriginTrigger>>>,
-    ) -> Self {
+    const fn new(origin: CoatWheelTrigger<BeltCycleTrigger<OriginTrigger>>) -> Self {
         Self { origin }
     }
 
-    /// Secondary constructor assembling the barrel and stance triggers without duplicating `ActionBindings`.
-    pub(super) const fn assembled() -> Self {
-        let stance = ToolStanceTrigger::new(OriginTrigger::new());
-        let wheel = CoatWheelTrigger::new(stance);
-        Self::new(NozzleCycleTrigger::new(wheel))
+    const fn assembled() -> Self {
+        Self::new(CoatWheelTrigger::new(BeltCycleTrigger::new(OriginTrigger::new())))
     }
 }
 
-impl ToolTrigger for NozzleTriggers {
+impl ToolTrigger for ActiveBeltTriggers {
+    fn dispatch(
+        &self,
+        trigger: InputTrigger,
+        bindings: ActionBindings,
+        origin: &mut dyn Avatar,
+        deck: &mut ToolDeck,
+    ) -> bool {
+        self.origin.dispatch(trigger, bindings, origin, deck)
+    }
+}
+
+/// Domain envelope concealing the bit-cycle and active belt trigger stack (`1` field).
+pub(super) struct BeltTriggers {
+    origin: BitCycleTrigger<ActiveBeltTriggers>,
+}
+
+impl BeltTriggers {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    const fn new(origin: BitCycleTrigger<ActiveBeltTriggers>) -> Self {
+        Self { origin }
+    }
+
+    /// Secondary constructor assembling the bit, coat-wheel, and belt-cycle triggers.
+    pub(super) const fn assembled() -> Self {
+        Self::new(BitCycleTrigger::new(ActiveBeltTriggers::assembled()))
+    }
+}
+
+impl ToolTrigger for BeltTriggers {
     fn dispatch(
         &self,
         trigger: InputTrigger,

@@ -114,7 +114,7 @@ fn test_wheel_types_spin_reverse_after_brake_and_seated_head_and_hands() {
         assert!(world.place_molded_surface_block(eye, dir, av_pos, mold));
     }
     let mut miner = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(0.75, 22.0, 1.25), 1.0));
-    miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert!(!miner.use_right_hand(&mut world));
     for _ in 0..150 {
         miner.step_motion(1.0 / 120.0, &KeyMotion::idle(), &world);
@@ -212,7 +212,7 @@ fn test_holding_mouse_button_dismantles_seat_while_short_click_perches() {
 
     let mut miner = PlanetaryAvatar::at(stand);
     miner.rotate_degrees(0.0, 58.0);
-    miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    miner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     let stand_eye = cam_pos(&miner);
     assert!(HandGesture::RightHold(190).perform(&mut miner, &mut world));
     assert!((cam_pos(&miner) - stand_eye).length() < 0.05, "Avatar must remain standing while dismantling seat");

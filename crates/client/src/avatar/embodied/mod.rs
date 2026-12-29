@@ -228,7 +228,7 @@ impl AvatarMotor for EmbodiedAvatar {
     fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
         let aspect = frame.aspect();
         let vp = self.project_at_sight(aspect, self.body.hull_camera_lens());
-        let suit_gear = (self.gear.lamp_illuminated(), self.gear.mounted_nozzle(), self.gear.suit_rig());
+        let suit_gear = (self.gear.lamp_illuminated(), self.gear.mounted_bit(), self.gear.suit_rig());
         self.body.emit_hud(&self.sight_line, suit_gear, self.gear.bindings(), vp, frame, target);
         self.bearing.emit_polaroid(aspect, target);
     }

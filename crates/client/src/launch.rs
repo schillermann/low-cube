@@ -187,7 +187,7 @@ impl SessionAssembly for SessionLaunch {
         let flight = self.cosmos.physics.surface_flight(1.0);
         let attire = FileAttire::profile()
             .load_or_astronaut()
-            .with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm);
+            .with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm);
         let bindings = FileBindings::profile().load_or_seeded();
         let mut embodied = PlanetaryAvatar::with_attire_and_bindings(
             spawn_position,
@@ -201,7 +201,7 @@ impl SessionAssembly for SessionLaunch {
             embodied.land_on_world(planet.as_mut());
         }
         let slated = Box::new(crate::holo_slate::HoloSlateAvatar::wrapping(Box::new(embodied), bindings));
-        let tooled = Box::new(crate::multi_tool::MultiToolAvatar::wrapping(slated, bindings));
+        let tooled = Box::new(crate::tool_belt::ToolBeltAvatar::wrapping(slated, bindings));
         let airlocked = Box::new(crate::avatar::AirlockAvatar::wrapping(tooled));
         let avatar = Box::new(BlackBoxAvatar::wrapping(
             airlocked,

@@ -51,7 +51,7 @@ fn full_stack_avatar_perches_on_mcrn_dart_crash_couch_and_engages_wall_console_c
     use crate::avatar::{AirlockAvatar, Avatar, AvatarMotor, AvatarOptics, PlanetaryAvatar};
     use crate::controls::ActionBindings;
     use crate::holo_slate::{HoloSlateAvatar, SightCapture};
-    use crate::multi_tool::MultiToolAvatar;
+    use crate::tool_belt::ToolBeltAvatar;
 
     let mut world = BiomedCubeWorld::barren(16);
     let spot = world.constrain_to_surface(Vec3::new(1.25, 10.0, 1.25), 1.0);
@@ -95,7 +95,7 @@ fn full_stack_avatar_perches_on_mcrn_dart_crash_couch_and_engages_wall_console_c
     let pitch_deg = (-to_seat.y).asin().to_degrees();
     inner.rotate_degrees(yaw_deg, pitch_deg);
     let slated = HoloSlateAvatar::wrapping(Box::new(inner), bindings);
-    let tooled = MultiToolAvatar::wrapping(Box::new(slated), bindings);
+    let tooled = ToolBeltAvatar::wrapping(Box::new(slated), bindings);
     let mut avatar = AirlockAvatar::wrapping(Box::new(tooled));
 
     assert!(

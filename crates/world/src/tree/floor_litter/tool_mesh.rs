@@ -37,7 +37,7 @@ impl<'a> GroundToolFigure<'a> {
 
     pub(super) fn emit(&self, target: &mut dyn MeshTarget) {
         match self.find {
-            SurfaceFind::RigWrench => {
+            SurfaceFind::CoreDrill => {
                 let (grip, body,amber, plasma) = (
                     Vec3::new(0.18, 0.21, 0.26),
                     Vec3::new(0.68, 0.75, 0.84),

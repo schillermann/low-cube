@@ -11,7 +11,7 @@ use crate::controls::ActionBindings;
 use crate::flight::SurfaceFlight;
 use crate::holo_slate::{HoloSlateAvatar, SightCapture};
 use crate::zero_g_flight::ZeroGFlight;
-use super::MultiToolAvatar;
+use super::ToolBeltAvatar;
 
 #[test]
 fn hard_landing_breaches_dart_triptych_and_eva_weld_torch_restores_orbital_hull_as_bare_metal() {
@@ -67,7 +67,7 @@ fn hard_landing_breaches_dart_triptych_and_eva_weld_torch_restores_orbital_hull_
     assert!(manifest.equip_suit_code(HeldRelic::MagBoots.code()));
     inner.commit_manifest(manifest);
     inner.rotate_degrees(0.0, 89.0);
-    let mut eva = MultiToolAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
+    let mut eva = ToolBeltAvatar::wrapping(Box::new(HoloSlateAvatar::wrapping(Box::new(inner), bindings)), bindings);
 
     let (eye, fwd, _, _, _) = SightCapture::from_avatar(&eva).aim_ray();
     assert_eq!(world.aimed_surface_medium(eye, fwd), Some(BlockMedium::TitaniumHull));

@@ -34,25 +34,25 @@ impl RelicDossier {
                 "Dense quarried bedrock building block.",
                 "Constructs heavy walls, foundations & craft parts.",
             ),
-            HeldRelic::RigWrench => Self::new(
+            HeldRelic::CoreDrill => Self::new(
                 "EVA TOOL",
-                "Handheld EVA Multi-Tool with holo-emitter deck.",
-                "Excavates terrain & prints armed blueprints.",
+                "Industrial rotary core drill with quick-lock chuck.",
+                "Mines regolith, stone, iron & copper ore with bits.",
             ),
             HeldRelic::CarbideBore => Self::new(
-                "NOZZLE MOD",
-                "Hardened carbide rotary bore muzzle attachment.",
-                "Doubles Multi-Tool excavation speed on hard rock.",
+                "DRILL BIT",
+                "Hardened carbide rotary bore bit for Core Drill.",
+                "2x speed on stone/ore; cuts deep crust & alloy hull.",
             ),
             HeldRelic::PlasmaCutter => Self::new(
-                "NOZZLE MOD",
-                "Focused plasma arc nozzle for the Multi-Tool.",
-                "Rapidly cuts dense crust, stone & metal blocks.",
+                "DRILL BIT",
+                "Focused plasma cutter head for Core Drill chuck.",
+                "Slices gold ore & armored titanium hull plating.",
             ),
-            HeldRelic::PigmentNozzle => Self::new(
-                "NOZZLE MOD",
-                "Self-mixing pigment nozzle fueled by base vials.",
-                "Auto-blends 15 coats (Wheel color, MMB pick/strip).",
+            HeldRelic::CoatGun => Self::new(
+                "EVA TOOL",
+                "Electrostatic hull spray gun with pigment mixer.",
+                "Blends 15 coats (Wheel color, MMB pick, R strip).",
             ),
             HeldRelic::SuitRadio => Self::new(
                 "COMMS",
@@ -187,7 +187,7 @@ impl RelicDossier {
             HeldRelic::TitaniumBillet => Self::new(
                 "REFINED ALLOY",
                 "Refined aerospace-grade titanium ingot.",
-                "Forges titanium hull plates & EVA Multi-Tools.",
+                "Forges titanium hull plates & EVA Core Drills.",
             ),
             HeldRelic::ArcFurnace => Self::new(
                 "FABRICATION",

@@ -96,7 +96,7 @@ fn wall_display_overlay_opens_types_switches_tone_and_commits_to_terrain_block()
 
     let (eye, dir) = avatar.sight_cone().gaze(|e, d| (e, d));
     let hit = world.aimed_surface_face(eye, dir);
-    let grip = crate::multi_tool::GripManifest::new(avatar.snapshot_manifest()).palm_free_on_side(1.0);
+    let grip = crate::tool_belt::GripManifest::new(avatar.snapshot_manifest()).palm_free_on_side(1.0);
     let surface = HeadlessSurface::hd(Rc::new(RefCell::new(Vec::new())));
     let mut overlay = WallDisplayOverlay::closed();
     assert!(

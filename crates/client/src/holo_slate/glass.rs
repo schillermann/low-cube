@@ -139,10 +139,10 @@ impl<'a> SlateProjection<'a> {
         let preview_frame = slate.shifted(0.160, 0.036, -0.022).yawed(self.cursor_and_spin.1).scaled(1.25);
         entry.product().figure(entry.print_mold(armed_mold)).emit_showcase(&preview_frame, target);
 
-        let mode_caption = if entry.world_printable() {
-            "MULTI-TOOL HOLO PRINT"
+        let mode_caption = if entry.product().placeable_block() && !entry.product().block_medium().hand_placed() {
+            "FRAME ASSEMBLY"
         } else {
-            "DIRECT FABRICATION"
+            "FIELD FABRICATION"
         };
         DaylightInk::new(SlabInk::body(Vec3::new(0.46, 0.94, 1.0))).center(mode_caption, 0.156, -0.060, slate, target);
         entry.product().dossier().emit_slate_brief(0.156, -0.078, slate, target);

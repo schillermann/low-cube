@@ -126,16 +126,6 @@ impl AvatarPresence for EmbodiedAvatar {
         }
     }
 
-    fn emit_tool_hologram(&self, sight: Option<SightMode>, hologram: crate::attire::ToolHologram, target: &mut dyn MeshTarget) {
-        let resolved = match sight {
-            Some(SightMode::FirstPersonSight) => return,
-            Some(explicit) => explicit,
-            None if self.body.hull_camera_lens().is_some() => SightMode::LookingGlassSight,
-            None => self.bearing.sight(),
-        };
-        self.gear_stage().emit_tool_hologram(&self.visual_pose(), resolved, hologram, target);
-    }
-
     fn tool_muzzle(&self) -> Option<Vec3> {
         let sight = if self.body.hull_camera_lens().is_some() {
             SightMode::LookingGlassSight

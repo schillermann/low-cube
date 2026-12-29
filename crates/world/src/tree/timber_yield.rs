@@ -21,12 +21,12 @@ pub enum TimberYield {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SurfaceFind {
     EmptyHanded,
-    RigWrench,
+    CoreDrill,
     SuitRadio,
     TitaniumBillet,
     CarbideBore,
     PlasmaCutter,
-    PigmentNozzle,
+    CoatGun,
     PigmentCanister(SurfaceCoat),
     MagBoots,
     EvaJetpack,
@@ -45,12 +45,12 @@ impl SurfaceFind {
     pub const fn code(self) -> u8 {
         match self {
             Self::EmptyHanded => 0,
-            Self::RigWrench => 1,
+            Self::CoreDrill => 1,
             Self::SuitRadio => 2,
             Self::TitaniumBillet => 3,
             Self::CarbideBore => 4,
             Self::PlasmaCutter => 5,
-            Self::PigmentNozzle => 6,
+            Self::CoatGun => 6,
             Self::PigmentCanister(coat) if coat.painted() => 6 + coat.code(),
             Self::PigmentCanister(_) => 0,
             Self::LooseBlock(medium) => 16 + medium.code(),
@@ -64,12 +64,12 @@ impl SurfaceFind {
     /// Reconstructs a `SurfaceFind` from its compact 1-byte chronicle identifier.
     pub const fn from_code(code: u8) -> Self {
         match code {
-            1 => Self::RigWrench,
+            1 => Self::CoreDrill,
             2 => Self::SuitRadio,
             3 => Self::TitaniumBillet,
             4 => Self::CarbideBore,
             5 => Self::PlasmaCutter,
-            6 => Self::PigmentNozzle,
+            6 => Self::CoatGun,
             7..=14 => Self::PigmentCanister(SurfaceCoat::from_code(code - 6)),
             16..=63 => Self::LooseBlock(BlockMedium::from_code(code - 16)),
             64 => Self::MagBoots,

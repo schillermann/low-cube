@@ -31,7 +31,7 @@ fn test_multiplayer_lava_death_while_digging_aborts_cracks_attire_and_respawn_re
     // Guest holds ExcavatedEarth + RigWrench above lava and scars the -Z shaft wall with the Multi-Tool
     let ledge = guest_planet.constrain_to_surface(Vec3::new(2.25, 15.0, 0.25), 0.0);
     let mut lava_avatar = PlanetaryAvatar::at(Vec3::new(0.50, core_y + 1.6, 0.50));
-    lava_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::RigWrench));
+    lava_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::ExcavatedEarth, HeldRelic::CoreDrill));
     let _ = lava_avatar.use_left_hand(&mut guest_planet);
     lava_avatar.sync_world_presence(&mut guest_planet);
     for _ in 0..3 {

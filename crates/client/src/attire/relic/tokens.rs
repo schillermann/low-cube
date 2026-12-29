@@ -15,7 +15,7 @@ impl RelicTokenLexicon for RelicLexicon {
         match key.as_str() {
             "camera" | "fieldcamera" => Some(HeldRelic::FieldCamera),
             "stoneblock" | "quarriedstone" | "stone" => Some(HeldRelic::QuarriedStone),
-            "rigwrench" | "wrench" | "montagewerkzeug" | "multitool" => Some(HeldRelic::RigWrench),
+            "coredrill" | "drill" | "kernbohrer" => Some(HeldRelic::CoreDrill),
             "suitradio" | "radio" | "transceiver" | "funkgeraet" => Some(HeldRelic::SuitRadio),
             "earthblock" | "excavatedearth" | "earth" | "dirt" | "regolith" => Some(HeldRelic::ExcavatedEarth),
             "woodblock" | "timberblock" | "timber" => Some(HeldRelic::TimberBlock),
@@ -54,7 +54,7 @@ impl RelicTokenLexicon for RelicLexicon {
             "thermalfin" | "scalableradiator" | "kuehlfinne" => Some(HeldRelic::ThermalFin),
             "carbidebore" | "carbide" | "stonecutter" | "steinaufsatz" => Some(HeldRelic::CarbideBore),
             "plasmacutter" | "plasma" | "plasmabrenner" | "plasmaaufsatz" => Some(HeldRelic::PlasmaCutter),
-            "pigmentnozzle" | "coatnozzle" | "paintnozzle" | "farbaufsatz" | "lackieraufsatz" => Some(HeldRelic::PigmentNozzle),
+            "coatgun" | "spraygun" | "paintgun" | "lackierpistole" => Some(HeldRelic::CoatGun),
             "armoredviewport" | "viewport" | "sichtluke" | "visor" => Some(HeldRelic::ArmoredViewport),
             "landingleg" | "landingstrut" | "landebein" | "stuetze" => Some(HeldRelic::LandingLeg),
             "cockpithatch" | "hatch" | "einstiegsluke" | "luke" => Some(HeldRelic::CockpitHatch),

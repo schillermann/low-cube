@@ -90,10 +90,6 @@ impl BlueprintEntry {
         self.batch_yield
     }
 
-    pub const fn world_printable(self) -> bool {
-        self.product.placeable_block()
-    }
-
     pub fn print_mold(self, shape: BlockMold) -> BlockMold {
         shape.in_medium(self.product.block_medium())
     }
@@ -104,21 +100,7 @@ impl BlueprintEntry {
         })
     }
 
-    /// Consumes ingredients for direct holographic world printing without adding a redundant block to the satchel.
-    pub fn consume_for_world_print(self, manifest: SatchelManifest) -> Option<SatchelManifest> {
-        if !self.affordable_in(&manifest) {
-            return None;
-        }
-        let mut next = manifest;
-        for (item, need) in self.ingredients {
-            if need > 0 {
-                next.deduct_code_if_present(item.code(), u32::from(need));
-            }
-        }
-        Some(next)
-    }
-
-    /// Fabricates a handheld device or refined billet directly into the survivor satchel via authoritative `RecipeLedger`.
+    /// Fabricates a handheld device, block, or refined billet into the survivor satchel via authoritative `RecipeLedger`.
     pub fn fabricate_into_satchel(self, manifest: SatchelManifest) -> Option<SatchelManifest> {
         let mut next = manifest;
         next.apply_recipe(self.recipe_idx).then_some(next)
@@ -145,7 +127,7 @@ pub trait SlateCatalog {
 }
 
 const EVA_ENTRIES: [BlueprintEntry; 4] = [
-    BlueprintEntry::new(17, HeldRelic::RigWrench, 1, [(HeldRelic::TitaniumBillet, 1), (HeldRelic::CopperOre, 1)]),
+    BlueprintEntry::new(17, HeldRelic::CoreDrill, 1, [(HeldRelic::TitaniumBillet, 1), (HeldRelic::CopperOre, 1)]),
     BlueprintEntry::new(18, HeldRelic::SuitRadio, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
     BlueprintEntry::new(7, HeldRelic::FieldCamera, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
     BlueprintEntry::new(2, HeldRelic::VehicleBlueprint, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::QuarriedStone, 1)]),

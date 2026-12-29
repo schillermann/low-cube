@@ -113,7 +113,7 @@ fn test_escape_key_opens_menu_character_stage_and_keybinding_settings() {
     menu.move_cursor(ScreenPoint::new(-0.59, -0.70));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
     avatar.emit_appearance(&mut empty_fem);
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
     avatar.emit_appearance(&mut held_fem);
     assert!(held_fem.count() > empty_fem.count(), "Switching gender in Character Studio must preserve EVA tool held in hand");

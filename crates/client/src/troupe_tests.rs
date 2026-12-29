@@ -184,7 +184,7 @@ fn test_satchel_open_shows_eva_tools_behind_and_outside_satchel_without_overlap(
     assert!(armed.view_projection_matrix(16.0 / 9.0) == vp && armed.dispatch_wardrobe_key(KeyCode::Escape) && !armed.dispatch_wardrobe_key(KeyCode::Escape));
 
     let mut dual_wrenches = PlanetaryAvatar::at(spawn);
-    dual_wrenches.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::RigWrench));
+    dual_wrenches.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::CoreDrill));
     let (mut initial_mesh, mut unpacked_mesh) = (QuadLedger::empty(), QuadLedger::empty());
     dual_wrenches.emit_appearance(&mut initial_mesh);
     assert!(dual_wrenches.dispatch_wardrobe_key(KeyCode::KeyQ) && dual_wrenches.dispatch_wardrobe_key(KeyCode::KeyE));
@@ -209,7 +209,7 @@ fn test_multiplayer_companion_figure_renders_ore_relics_and_live_host_guest_sync
     let mut host_avatar = PlanetaryAvatar::at(spawn);
     let mut guest_avatar = PlanetaryAvatar::at(spawn + Vec3::X * 1.5);
     host_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::GoldOre, HeldRelic::CopperOre));
-    guest_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::IronOre, HeldRelic::RigWrench));
+    guest_avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::IronOre, HeldRelic::CoreDrill));
 
     for _ in 0..8 {
         host_avatar.sync_world_presence(&mut host_planet);

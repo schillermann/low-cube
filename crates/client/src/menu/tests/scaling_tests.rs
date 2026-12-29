@@ -125,7 +125,7 @@ fn test_viewport_edge_chrome_stays_pinned_to_real_screen_edges_on_fullscreen_ult
 fn test_cargo_pod_opens_on_free_hand_click_and_scales_clicks_on_fullscreen_ultrawide() {
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = PlanetaryAvatar::at(world.constrain_to_surface(Vec3::new(1.25, 22.0, 2.25), 1.0));
-    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::RigWrench, HeldRelic::EmptyPalm));
+    avatar.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
     avatar.rotate_degrees(0.0, 48.0);
     let (eye, fwd, foot, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     assert!(world.place_molded_surface_block(eye, fwd, foot, BlockMold::cube().in_medium(BlockMedium::CargoPod)));

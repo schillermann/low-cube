@@ -10,9 +10,8 @@ mod tools;
 use world::{BlockMedium, BlockMold, SurfaceCoat, SurfaceFind};
 pub use super::rhythm::MartialStyle;
 pub use mesh::RelicFigure;
-pub use nozzle::ToolNozzle;
+pub use nozzle::DrillBit;
 pub use temper::ToolCondition;
-pub use tools::ToolHologram;
 pub(super) use tools::ToolSculpture;
 use lexicon::RelicLexicon;
 pub use lexicon::RelicDossier;
@@ -24,7 +23,7 @@ use tokens::RelicTokenLexicon;
 pub enum HeldRelic {
     EmptyPalm,
     QuarriedStone,
-    RigWrench,
+    CoreDrill,
     SuitRadio,
     ExcavatedEarth,
     TimberBlock,
@@ -65,7 +64,7 @@ pub enum HeldRelic {
     ThermalFin,
     CarbideBore,
     PlasmaCutter,
-    PigmentNozzle,
+    CoatGun,
     ArmoredViewport,
     LandingLeg,
     CockpitHatch,
@@ -120,7 +119,7 @@ impl HeldRelic {
     pub fn parse_token(&self, token: &str) -> Option<Self> { RelicLexicon::new(*self).parse(token) }
     pub const fn gripped(self) -> bool { !matches!(self, Self::EmptyPalm) }
     pub const fn free_palm(self) -> bool { matches!(self, Self::EmptyPalm) }
-    pub const fn right_hand_tool(self) -> bool { matches!(self, Self::RigWrench | Self::WeldTorch) }
+    pub const fn right_hand_tool(self) -> bool { matches!(self, Self::CoreDrill | Self::WeldTorch | Self::CoatGun) }
     pub const fn welding_torch(self) -> bool { matches!(self, Self::WeldTorch) }
     pub const fn offhand_defense(self) -> bool { false }
     pub const fn fits_hand(self, side: f32) -> bool {
