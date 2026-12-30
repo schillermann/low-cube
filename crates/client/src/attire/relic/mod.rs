@@ -6,12 +6,14 @@ mod plinth;
 mod temper;
 mod tokens;
 mod tools;
+mod torch_grade;
 
 use world::{BlockMedium, BlockMold, SurfaceCoat, SurfaceFind};
 pub use super::rhythm::MartialStyle;
 pub use mesh::RelicFigure;
 pub use nozzle::DrillBit;
 pub use temper::ToolCondition;
+pub use torch_grade::TorchGrade;
 pub(super) use tools::ToolSculpture;
 use lexicon::RelicLexicon;
 pub use lexicon::RelicDossier;
@@ -91,10 +93,12 @@ pub enum HeldRelic {
     UnnHatch,
     BelterHatch,
     CommercialHatch,
+    ArcCapacitor,
+    PlasmaManifold,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 70;
+    pub const COUNT: usize = 72;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]

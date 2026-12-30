@@ -5,7 +5,7 @@ use super::super::plinth::SquarePlinth;
 use super::super::temper::ToolCondition;
 use super::ToolSculpt;
 
-/// Standalone *The Expanse* industrial EVA arc-welding torch (`WeldTorch`) sculpted in 3D (`2` fields).
+/// Standalone *The Expanse* industrial EVA fastener driver & arc-welding torch (`WeldTorch`) sculpted in 3D (`2` fields).
 ///
 /// Modeled after rugged Belt / MCRN EVA hull-welding torches (bulky charcoal-gunmetal transformer body,
 /// underslung copper-banded capacitor cell, ceramic heat-shield shroud, twin angled copper-alloy

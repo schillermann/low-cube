@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.238.0] - 2026-12-30
+
+### Added
+- Added craftable Expanse `WeldTorch` upgrade modules: UNN `ArcCapacitor` Mk.II (code `70`, recipe `58`, `1.6x` assembly speed & `1.35x` cooling) and MCRN `PlasmaManifold` Mk.III (code `71`, recipe `59`, `2.5x` assembly speed & `1.8x` cooling) in `RelicCatalog`, `RecipeLedger`, `HeldRelic`, `TorchGrade`, and `AssemblyBench::TOOLS_SHOP`, with backward-compatible sparse `SatchelManifest` sync and 3D module sculptures.
+- Added zero-traffic local `ToolThermal` heat management (`crates/client/src/tool_belt/thermal.rs`) with grade-scaled cooling and `FeedstockNotice::Overheated` visor alerts in `WeldDeck`.
+- Added root-level implementation roadmap and checklist in `EXPANSE_TOOL_PLAN.md`.
+
+### Changed
+- Restricted `BlockMedium::hand_placed()` to raw materials (`TurfEarth`, `Sand`, `QuarriedStone`, `RawTimber`, `CrustRock`) so refined `PlanedPlanks` place an open `Frame` first and are fastened mechanically by `WeldTorch` (`BlockMedium::timber_framed()`).
+
 ## [0.237.1] - 2026-12-30
 
 ### Fixed

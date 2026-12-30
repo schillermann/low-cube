@@ -65,7 +65,7 @@ pub enum BlockMedium {
 }
 
 impl BlockMedium {
-    /// True when this natural or timber material is held directly in hand and placed mechanically in one click.
+    /// True when this raw natural material is held directly in hand and placed mechanically in one click.
     pub const fn hand_placed(self) -> bool {
         matches!(
             self,
@@ -73,12 +73,16 @@ impl BlockMedium {
                 | Self::Sand
                 | Self::QuarriedStone
                 | Self::RawTimber
-                | Self::PlanedPlanks
                 | Self::CrustRock
         )
     }
 
-    /// True when this structural aerospace or station hardware block places an open metal skeleton (`Frame`) first
+    /// True when this refined timber block is framed first and fastened mechanically by the assembly driver.
+    pub const fn timber_framed(self) -> bool {
+        matches!(self, Self::PlanedPlanks)
+    }
+
+    /// True when this refined or structural block places an open skeleton (`Frame`) first
     /// and is finished with the standalone Expanse `WeldTorch`.
     pub const fn weld_assembled(self) -> bool {
         !self.hand_placed()
@@ -100,9 +104,15 @@ impl BlockMedium {
         )
     }
 
-    /// Welding duration in seconds required by the standalone `WeldTorch` to finish a `Frame` into `Intact`.
+    /// Baseline assembly duration in seconds required by the standalone `WeldTorch` to finish a `Frame` into `Intact`.
     pub const fn weld_duration_secs(self) -> f32 {
-        if self.heavy_machine() { 1.75 } else { 0.32 }
+        if self.heavy_machine() {
+            1.75
+        } else if self.timber_framed() {
+            0.24
+        } else {
+            0.32
+        }
     }
 
     /// Indicates whether placement and removal of this block medium are restricted to the server admin.

@@ -121,6 +121,30 @@ impl ToolSculpture {
             HeldRelic::CoreDrill => self.emit_core_drill(gx, gz, frame, target),
             HeldRelic::CoatGun => CoatGunChassis::new(self.condition).sculpt(gx, gz, frame, target),
             HeldRelic::WeldTorch => WeldTorchChassis::new(self.condition, self.spin > 0.0).sculpt(gx, gz, frame, target),
+            HeldRelic::ArcCapacitor => {
+                let accent = super::torch_grade::TorchGrade::UnnMk2.accent_tint();
+                TaperedPrism::hexagonal(
+                    Vec3::new(gx, 0.052, gz - 0.045),
+                    Vec3::new(gx, 0.052, gz + 0.065),
+                    0.026,
+                    0.024,
+                    accent,
+                )
+                .emit(frame, true, target);
+            }
+            HeldRelic::PlasmaManifold => {
+                let accent = super::torch_grade::TorchGrade::McrnMk3.accent_tint();
+                for side in [-0.020_f32, 0.020] {
+                    TaperedPrism::hexagonal(
+                        Vec3::new(gx + side, 0.056, gz - 0.050),
+                        Vec3::new(gx + side, 0.056, gz + 0.070),
+                        0.018,
+                        0.014,
+                        accent,
+                    )
+                    .emit(frame, true, target);
+                }
+            }
             HeldRelic::SuitRadio => self.emit_suit_radio(gx, gz, frame, target),
             HeldRelic::CarbideBore => {
                 NozzleModule::new(DrillBit::CarbideBore, self.condition).emit(gx, 0.056, gz + 0.01, frame, target);

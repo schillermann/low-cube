@@ -72,6 +72,8 @@ impl SlotBurden {
             | HeldRelic::CarbonSilicate
             | HeldRelic::CarbideBore
             | HeldRelic::PlasmaCutter
+            | HeldRelic::ArcCapacitor
+            | HeldRelic::PlasmaManifold
             | HeldRelic::CoatGun
             | HeldRelic::BlackPigment
             | HeldRelic::WhitePigment

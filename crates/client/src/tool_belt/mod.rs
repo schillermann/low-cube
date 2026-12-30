@@ -8,6 +8,7 @@ mod ports;
 mod projection;
 mod satchel_confirm;
 mod stance;
+mod thermal;
 mod trigger;
 mod weld_action;
 mod weld_projection;

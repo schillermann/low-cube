@@ -69,6 +69,8 @@ impl RecipeLedger {
             55 => Some((67, 1, [(34, 2), (16, 1)])),
             56 => Some((68, 1, [(34, 2), (16, 1)])),
             57 => Some((69, 1, [(34, 2), (16, 1)])),
+            58 => Some((70, 1, [(34, 2), (16, 2)])),
+            59 => Some((71, 1, [(24, 2), (18, 2)])),
             103 => Some((29, 2, [(7, 1), (17, 1)])),
             _ => None,
         }
@@ -144,6 +146,8 @@ impl RecipeLedger {
             "walldisplay" | "digitaldisplay" | "display" | "sign" | "schild" => Some(64),
             "chromasynth" | "chemosynthesizer" | "pigmentmachine" | "farbmaschine" | "chromalab" => Some(65),
             "weldtorch" | "arctorch" | "schweissgeraet" | "schweisser" | "welder" => Some(66),
+            "arccapacitor" | "weldermk2" | "lichtbogenkondensator" => Some(70),
+            "plasmamanifold" | "weldermk3" | "plasmaverteiler" => Some(71),
             "yellowpigment" | "gelbfarbe" | "hazardyellow" => Some(52),
             "bluepigment" | "blaufarbe" | "cobaltblue" => Some(53),
             "greenpigment" | "gruenfarbe" | "oxidegreen" => Some(54),

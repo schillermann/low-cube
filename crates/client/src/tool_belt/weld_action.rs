@@ -1,19 +1,16 @@
 use acoustics::{AcousticWave, MagClampClonk, WeldArcCrackle};
-use glam::Vec3;
 use world::{AimedFace, BlockMedium, BlockMold, HullIntegrity, MeshTarget, PlanetaryWorld};
-use crate::attire::HeldRelic;
+use crate::attire::{HeldRelic, TorchGrade};
 use crate::avatar::Avatar;
 use crate::holo_slate::SightCapture;
-use crate::menu::{PixelStamp, ScreenBounds};
 use super::projection::HoloProjection;
 use super::stance::GripManifest;
+pub use super::thermal::{FeedstockNotice, ToolThermal};
 use super::weld_projection::{
     AlignmentFrameProjection, HandPlaceAcoustic, WeldSeamProjection, WeldTargetBracket,
 };
 
-const FEEDSTOCK_NOTICE_SECS: f32 = 3.5;
-
-/// Polymorphic live electric arc-welding stream driven by the standalone Expanse `WeldTorch` (`0` Option fields).
+/// Polymorphic live assembly/arc-welding stream driven by the standalone Expanse `WeldTorch` (`0` Option fields).
 #[derive(Clone, Copy, Debug)]
 pub enum WeldStream {
     Dormant,
@@ -30,67 +27,30 @@ impl WeldStream {
     pub const fn active(self) -> bool { !matches!(self, Self::Dormant) }
 }
 
-/// Polymorphic Fail-Fast visor alert displayed when welding lacks required hull/machine feedstock (`0` Option fields).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum FeedstockNotice {
-    Silent,
-    Missing { medium: BlockMedium, remaining: f32 },
-}
-
-impl FeedstockNotice {
-    pub const fn silent() -> Self { Self::Silent }
-    pub const fn missing(medium: BlockMedium) -> Self {
-        Self::Missing { medium, remaining: FEEDSTOCK_NOTICE_SECS }
-    }
-
-    #[cfg(test)]
-    pub const fn active(self) -> bool { matches!(self, Self::Missing { .. }) }
-
-    pub fn advance(self, dt: f32) -> Self {
-        match self {
-            Self::Silent => Self::Silent,
-            Self::Missing { medium, remaining } => {
-                let next = remaining - dt.max(0.0);
-                if next <= 0.0 { Self::Silent } else { Self::Missing { medium, remaining: next } }
-            }
-        }
-    }
-
-    pub fn emit_hud(self, target: &mut dyn MeshTarget) {
-        let Self::Missing { medium, .. } = self else { return };
-        let title = HeldRelic::from_medium(medium).title();
-        let headline = format!("WELD HALTED  //  NEED FEEDSTOCK: {title}");
-        let sub = "SMELT OR STOW COMPONENT IN SATCHEL BEFORE WELDING";
-        let pill = ScreenBounds::new(-0.74, -0.58, 0.74, -0.42);
-        pill.emit_framed(Vec3::new(0.14, 0.05, 0.03), Vec3::new(0.98, 0.42, 0.16), 0.006, target);
-        PixelStamp::new(0.0044, 0.0076, Vec3::new(1.00, 0.56, 0.22)).emit_centered(&headline, 0.0, -0.472, target);
-        PixelStamp::new(0.0038, 0.0068, Vec3::new(0.96, 0.88, 0.54)).emit_centered(sub, 0.0, -0.530, target);
-    }
-}
-
-/// Pure-OOP two-class builder & standalone Expanse `WeldTorch` deck (`2` private fields).
+/// Pure-OOP two-class builder & standalone Expanse `WeldTorch` deck (`3` private fields).
 #[derive(Clone, Copy, Debug)]
 pub struct WeldDeck {
     stream: WeldStream,
     notice: FeedstockNotice,
+    thermal: ToolThermal,
 }
 
 impl WeldDeck {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(stream: WeldStream, notice: FeedstockNotice) -> Self {
-        Self { stream, notice }
+    pub const fn new(stream: WeldStream, notice: FeedstockNotice, thermal: ToolThermal) -> Self {
+        Self { stream, notice, thermal }
     }
 
     pub const fn dormant() -> Self {
-        Self::new(WeldStream::dormant(), FeedstockNotice::silent())
+        Self::new(WeldStream::dormant(), FeedstockNotice::silent(), ToolThermal::cold())
     }
 
     pub const fn cease(self) -> Self {
-        Self::new(WeldStream::dormant(), self.notice)
+        Self::new(WeldStream::dormant(), self.notice, self.thermal)
     }
 
     pub fn advance_notice(self, dt: f32) -> Self {
-        Self::new(self.stream, self.notice.advance(dt))
+        Self::new(self.stream, self.notice.advance(dt), self.thermal)
     }
 
     #[cfg(test)]
@@ -100,6 +60,14 @@ impl WeldDeck {
         match self.stream {
             WeldStream::Welding { elapsed, duration, .. } if duration > 0.0 => Some((elapsed / duration).min(1.0)),
             _ => None,
+        }
+    }
+
+    fn play_assembly_cue(medium: BlockMedium) {
+        if medium.timber_framed() {
+            MagClampClonk::hull_lock().thump();
+        } else {
+            WeldArcCrackle::torch().thump();
         }
     }
 
@@ -172,6 +140,12 @@ impl WeldDeck {
     }
 
     fn ignite_torch(&mut self, origin: &mut dyn Avatar, world: &dyn PlanetaryWorld) -> bool {
+        let grade = TorchGrade::from_manifest(&origin.snapshot_manifest());
+        if self.thermal.overheated() {
+            self.stream = WeldStream::Dormant;
+            self.notice = FeedstockNotice::overheated(grade);
+            return false;
+        }
         let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
         let Some(face) = world.aimed_surface_face(eye, forward) else {
             self.stream = WeldStream::Armed;
@@ -191,43 +165,64 @@ impl WeldDeck {
         self.stream = WeldStream::Welding {
             face,
             elapsed: 0.0,
-            duration: medium.weld_duration_secs(),
+            duration: medium.weld_duration_secs() / grade.speed_factor(),
         };
         origin.turn_bit(1.0);
-        WeldArcCrackle::torch().thump();
+        Self::play_assembly_cue(medium);
         false
     }
 
-    /// Advances continuous hold-to-weld progress across one or multiple adjacent skeletons (`0.32s` hull / `1.75s` machine).
-    pub fn step_weld(&mut self, dt: f32, origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool {
+    fn active_target(
+        &mut self,
+        manifest: &world::SatchelManifest,
+        grade: TorchGrade,
+        origin: &mut dyn Avatar,
+        world: &dyn PlanetaryWorld,
+    ) -> Option<(glam::Vec3, glam::Vec3, AimedFace)> {
         if !self.stream.active() {
-            return false;
+            return None;
         }
-        let grip = GripManifest::new(origin.snapshot_manifest());
+        if self.thermal.overheated() {
+            self.stream = WeldStream::Dormant;
+            self.notice = FeedstockNotice::overheated(grade);
+            origin.turn_bit(0.0);
+            return None;
+        }
+        let grip = GripManifest::new(*manifest);
         if origin.satchel_open() || origin.helm_occupied() || !grip.holds_any(HeldRelic::WeldTorch.code()) {
             self.stream = WeldStream::Dormant;
             origin.turn_bit(0.0);
-            return false;
+            return None;
         }
         let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
-        let Some(face) = world.aimed_surface_face(eye, forward) else {
+        let face = world.aimed_surface_face(eye, forward).filter(|_| {
+            world.aimed_surface_integrity(eye, forward).is_some_and(HullIntegrity::weldable)
+        });
+        let Some(face) = face else {
             self.stream = WeldStream::Armed;
             origin.turn_bit(0.0);
+            return None;
+        };
+        if !Self::feedstock_available(origin, face.medium()) {
+            self.stream = WeldStream::Dormant;
+            self.notice = FeedstockNotice::missing(face.medium());
+            origin.turn_bit(0.0);
+            return None;
+        }
+        Some((eye, forward, face))
+    }
+
+    /// Advances continuous hold-to-weld progress across one or multiple adjacent skeletons, scaled by `TorchGrade`.
+    pub fn step_weld(&mut self, dt: f32, origin: &mut dyn Avatar, world: &mut dyn PlanetaryWorld) -> bool {
+        let manifest = origin.snapshot_manifest();
+        let grade = TorchGrade::from_manifest(&manifest);
+        let Some((eye, forward, face)) = self.active_target(&manifest, grade, origin, world) else {
+            self.thermal = self.thermal.cooled(dt, grade);
             return false;
         };
-        if !world.aimed_surface_integrity(eye, forward).is_some_and(HullIntegrity::weldable) {
-            self.stream = WeldStream::Armed;
-            origin.turn_bit(0.0);
-            return false;
-        }
         let medium = face.medium();
-        if !Self::feedstock_available(origin, medium) {
-            self.stream = WeldStream::Dormant;
-            self.notice = FeedstockNotice::missing(medium);
-            origin.turn_bit(0.0);
-            return false;
-        }
-        let duration = medium.weld_duration_secs();
+        self.thermal = self.thermal.warmed(dt, grade);
+        let duration = medium.weld_duration_secs() / grade.speed_factor();
         let next_elapsed = match self.stream {
             WeldStream::Welding { face: prev, elapsed, .. }
                 if prev.surface_point(0.0, 0.0, 0.0).distance_squared(face.surface_point(0.0, 0.0, 0.0)) < 0.04 =>
@@ -235,7 +230,7 @@ impl WeldDeck {
                 elapsed + dt.max(0.0)
             }
             _ => {
-                WeldArcCrackle::torch().thump();
+                Self::play_assembly_cue(medium);
                 dt.max(0.0)
             }
         };

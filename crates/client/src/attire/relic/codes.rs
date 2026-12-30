@@ -73,6 +73,8 @@ impl HeldRelic {
             67 => Self::UnnHatch,
             68 => Self::BelterHatch,
             69 => Self::CommercialHatch,
+            70 => Self::ArcCapacitor,
+            71 => Self::PlasmaManifold,
             _ => Self::EmptyPalm,
         }
     }
@@ -149,6 +151,8 @@ impl HeldRelic {
             Self::UnnHatch => 67,
             Self::BelterHatch => 68,
             Self::CommercialHatch => 69,
+            Self::ArcCapacitor => 70,
+            Self::PlasmaManifold => 71,
         }
     }
 }

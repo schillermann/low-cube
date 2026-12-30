@@ -22,6 +22,8 @@ impl RelicLexicon {
         HeldRelic::CoatGun,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
+        HeldRelic::ArcCapacitor,
+        HeldRelic::PlasmaManifold,
         HeldRelic::BlackPigment,
         HeldRelic::WhitePigment,
         HeldRelic::RedPigment,
@@ -99,6 +101,8 @@ impl RelicLexicon {
                 | HeldRelic::CoatGun
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
+                | HeldRelic::ArcCapacitor
+                | HeldRelic::PlasmaManifold
                 | HeldRelic::BlackPigment
                 | HeldRelic::WhitePigment
                 | HeldRelic::RedPigment
@@ -124,6 +128,8 @@ impl RelicLexicon {
                 | HeldRelic::CoatGun
                 | HeldRelic::CarbideBore
                 | HeldRelic::PlasmaCutter
+                | HeldRelic::ArcCapacitor
+                | HeldRelic::PlasmaManifold
                 | HeldRelic::SuitRadio
                 | HeldRelic::FieldCamera
                 | HeldRelic::VehicleBlueprint
@@ -206,6 +212,8 @@ impl RelicLexicon {
             HeldRelic::WallDisplay => "WALL DISPLAY",
             HeldRelic::ChromaSynth => "HULL COAT UNIT",
             HeldRelic::WeldTorch => "EVA ARC TORCH",
+            HeldRelic::ArcCapacitor => "ARC CAPACITOR MK.II",
+            HeldRelic::PlasmaManifold => "PLASMA MANIFOLD MK.III",
         }
     }
 

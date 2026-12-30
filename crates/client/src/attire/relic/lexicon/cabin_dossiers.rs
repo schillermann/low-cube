@@ -98,9 +98,19 @@ impl CabinDossierCatalog {
                 "Equip in [EVA SUIT] to resist hard-burn G-forces.",
             )),
             HeldRelic::WeldTorch => Some(RelicDossier::new(
-                "EVA WELDING",
-                "Expanse handheld twin-jaw electric arc torch.",
-                "Welds hull skeletons & repairs EVA hull breaches.",
+                "EVA ASSEMBLY",
+                "Expanse handheld fastener driver & twin-jaw arc torch.",
+                "Fastens plank frames, welds hull skeletons & repairs breaches.",
+            )),
+            HeldRelic::ArcCapacitor => Some(RelicDossier::new(
+                "TORCH MK.II",
+                "UNN high-current arc capacitor & cyan cooling shroud.",
+                "Upgrades EVA Arc Torch to 1.6x speed & 1.35x cooling.",
+            )),
+            HeldRelic::PlasmaManifold => Some(RelicDossier::new(
+                "TORCH MK.III",
+                "MCRN twin plasma manifold with vacuum heat-pipe collar.",
+                "Upgrades EVA Arc Torch to 2.5x speed & 1.8x cooling.",
             )),
             HeldRelic::BlackPigment
             | HeldRelic::WhitePigment

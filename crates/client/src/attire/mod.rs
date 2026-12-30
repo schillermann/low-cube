@@ -53,7 +53,7 @@ pub use pose::{
 };
 pub use pouch::BeltSatchel;
 pub use proportion::{BodyRegion, CrewPhysique, PartProportion};
-pub use relic::{DrillBit, HeldRelic, MartialStyle};
+pub use relic::{DrillBit, HeldRelic, MartialStyle, TorchGrade};
 #[cfg(test)]
 pub use relic::ToolCondition;
 pub use rhythm::StrideRhythm;

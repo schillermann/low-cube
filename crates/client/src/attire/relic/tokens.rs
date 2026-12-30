@@ -74,6 +74,8 @@ impl RelicTokenLexicon for RelicLexicon {
             "walldisplay" | "digitaldisplay" | "display" | "sign" | "schild" => Some(HeldRelic::WallDisplay),
             "chromasynth" | "chemosynthesizer" | "pigmentmachine" | "farbmaschine" | "chromalab" => Some(HeldRelic::ChromaSynth),
             "weldtorch" | "arctorch" | "schweissgeraet" | "schweisser" | "welder" => Some(HeldRelic::WeldTorch),
+            "arccapacitor" | "weldermk2" | "lichtbogenkondensator" => Some(HeldRelic::ArcCapacitor),
+            "plasmamanifold" | "weldermk3" | "plasmaverteiler" => Some(HeldRelic::PlasmaManifold),
             "blackpigment" | "schwarzfarbe" | "matteblack" => Some(HeldRelic::BlackPigment),
             "whitepigment" | "weissfarbe" | "ceramicwhite" => Some(HeldRelic::WhitePigment),
             "redpigment" | "rotfarbe" | "signalred" => Some(HeldRelic::RedPigment),

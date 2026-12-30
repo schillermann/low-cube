@@ -123,8 +123,10 @@ const AVIONICS_SHOP: [ShopRecipe; 7] = [
     ShopRecipe::new(15, HeldRelic::BlackBoxPod, 1, &[(HeldRelic::AlloyHull, 1), (HeldRelic::CopperOre, 1)]),
 ];
 
-const TOOLS_SHOP: [ShopRecipe; 4] = [
+const TOOLS_SHOP: [ShopRecipe; 6] = [
     ShopRecipe::new(54, HeldRelic::WeldTorch, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
+    ShopRecipe::new(58, HeldRelic::ArcCapacitor, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 2)]),
+    ShopRecipe::new(59, HeldRelic::PlasmaManifold, 1, &[(HeldRelic::TitaniumHull, 2), (HeldRelic::GoldOre, 2)]),
     ShopRecipe::new(30, HeldRelic::CarbideBore, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
     ShopRecipe::new(31, HeldRelic::PlasmaCutter, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 2)]),
     ShopRecipe::new(32, HeldRelic::CoatGun, 1, &[(HeldRelic::AlloyHull, 1), (HeldRelic::CopperOre, 2)]),

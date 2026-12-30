@@ -32,6 +32,8 @@ pub enum SurfaceFind {
     EvaJetpack,
     GCompressionVest,
     WeldTorch,
+    ArcCapacitor,
+    PlasmaManifold,
     LooseBlock(BlockMedium),
 }
 
@@ -58,6 +60,8 @@ impl SurfaceFind {
             Self::EvaJetpack => 65,
             Self::GCompressionVest => 66,
             Self::WeldTorch => 67,
+            Self::ArcCapacitor => 68,
+            Self::PlasmaManifold => 69,
         }
     }
 
@@ -76,6 +80,8 @@ impl SurfaceFind {
             65 => Self::EvaJetpack,
             66 => Self::GCompressionVest,
             67 => Self::WeldTorch,
+            68 => Self::ArcCapacitor,
+            69 => Self::PlasmaManifold,
             _ => Self::EmptyHanded,
         }
     }
