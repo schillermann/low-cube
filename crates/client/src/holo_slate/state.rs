@@ -1,6 +1,5 @@
 use winit::keyboard::KeyCode;
 use world::SatchelManifest;
-use crate::attire::HeldRelic;
 use crate::controls::{ActionBindings, ControlAction, InputTrigger};
 use super::catalog::{SlateCatalog, SlateCategory};
 
@@ -142,16 +141,9 @@ impl SlateConsole {
             return (self, SlateOutcome::Consumed);
         }
         let entry = entries[cursor % entries.len()];
-        let Some(mut updated) = entry.fabricate_into_satchel(manifest) else {
+        let Some(updated) = entry.fabricate_into_satchel(manifest) else {
             return (self, SlateOutcome::Consumed);
         };
-        if entry.product().placeable_block() {
-            let (right, left) = updated.held_codes();
-            let code = entry.product().code();
-            if left == HeldRelic::EmptyPalm.code() {
-                updated.reconcile_hands(right, code);
-            }
-        }
         (self, SlateOutcome::Fabricated(updated))
     }
 }

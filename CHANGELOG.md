@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.241.0] - 2026-12-30
+
+### Added
+- Replaced the mobile `HoloSlate` `DRIVE` tab with a central read-only `SHOPS` workshop blueprint index (`SlateCategory::WorkshopIndex`, `FabricationStation`, `FabricationOrder`) listing `ArcFurnace`, `AssemblyBench`, and `SuitFoundry` recipes with station tags (`[F]`/`[B]`/`[S]`), requirement badges (`REQ: ARC FURNACE` / `REQ: ASSEMBLY BENCH` / `REQ: SUIT FOUNDRY`), and 8-row scrolling via `SlateFocus`.
+- Added `WeldTorch` directly to the handheld `HoloSlate` `EVA` tab so players can fabricate their core Expanse welding tool in the field for physical `Frame` assembly.
+- Reorganized `AssemblyBench` Machine Shop into 4 balanced divisions (`DRIVES`, `AIRLOCKS`, `AVIONICS`, `TOOLS`) and moved all propulsion drives (`AircraftEngine`, `PropulsionBell`, `PropellantTank`, `ThermalFin`) out of pocket crafting into `DRIVES_SHOP`.
+- Added implementation roadmap and checklist in `EXPANSE_FABRICATION_PLAN.md`.
+
+### Changed
+- Refactored `BlueprintEntry`, `ShopRecipe`, `ShopSelection`, and `ShopRect` for strict Tell-Don't-Ask encapsulation (removing raw getters, boolean-flag constructors, circular imports, and `-er` test helpers).
+
 ## [0.240.0] - 2026-12-30
 
 ### Added

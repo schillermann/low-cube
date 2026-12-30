@@ -9,16 +9,12 @@ use crate::holo_slate::{
 };
 use crate::menu::widget::{AspectCanvas, ScreenPoint};
 use super::catalog::{ShopCategory, ShopSelection};
-use super::state::{ShopClick, ShopRect};
+use super::state::{CYAN, EMERALD, ICE, ORANGE, ShopClick, ShopRect};
 
 const ACTION_PLANE_Z: f32 = 0.0142;
 const FOCUS_GLOW: f32 = -8.36;
 const IDLE_GLOW: f32 = -8.48;
 const WELL_GLOW: f32 = -8.54;
-const ORANGE: Vec3 = Vec3::new(0.96, 0.56, 0.18);
-const CYAN: Vec3 = Vec3::new(0.24, 0.88, 1.00);
-const ICE: Vec3 = Vec3::new(0.92, 0.98, 1.00);
-const EMERALD: Vec3 = Vec3::new(0.26, 0.96, 0.62);
 
 struct ShopContentSlab<'a> {
     contour: SlabContour,
@@ -47,13 +43,13 @@ impl GlassSlab for ShopContentSlab<'_> {
 
         for (idx, &cat) in ShopCategory::ALL.iter().enumerate() {
             let rect = ShopRect::tab(self.contour, idx);
-            let active = self.selection.category() == cat;
+            let active = self.selection.in_category(cat);
             let bg = if active { Vec3::new(0.20, 0.44, 0.64) } else { Vec3::new(0.05, 0.13, 0.22) };
             rect.emit_glow(slate, normal, 0.0140, bg, if active { FOCUS_GLOW } else { IDLE_GLOW }, target);
             rect.emit_centered_label(cat.label(), if active { ORANGE } else { ICE }, slate, target);
         }
 
-        let recipes = self.selection.category().recipes();
+        let recipes = self.selection.recipes();
         for (idx, &recipe) in recipes.iter().enumerate() {
             let rect = ShopRect::row(self.contour, idx);
             let focused = self.selection.matches_row(idx) || rect.contains(self.pointer);
@@ -66,14 +62,14 @@ impl GlassSlab for ShopContentSlab<'_> {
         let preview = ShopRect::new(0.048, -ry + 0.076, rx - 0.022, ry - 0.044);
         preview.emit_glow(slate, normal, 0.0144, Vec3::new(0.02, 0.06, 0.11), WELL_GLOW, target);
         let (pcx, pcy) = preview.center();
-        let stage = slate.shifted(pcx, pcy + 0.036, -0.028).yawed(self.selection.spin()).scaled(1.65);
+        let stage = self.selection.showcase_stage(slate, pcx, pcy);
         selected.emit_showcase(&stage, target);
-        let yield_line = format!("CNC OUTPUT  //  +{} {}", selected.batch_yield(), selected.label());
+        let yield_line = selected.output_caption();
         DaylightInk::new(SlabInk::meta(CYAN)).center(&yield_line, pcx, -ry + 0.116, slate, target);
         selected.emit_brief(pcx, -ry + 0.098, slate, target);
 
-        let fab_btn = ShopRect::button(self.contour, false);
-        let close_btn = ShopRect::button(self.contour, true);
+        let fab_btn = ShopRect::fabricate_button(self.contour);
+        let close_btn = ShopRect::close_button(self.contour);
         let fab_col = if selected.affordable_in(self.manifest) { EMERALD } else { Vec3::new(0.46, 0.62, 0.74) };
         fab_btn.emit_glow(
             slate,
@@ -136,15 +132,15 @@ impl AssemblyBenchPanel {
                 return ShopClick::Tab(cat);
             }
         }
-        for idx in 0..self.selection.category().recipes().len() {
+        for idx in 0..self.selection.recipes().len() {
             if ShopRect::row(contour, idx).contains(pt) {
                 return ShopClick::Select(idx);
             }
         }
-        if ShopRect::button(contour, false).contains(pt) {
+        if ShopRect::fabricate_button(contour).contains(pt) {
             return ShopClick::Fabricate;
         }
-        if ShopRect::button(contour, true).contains(pt) {
+        if ShopRect::close_button(contour).contains(pt) {
             return ShopClick::Close;
         }
         ShopClick::Idle

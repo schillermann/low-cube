@@ -40,9 +40,8 @@ impl AssemblyBenchOverlay {
 
     fn fabricate_selected(&mut self, selection: ShopSelection, avatar: &mut dyn Avatar) {
         let recipe = selection.recipe();
-        if let Some(next_manifest) = recipe.fabricate(avatar.snapshot_manifest()) {
+        if let Some(next_manifest) = recipe.fabricate_into(avatar.snapshot_manifest(), &mut self.pending_recipes) {
             avatar.commit_manifest(next_manifest);
-            self.pending_recipes.push(recipe.recipe_idx());
             MagClampClonk::hull_lock().thump();
         }
     }
@@ -122,10 +121,10 @@ impl OverlayInput for AssemblyBenchOverlay {
         };
         match code {
             KeyCode::KeyA | KeyCode::ArrowLeft => {
-                self.state = self.state.with_selection(sel.with_category(sel.category().prev()));
+                self.state = self.state.with_selection(sel.prev_category());
             }
             KeyCode::KeyD | KeyCode::ArrowRight => {
-                self.state = self.state.with_selection(sel.with_category(sel.category().next()));
+                self.state = self.state.with_selection(sel.next_category());
             }
             KeyCode::KeyW | KeyCode::ArrowUp => {
                 self.state = self.state.with_selection(sel.step_up());

@@ -6,10 +6,10 @@ use crate::menu::ScreenPoint;
 use super::catalog::{ShopCategory, ShopRecipe, ShopSelection};
 
 const SHOP_LIFT_ORIGIN: f32 = 0.45;
-const ORANGE: Vec3 = Vec3::new(0.96, 0.56, 0.18);
-const CYAN: Vec3 = Vec3::new(0.24, 0.88, 1.00);
-const ICE: Vec3 = Vec3::new(0.92, 0.98, 1.00);
-const EMERALD: Vec3 = Vec3::new(0.26, 0.96, 0.62);
+pub(super) const ORANGE: Vec3 = Vec3::new(0.96, 0.56, 0.18);
+pub(super) const CYAN: Vec3 = Vec3::new(0.24, 0.88, 1.00);
+pub(super) const ICE: Vec3 = Vec3::new(0.92, 0.98, 1.00);
+pub(super) const EMERALD: Vec3 = Vec3::new(0.26, 0.96, 0.62);
 
 /// Polymorphic open/closed state of `AssemblyBenchOverlay` (`0` Option fields).
 #[derive(Clone, Copy, Debug)]
@@ -79,9 +79,10 @@ impl ShopRect {
 
     pub(super) fn tab(contour: SlabContour, idx: usize) -> Self {
         let (rx, ry) = contour.measure(|rx, ry| (rx, ry));
-        let span = (0.032 - (-rx + 0.022)) / 3.0;
+        let count = ShopCategory::ALL.len() as f32;
+        let span = (0.032 - (-rx + 0.022)) / count;
         let x0 = -rx + 0.022 + (idx as f32) * span;
-        Self::new(x0, ry - 0.070, x0 + span - 0.005, ry - 0.044)
+        Self::new(x0, ry - 0.070, x0 + span - 0.004, ry - 0.044)
     }
 
     pub(super) fn row(contour: SlabContour, idx: usize) -> Self {
@@ -90,14 +91,16 @@ impl ShopRect {
         Self::new(-rx + 0.022, y1 - 0.0315, 0.032, y1)
     }
 
-    pub(super) fn button(contour: SlabContour, close: bool) -> Self {
+    pub(super) fn fabricate_button(contour: SlabContour) -> Self {
         let (rx, ry) = contour.measure(|rx, ry| (rx, ry));
         let y0 = -ry + 0.036;
-        if close {
-            Self::new(rx - 0.125, y0, rx - 0.022, y0 + 0.028)
-        } else {
-            Self::new(-rx + 0.022, y0, 0.032, y0 + 0.028)
-        }
+        Self::new(-rx + 0.022, y0, 0.032, y0 + 0.028)
+    }
+
+    pub(super) fn close_button(contour: SlabContour) -> Self {
+        let (rx, ry) = contour.measure(|rx, ry| (rx, ry));
+        let y0 = -ry + 0.036;
+        Self::new(rx - 0.125, y0, rx - 0.022, y0 + 0.028)
     }
 
     pub(super) fn contains(self, pt: (f32, f32)) -> bool {

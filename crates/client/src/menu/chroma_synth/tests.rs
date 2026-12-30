@@ -113,10 +113,10 @@ fn glass_slate_moves_pigments_to_chroma_synth_and_lists_machine_in_machines_tab(
         catalog.collect_category(category, &manifest, &mut entries);
         for entry in &entries {
             assert!(
-                entry.product().pigment_coat().is_none(),
+                !entry.pigment_product(),
                 "Pigment canisters must only be synthesized inside ChromaSynth, not Glass Slate"
             );
-            if category == SlateCategory::MachinesHab && entry.product() == HeldRelic::ChromaSynth {
+            if category == SlateCategory::MachinesHab && entry.produces(HeldRelic::ChromaSynth) {
                 found_machine = true;
             }
         }

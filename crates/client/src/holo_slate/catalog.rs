@@ -1,6 +1,11 @@
 use glam::Vec3;
-use world::{BlockMold, SatchelManifest};
-use crate::attire::HeldRelic;
+use world::{BlockMold, MeshTarget, SatchelManifest};
+use crate::attire::{HeldRelic, LimbFrame};
+use super::entries::{
+    COCKPIT_ENTRIES, EVA_ENTRIES, HULL_ENTRIES, MACHINE_ENTRIES, SHOP_INDEX_ENTRIES,
+};
+use super::handheld::{DaylightInk, SlabInk, TabletInk};
+use super::station::{FabricationOrder, FabricationStation};
 
 /// Space-Age fabrication categories displayed as luminous tabs along the frameless glass slate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -9,7 +14,7 @@ pub enum SlateCategory {
     HullParts,
     MachinesHab,
     CockpitRover,
-    Propulsion,
+    WorkshopIndex,
 }
 
 impl SlateCategory {
@@ -19,17 +24,17 @@ impl SlateCategory {
             Self::HullParts,
             Self::MachinesHab,
             Self::CockpitRover,
-            Self::Propulsion,
+            Self::WorkshopIndex,
         ]
     }
 
-    pub const fn index(self) -> usize {
+    const fn index(self) -> usize {
         match self {
             Self::EvaTools => 0,
             Self::HullParts => 1,
             Self::MachinesHab => 2,
             Self::CockpitRover => 3,
-            Self::Propulsion => 4,
+            Self::WorkshopIndex => 4,
         }
     }
 
@@ -47,7 +52,7 @@ impl SlateCategory {
             Self::HullParts => "HULL",
             Self::MachinesHab => "MACHINES",
             Self::CockpitRover => "COCKPIT",
-            Self::Propulsion => "DRIVE",
+            Self::WorkshopIndex => "SHOPS",
         }
     }
 
@@ -57,41 +62,67 @@ impl SlateCategory {
             Self::HullParts => Vec3::new(0.42, 0.88, 1.00),
             Self::MachinesHab => Vec3::new(0.36, 0.98, 0.78),
             Self::CockpitRover => Vec3::new(0.98, 0.78, 0.32),
-            Self::Propulsion => Vec3::new(0.48, 0.86, 1.00),
+            Self::WorkshopIndex => Vec3::new(0.96, 0.64, 0.24),
         }
     }
 }
 
-/// Immutable Space-Age fabrication entry pairing its authoritative recipe index, product, and raw inputs (`4` fields).
+/// Immutable Space-Age blueprint entry pairing its fabrication order, product, and raw inputs (`3` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BlueprintEntry {
-    recipe_idx: u8,
+    order: FabricationOrder,
     product: HeldRelic,
-    batch_yield: u8,
     ingredients: [(HeldRelic, u8); 2],
 }
 
 impl BlueprintEntry {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(
+        order: FabricationOrder,
+        product: HeldRelic,
+        ingredients: [(HeldRelic, u8); 2],
+    ) -> Self {
+        Self { order, product, ingredients }
+    }
+
+    /// Secondary constructor for a field-craftable Glass Slate blueprint.
+    pub const fn field(
         recipe_idx: u8,
         product: HeldRelic,
         batch_yield: u8,
         ingredients: [(HeldRelic, u8); 2],
     ) -> Self {
-        Self { recipe_idx, product, batch_yield, ingredients }
+        Self::new(FabricationOrder::field(recipe_idx, batch_yield), product, ingredients)
     }
 
-    pub const fn product(self) -> HeldRelic {
-        self.product
+    /// Secondary constructor for a read-only stationary workshop blueprint displayed in the `SHOPS` index.
+    pub const fn at_station(
+        recipe_idx: u8,
+        product: HeldRelic,
+        batch_yield: u8,
+        station: FabricationStation,
+        ingredients: [(HeldRelic, u8); 2],
+    ) -> Self {
+        Self::new(FabricationOrder::new(recipe_idx, batch_yield, station), product, ingredients)
     }
 
-    pub const fn batch_yield(self) -> u8 {
-        self.batch_yield
+    pub const fn field_craftable(self) -> bool {
+        self.order.field_craftable()
     }
 
-    pub fn print_mold(self, shape: BlockMold) -> BlockMold {
-        shape.in_medium(self.product.block_medium())
+    #[cfg(test)]
+    pub fn produces(self, relic: HeldRelic) -> bool {
+        self.product == relic
+    }
+
+    #[cfg(test)]
+    pub fn pigment_product(self) -> bool {
+        self.product.pigment_coat().is_some()
+    }
+
+    #[cfg(test)]
+    pub fn built_at(self, station: FabricationStation) -> bool {
+        self.order.built_at(station)
     }
 
     pub fn affordable_in(self, manifest: &SatchelManifest) -> bool {
@@ -100,10 +131,36 @@ impl BlueprintEntry {
         })
     }
 
-    /// Fabricates a handheld device, block, or refined billet into the survivor satchel via authoritative `RecipeLedger`.
+    /// Fabricates a field-craftable item into `manifest` and equips placeable blocks into a free left palm.
     pub fn fabricate_into_satchel(self, manifest: SatchelManifest) -> Option<SatchelManifest> {
-        let mut next = manifest;
-        next.apply_recipe(self.recipe_idx).then_some(next)
+        let mut updated = self.order.execute_on(manifest)?;
+        if self.product.placeable_block() {
+            let (right, left) = updated.held_codes();
+            if left == HeldRelic::EmptyPalm.code() {
+                updated.reconcile_hands(right, self.product.code());
+            }
+        }
+        Some(updated)
+    }
+
+    pub fn row_caption(self, manifest: &SatchelManifest) -> String {
+        let badge = self.order.row_badge(self.affordable_in(manifest));
+        format!("{badge} {}", self.product.title())
+    }
+
+    pub fn emit_showcase(self, stage: &LimbFrame, armed_mold: BlockMold, target: &mut dyn MeshTarget) {
+        let mold = armed_mold.in_medium(self.product.block_medium());
+        self.product.figure(mold).emit_showcase(stage, target);
+    }
+
+    pub fn emit_mode_badge(self, cx: f32, y: f32, slate: &LimbFrame, target: &mut dyn MeshTarget) {
+        let frame_assembled = self.product.placeable_block() && !self.product.block_medium().hand_placed();
+        let caption = self.order.mode_caption(frame_assembled);
+        DaylightInk::new(SlabInk::body(self.order.badge_tint())).center(caption, cx, y, slate, target);
+    }
+
+    pub fn emit_brief(self, cx: f32, top_y: f32, slate: &LimbFrame, target: &mut dyn MeshTarget) {
+        self.product.dossier().emit_slate_brief(cx, top_y, slate, target);
     }
 
     pub fn requirement_caption(self, manifest: &SatchelManifest) -> String {
@@ -119,6 +176,10 @@ impl BlueprintEntry {
         }
         parts.join("  +  ")
     }
+
+    pub fn yield_caption(self) -> String {
+        self.order.yield_caption()
+    }
 }
 
 /// Focused interface supplying categorized Space-Age fabrication blueprints for the frameless glass slate.
@@ -126,48 +187,7 @@ pub trait SlateCatalog {
     fn collect_category(&self, category: SlateCategory, manifest: &SatchelManifest, out: &mut Vec<BlueprintEntry>);
 }
 
-const EVA_ENTRIES: [BlueprintEntry; 4] = [
-    BlueprintEntry::new(17, HeldRelic::CoreDrill, 1, [(HeldRelic::TitaniumBillet, 1), (HeldRelic::CopperOre, 1)]),
-    BlueprintEntry::new(18, HeldRelic::SuitRadio, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
-    BlueprintEntry::new(7, HeldRelic::FieldCamera, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::GoldOre, 1)]),
-    BlueprintEntry::new(2, HeldRelic::VehicleBlueprint, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::QuarriedStone, 1)]),
-];
-
-const HULL_ENTRIES: [BlueprintEntry; 3] = [
-    BlueprintEntry::new(0, HeldRelic::PlankBlock, 4, [(HeldRelic::TimberBlock, 1), (HeldRelic::EmptyPalm, 0)]),
-    BlueprintEntry::new(13, HeldRelic::TitaniumHull, 4, [(HeldRelic::TitaniumBillet, 2), (HeldRelic::IronOre, 1)]),
-    BlueprintEntry::new(1, HeldRelic::CantileverCrane, 1, [(HeldRelic::PlankBlock, 2), (HeldRelic::QuarriedStone, 1)]),
-];
-
-const MACHINE_ENTRIES: [BlueprintEntry; 7] = [
-    BlueprintEntry::new(45, HeldRelic::CargoPod, 1, [(HeldRelic::ExcavatedEarth, 4), (HeldRelic::EmptyPalm, 0)]),
-    BlueprintEntry::new(53, HeldRelic::ChromaSynth, 1, [(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 2)]),
-    BlueprintEntry::new(19, HeldRelic::ArcFurnace, 1, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)]),
-    BlueprintEntry::new(20, HeldRelic::AssemblyBench, 1, [(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 2)]),
-    BlueprintEntry::new(47, HeldRelic::SuitFoundry, 1, [(HeldRelic::TitaniumHull, 2), (HeldRelic::CopperOre, 2)]),
-    BlueprintEntry::new(21, HeldRelic::ElectrolysisPlant, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::CopperOre, 2)]),
-    BlueprintEntry::new(26, HeldRelic::CrewBerth, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::PlankBlock, 2)]),
-];
-
-const COCKPIT_ENTRIES: [BlueprintEntry; 8] = [
-    BlueprintEntry::new(6, HeldRelic::SteeringWheel, 1, [(HeldRelic::CopperOre, 1), (HeldRelic::PlankBlock, 1)]),
-    BlueprintEntry::new(4, HeldRelic::PedalCluster, 1, [(HeldRelic::IronOre, 1), (HeldRelic::CopperOre, 1)]),
-    BlueprintEntry::new(5, HeldRelic::CarWheel, 4, [(HeldRelic::IronOre, 1), (HeldRelic::PlankBlock, 1)]),
-    BlueprintEntry::new(36, HeldRelic::BoardingLadder, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::IronOre, 1)]),
-    BlueprintEntry::new(37, HeldRelic::CrashCouch, 1, [(HeldRelic::TitaniumHull, 2), (HeldRelic::CopperOre, 1)]),
-    BlueprintEntry::new(38, HeldRelic::CabinLight, 2, [(HeldRelic::TitaniumHull, 1), (HeldRelic::CopperOre, 1)]),
-    BlueprintEntry::new(39, HeldRelic::CabinPanel, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::CopperOre, 1)]),
-    BlueprintEntry::new(46, HeldRelic::CabinCabinet, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::IronOre, 1)]),
-];
-
-const PROPULSION_ENTRIES: [BlueprintEntry; 4] = [
-    BlueprintEntry::new(8, HeldRelic::AircraftEngine, 1, [(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)]),
-    BlueprintEntry::new(27, HeldRelic::PropulsionBell, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::GoldOre, 1)]),
-    BlueprintEntry::new(28, HeldRelic::PropellantTank, 1, [(HeldRelic::TitaniumHull, 1), (HeldRelic::IronOre, 1)]),
-    BlueprintEntry::new(29, HeldRelic::ThermalFin, 1, [(HeldRelic::CopperOre, 2), (HeldRelic::CarbonSilicate, 1)]),
-];
-
-/// Complete Space-Age catalog grouping field fabrication blueprints across 5 handheld categories.
+/// Complete Space-Age catalog grouping field fabrication blueprints & stationary workshop references across 5 tabs.
 pub struct SpaceAgeCatalog;
 
 impl SpaceAgeCatalog {
@@ -185,13 +205,13 @@ impl SlateCatalog for SpaceAgeCatalog {
             SlateCategory::HullParts => &HULL_ENTRIES,
             SlateCategory::MachinesHab => &MACHINE_ENTRIES,
             SlateCategory::CockpitRover => &COCKPIT_ENTRIES,
-            SlateCategory::Propulsion => &PROPULSION_ENTRIES,
+            SlateCategory::WorkshopIndex => &SHOP_INDEX_ENTRIES,
         };
         out.extend_from_slice(slice);
     }
 }
 
-/// Pure-OOP `SlateCatalog` decorator floating currently affordable blueprints to the top of each category.
+/// Pure-OOP `SlateCatalog` decorator floating currently affordable field blueprints to the top of each category.
 pub struct ReadyFirstCatalog<C> {
     origin: C,
 }
@@ -206,6 +226,6 @@ impl<C> ReadyFirstCatalog<C> {
 impl<C: SlateCatalog> SlateCatalog for ReadyFirstCatalog<C> {
     fn collect_category(&self, category: SlateCategory, manifest: &SatchelManifest, out: &mut Vec<BlueprintEntry>) {
         self.origin.collect_category(category, manifest, out);
-        out.sort_by_key(|entry| !entry.affordable_in(manifest));
+        out.sort_by_key(|entry| !(entry.field_craftable() && entry.affordable_in(manifest)));
     }
 }

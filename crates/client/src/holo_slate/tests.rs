@@ -4,6 +4,7 @@ use world::{BiomedCubeWorld, CountedMeshTarget, MeshTarget, PlanetaryWorld, Quad
 use crate::attire::{DrillBit, EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarMotor, PlanetaryAvatar, SatchelPort};
 use crate::controls::{ActionBindings, InputTrigger};
+use super::station::FabricationStation;
 use super::{HoloSlateAvatar, ReadyFirstCatalog, SlateCatalog, SlateCategory, SpaceAgeCatalog};
 
 struct VoidTarget;
@@ -157,4 +158,43 @@ fn test_inventory_selects_and_swaps_crafted_core_drill_bits() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
     assert_eq!(avatar.mounted_bit(), DrillBit::CarbideBore);
+}
+
+#[test]
+fn test_glass_slate_crafts_weld_torch_in_eva_tab() {
+    let world = BiomedCubeWorld::barren(16);
+    let mut avatar = equipped_avatar(&world, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]);
+    let weld_before = avatar.snapshot_manifest().count_of(HeldRelic::WeldTorch.code());
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(
+        avatar.snapshot_manifest().count_of(HeldRelic::WeldTorch.code()),
+        weld_before + 1,
+        "WeldTorch must be field-craftable from the Glass Slate EVA tab"
+    );
+}
+
+#[test]
+fn test_shops_index_lists_stationary_workshops_and_blocks_pocket_crafting() {
+    let world = BiomedCubeWorld::barren(16);
+    let mut avatar = equipped_avatar(&world, &[(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 1)]);
+    let alloy_before = avatar.snapshot_manifest().count_of(HeldRelic::AlloyHull.code());
+    // HullParts -> KeyA (EVA) -> KeyA (SHOPS): row 0 is AlloyHull (REQ: ARC FURNACE)
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyC)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyA)));
+    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
+    assert_eq!(
+        avatar.snapshot_manifest().count_of(HeldRelic::AlloyHull.code()),
+        alloy_before,
+        "SHOPS reference entries must never pocket-craft from the handheld Glass Slate"
+    );
+
+    let mut shops = Vec::new();
+    SpaceAgeCatalog::new().collect_category(SlateCategory::WorkshopIndex, &avatar.snapshot_manifest(), &mut shops);
+    assert!(shops.iter().all(|e| !e.field_craftable()), "Every SHOPS entry must be read-only station reference");
+    assert!(shops.iter().any(|e| e.built_at(FabricationStation::ArcFurnace)));
+    assert!(shops.iter().any(|e| e.built_at(FabricationStation::AssemblyBench)));
+    assert!(shops.iter().any(|e| e.built_at(FabricationStation::SuitFoundry)));
 }

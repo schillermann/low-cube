@@ -5,7 +5,7 @@ use crate::avatar::{Avatar, AvatarOptics, AvatarPresence};
 use crate::black_box::PresenceSink;
 use crate::controls::{ActionBindings, InputTrigger};
 use super::catalog::{ReadyFirstCatalog, SlateCatalog, SpaceAgeCatalog};
-use super::glass::SlateProjection;
+use super::glass::{SlateFocus, SlateProjection};
 use super::lift::SlateLift;
 use super::sight::SightCapture;
 use super::state::{SlateConsole, SlateOutcome};
@@ -91,7 +91,12 @@ impl AvatarOptics for HoloSlateAvatar {
         let manifest = self.origin.snapshot_manifest();
         let mut entries = Vec::with_capacity(8);
         self.catalog.collect_category(category, &manifest, &mut entries);
-        SlateProjection::new(category, &entries, (cursor, self.console.spin_phase()), &manifest)
+        SlateProjection::new(
+            category,
+            &entries,
+            SlateFocus::new(cursor, self.console.spin_phase()),
+            &manifest,
+        )
             .emit_for_canvas(&view_frame, frame.dialog_canvas(), self.lift.presentation(), BlockMold::cube(), target);
         let vp = self.origin.view_projection_for_sight(frame.aspect(), SightMode::FirstPersonSight);
         let light = (cam_up * 0.55 - forward * 0.80 + right * 0.20).normalize_or_zero();

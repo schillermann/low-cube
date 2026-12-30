@@ -1,6 +1,7 @@
 mod avatar;
 mod catalog;
 mod cube_logo;
+mod entries;
 mod glass;
 mod handheld;
 mod lift;
@@ -11,6 +12,7 @@ mod slab_bands;
 #[cfg(test)]
 mod slab_tests;
 mod state;
+mod station;
 #[cfg(test)]
 mod tests;
 

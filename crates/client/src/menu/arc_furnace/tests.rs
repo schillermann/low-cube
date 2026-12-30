@@ -182,15 +182,15 @@ fn glass_slate_moves_smelt_recipes_to_arc_furnace_and_keeps_furnace_craftable_fr
     for category in SlateCategory::all() {
         catalog.collect_category(category, &manifest, &mut entries);
         for entry in &entries {
-            assert!(
-                !matches!(
-                    entry.product(),
-                    HeldRelic::AlloyHull | HeldRelic::CarbonSilicate | HeldRelic::TitaniumBillet
-                ),
-                "Smelted alloys/billets ({:?}) must live in ArcFurnace, not Glass Slate",
-                entry.product()
-            );
-            if category == SlateCategory::MachinesHab && entry.product() == HeldRelic::ArcFurnace {
+            if entry.field_craftable() {
+                assert!(
+                    !entry.produces(HeldRelic::AlloyHull)
+                        && !entry.produces(HeldRelic::CarbonSilicate)
+                        && !entry.produces(HeldRelic::TitaniumBillet),
+                    "Smelted alloys/billets must live in ArcFurnace, not field-crafted in Glass Slate"
+                );
+            }
+            if category == SlateCategory::MachinesHab && entry.produces(HeldRelic::ArcFurnace) {
                 found_furnace = true;
             }
         }

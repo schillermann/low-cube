@@ -1,30 +1,33 @@
 use world::{BlockMold, MeshTarget, SatchelManifest};
 use crate::attire::{HeldRelic, LimbFrame};
 
-/// Machine Shop (`AssemblyBench`) fabrication divisions (`PROPULSION`, `AVIONICS`, `TOOLS`).
+/// Machine Shop (`AssemblyBench`) fabrication divisions (`DRIVES`, `AIRLOCKS`, `AVIONICS`, `TOOLS`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShopCategory {
-    Propulsion,
+    Drives,
+    Airlocks,
     Avionics,
     Tools,
 }
 
 impl ShopCategory {
-    pub const ALL: [Self; 3] = [Self::Propulsion, Self::Avionics, Self::Tools];
+    pub const ALL: [Self; 4] = [Self::Drives, Self::Airlocks, Self::Avionics, Self::Tools];
 
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Propulsion => "PROPULSION",
+            Self::Drives => "DRIVES",
+            Self::Airlocks => "AIRLOCKS",
             Self::Avionics => "AVIONICS",
             Self::Tools => "TOOLS",
         }
     }
 
-    pub const fn index(self) -> usize {
+    const fn index(self) -> usize {
         match self {
-            Self::Propulsion => 0,
-            Self::Avionics => 1,
-            Self::Tools => 2,
+            Self::Drives => 0,
+            Self::Airlocks => 1,
+            Self::Avionics => 2,
+            Self::Tools => 3,
         }
     }
 
@@ -38,7 +41,8 @@ impl ShopCategory {
 
     pub const fn recipes(self) -> &'static [ShopRecipe] {
         match self {
-            Self::Propulsion => &PROPULSION_SHOP,
+            Self::Drives => &DRIVES_SHOP,
+            Self::Airlocks => &AIRLOCKS_SHOP,
             Self::Avionics => &AVIONICS_SHOP,
             Self::Tools => &TOOLS_SHOP,
         }
@@ -65,9 +69,11 @@ impl ShopRecipe {
         Self { recipe_idx, product, batch_yield, ingredients }
     }
 
-    pub const fn recipe_idx(self) -> u8 { self.recipe_idx }
-    pub const fn batch_yield(self) -> u8 { self.batch_yield }
     pub fn label(self) -> &'static str { self.product.title() }
+
+    pub fn output_caption(self) -> String {
+        format!("CNC OUTPUT  //  +{} {}", self.batch_yield, self.product.title())
+    }
 
     pub fn affordable_in(self, manifest: &SatchelManifest) -> bool {
         self.ingredients
@@ -75,8 +81,12 @@ impl ShopRecipe {
             .all(|&(item, need)| manifest.count_of(item.code()) >= u32::from(need))
     }
 
-    pub fn fabricate(self, mut manifest: SatchelManifest) -> Option<SatchelManifest> {
-        manifest.apply_recipe(self.recipe_idx).then_some(manifest)
+    pub fn fabricate_into(self, mut manifest: SatchelManifest, pending: &mut Vec<u8>) -> Option<SatchelManifest> {
+        if !manifest.apply_recipe(self.recipe_idx) {
+            return None;
+        }
+        pending.push(self.recipe_idx);
+        Some(manifest)
     }
 
     pub fn stock_caption(self, manifest: &SatchelManifest) -> String {
@@ -101,9 +111,16 @@ impl ShopRecipe {
     }
 }
 
-const PROPULSION_SHOP: [ShopRecipe; 9] = [
+const DRIVES_SHOP: [ShopRecipe; 6] = [
     ShopRecipe::new(10, HeldRelic::RocketNozzle, 2, &[(HeldRelic::AlloyHull, 2), (HeldRelic::GoldOre, 1)]),
     ShopRecipe::new(11, HeldRelic::FusionTorch, 1, &[(HeldRelic::TitaniumBillet, 2), (HeldRelic::GoldOre, 2)]),
+    ShopRecipe::new(27, HeldRelic::PropulsionBell, 1, &[(HeldRelic::TitaniumHull, 1), (HeldRelic::GoldOre, 1)]),
+    ShopRecipe::new(28, HeldRelic::PropellantTank, 1, &[(HeldRelic::TitaniumHull, 1), (HeldRelic::IronOre, 1)]),
+    ShopRecipe::new(29, HeldRelic::ThermalFin, 1, &[(HeldRelic::CopperOre, 2), (HeldRelic::CarbonSilicate, 1)]),
+    ShopRecipe::new(8, HeldRelic::AircraftEngine, 1, &[(HeldRelic::IronOre, 2), (HeldRelic::CopperOre, 2)]),
+];
+
+const AIRLOCKS_SHOP: [ShopRecipe; 7] = [
     ShopRecipe::new(34, HeldRelic::LandingLeg, 2, &[(HeldRelic::TitaniumHull, 2), (HeldRelic::IronOre, 1)]),
     ShopRecipe::new(35, HeldRelic::CockpitHatch, 1, &[(HeldRelic::TitaniumHull, 2), (HeldRelic::CopperOre, 1)]),
     ShopRecipe::new(55, HeldRelic::UnnHatch, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
@@ -150,11 +167,28 @@ impl ShopSelection {
         Self::new(ShopCategory::Tools, 0, 0.3)
     }
 
-    pub const fn category(self) -> ShopCategory { self.category }
-    pub const fn spin(self) -> f32 { self.spin }
-
     pub const fn with_category(self, category: ShopCategory) -> Self {
         Self::new(category, 0, self.spin)
+    }
+
+    pub const fn prev_category(self) -> Self {
+        self.with_category(self.category.prev())
+    }
+
+    pub const fn next_category(self) -> Self {
+        self.with_category(self.category.next())
+    }
+
+    pub fn in_category(self, category: ShopCategory) -> bool {
+        self.category == category
+    }
+
+    pub const fn recipes(self) -> &'static [ShopRecipe] {
+        self.category.recipes()
+    }
+
+    pub fn showcase_stage(self, slate: &LimbFrame, cx: f32, cy: f32) -> LimbFrame {
+        slate.shifted(cx, cy + 0.036, -0.028).yawed(self.spin).scaled(1.65)
     }
 
     pub const fn select_row(self, index: usize) -> Self {

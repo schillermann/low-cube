@@ -3,8 +3,8 @@ use std::rc::Rc;
 use glam::Vec3;
 use winit::keyboard::KeyCode;
 use world::{
-    BiomedCubeWorld, BlockMedium, BlockMold, PlanetaryWorld, Quad, SatchelManifest,
-    WorldEarthworks,
+    BiomedCubeWorld, BlockMedium, BlockMold, CountedMeshTarget, PlanetaryWorld, Quad,
+    SatchelManifest, WorldEarthworks,
 };
 use crate::attire::{EvaAttire, HeldRelic};
 use crate::avatar::{Avatar, AvatarOptics, PlanetaryAvatar, SatchelPort};
@@ -15,9 +15,9 @@ use crate::menu::{OverlayGate, OverlayInput, OverlayStage, OverlayWorldSync};
 use crate::session::HeadlessSurface;
 use super::AssemblyBenchOverlay;
 
-struct QuadCounter(usize);
-impl world::MeshTarget for QuadCounter {
-    fn push_quad(&mut self, _quad: Quad) { self.0 += 1; }
+struct VoidTarget;
+impl world::MeshTarget for VoidTarget {
+    fn push_quad(&mut self, _quad: Quad) {}
 }
 
 fn bench_avatar(world: &dyn PlanetaryWorld, items: &[(HeldRelic, u32)]) -> PlanetaryAvatar {
@@ -58,9 +58,10 @@ fn assembly_bench_opens_and_fabricates_expanse_weld_torch_and_avionics_from_smel
     assert!(overlay.interact_hand(1.0, &surface, &mut avatar, &world));
     assert!(overlay.open());
 
-    let mut ui = QuadCounter(0);
+    let mut sink = VoidTarget;
+    let mut ui = CountedMeshTarget::new(&mut sink);
     overlay.emit_active_ui(&avatar, &mut ui, &mut |_| {});
-    assert!(ui.0 > 40, "AssemblyBench tablet must emit Expanse glass & CNC UI quads");
+    assert!(ui.count() > 40, "AssemblyBench tablet must emit Expanse glass & CNC UI quads");
 
     // Default tab is TOOLS, row 0 is WeldTorch (2 AlloyHull + 1 CopperOre)
     let weld_before = avatar.snapshot_manifest().count_of(HeldRelic::WeldTorch.code());
@@ -69,12 +70,13 @@ fn assembly_bench_opens_and_fabricates_expanse_weld_torch_and_avionics_from_smel
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::WeldTorch.code()), weld_before + 1);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::AlloyHull.code()), 4);
 
-    // Switch to PROPULSION tab (KeyD wraps Tools -> Propulsion), craft RocketNozzle (2 AlloyHull + 1 GoldOre -> +2)
+    // Switch to DRIVES tab (KeyD wraps Tools -> Drives), craft RocketNozzle (2 AlloyHull + 1 GoldOre -> +2)
     overlay.handle_key(KeyCode::KeyD, &surface, &mut avatar);
     overlay.handle_key(KeyCode::Enter, &surface, &mut avatar);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::RocketNozzle.code()), 2);
 
-    // Switch to AVIONICS tab (KeyD -> Avionics), craft FlightConsole (2 AlloyHull + 2 GoldOre -> +1)
+    // Switch through AIRLOCKS -> AVIONICS tab (KeyD x2), craft FlightConsole (2 AlloyHull + 2 GoldOre -> +1)
+    overlay.handle_key(KeyCode::KeyD, &surface, &mut avatar);
     overlay.handle_key(KeyCode::KeyD, &surface, &mut avatar);
     overlay.handle_key(KeyCode::Enter, &surface, &mut avatar);
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::FlightConsole.code()), 1);
@@ -82,21 +84,24 @@ fn assembly_bench_opens_and_fabricates_expanse_weld_torch_and_avionics_from_smel
 }
 
 #[test]
-fn glass_slate_moves_precision_propulsion_avionics_and_tools_to_assembly_bench() {
+fn glass_slate_moves_precision_propulsion_avionics_and_upgrades_to_assembly_bench() {
     let manifest = SatchelManifest::empty();
-    let mut all_slate = Vec::new();
+    let mut field_slate = Vec::new();
     for cat in SlateCategory::all() {
         let mut entries = Vec::new();
         SpaceAgeCatalog::new().collect_category(cat, &manifest, &mut entries);
-        all_slate.extend(entries);
+        field_slate.extend(entries.into_iter().filter(|e| e.field_craftable()));
     }
     for moved in [
-        HeldRelic::WeldTorch,
         HeldRelic::CarbideBore,
         HeldRelic::PlasmaCutter,
         HeldRelic::CoatGun,
         HeldRelic::RocketNozzle,
         HeldRelic::FusionTorch,
+        HeldRelic::PropulsionBell,
+        HeldRelic::PropellantTank,
+        HeldRelic::ThermalFin,
+        HeldRelic::AircraftEngine,
         HeldRelic::FlightConsole,
         HeldRelic::PhosphorConsole,
         HeldRelic::CockpitHatch,
@@ -105,16 +110,20 @@ fn glass_slate_moves_precision_propulsion_avionics_and_tools_to_assembly_bench()
         HeldRelic::ArmoredViewport,
     ] {
         assert!(
-            !all_slate.iter().any(|e| e.product() == moved),
-            "{moved:?} must be fabricated at AssemblyBench Machine Shop, not in Glass Slate"
+            !field_slate.iter().any(|e| e.produces(moved)),
+            "{moved:?} must be fabricated at AssemblyBench Machine Shop, not field-crafted in Glass Slate"
         );
     }
     assert!(
-        all_slate.iter().any(|e| e.product() == HeldRelic::AssemblyBench),
+        field_slate.iter().any(|e| e.produces(HeldRelic::WeldTorch)),
+        "WeldTorch must remain field-craftable from Glass Slate EVA tab for physical Frame assembly"
+    );
+    assert!(
+        field_slate.iter().any(|e| e.produces(HeldRelic::AssemblyBench)),
         "AssemblyBench itself must remain buildable from Glass Slate MACHINES tab"
     );
     assert!(
-        all_slate.iter().any(|e| e.product() == HeldRelic::CantileverCrane),
+        field_slate.iter().any(|e| e.produces(HeldRelic::CantileverCrane)),
         "CantileverRig must remain buildable from Glass Slate HULL tab"
     );
 }

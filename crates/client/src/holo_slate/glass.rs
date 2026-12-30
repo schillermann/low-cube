@@ -8,11 +8,37 @@ use super::slab::{GlassSlab, SlabContour};
 
 const FOCUS_PILL_GLOW: f32 = -8.38;
 
+/// Immutable focus cursor and showcase turntable angle for the Glass Slate (`2` private fields).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SlateFocus {
+    cursor: usize,
+    spin: f32,
+}
+
+impl SlateFocus {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(cursor: usize, spin: f32) -> Self {
+        Self { cursor, spin }
+    }
+
+    const fn selected(self, len: usize) -> usize {
+        self.cursor % len
+    }
+
+    const fn scroll_offset(self, len: usize) -> usize {
+        self.selected(len).saturating_sub(7)
+    }
+
+    fn showcase_frame(self, slate: &LimbFrame) -> LimbFrame {
+        slate.shifted(0.160, 0.036, -0.022).yawed(self.spin).scaled(1.25)
+    }
+}
+
 /// View-space 3D projection rendering the frameless Expanse glass slab, tabs, recipes, and rotating 3D item preview (`4` fields).
 pub(super) struct SlateProjection<'a> {
     category: SlateCategory,
     entries: &'a [BlueprintEntry],
-    cursor_and_spin: (usize, f32),
+    focus: SlateFocus,
     manifest: &'a SatchelManifest,
 }
 
@@ -21,10 +47,10 @@ impl<'a> SlateProjection<'a> {
     pub(super) const fn new(
         category: SlateCategory,
         entries: &'a [BlueprintEntry],
-        cursor_and_spin: (usize, f32),
+        focus: SlateFocus,
         manifest: &'a SatchelManifest,
     ) -> Self {
-        Self { category, entries, cursor_and_spin, manifest }
+        Self { category, entries, focus, manifest }
     }
 
     pub(super) fn emit_for_canvas(
@@ -98,10 +124,11 @@ impl<'a> SlateProjection<'a> {
         if self.entries.is_empty() {
             return;
         }
-        let sel = self.cursor_and_spin.0 % self.entries.len();
+        let sel = self.focus.selected(self.entries.len());
+        let scroll = self.focus.scroll_offset(self.entries.len());
         let normal = contour.normal_on(slate);
-        for (idx, entry) in self.entries.iter().take(8).enumerate() {
-            let row_y = ry - 0.064 - (idx as f32) * 0.034;
+        for (slot, (idx, entry)) in self.entries.iter().enumerate().skip(scroll).take(8).enumerate() {
+            let row_y = ry - 0.064 - (slot as f32) * 0.034;
             let ready = entry.affordable_in(self.manifest);
             let focused = idx == sel;
             if focused {
@@ -115,7 +142,6 @@ impl<'a> SlateProjection<'a> {
                     FOCUS_PILL_GLOW,
                 ));
             }
-            let badge = if ready { "+" } else { "-" };
             let ink_color = if focused && ready {
                 Vec3::new(0.42, 0.96, 1.0)
             } else if focused {
@@ -125,7 +151,7 @@ impl<'a> SlateProjection<'a> {
             } else {
                 Vec3::new(0.46, 0.58, 0.68)
             };
-            let line = format!("{badge} {}", entry.product().title());
+            let line = entry.row_caption(self.manifest);
             DaylightInk::new(SlabInk::row(ink_color)).center(&line, -0.140, row_y, slate, target);
         }
     }
@@ -134,18 +160,12 @@ impl<'a> SlateProjection<'a> {
         if self.entries.is_empty() {
             return;
         }
-        let entry = self.entries[self.cursor_and_spin.0 % self.entries.len()];
+        let entry = self.entries[self.focus.selected(self.entries.len())];
         let ready = entry.affordable_in(self.manifest);
-        let preview_frame = slate.shifted(0.160, 0.036, -0.022).yawed(self.cursor_and_spin.1).scaled(1.25);
-        entry.product().figure(entry.print_mold(armed_mold)).emit_showcase(&preview_frame, target);
-
-        let mode_caption = if entry.product().placeable_block() && !entry.product().block_medium().hand_placed() {
-            "FRAME ASSEMBLY"
-        } else {
-            "FIELD FABRICATION"
-        };
-        DaylightInk::new(SlabInk::body(Vec3::new(0.46, 0.94, 1.0))).center(mode_caption, 0.156, -0.060, slate, target);
-        entry.product().dossier().emit_slate_brief(0.156, -0.078, slate, target);
+        let preview_frame = self.focus.showcase_frame(slate);
+        entry.emit_showcase(&preview_frame, armed_mold, target);
+        entry.emit_mode_badge(0.156, -0.060, slate, target);
+        entry.emit_brief(0.156, -0.078, slate, target);
         let req = entry.requirement_caption(self.manifest);
         let req_ink = if ready {
             Vec3::new(0.34, 0.96, 0.64)
@@ -153,7 +173,7 @@ impl<'a> SlateProjection<'a> {
             Vec3::new(1.0, 0.58, 0.22)
         };
         DaylightInk::new(SlabInk::body(req_ink)).center(&req, 0.156, -0.120, slate, target);
-        let yield_text = format!("YIELD: {}X", entry.batch_yield());
+        let yield_text = entry.yield_caption();
         DaylightInk::new(SlabInk::meta(Vec3::new(0.84, 0.94, 1.0))).center(&yield_text, 0.156, -0.144, slate, target);
     }
 }
