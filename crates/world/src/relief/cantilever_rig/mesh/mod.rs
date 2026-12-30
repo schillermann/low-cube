@@ -1,5 +1,6 @@
 mod boom;
 mod desk;
+mod lattice;
 mod rig_frame;
 mod tower;
 

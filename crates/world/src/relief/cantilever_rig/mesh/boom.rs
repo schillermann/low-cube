@@ -1,9 +1,9 @@
 use glam::Vec3;
 use crate::MeshTarget;
 use super::super::walkway::{
-    ARM_CLEAR_HEIGHT, ARM_FLOOR_THICK, ARM_INNER_HALF, ARM_OUTER_HALF, ARM_ROOF_THICK,
-    PLINTH_HEIGHT, TOWER_HALF,
+    ARM_CLEAR_HEIGHT, ARM_FLOOR_THICK, ARM_OUTER_HALF, ARM_ROOF_THICK, PLINTH_HEIGHT, TOWER_HALF,
 };
+use super::lattice::WallPlane;
 use super::rig_frame::{
     AMBER_GLOW, CYAN_GLOW, HAZARD_AMBER, HAZARD_SHADE, PLINTH_STEEL, RigFrame, RigPart,
     TRUSS_ALLOY, TRUSS_BRIGHT, TRUSS_DARK,
@@ -41,15 +41,16 @@ impl WalkableBoom {
         Self { hoist_elev, arm_len }
     }
 
-    fn emit_side_bay(&self, rig: &RigFrame<'_>, f0: f32, f1: f32, flip: bool, target: &mut dyn MeshTarget) {
-        let z_mid = self.hoist_elev + 0.85;
-        let z_hi = self.hoist_elev + ARM_CLEAR_HEIGHT;
-        let (za, zb) = if flip { (z_mid, z_hi) } else { (z_hi, z_mid) };
-        let tones = (TRUSS_ALLOY, TRUSS_DARK);
-        for sign in [-1.0_f32, 1.0] {
-            let lc = sign * (ARM_INNER_HALF + 0.06);
-            rig.emit_strut((f0, lc, za), (f1, lc, zb), 0.028, tones, target);
-            rig.emit_prism((f1 - 0.03, f1 + 0.03), (lc - 0.05, lc + 0.05), (z_mid, z_hi), TRUSS_ALLOY, TRUSS_DARK, target);
+    fn emit_side_bay(&self, rig: &RigFrame<'_>, f0: f32, f1: f32, target: &mut dyn MeshTarget) {
+        let z_lo = self.hoist_elev;
+        let z_rail_lo = z_lo + 0.86;
+        let z_rail_hi = z_lo + 0.92;
+        let z_hi = z_lo + ARM_CLEAR_HEIGHT;
+        for side in [-1.0_f32, 1.0] {
+            let plane = WallPlane::boom(side);
+            plane.emit_cross(rig, (f0, f1), (z_lo + 0.04, z_rail_lo), 0.024, target);
+            plane.emit_cross(rig, (f0, f1), (z_rail_hi, z_hi - 0.04), 0.026, target);
+            plane.emit_chord(rig, (f1 - 0.03, f1 + 0.03), (z_lo, z_hi), (TRUSS_ALLOY, TRUSS_DARK), target);
         }
     }
 }
@@ -62,16 +63,17 @@ impl RigPart for WalkableBoom {
         let roof_lo = hz + ARM_CLEAR_HEIGHT;
         let roof_hi = roof_lo + ARM_ROOF_THICK;
 
-        // Solid walkable steel corridor floor and pressurized roof deck.
+        // Solid walkable steel corridor floor and roof deck.
         rig.emit_prism((start_f, end_f), (-ARM_OUTER_HALF, ARM_OUTER_HALF), (hz - ARM_FLOOR_THICK, hz), TRUSS_ALLOY, TRUSS_DARK, target);
         rig.emit_prism((start_f, end_f), (-ARM_OUTER_HALF, ARM_OUTER_HALF), (roof_lo, roof_hi), TRUSS_ALLOY, TRUSS_DARK, target);
 
-        // Waist-high solid side kick-walls and top longitudinal side chords framing the open-view trusses.
-        for sign in [-1.0_f32, 1.0] {
-            let (l0, l1) = if sign > 0.0 { (ARM_INNER_HALF, ARM_OUTER_HALF) } else { (-ARM_OUTER_HALF, -ARM_INNER_HALF) };
-            rig.emit_prism((start_f, end_f), (l0, l1), (hz, hz + 0.85), TRUSS_DARK, PLINTH_STEEL, target);
-            rig.emit_prism((start_f, end_f), (l0, l1), (hz + 0.85, hz + 0.92), HAZARD_AMBER, HAZARD_SHADE, target);
-            rig.emit_prism((start_f, end_f), (l0, l1), (roof_lo - 0.06, roof_lo), TRUSS_BRIGHT, TRUSS_ALLOY, target);
+        // Open-side longitudinal toe-chords, waist safety handrails, top chords, and start stanchions.
+        for side in [-1.0_f32, 1.0] {
+            let plane = WallPlane::boom(side);
+            plane.emit_chord(rig, (start_f, end_f), (hz, hz + 0.06), (TRUSS_ALLOY, TRUSS_DARK), target);
+            plane.emit_chord(rig, (start_f, end_f), (hz + 0.86, hz + 0.92), (HAZARD_AMBER, HAZARD_SHADE), target);
+            plane.emit_chord(rig, (start_f, end_f), (roof_lo - 0.06, roof_lo), (TRUSS_BRIGHT, TRUSS_ALLOY), target);
+            plane.emit_chord(rig, (start_f, start_f + 0.06), (hz, roof_lo), (TRUSS_ALLOY, TRUSS_DARK), target);
         }
 
         // Open-frame aerospace side truss bays & interior ceiling strip lights.
@@ -81,7 +83,7 @@ impl RigPart for WalkableBoom {
         for idx in 0..bays {
             let f0 = start_f + (idx as f32) * step;
             let f1 = f0 + step;
-            self.emit_side_bay(rig, f0, f1, idx % 2 == 0, target);
+            self.emit_side_bay(rig, f0, f1, target);
             let mid = (f0 + f1) * 0.5;
             rig.emit_glow_cube((mid - 0.14, mid + 0.14), (-0.08, 0.08), (roof_lo - 0.03, roof_lo), CYAN_GLOW, 0.78, target);
         }

@@ -1,9 +1,10 @@
 use crate::MeshTarget;
 use crate::block::GridCell;
 use super::super::walkway::{
-    ARM_CLEAR_HEIGHT, ARM_FLOOR_THICK, ARM_INNER_HALF, ARM_ROOF_THICK, DESK_HEIGHT, DOOR_HALF_W,
-    DOOR_HEIGHT, PLINTH_HEIGHT, TOWER_HALF, TOWER_INNER, WELL_FWD, WELL_LAT_MIN,
+    ARM_CLEAR_HEIGHT, ARM_FLOOR_THICK, ARM_ROOF_THICK, DOOR_HEIGHT, PLINTH_HEIGHT, TOWER_HALF,
+    TOWER_INNER, WELL_FWD, WELL_LAT_MIN,
 };
+use super::lattice::{LatticeStack, PortalKnees, WallPlane};
 use super::rig_frame::{
     AMBER_GLOW, CYAN_GLOW, HAZARD_AMBER, HAZARD_SHADE, PLINTH_STEEL, RigFrame, RigPart,
     TRUSS_ALLOY, TRUSS_BRIGHT, TRUSS_DARK,
@@ -56,7 +57,7 @@ impl RigPart for LaunchPlinth {
     }
 }
 
-/// Walkable hollow aerospace gantry tower housing the interior control desk, ladder shaft, and upper landing (`2` fields).
+/// Walkable open-lattice aerospace gantry tower housing the control desk, ladder shaft, and upper landing (`2` fields).
 pub(super) struct HollowTower {
     ground_top: f32,
     hoist_elev: f32,
@@ -73,52 +74,28 @@ impl HollowTower {
             .max(self.ground_top + PLINTH_HEIGHT + ARM_CLEAR_HEIGHT + ARM_ROOF_THICK)
     }
 
-    fn emit_side_walls(&self, rig: &RigFrame<'_>, z_floor: f32, top_z: f32, target: &mut dyn MeshTarget) {
-        let tones = (TRUSS_ALLOY, TRUSS_DARK);
-        for sign in [-1.0_f32, 1.0] {
-            let (l0, l1) = if sign > 0.0 { (TOWER_INNER, TOWER_HALF) } else { (-TOWER_HALF, -TOWER_INNER) };
-            let lc = sign * (TOWER_INNER + 0.06);
-            rig.emit_prism((-TOWER_INNER, TOWER_INNER), (l0, l1), (z_floor, z_floor + 0.85), TRUSS_DARK, PLINTH_STEEL, target);
-            let mut z = z_floor + 0.85;
-            let mut flip = false;
-            while z + 0.15 < top_z - ARM_ROOF_THICK {
-                let zn = (z + 0.90).min(top_z - ARM_ROOF_THICK);
-                rig.emit_prism((-TOWER_INNER, TOWER_INNER), (l0, l1), (zn - 0.06, zn), TRUSS_ALLOY, TRUSS_DARK, target);
-                let (a, b) = if flip { (-TOWER_INNER, TOWER_INNER) } else { (TOWER_INNER, -TOWER_INNER) };
-                rig.emit_strut((a, lc, z), (b, lc, zn), 0.032, tones, target);
-                z = zn;
-                flip = !flip;
-            }
-        }
+    fn emit_rear_lattice(&self, rig: &RigFrame<'_>, z_floor: f32, z_roof: f32, target: &mut dyn MeshTarget) {
+        let rear = WallPlane::tower(-1.0, 0.0);
+        let door_top = (z_floor + DOOR_HEIGHT).min(z_roof);
+        PortalKnees::new(rear, door_top, -0.52, 0.42).emit(rig, target);
+        rear.emit_chord(rig, (-TOWER_INNER, TOWER_INNER), (door_top - 0.08, door_top), (HAZARD_AMBER, HAZARD_SHADE), target);
+        LatticeStack::tower(rear, (door_top, z_roof)).emit(rig, target);
     }
 
-    fn emit_rear_wall(&self, rig: &RigFrame<'_>, z_floor: f32, top_z: f32, target: &mut dyn MeshTarget) {
-        let (f0, f1) = (-TOWER_HALF, -TOWER_INNER);
-        let door_top = z_floor + DOOR_HEIGHT;
-        rig.emit_prism((f0, f1), (-TOWER_INNER, -DOOR_HALF_W), (z_floor, door_top), TRUSS_DARK, PLINTH_STEEL, target);
-        rig.emit_prism((f0, f1), (DOOR_HALF_W, TOWER_INNER), (z_floor, door_top), TRUSS_DARK, PLINTH_STEEL, target);
-        rig.emit_prism((f0 - 0.01, f1 + 0.01), (-DOOR_HALF_W - 0.06, DOOR_HALF_W + 0.06), (door_top, door_top + 0.10), HAZARD_AMBER, HAZARD_SHADE, target);
-        if top_z - ARM_ROOF_THICK > door_top + 0.10 {
-            rig.emit_prism((f0, f1), (-TOWER_INNER, TOWER_INNER), (door_top + 0.10, top_z - ARM_ROOF_THICK), TRUSS_ALLOY, TRUSS_DARK, target);
+    fn emit_front_lattice(&self, rig: &RigFrame<'_>, z_floor: f32, z_roof: f32, target: &mut dyn MeshTarget) {
+        let front = WallPlane::tower(1.0, 0.0);
+        let under_boom = self.hoist_elev.min(z_roof);
+        let waist_z = (z_floor + 0.85).min(under_boom);
+        let obs_top = (z_floor + DOOR_HEIGHT).min(under_boom);
+        LatticeStack::tower(front, (z_floor, waist_z)).emit(rig, target);
+        if obs_top > waist_z + 0.30 {
+            let knee_h = ((obs_top - waist_z) * 0.32).min(0.45);
+            PortalKnees::new(front, waist_z, knee_h, 0.48).emit(rig, target);
+            PortalKnees::new(front, obs_top, -knee_h, 0.48).emit(rig, target);
+            front.emit_chord(rig, (-TOWER_INNER, TOWER_INNER), (obs_top - 0.06, obs_top), (TRUSS_ALLOY, TRUSS_DARK), target);
         }
-    }
-
-    fn emit_front_wall(&self, rig: &RigFrame<'_>, z_floor: f32, top_z: f32, target: &mut dyn MeshTarget) {
-        let (f0, f1) = (TOWER_INNER, TOWER_HALF);
-        let waist_top = z_floor + DESK_HEIGHT;
-        let win_top = z_floor + DOOR_HEIGHT;
-        rig.emit_prism((f0, f1), (-TOWER_INNER, TOWER_INNER), (z_floor, waist_top), TRUSS_DARK, PLINTH_STEEL, target);
-        rig.emit_prism((f0, f1), (-TOWER_INNER, -0.65), (waist_top, win_top), TRUSS_ALLOY, TRUSS_DARK, target);
-        rig.emit_prism((f0, f1), (0.65, TOWER_INNER), (waist_top, win_top), TRUSS_ALLOY, TRUSS_DARK, target);
-        if self.hoist_elev > win_top + 0.04 {
-            rig.emit_prism((f0, f1), (-TOWER_INNER, TOWER_INNER), (win_top, self.hoist_elev), TRUSS_ALLOY, TRUSS_DARK, target);
-        }
-        let portal_top = self.hoist_elev + ARM_CLEAR_HEIGHT;
-        rig.emit_prism((f0, f1), (-TOWER_INNER, -ARM_INNER_HALF), (self.hoist_elev, portal_top), TRUSS_ALLOY, TRUSS_DARK, target);
-        rig.emit_prism((f0, f1), (ARM_INNER_HALF, TOWER_INNER), (self.hoist_elev, portal_top), TRUSS_ALLOY, TRUSS_DARK, target);
-        if top_z - ARM_ROOF_THICK > portal_top + 0.02 {
-            rig.emit_prism((f0, f1), (-TOWER_INNER, TOWER_INNER), (portal_top, top_z - ARM_ROOF_THICK), TRUSS_ALLOY, TRUSS_DARK, target);
-        }
+        LatticeStack::tower(front, (obs_top, under_boom)).emit(rig, target);
+        LatticeStack::tower(front, (self.hoist_elev + ARM_CLEAR_HEIGHT, z_roof)).emit(rig, target);
     }
 
     fn emit_upper_landing(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
@@ -137,17 +114,20 @@ impl RigPart for HollowTower {
     fn emit(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
         let z_floor = self.ground_top + PLINTH_HEIGHT;
         let top_z = self.tower_top();
+        let z_roof = top_z - ARM_ROOF_THICK;
         let (c_lo, c_hi) = (TOWER_INNER, TOWER_HALF);
         for (f0, f1) in [(-c_hi, -c_lo), (c_lo, c_hi)] {
             for (l0, l1) in [(-c_hi, -c_lo), (c_lo, c_hi)] {
                 rig.emit_prism((f0, f1), (l0, l1), (z_floor, top_z), TRUSS_ALLOY, TRUSS_DARK, target);
             }
         }
-        self.emit_side_walls(rig, z_floor, top_z, target);
-        self.emit_rear_wall(rig, z_floor, top_z, target);
-        self.emit_front_wall(rig, z_floor, top_z, target);
+        for ny in [-1.0_f32, 1.0] {
+            LatticeStack::tower(WallPlane::tower(0.0, ny), (z_floor, z_roof)).emit(rig, target);
+        }
+        self.emit_rear_lattice(rig, z_floor, z_roof, target);
+        self.emit_front_lattice(rig, z_floor, z_roof, target);
         self.emit_upper_landing(rig, target);
-        rig.emit_prism((-TOWER_HALF, TOWER_HALF), (-TOWER_HALF, TOWER_HALF), (top_z - ARM_ROOF_THICK, top_z), TRUSS_ALLOY, TRUSS_DARK, target);
+        rig.emit_prism((-TOWER_HALF, TOWER_HALF), (-TOWER_HALF, TOWER_HALF), (z_roof, top_z), TRUSS_ALLOY, TRUSS_DARK, target);
         rig.emit_glow_cube((-0.14, 0.14), (-0.14, 0.14), (top_z, top_z + 0.14), CYAN_GLOW, 0.92, target);
     }
 }

@@ -193,3 +193,59 @@ fn boom_floodlights_aim_at_rocket_and_sweep_with_slew() {
     let (_, u90_d) = beams_90[0].transfer(|o, d, _, _| (o, d));
     assert!(u90_d.z > 0.85 && u90_d.x.abs() < 0.1, "Floodlight beams must rotate 90 degrees with crane slew");
 }
+
+#[test]
+fn crane_tower_and_boom_are_open_on_all_sides_with_diagonal_struts() {
+    struct OpenSideAudit([usize; 5]);
+    impl MeshTarget for OpenSideAudit {
+        fn push_quad(&mut self, quad: Quad) {
+            quad.transfer(|v0, v1, v2, v3, n, _| {
+                let (mut min_f, mut max_f) = (f32::MAX, f32::MIN);
+                let (mut min_l, mut max_l) = (f32::MAX, f32::MIN);
+                let (mut min_z, mut max_z) = (f32::MAX, f32::MIN);
+                for pt in [v0, v1, v2, v3] {
+                    min_f = min_f.min(pt.x - 0.25);
+                    max_f = max_f.max(pt.x - 0.25);
+                    min_l = min_l.min(pt.z - 0.25);
+                    max_l = max_l.max(pt.z - 0.25);
+                    min_z = min_z.min(pt.y);
+                    max_z = max_z.max(pt.y);
+                }
+                let (df, dl, dz) = (max_f - min_f, max_l - min_l, max_z - min_z);
+                let (cf, cl) = ((min_f + max_f) * 0.5, (min_l + max_l) * 0.5);
+                let area = 0.5 * ((v1 - v0).cross(v2 - v0).length() + (v2 - v0).cross(v3 - v0).length());
+                if n.y.abs() < 0.05 && dz > 0.30 && area > 0.25 {
+                    let side_slab = cf.abs() < 0.96 && cl.abs() > 0.80 && df > 0.30;
+                    let end_slab = cl.abs() < 0.96 && cf.abs() > 0.80 && cf.abs() < 0.96 && dl > 0.30;
+                    let boom_slab = cf > 0.96 && cf < 2.15 && cl.abs() > 0.76 && df > 0.30;
+                    assert!(!side_slab && !end_slab && !boom_slab, "Solid wall panel at ({cf:.2}, {cl:.2})");
+                }
+                if n.y.abs() > 0.10 && n.y.abs() < 0.95 && dz > 0.20 {
+                    let slot = if cf < -0.80 && cl.abs() < 0.90 {
+                        Some(0)
+                    } else if cf > 0.80 && cf < 0.96 && cl.abs() < 0.90 {
+                        Some(1)
+                    } else if cf.abs() < 0.90 && cl > 0.80 {
+                        Some(2)
+                    } else if cf.abs() < 0.90 && cl < -0.80 {
+                        Some(3)
+                    } else if cf > 0.96 && cl.abs() > 0.76 {
+                        Some(4)
+                    } else {
+                        None
+                    };
+                    if let Some(idx) = slot {
+                        self.0[idx] += 1;
+                    }
+                }
+            });
+        }
+    }
+
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let mut audit = OpenSideAudit([0; 5]);
+    RigGeometry::new(0.0, 2.5, 5, 0).emit(GridCell::new(0, 0), &frame, &mut audit);
+    for (idx, min_quads) in [8, 8, 12, 12, 16].into_iter().enumerate() {
+        assert!(audit.0[idx] >= min_quads, "Crane face #{idx} must emit diagonal struts, got {}", audit.0[idx]);
+    }
+}

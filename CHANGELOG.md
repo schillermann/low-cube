@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.236.0] - 2026-12-30
+
+### Changed
+- Opened all four sides of the cantilever crane tower (`HollowTower`) and both sides of the walkable boarding boom (`WalkableBoom`) with continuous X-braced diagonal struts and corner knee braces via composable `WallPlane`, `LatticeStack`, and `PortalKnees` parts (`crates/world/src/relief/cantilever_rig/mesh/lattice.rs`), removing all solid tower and boom side wall panels.
+- Widened the rear ground-level crane entrance in `RigWalkway::in_rear_door` to the full clear span between corner posts (`TOWER_INNER`) and added geometric open-side strut coverage (`crane_tower_and_boom_are_open_on_all_sides_with_diagonal_struts`).
+
 ## [0.235.0] - 2026-12-30
 
 ### Added

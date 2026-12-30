@@ -4,7 +4,6 @@ pub(super) const PLINTH_HEIGHT: f32 = 0.14;
 pub(super) const TOWER_HALF: f32 = 0.95;
 const TOWER_WALL: f32 = 0.12;
 pub(super) const TOWER_INNER: f32 = TOWER_HALF - TOWER_WALL;
-pub(super) const DOOR_HALF_W: f32 = 0.55;
 pub(super) const DOOR_HEIGHT: f32 = 2.35;
 pub(super) const ARM_INNER_HALF: f32 = 0.78;
 pub(super) const ARM_OUTER_HALF: f32 = 0.90;
@@ -52,7 +51,7 @@ impl RigWalkway {
     }
 
     const fn in_rear_door(&self, lat: f32, z: f32) -> bool {
-        lat.abs() <= DOOR_HALF_W && z >= self.floor_elev() - 0.05 && z <= self.floor_elev() + DOOR_HEIGHT
+        lat.abs() <= TOWER_INNER && z >= self.floor_elev() - 0.05 && z <= self.floor_elev() + DOOR_HEIGHT
     }
 
     const fn in_front_arm_portal(&self, lat: f32, z: f32) -> bool {
