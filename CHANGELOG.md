@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.237.1] - 2026-12-30
+
+### Fixed
+- Positioned the crane operator `ControlDesk::terminal_screen` completely in front of the monitor housing prism (`DESK_FWD.1 - 0.096` to `DESK_FWD.1 - 0.094`, below the top accent strip) so all three joystick telemetry columns (`HOIST`, `REACH`, `SLEW`) are no longer occluded by the housing.
+- Derived `hoist_on_right` geometrically from `lat_axis.dot(right_axis) > 0.0` so the three joystick columns align vertically over their physical sticks on every planet face, with unit test coverage (`terminal_screen_sits_in_front_of_housing_and_aligns_columns_over_sticks`).
+
 ## [0.237.0] - 2026-12-30
 
 ### Added

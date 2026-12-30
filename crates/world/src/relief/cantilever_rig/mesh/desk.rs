@@ -171,16 +171,17 @@ impl ControlDesk {
 
     pub(super) fn terminal_screen(&self, rig: &RigFrame<'_>) -> (crate::relief::CockpitScreen, bool) {
         let zf = self.floor_z();
-        let (fwd_axis, _, up_axis) = rig.axes();
+        let (fwd_axis, lat_axis, up_axis) = rig.axes();
         let right_axis = fwd_axis.cross(up_axis).normalize_or_zero();
+        let hoist_on_right = lat_axis.dot(right_axis) > 0.0;
         let width = 0.64_f32;
-        let bottom_mid = rig.point(DESK_FWD.1 - 0.095, 0.0, zf + 1.06);
-        let top_mid = rig.point(DESK_FWD.1 - 0.065, 0.0, zf + 1.38);
+        let bottom_mid = rig.point(DESK_FWD.1 - 0.096, 0.0, zf + 1.06);
+        let top_mid = rig.point(DESK_FWD.1 - 0.094, 0.0, zf + 1.375);
         let bl = bottom_mid - right_axis * (width * 0.5);
         let up_span = top_mid - bottom_mid;
         let right_span = right_axis * width;
         let aspect = width / up_span.length().max(0.01);
-        (crate::relief::CockpitScreen::new(bl, right_span, up_span, aspect), false)
+        (crate::relief::CockpitScreen::new(bl, right_span, up_span, aspect), hoist_on_right)
     }
 
     pub(super) fn hit_joystick(&self, rig: &RigFrame<'_>, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
@@ -242,5 +243,36 @@ impl RigPart for ControlDesk {
         self.emit_joystick(rig, 0.00, self.tilts[1], LeverAxis::ForeAft, (TRUSS_BRIGHT, CYAN_GLOW), target);
         self.emit_joystick(rig, -0.22, self.tilts[2], LeverAxis::Lateral, (EMERALD_GRIP, EMERALD_GLOW), target);
         self.emit_clamp_button(rig, target);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+    use crate::block::GridCell;
+    use crate::frame::SurfaceFrame;
+    use super::{ClampLamp, ControlDesk, DESK_FWD, RigFrame, RigJoystick};
+
+    #[test]
+    fn terminal_screen_sits_in_front_of_housing_and_aligns_columns_over_sticks() {
+        let desk = ControlDesk::new(0.0, false, [0.0; 3], ClampLamp::Idle);
+        let housing_front = DESK_FWD.1 - 0.09;
+        for frame in [
+            SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0),
+            SurfaceFrame::new(Vec3::X, Vec3::Y, Vec3::Z, 0.0),
+        ] {
+            let rig = RigFrame::anchored(GridCell::new(0, 0), 0, &frame);
+            let (screen, hoist_on_right) = desk.terminal_screen(&rig);
+            for corner in screen.corners() {
+                let (local, _) = rig.to_local_ray(corner, Vec3::X);
+                assert!(
+                    local.0 < housing_front - 0.002,
+                    "Every terminal corner must sit in front of housing face ({housing_front}), got fwd={}",
+                    local.0
+                );
+            }
+            let hoist_side = (desk.control_anchor(&rig, RigJoystick::Hoist) - screen.center()).dot(screen.right_axis());
+            assert_eq!(hoist_on_right, hoist_side > 0.0, "HOIST column must align vertically over physical Hoist stick");
+        }
     }
 }
