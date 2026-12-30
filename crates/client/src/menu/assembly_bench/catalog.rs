@@ -101,11 +101,14 @@ impl ShopRecipe {
     }
 }
 
-const PROPULSION_SHOP: [ShopRecipe; 6] = [
+const PROPULSION_SHOP: [ShopRecipe; 9] = [
     ShopRecipe::new(10, HeldRelic::RocketNozzle, 2, &[(HeldRelic::AlloyHull, 2), (HeldRelic::GoldOre, 1)]),
     ShopRecipe::new(11, HeldRelic::FusionTorch, 1, &[(HeldRelic::TitaniumBillet, 2), (HeldRelic::GoldOre, 2)]),
     ShopRecipe::new(34, HeldRelic::LandingLeg, 2, &[(HeldRelic::TitaniumHull, 2), (HeldRelic::IronOre, 1)]),
     ShopRecipe::new(35, HeldRelic::CockpitHatch, 1, &[(HeldRelic::TitaniumHull, 2), (HeldRelic::CopperOre, 1)]),
+    ShopRecipe::new(55, HeldRelic::UnnHatch, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
+    ShopRecipe::new(56, HeldRelic::BelterHatch, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
+    ShopRecipe::new(57, HeldRelic::CommercialHatch, 1, &[(HeldRelic::AlloyHull, 2), (HeldRelic::CopperOre, 1)]),
     ShopRecipe::new(25, HeldRelic::DockingRing, 1, &[(HeldRelic::TitaniumHull, 2), (HeldRelic::IronOre, 2)]),
     ShopRecipe::new(22, HeldRelic::AirlockChamber, 1, &[(HeldRelic::TitaniumHull, 2), (HeldRelic::CopperOre, 1)]),
 ];

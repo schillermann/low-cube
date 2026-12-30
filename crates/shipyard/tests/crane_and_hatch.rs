@@ -25,12 +25,27 @@ impl VesselSink for HatchProbe {
 }
 
 #[test]
-fn mcrn_dart_mount_docks_boom_flush_against_solid_hull_wall() {
+fn mcrn_dart_mount_docks_boom_exclusively_at_door_frame_docking_marker() {
     let mut world = BiomedCubeWorld::barren(24);
     let spot = world.constrain_to_surface(Vec3::new(2.25, 24.0, 2.25), 0.0);
     let eye = spot + Vec3::Y * 1.62;
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot - Vec3::X * 2.0, rig_mold));
+
+    // A craft without a CockpitHatch door-frame docking marker must be rejected by the crane!
+    let hatchless_parts: Vec<_> = McrnDartBlueprint::new()
+        .craft()
+        .parts()
+        .iter()
+        .filter(|p| p.block_medium() != BlockMedium::CockpitHatch)
+        .cloned()
+        .collect();
+    let hatchless = CraftBlueprint::commission(Vec3::ZERO, hatchless_parts);
+    assert!(
+        !world.build_rig_blueprint(eye, Vec3::NEG_Y, &hatchless),
+        "Crane must refuse to dock a rocket lacking a CockpitHatch docking marker"
+    );
+
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &McrnDartBlueprint::new().craft()));
 
     let mut snaps = Vec::new();
@@ -49,15 +64,16 @@ fn mcrn_dart_mount_docks_boom_flush_against_solid_hull_wall() {
     };
     let dock_rel = (i16::from(du) * i16::from(rs), i16::from(dv) * i16::from(rs));
     let dock_fq = i16::from(hs) * 2;
-    let docked_cell = rig
-        .craft_cells()
-        .iter()
-        .find(|&&(ru, rv, fq, _)| (ru, rv) == dock_rel && (fq - dock_fq).abs() <= 1);
+    let docked_hatch = rig.craft_cells().iter().find(|&&(ru, rv, fq, stamp)| {
+        BlockMedium::from_code(stamp[2]) == BlockMedium::CockpitHatch
+            && (ru, rv) == dock_rel
+            && ((fq + 10) - dock_fq).abs() <= 1
+    });
     assert!(
-        docked_cell.is_some(),
-        "Boom tip at rel={dock_rel:?}, hoist_q={dock_fq} (arm=({gq},{hs},{rs},{turn})) must dock directly onto a rocket hull block"
+        docked_hatch.is_some(),
+        "Boom tip at rel={dock_rel:?}, hoist_q={dock_fq} (arm=({gq},{hs},{rs},{turn})) must dock exclusively onto the 1-block CockpitHatch header marker (+2.50 m above hatch floor)"
     );
-    assert!(rs >= 2, "Boom must bridge across lower delta wings to reach fuselage wall, got reach={rs}");
+    assert!(rs >= 2, "Boom must bridge across ladder clearance to reach door-frame docking marker, got reach={rs}");
 }
 
 #[test]
@@ -202,4 +218,21 @@ fn parked_mcrn_dart_blocks_door_leaf_and_right_jamb_seating_at_eye_height() {
         let _ = world.step_surface(0.23);
     }
     assert!((HatchProbe::progress_in(&world) - 1.0).abs() < 1e-4);
+}
+
+#[test]
+fn off_grid_parked_rocket_door_opener_toggles_cleanly() {
+    let mut world = BiomedCubeWorld::barren(32);
+    let ground = world.constrain_to_surface(Vec3::new(0.0, 40.0, 4.5), 0.0);
+    let dart = McrnDartBlueprint::new().craft();
+    let lift = dart.wheel_ground_lift();
+    // Parked on cell boundary (0.0, z=4.5) instead of 0.25-aligned grid center.
+    let pose = CraftPose::parked(Vec3::new(0.0, ground.y, 4.5), glam::Quat::IDENTITY, Vec3::X);
+    world.park_vehicle(VehicleAssembly::from_blueprint(dart, pose));
+
+    let panel_eye = Vec3::new(0.62, ground.y + 12.0 * 0.5 + lift + 0.25, 4.5 - 2.2);
+    let face = world.aimed_surface_face(panel_eye, Vec3::Z).expect("Off-grid parked door opener panel");
+    let target = face.transfer(|c, n, _, _| c - n * AimedFace::HALF_SPAN);
+    assert!(face.medium().boarding_access());
+    assert_eq!(world.apply_signal_at(target, SignalCommand::Toggle), Some(true));
 }

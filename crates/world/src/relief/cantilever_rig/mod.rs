@@ -13,7 +13,7 @@ pub use self::registry::{RigClampOutcome, RigPlacement, RigRegistry, SightLine};
 pub(super) const BLOCK_STEP: f32 = GridCell::SPAN;
 pub(super) const MIN_ROCKET_STEP: i32 = 3;
 pub(super) const MAX_REACH_STEPS: i32 = 12;
-pub(super) const MAX_HOIST_STEPS: i32 = 16;
+pub(super) const MAX_HOIST_STEPS: i32 = 20;
 /// Realistic horizontal docking radius (`m`) within which a vacant crane can clamp a nearby craft.
 pub const MAX_CRANE_DOCK_RADIUS: f32 = 8.5;
 /// Realistic vertical docking clearance (`m`) above the crane plinth for clamping a craft.

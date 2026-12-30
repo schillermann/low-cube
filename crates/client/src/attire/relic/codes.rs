@@ -70,6 +70,9 @@ impl HeldRelic {
             64 => Self::WallDisplay,
             65 => Self::ChromaSynth,
             66 => Self::WeldTorch,
+            67 => Self::UnnHatch,
+            68 => Self::BelterHatch,
+            69 => Self::CommercialHatch,
             _ => Self::EmptyPalm,
         }
     }
@@ -143,6 +146,9 @@ impl HeldRelic {
             Self::WallDisplay => 64,
             Self::ChromaSynth => 65,
             Self::WeldTorch => 66,
+            Self::UnnHatch => 67,
+            Self::BelterHatch => 68,
+            Self::CommercialHatch => 69,
         }
     }
 }

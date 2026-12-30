@@ -75,6 +75,9 @@ impl<'a> PartPropulsion<'a> {
             | BlockMedium::CabinPanel
             | BlockMedium::LandingLeg
             | BlockMedium::CockpitHatch
+            | BlockMedium::UnnHatch
+            | BlockMedium::BelterHatch
+            | BlockMedium::CommercialHatch
             | BlockMedium::BoardingLadder
             | BlockMedium::CargoPod
             | BlockMedium::CabinCabinet

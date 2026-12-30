@@ -200,7 +200,11 @@ impl RawAtom {
             BlockMedium::CrustRock | BlockMedium::QuarriedStone | BlockMedium::OriginStone | BlockMedium::SpawnStone => 190.0,
             BlockMedium::AlloyHull => 150.0,
             BlockMedium::CarbonSilicate => 135.0,
-            BlockMedium::ArmoredViewport | BlockMedium::CockpitHatch => 160.0,
+            BlockMedium::ArmoredViewport
+            | BlockMedium::CockpitHatch
+            | BlockMedium::UnnHatch
+            | BlockMedium::BelterHatch
+            | BlockMedium::CommercialHatch => 160.0,
             BlockMedium::LandingLeg => 115.0,
             BlockMedium::BoardingLadder => 75.0,
             BlockMedium::TurfEarth | BlockMedium::Sand => 145.0,

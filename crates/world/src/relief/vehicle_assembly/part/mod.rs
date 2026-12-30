@@ -96,18 +96,18 @@ impl VehiclePart {
     }
 
     pub(in crate::relief) fn kinematic_part(&self) -> bool {
-        matches!(
-            self.atom.medium(),
-            BlockMedium::CarWheel
-                | BlockMedium::SteeringWheel
-                | BlockMedium::FlightConsole
-                | BlockMedium::RocketNozzle
-                | BlockMedium::FusionTorch
-                | BlockMedium::LandingLeg
-                | BlockMedium::CockpitHatch
-                | BlockMedium::CrashCouch
-                | BlockMedium::CabinLight
-        )
+        self.atom.medium().boarding_access()
+            || matches!(
+                self.atom.medium(),
+                BlockMedium::CarWheel
+                    | BlockMedium::SteeringWheel
+                    | BlockMedium::FlightConsole
+                    | BlockMedium::RocketNozzle
+                    | BlockMedium::FusionTorch
+                    | BlockMedium::LandingLeg
+                    | BlockMedium::CrashCouch
+                    | BlockMedium::CabinLight
+            )
     }
 
     pub(in crate::relief) fn seat_slot(&self) -> ((i32, i32), f32, WedgeHeading) {

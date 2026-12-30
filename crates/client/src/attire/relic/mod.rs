@@ -88,10 +88,13 @@ pub enum HeldRelic {
     WallDisplay,
     ChromaSynth,
     WeldTorch,
+    UnnHatch,
+    BelterHatch,
+    CommercialHatch,
 }
 
 impl HeldRelic {
-    pub const COUNT: usize = 67;
+    pub const COUNT: usize = 70;
     pub const TRAY_ORDER: [Self; Self::COUNT - 1] = RelicLexicon::TRAY_ORDER;
 
     #[cfg(test)]
@@ -138,6 +141,9 @@ impl HeldRelic {
                 | Self::RocketNozzle
                 | Self::RocketCamera
                 | Self::CockpitHatch
+                | Self::UnnHatch
+                | Self::BelterHatch
+                | Self::CommercialHatch
                 | Self::BoardingLadder
         ) || self.scalable_module()
     }

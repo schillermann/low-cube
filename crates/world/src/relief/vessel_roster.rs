@@ -72,13 +72,14 @@ impl<'a> DomainAlteration<'a> {
 
     pub fn revise_at(
         self,
+        world_pos: glam::Vec3,
         u: i32,
         v: i32,
         layer_elev: f32,
         edit: impl Fn(crate::RawAtom) -> Option<crate::RawAtom>,
     ) -> Option<(crate::RawAtom, AlteredDomain)> {
         if let Some((_, _, atom)) = self.rigs.revise_atom_at(u, v, layer_elev, &edit).or_else(|| {
-            crate::grid_body::FleetSurfaceOps::new(self.fleet).revise_atom_at(u, v, layer_elev, &edit)
+            crate::grid_body::FleetSurfaceOps::new(self.fleet).revise_atom_at(world_pos, &edit)
         }) {
             return Some((atom, AlteredDomain::Vessel));
         }
@@ -87,10 +88,17 @@ impl<'a> DomainAlteration<'a> {
             .map(|(cu, cv, atom)| (atom, AlteredDomain::Terrain((cu, cv))))
     }
 
-    pub fn coat_at(self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<AlteredDomain> {
+    pub fn coat_at(
+        self,
+        world_pos: glam::Vec3,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        coat: crate::SurfaceCoat,
+    ) -> Option<AlteredDomain> {
         if self.rigs.coat_at(u, v, layer_elev, coat).is_some()
             || crate::grid_body::FleetSurfaceOps::new(self.fleet)
-                .coat_at(u, v, layer_elev, coat)
+                .coat_at(world_pos, coat)
                 .is_some()
         {
             return Some(AlteredDomain::Vessel);
@@ -100,13 +108,15 @@ impl<'a> DomainAlteration<'a> {
 
     pub fn signal_at(
         self,
+        world_pos: glam::Vec3,
         u: i32,
         v: i32,
         layer_elev: f32,
         command: crate::SignalCommand,
     ) -> Option<(bool, AlteredDomain)> {
         if let Some(active) = self.rigs.apply_signal_at(u, v, layer_elev, command).or_else(|| {
-            crate::grid_body::FleetSurfaceOps::new(self.fleet).apply_signal_at(u, v, layer_elev, command)
+            crate::grid_body::FleetSurfaceOps::new(self.fleet)
+                .apply_signal_at(world_pos, u, v, layer_elev, command)
         }) {
             return Some((active, AlteredDomain::Vessel));
         }

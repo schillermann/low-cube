@@ -52,7 +52,10 @@ impl MoldedStructure for BrickStructure {
         let Some(coord) = self.hit_coord_in_column(u, v, layer_elev) else {
             return super::atom_signal::HatchAnchorScan::new(self.bricks().inner(), self.datum())
                 .anchor_at_layer(u, v, layer_elev)
-                .map(|_| BlockMedium::CockpitHatch);
+                .and_then(|c| match self.bricks().cell_at(c) {
+                    BrickCell::RawAtom(atom) => Some(atom.medium()),
+                    _ => None,
+                });
         };
         match self.bricks().cell_at(coord) {
             BrickCell::Empty => None,

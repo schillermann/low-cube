@@ -48,6 +48,15 @@ struct SettledCell {
 }
 
 impl SettledCell {
+    fn of_world(body: &GridBody, world_pt: Vec3) -> Option<Self> {
+        let BodyMooring::SurfaceSettled(_) = body.mooring() else { return None };
+        let local = body.pose().local_point_of(world_pt);
+        let uv = GridCell::at_planar(local.x + 0.25, local.z + 0.25).feed_coordinates(|gu, gv| (gu, gv));
+        let lift = body.blueprint().wheel_ground_lift();
+        let layer = ((local.y - lift) / BLOCK_STEP).floor() * BLOCK_STEP;
+        Some(Self { uv, layer })
+    }
+
     fn of(body: &GridBody, u: i32, v: i32, layer_elev: f32) -> Option<Self> {
         let BodyMooring::SurfaceSettled(ff) = body.mooring() else { return None };
         let (uc, vc) = GridCell::new(u, v).center();
@@ -76,8 +85,10 @@ impl SettledCell {
     ) -> Option<(i32, i32, crate::RawAtom)> {
         let target_layer = if body.hull_integrity_at(self.uv.0, self.uv.1, self.layer).is_some() {
             self.layer
-        } else {
+        } else if body.hull_integrity_at(self.uv.0, self.uv.1, self.layer + BLOCK_STEP).is_some() {
             self.layer + BLOCK_STEP
+        } else {
+            self.layer - BLOCK_STEP
         };
         body.revise_atom_at(self.uv.0, self.uv.1, target_layer, edit)
     }
@@ -85,8 +96,10 @@ impl SettledCell {
     fn coat_in(self, body: &mut GridBody, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
         let target_layer = if body.surface_coat_at(self.uv.0, self.uv.1, self.layer).is_some() {
             self.layer
-        } else {
+        } else if body.surface_coat_at(self.uv.0, self.uv.1, self.layer + BLOCK_STEP).is_some() {
             self.layer + BLOCK_STEP
+        } else {
+            self.layer - BLOCK_STEP
         };
         body.coat_at(self.uv.0, self.uv.1, target_layer, coat)
     }
@@ -223,25 +236,31 @@ impl<'a> FleetSurfaceOps<'a> {
 
     pub fn revise_atom_at(
         self,
-        u: i32,
-        v: i32,
-        layer_elev: f32,
+        world_pos: Vec3,
         edit: impl Fn(crate::RawAtom) -> Option<crate::RawAtom>,
     ) -> Option<(i32, i32, crate::RawAtom)> {
         self.fleet
-            .mutate_first_body(|body| SettledCell::of(body, u, v, layer_elev)?.revise_in(body, &edit))
+            .mutate_first_body(|body| SettledCell::of_world(body, world_pos)?.revise_in(body, &edit))
     }
 
-    pub fn coat_at(self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
+    pub fn coat_at(self, world_pos: Vec3, coat: crate::SurfaceCoat) -> Option<(i32, i32)> {
         self.fleet
-            .mutate_first_body(|body| SettledCell::of(body, u, v, layer_elev)?.coat_in(body, coat))
+            .mutate_first_body(|body| SettledCell::of_world(body, world_pos)?.coat_in(body, coat))
     }
 
-    pub fn apply_signal_at(self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<bool> {
+    pub fn apply_signal_at(
+        self,
+        world_pos: Vec3,
+        u: i32,
+        v: i32,
+        layer_elev: f32,
+        command: crate::SignalCommand,
+    ) -> Option<bool> {
         self.fleet.mutate_first_body(|body| {
-            if let Some(local) = SettledCell::of(body, u, v, layer_elev) {
+            if let Some(local) = SettledCell::of_world(body, world_pos) {
                 body.apply_signal_at(local.uv.0, local.uv.1, local.layer, command)
                     .or_else(|| body.apply_signal_at(local.uv.0, local.uv.1, local.layer + BLOCK_STEP, command))
+                    .or_else(|| body.apply_signal_at(local.uv.0, local.uv.1, local.layer - BLOCK_STEP, command))
             } else {
                 body.apply_signal_at(u, v, layer_elev, command)
             }

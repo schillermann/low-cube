@@ -26,17 +26,21 @@ struct HatchProgress {
     progress: f32,
     pose: CraftPose,
     hatch_local: Vec3,
+    outward: Vec3,
+    panel_side: Vec3,
 }
 
 impl HatchProgress {
-    fn sample(world: &dyn VesselDeck) -> (f32, CraftPose, Vec3) {
+    fn sample(world: &dyn VesselDeck) -> (f32, CraftPose, Vec3, Vec3, Vec3) {
         let mut sink = Self {
             progress: -1.0,
             pose: CraftPose::parked(Vec3::ZERO, glam::Quat::IDENTITY, Vec3::Z),
             hatch_local: Vec3::ZERO,
+            outward: Vec3::NEG_Z,
+            panel_side: Vec3::X,
         };
         world.present_vessels(&mut sink);
-        (sink.progress, sink.pose, sink.hatch_local)
+        (sink.progress, sink.pose, sink.hatch_local, sink.outward, sink.panel_side)
     }
 
     fn of(world: &dyn VesselDeck) -> f32 {
@@ -52,6 +56,14 @@ impl VesselSink for HatchProgress {
             let (ox, oy, eq, st) = part.canonical_key();
             self.progress = HatchPose::from_code(st[0]).progress();
             self.hatch_local = Vec3::new(ox as f32 * 0.5, eq as f32 * 0.0625 + lift + 1.0, oy as f32 * 0.5);
+            let (out, side) = match st[1] & 3 {
+                0 => (Vec3::Z, Vec3::NEG_X),
+                1 => (Vec3::X, Vec3::NEG_Z),
+                2 => (Vec3::NEG_Z, Vec3::X),
+                _ => (Vec3::NEG_X, Vec3::Z),
+            };
+            self.outward = out;
+            self.panel_side = side;
         }
     }
 }
@@ -65,17 +77,17 @@ fn integrated_inner_and_outer_airlock_jamb_panels_cycle_mcrn_dart_hatch() {
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
     let eye = spot + Vec3::Y * 1.6;
-    let avatar = spot + Vec3::new(0.0, 0.0, 3.0);
+    let avatar = spot - Vec3::new(0.0, 0.0, 3.0);
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
     let dart = McrnDartBlueprint::new().craft();
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &dart));
 
-    let (_, pose, h) = HatchProgress::sample(&world);
+    let (_, pose, h, out, side) = HatchProgress::sample(&world);
     let mut outer_panel = None;
     for dy in [-0.5, 0.0, 0.5, 1.0] {
-        let target_pt = pose.world_point_at(h + Vec3::new(0.62, dy, 0.0));
-        let probe_eye = pose.world_point_at(h + Vec3::new(0.62, dy, -2.0));
+        let target_pt = pose.world_point_at(h + side * 0.62 + Vec3::Y * dy);
+        let probe_eye = pose.world_point_at(h + side * 0.62 + Vec3::Y * dy + out * 1.4);
         let dir = (target_pt - probe_eye).normalize();
         if let Some(face) = world.aimed_surface_face(probe_eye, dir) {
             if face.medium() == BlockMedium::CockpitHatch {
@@ -96,9 +108,9 @@ fn integrated_inner_and_outer_airlock_jamb_panels_cycle_mcrn_dart_hatch() {
 
     // While OPEN, aim from INSIDE the cabin at the interior jamb panel and close the airlock
     let panel_pos = outer_panel.transfer(|c, _, _, _| c);
-    let inner_eye = Vec3::new(panel_pos.x, panel_pos.y, panel_pos.z + 1.0);
+    let inner_eye = panel_pos - out * 1.0;
     let inner_panel = world
-        .aimed_surface_face(inner_eye, Vec3::NEG_Z)
+        .aimed_surface_face(inner_eye, out)
         .expect("Interior jamb panel must remain aimable when airlock is open");
     assert_eq!(inner_panel.medium(), BlockMedium::CockpitHatch);
     assert_eq!(world.apply_signal_at(face_target(inner_panel), SignalCommand::Toggle), Some(false));
@@ -125,7 +137,7 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
     let mut world = BiomedCubeWorld::barren(32);
     let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
     let eye = spot + Vec3::Y * 1.6;
-    let avatar = spot + Vec3::new(0.0, 0.0, 3.0);
+    let avatar = spot - Vec3::new(0.0, 0.0, 3.0);
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
     assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, avatar, rig_mold));
     let dart = McrnDartBlueprint::new().craft();
@@ -140,11 +152,11 @@ fn crane_mounted_rocket_presents_via_vessel_sink_and_opens_hatch_with_zero_terra
     world.present_vessels(&mut before);
     assert_eq!(before.fingerprints.len(), 1);
 
-    let (_, pose, h) = HatchProgress::sample(&world);
+    let (_, pose, h, out, side) = HatchProgress::sample(&world);
     let mut panel_face = None;
     for dy in [-0.5, 0.0, 0.5, 1.0] {
-        let target_pt = pose.world_point_at(h + Vec3::new(0.62, dy, 0.0));
-        let probe_eye = pose.world_point_at(h + Vec3::new(0.62, dy, -2.0));
+        let target_pt = pose.world_point_at(h + side * 0.62 + Vec3::Y * dy);
+        let probe_eye = pose.world_point_at(h + side * 0.62 + Vec3::Y * dy + out * 1.4);
         let dir = (target_pt - probe_eye).normalize();
         if let Some(face) = world.aimed_surface_face(probe_eye, dir) {
             if face.medium() == BlockMedium::CockpitHatch {
@@ -206,17 +218,17 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
     let spot = world.constrain_to_surface(Vec3::new(3.25, 40.0, 0.25), 0.0);
     let eye = spot + Vec3::Y * 1.6;
     let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
-    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot + Vec3::Z * 3.0, rig_mold));
+    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot - Vec3::Z * 3.0, rig_mold));
     assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &McrnDartBlueprint::new().craft()));
 
-    let (_, pose, h) = HatchProgress::sample(&world);
+    let (_, pose, h, out, side) = HatchProgress::sample(&world);
     let mut leaf_face = None;
     let mut opposite_jamb_face = None;
     let mut panel_face = None;
     for dy in [-0.5, 0.0, 0.5, 1.0] {
-        let aim = |x: f32| {
-            let p = pose.world_point_at(h + Vec3::new(x, dy, -2.0));
-            let d = (pose.world_point_at(h + Vec3::new(x, dy, 0.0)) - p).normalize();
+        let aim = |s: f32| {
+            let p = pose.world_point_at(h + side * s + Vec3::Y * dy + out * 1.4);
+            let d = (pose.world_point_at(h + side * s + Vec3::Y * dy) - p).normalize();
             world.aimed_surface_face(p, d)
         };
         if leaf_face.is_none() {
@@ -242,13 +254,13 @@ fn clicking_door_leaf_does_not_open_hatch_only_side_panel_does() {
         "Clicking the door leaf itself must NOT open the hatch"
     );
     let leaf_pos = leaf_face.transfer(|c, _, _, _| c);
-    let outside_eye = Vec3::new(leaf_pos.x, leaf_pos.y, leaf_pos.z - 1.2);
+    let outside_eye = leaf_pos + out * 1.2;
     assert!(
-        world.board_vehicle(outside_eye, Vec3::Z, true).is_none(),
+        world.board_vehicle(outside_eye, -out, true).is_none(),
         "Right-clicking closed door leaf must NOT teleport player into cockpit helm"
     );
     assert!(
-        world.board_vehicle(outside_eye, Vec3::Z, false).is_none(),
+        world.board_vehicle(outside_eye, -out, false).is_none(),
         "Left-clicking closed door leaf must NOT teleport player onto cockpit CrashCouch"
     );
     let opp = opposite_jamb_face.expect("Opposite jamb must be aimable");

@@ -191,7 +191,7 @@ impl BrickStructure {
                     .panel_anchor_at_layer(u, v, layer_elev)
             })?;
         let BrickCell::RawAtom(mut atom) = self.bricks.cell_at(coord) else { return None };
-        let active = if command == crate::SignalCommand::Toggle && atom.medium() == BlockMedium::CockpitHatch {
+        let active = if command == crate::SignalCommand::Toggle && atom.medium().boarding_access() {
             self.hatches.toggle(coord, &mut atom)?
         } else {
             self.hatches.cancel(coord);

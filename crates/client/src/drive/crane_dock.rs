@@ -43,7 +43,7 @@ impl VehiclePilot {
         let Self::Driving(craft) = self else {
             return CraneDockStatus::Unavailable;
         };
-        if !craft.spacefaring() {
+        if !craft.spacefaring() || !craft.assembly().blueprint().crane_dockable() {
             return CraneDockStatus::Unavailable;
         }
         if craft.crane_clamped() {

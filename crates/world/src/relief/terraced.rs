@@ -177,13 +177,13 @@ impl ReliefElevation for TerracedRelief {
         self.molds.stack_module(u, v, ground_top, sub, base, spec)
     }
 
-    fn coat_layer(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<super::AlteredDomain> {
+    fn coat_layer(&mut self, world_pos: Vec3, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<super::AlteredDomain> {
         let ground_top = (self.elevation_at(u, v) as f32) * 0.5;
         let sub = layer_elev < (self.crust_floor_at(u, v) as f32) * 0.5 + 0.1;
-        self.molds.coat_surface_or_stratum(&self.strata, &mut self.shafts, u, v, layer_elev, ground_top, sub, coat)
+        self.molds.coat_surface_or_stratum(&self.strata, &mut self.shafts, world_pos, u, v, layer_elev, ground_top, sub, coat)
     }
-    fn weld_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<(BlockMedium, super::AlteredDomain)> { self.molds.weld_layer(u, v, layer_elev) }
-    fn damage_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<(crate::HullIntegrity, super::AlteredDomain)> { self.molds.damage_layer(u, v, layer_elev) }
+    fn weld_layer(&mut self, world_pos: Vec3, u: i32, v: i32, layer_elev: f32) -> Option<(BlockMedium, super::AlteredDomain)> { self.molds.weld_layer(world_pos, u, v, layer_elev) }
+    fn damage_layer(&mut self, world_pos: Vec3, u: i32, v: i32, layer_elev: f32) -> Option<(crate::HullIntegrity, super::AlteredDomain)> { self.molds.damage_layer(world_pos, u, v, layer_elev) }
     fn layer_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> crate::SurfaceCoat { self.molds.layer_coat_at(u, v, layer_elev) }
     fn layer_integrity_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<crate::HullIntegrity> { self.molds.layer_integrity_at(u, v, layer_elev) }
 
@@ -281,8 +281,8 @@ impl ReliefElevation for TerracedRelief {
         out.dedup();
     }
 
-    fn apply_signal_layer(&mut self, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<(bool, super::AlteredDomain)> {
-        self.molds.apply_signal_layer(u, v, layer_elev, command)
+    fn apply_signal_layer(&mut self, world_pos: Vec3, u: i32, v: i32, layer_elev: f32, command: crate::SignalCommand) -> Option<(bool, super::AlteredDomain)> {
+        self.molds.apply_signal_layer(world_pos, u, v, layer_elev, command)
     }
     fn crown_origin_plinth(&mut self) { self.molds.crown_origin_plinth(); }
     fn allocated_brick_bytes(&self) -> usize { self.molds.allocated_brick_bytes() }

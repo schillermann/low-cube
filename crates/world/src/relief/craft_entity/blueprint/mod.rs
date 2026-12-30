@@ -86,6 +86,9 @@ impl CraftBlueprint {
     pub fn thermal_shielded(&self) -> bool {
         self.parts.iter().any(|p| p.block_medium().thermal_shielded())
     }
+    pub fn crane_dockable(&self) -> bool {
+        self.parts.iter().any(|p| p.block_medium().boarding_access())
+    }
 
     pub fn tally_media(&self, mut sink: impl FnMut(BlockMedium)) {
         for part in &self.parts {

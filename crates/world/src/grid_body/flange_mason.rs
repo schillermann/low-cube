@@ -8,7 +8,7 @@ use crate::relief::{
 };
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
-const MAX_HOIST_STEPS: i32 = 16;
+const MAX_HOIST_STEPS: i32 = 20;
 
 /// Mutable magnetic assembly flange mason over a `MagneticFlange` `GridBody` (`2` fields).
 pub struct FlangeMason<'a> {

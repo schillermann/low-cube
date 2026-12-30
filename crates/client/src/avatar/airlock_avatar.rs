@@ -1,5 +1,5 @@
 use glam::{Mat4, Vec3};
-use world::{AimedFace, BlockMedium, MeshTarget, PlanetaryWorld, SightCone, SignalCommand};
+use world::{AimedFace, MeshTarget, PlanetaryWorld, SightCone, SignalCommand};
 use crate::attire::{EvaAttire, PhotoShutter, SightMode};
 use crate::black_box::{IncidentMedium, PresenceSink};
 use crate::controls::{ActionBindings, InputTrigger, KeyboardControls};
@@ -119,7 +119,7 @@ impl AvatarMotor for AirlockAvatar {
             && GripManifest::new(self.origin.snapshot_manifest()).palm_free_on_side(side)
         {
             if let Some(face) = self.aimed_face(world) {
-                if face.medium() == BlockMedium::CockpitHatch {
+                if face.medium().boarding_access() {
                     let target = face.transfer(|center, normal, _, _| {
                         center - normal * AimedFace::HALF_SPAN
                     });

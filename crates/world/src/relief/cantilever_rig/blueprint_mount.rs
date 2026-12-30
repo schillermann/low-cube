@@ -31,25 +31,31 @@ impl<'a> BlueprintHoist<'a> {
         craft: &mut CraftCluster,
         ground_fn: impl Fn(i32, i32) -> f32,
     ) -> Option<Option<(i32, i32)>> {
-        if !craft.vacant() || !self.blueprint.drivable() {
+        if !craft.vacant() || !self.blueprint.drivable() || !self.blueprint.crane_dockable() {
             return None;
         }
         arm.reset();
         let mut cluster = self.blueprint.to_face_cluster(self.frame);
-        let (anchor_u, anchor_v, anchor_z) = cluster.claw_anchor()?;
+        let step = arm.step_vectors();
+        let needed_facing = (-step.0, -step.1);
+        let mut collar = None;
+        for _ in 0..4 {
+            if let Some(found) = cluster.docking_collar_facing(needed_facing) {
+                collar = Some(found);
+                break;
+            }
+            cluster.rotate_around(0, 0);
+        }
+        let (anchor_u, anchor_v, anchor_z) = collar?;
         let (gu, gv) = arm.gripped_cell(mast.0, mast.1);
         let hoist_z = arm.hoist_elevation();
         cluster.translate_by(gu - anchor_u, gv - anchor_v, hoist_z - anchor_z);
 
         let min_up = cluster.clamped_vertical_delta(0.0, &ground_fn);
         if min_up > 1e-4 {
-            let needed_steps = (min_up / BLOCK_STEP).ceil() as i32;
-            let dz = arm.clamped_step_delta(needed_steps);
-            arm.apply_vertical_shift(dz);
-            cluster.shift_elevation(dz.max(min_up));
+            cluster.shift_elevation(min_up);
         }
 
-        let step = arm.step_vectors();
         if let Some(min_s) = cluster.min_craft_step(mast.0, mast.1, step) {
             if min_s < super::MIN_ROCKET_STEP {
                 let push = super::MIN_ROCKET_STEP - min_s;
@@ -58,19 +64,20 @@ impl<'a> BlueprintHoist<'a> {
         }
         let post_up = cluster.clamped_vertical_delta(0.0, &ground_fn);
         if post_up > 1e-4 {
-            let needed = (post_up / BLOCK_STEP).ceil() as i32;
-            let dz = arm.clamped_step_delta(needed);
-            arm.apply_vertical_shift(dz);
-            cluster.shift_elevation(dz.max(post_up));
+            cluster.shift_elevation(post_up);
         }
         let mast_ground = ground_fn(mast.0, mast.1);
+        let (_, _, raw_dock_z) = cluster.docking_collar_facing(needed_facing)?;
+        let dock_steps = ((raw_dock_z - mast_ground) / BLOCK_STEP).ceil() as i32;
+        let snapped_z = mast_ground + (dock_steps.max(1) as f32) * BLOCK_STEP;
+        if snapped_z > raw_dock_z + 1e-4 {
+            cluster.shift_elevation(snapped_z - raw_dock_z);
+        }
         let z_bounds = (
             mast_ground + BLOCK_STEP,
             mast_ground + (super::MAX_HOIST_STEPS as f32) * BLOCK_STEP,
         );
-        let (dock_z, dock_reach) = cluster
-            .docking_posture(mast.0, mast.1, step, arm.hoist_elevation(), z_bounds)
-            .unwrap_or((arm.hoist_elevation(), super::MIN_ROCKET_STEP));
+        let (dock_z, dock_reach) = cluster.docking_posture(mast.0, mast.1, step, z_bounds)?;
         arm.dock_mast(mast_ground, dock_z, dock_reach);
         *craft = cluster;
         Some(None)

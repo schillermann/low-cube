@@ -14,20 +14,20 @@ use crate::flight::SurfaceFlight;
 /// Tell-Don't-Ask `PresenceSink` monitoring doorway clearance on every physics step (`4` fields).
 struct DoorwayWatch {
     label: &'static str,
-    hatch_z: f32,
+    hatch_x: f32,
     sill_y: f32,
     position: Vec3,
 }
 
 impl DoorwayWatch {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    const fn new(label: &'static str, hatch_z: f32, sill_y: f32, position: Vec3) -> Self {
-        Self { label, hatch_z, sill_y, position }
+    const fn new(label: &'static str, hatch_x: f32, sill_y: f32, position: Vec3) -> Self {
+        Self { label, hatch_x, sill_y, position }
     }
 
     fn verify_entered(&self, physique: CrewPhysique) {
         assert!(
-            self.position.z > self.hatch_z + 0.30 && (self.position.y - (self.sill_y + 1.0)).abs() < 0.30,
+            self.position.x > self.hatch_x + 0.30 && (self.position.y - (self.sill_y + 1.0)).abs() < 0.30,
             "{} ({physique:?}) open hatch must let avatar enter cabin at deck height, got {:?} (sill_y={:.2})",
             self.label,
             self.position,
@@ -39,7 +39,7 @@ impl DoorwayWatch {
 impl PresenceSink for DoorwayWatch {
     fn receive_presence(&mut self, presence: world::CompanionPresence) {
         self.position = presence.transfer(|_, kinematics, _, _| kinematics.transfer(|pos, _, _, _, _| pos));
-        if self.position.z > self.hatch_z - 0.25 {
+        if self.position.x > self.hatch_x - 0.25 {
             assert!(
                 self.position.y >= self.sill_y + 0.70,
                 "{} avatar dropped through doorway into lower hull at {:?} (sill_y={:.2})",
@@ -77,10 +77,10 @@ impl<'a> BoardingTrial<'a> {
     fn locate_hatch(&self, world: &dyn PlanetaryWorld, spot: Vec3) -> Vec3 {
         let mut hits = Vec::new();
         for y_step in 4..20 {
-            for x_offset in -6..=6 {
-                let probe = spot + Vec3::new((x_offset as f32) * 0.5, (y_step as f32) * 0.5, -3.0);
-                if let Some(face) = world.aimed_surface_face(probe, Vec3::Z) {
-                    if face.medium() == BlockMedium::CockpitHatch {
+            for z_offset in -3..=3 {
+                let probe = spot + Vec3::new(0.5, (y_step as f32) * 0.5, (z_offset as f32) * 0.5);
+                if let Some(face) = world.aimed_surface_face(probe, Vec3::X) {
+                    if face.medium().boarding_access() {
                         hits.push(face.transfer(|center, normal, _, _| center - normal * 0.25));
                     }
                 }
@@ -98,22 +98,22 @@ impl<'a> BoardingTrial<'a> {
         let hatch_center = self.locate_hatch(&world, spot);
         let sill_y = hatch_center.y - 0.25;
         assert!(
-            world.apply_signal_at(hatch_center + Vec3::X * 0.5, SignalCommand::HatchStage(8)).is_some(),
+            world.apply_signal_at(hatch_center + Vec3::Z * 0.5, SignalCommand::HatchStage(8)).is_some(),
             "{} left control panel must open CockpitHatch",
             self.label
         );
 
         let mut forward = KeyMotion::idle();
         forward.register_trigger(InputTrigger::Key(KeyCode::KeyW), true);
-        let start = Vec3::new(hatch_center.x, sill_y - 1.5, hatch_center.z - 0.95);
+        let start = Vec3::new(hatch_center.x - 0.95, sill_y - 1.5, hatch_center.z);
         let mut player = PlanetaryAvatar::with_attire(
             start,
             Box::new(SurfaceFlight::terrestrial(1.0)),
             EvaAttire::astronaut().with_physique(self.physique),
         );
-        player.rotate_degrees(180.0, 0.0);
+        player.rotate_degrees(90.0, 0.0);
 
-        let mut watch = DoorwayWatch::new(self.label, hatch_center.z, sill_y, start);
+        let mut watch = DoorwayWatch::new(self.label, hatch_center.x, sill_y, start);
         for _ in 0..150 {
             player.step_motion(1.0 / 60.0, &forward, &world);
             player.report_presence(&mut watch);

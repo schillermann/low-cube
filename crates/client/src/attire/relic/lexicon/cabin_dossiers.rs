@@ -19,7 +19,22 @@ impl CabinDossierCatalog {
             )),
             HeldRelic::CockpitHatch => Some(RelicDossier::new(
                 "FLIGHT DECK",
-                "Upright 2.0m Expanse plug-pocket MCRN airlock.",
+                "MCRN octagonal mag-clamp airlock & docking lintel.",
+                "Cycle from inner or outer jamb panel (F / RMB).",
+            )),
+            HeldRelic::UnnHatch => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "UNN ceramic dual-jaw umbilical airlock & lintel.",
+                "Cycle from inner or outer jamb panel (F / RMB).",
+            )),
+            HeldRelic::BelterHatch => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "Tycho bayonet hard-point airlock & docking lintel.",
+                "Cycle from inner or outer jamb panel (F / RMB).",
+            )),
+            HeldRelic::CommercialHatch => Some(RelicDossier::new(
+                "FLIGHT DECK",
+                "Commercial arrestor-plate & catch-hook airlock.",
                 "Cycle from inner or outer jamb panel (F / RMB).",
             )),
             HeldRelic::BoardingLadder => Some(RelicDossier::new(

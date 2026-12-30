@@ -8,6 +8,19 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.234.0] - 2026-12-30
+
+### Added
+- Extended the airlock door frame (`CockpitHatchMesh`, `HatchAperture`, `DockingCollar`, `FactionLintel`) by `+1` block height above the door (`2.50 m` door leaf reaching directly to the `0.45 m` structural docking lintel, total `2.95 m`) with a centered 1-block (`0.50 m × 0.50 m`) crane/bridge docking collar.
+- Added 4 craftable *The Expanse* faction airlock door types sharing `BlockMedium::boarding_access()`: **MCRN Hatch** (`CockpitHatch`, octagonal mag-clamp collar), **UNN Hatch** (`UnnHatch`, ceramic-white dual-jaw umbilical port), **Belter Hatch** (`BelterHatch`, Tycho hard-point bayonet with hazard stripes), and **Commercial Hatch** (`CommercialHatch`, heavy arrestor plate & forged catch hooks), complete with `AssemblyBench` recipes, `HeldRelic` entries, and dossiers.
+- Enforced crane arm docking exclusively at the door-lintel docking collar (`DockProbe`, `BlueprintHoist::mount_into`, `CraftBlueprint::crane_dockable`, `CraneDockQuery`, `VehiclePilot::crane_dock_status`), auto-aligning the airlock collar toward the crane mast and raising `MAX_HOIST_STEPS` to `20`.
+
+### Changed
+- Extended all 4 built-in spacecraft blueprints (`McrnDartBlueprint`, `UnnVanguardBlueprint`, `UnnAscentPodBlueprint`, `EarthCapsuleBlueprint`) by `+1` block height above their doorway, equipped them with faction-matched doors (`CockpitHatch`, `UnnHatch`, `CommercialHatch`), and synced all 4 crane-mounted copies in `worlds/tes_world/chronicle.wal` while pruning stale parked fleet entries.
+
+### Fixed
+- Eliminated `±0.25 m` world-grid quantization drift on off-grid parked rockets (`SettledCell::of_world`, `FleetSurfaceOps`, `DomainAlteration`, `aimed_cell`) so door opener panels, hull coating, welding, and damage project exact continuous 3D hit points directly into `CraftPose`, covered by `off_grid_parked_rocket_door_opener_toggles_cleanly`.
+
 ## [0.233.1] - 2026-12-30
 
 ### Fixed

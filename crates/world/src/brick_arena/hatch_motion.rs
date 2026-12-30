@@ -1,4 +1,4 @@
-use crate::block::{BlockMedium, HatchPose};
+use crate::block::HatchPose;
 use super::arena::BrickArena;
 use super::atom::RawAtom;
 use super::brick::BrickCell;
@@ -69,7 +69,7 @@ impl ActuatedHatch {
             return None;
         };
         let updated = atom.map_molded_archetype(|medium, archetype| {
-            if medium != BlockMedium::CockpitHatch {
+            if !medium.boarding_access() {
                 return None;
             }
             Some(HatchPose::from_code(archetype.code()).at_stage(stage).archetype())
@@ -111,7 +111,7 @@ impl ActiveHatches {
     pub fn toggle(&mut self, coord: CellCoord, atom: &mut RawAtom) -> Option<bool> {
         let mut pose_opt = None;
         atom.map_molded_archetype(|medium, archetype| {
-            if medium == BlockMedium::CockpitHatch {
+            if medium.boarding_access() {
                 pose_opt = Some(HatchPose::from_code(archetype.code()));
             }
             None

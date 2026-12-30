@@ -46,35 +46,40 @@ impl ReliefDomain {
         Some((cu, cv, loosened))
     }
 
-    fn aimed_cell(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<(i32, i32, f32)> {
+    fn aimed_cell(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<(Vec3, i32, i32, f32)> {
         let half_size = self.frame.step_elevation(half);
         let ray = SurfaceSightRay::new(eye, direction);
-        ray.target_layer(&self.frame, self.relief.as_ref(), half, half_size).or_else(|| {
-            let face = self.relief.strike_sight(&self.frame, half, ray, 6.0)?;
-            let pt = face.transfer(|c, n, _, _| c - n * 0.05);
-            let (cu, cv) = self.frame.cell_at(pt).feed_coordinates(|u, v| (u, v));
-            let layer = (self.frame.elevation_of(pt) / GridCell::SPAN).floor() * GridCell::SPAN;
-            Some((cu, cv, layer))
-        })
+        ray.target_layer(&self.frame, self.relief.as_ref(), half, half_size)
+            .map(|(cu, cv, layer)| {
+                let (ux, vx) = GridCell::new(cu, cv).center();
+                (self.frame.point_at(ux, vx, layer + GridCell::SPAN * 0.5), cu, cv, layer)
+            })
+            .or_else(|| {
+                let face = self.relief.strike_sight(&self.frame, half, ray, 6.0)?;
+                let pt = face.transfer(|c, n, _, _| c - n * 0.05);
+                let (cu, cv) = self.frame.cell_at(pt).feed_coordinates(|u, v| (u, v));
+                let layer = (self.frame.elevation_of(pt) / GridCell::SPAN).floor() * GridCell::SPAN;
+                Some((pt, cu, cv, layer))
+            })
     }
 
     pub(super) fn coat_surface(&mut self, half: i32, eye: Vec3, direction: Vec3, coat: crate::SurfaceCoat) -> Option<super::super::AlteredDomain> {
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
-        let domain = self.relief.coat_layer(cu, cv, layer, coat)?;
+        let (pt, cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let domain = self.relief.coat_layer(pt, cu, cv, layer, coat)?;
         self.awake = true;
         Some(domain)
     }
 
     pub(super) fn weld_frame(&mut self, half: i32, eye: Vec3, direction: Vec3) -> Option<(BlockMedium, super::super::AlteredDomain)> {
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
-        let out = self.relief.weld_layer(cu, cv, layer)?;
+        let (pt, cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let out = self.relief.weld_layer(pt, cu, cv, layer)?;
         self.awake = true;
         Some(out)
     }
 
     pub(super) fn damage_hull(&mut self, half: i32, eye: Vec3, direction: Vec3) -> Option<(crate::HullIntegrity, super::super::AlteredDomain)> {
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
-        let out = self.relief.damage_layer(cu, cv, layer)?;
+        let (pt, cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let out = self.relief.damage_layer(pt, cu, cv, layer)?;
         self.awake = true;
         Some(out)
     }
@@ -86,8 +91,8 @@ impl ReliefDomain {
         let floor = elev - crate::GridCell::SPAN * 0.5;
         let result = self
             .relief
-            .apply_signal_layer(cu, cv, floor, command)
-            .or_else(|| self.relief.apply_signal_layer(cu, cv, elev, command))?;
+            .apply_signal_layer(world_pos, cu, cv, floor, command)
+            .or_else(|| self.relief.apply_signal_layer(world_pos, cu, cv, elev, command))?;
         self.awake = true;
         Some(result)
     }
@@ -193,7 +198,7 @@ impl ReliefDomain {
 
     pub(super) fn capture_blueprint(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<CraftBlueprint> {
         let ray = SurfaceSightRay::new(eye, direction);
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction).unwrap_or((0, 0, -1000.0));
+        let (_, cu, cv, layer) = self.aimed_cell(half, eye, direction).unwrap_or((eye, 0, 0, -1000.0));
         self.relief.capture_blueprint_at(&self.frame, cu, cv, layer, ray)
     }
 
@@ -233,9 +238,9 @@ impl ReliefDomain {
         engage_engine: bool,
     ) -> Option<(VehicleAssembly, [(i32, i32); 3], bool)> {
         let ray = SurfaceSightRay::new(eye, direction);
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction).unwrap_or_else(|| {
+        let (_, cu, cv, layer) = self.aimed_cell(half, eye, direction).unwrap_or_else(|| {
             let (eu, ev) = self.frame.decompose(eye);
-            GridCell::at_planar(eu, ev).feed_coordinates(|gu, gv| (gu, gv, -1000.0))
+            GridCell::at_planar(eu, ev).feed_coordinates(|gu, gv| (eye, gu, gv, -1000.0))
         });
         let (assembly, terrain_changed) =
             self.relief.board_vehicle_on_face(&self.frame, cu, cv, layer, ray, engage_engine);
@@ -246,7 +251,7 @@ impl ReliefDomain {
     }
 
     pub(super) fn surface_yields_to(&self, half: i32, eye: Vec3, direction: Vec3, edge: MiningEdge) -> Option<bool> {
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let (_, cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
         Some(self.relief.layer_yields_to(cu, cv, layer, edge))
     }
 
@@ -259,12 +264,12 @@ impl ReliefDomain {
     }
 
     pub(super) fn aimed_surface_coat(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<crate::SurfaceCoat> {
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let (_, cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
         Some(self.relief.layer_coat_at(cu, cv, layer))
     }
 
     pub(super) fn aimed_surface_integrity(&self, half: i32, eye: Vec3, direction: Vec3) -> Option<crate::HullIntegrity> {
-        let (cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
+        let (_, cu, cv, layer) = self.aimed_cell(half, eye, direction)?;
         self.relief.layer_integrity_at(cu, cv, layer)
     }
 }

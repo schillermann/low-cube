@@ -142,13 +142,18 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
         } else if self.medium == BlockMedium::LandingLeg {
             LandingLegMesh::from_flight_channel(self.archetype, self.heading, steer_angle)
                 .emit(cell, floor_elevation, frame, target);
-        } else if self.medium == BlockMedium::CockpitHatch {
+        } else if self.medium.boarding_access() {
             let sealed_in_flight = steer_angle >= 3.5;
             let hatch = if sealed_in_flight {
                 let form = HatchPose::from_code(self.archetype.code()).form();
-                CockpitHatchMesh::with_form(self.heading, form, 0.0)
+                CockpitHatchMesh::with_faction(
+                    self.heading,
+                    form,
+                    0.0,
+                    super::super::boarding_parts::HatchFaction::from_medium(self.medium),
+                )
             } else {
-                CockpitHatchMesh::from_code(self.heading, self.archetype.code())
+                CockpitHatchMesh::for_medium(self.medium, self.heading, self.archetype.code())
             };
             hatch.emit(cell, floor_elevation, frame, target);
         } else if self.medium == BlockMedium::BoardingLadder {
@@ -218,8 +223,8 @@ impl<S: VoxelShape> VoxelShape for MediumShape<S> {
             (BlockMedium::LandingLeg, _) => {
                 LandingLegMesh::new(self.archetype, self.heading).emit(cell, floor_elevation, frame, target);
             }
-            (BlockMedium::CockpitHatch, _) => {
-                CockpitHatchMesh::from_code(self.heading, self.archetype.code())
+            (med, _) if med.boarding_access() => {
+                CockpitHatchMesh::for_medium(med, self.heading, self.archetype.code())
                     .emit(cell, floor_elevation, frame, target);
             }
             (BlockMedium::BoardingLadder, _) => {

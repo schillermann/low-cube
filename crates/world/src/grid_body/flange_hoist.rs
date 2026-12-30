@@ -8,7 +8,7 @@ use crate::relief::{
 };
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
-const MAX_HOIST_STEPS: i32 = 16;
+const MAX_HOIST_STEPS: i32 = 20;
 
 /// Collaborator mounting saved blueprints or parked vehicles onto a `MagneticFlange` `GridBody` (`2` fields).
 pub struct FlangeHoist<'a> {

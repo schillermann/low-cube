@@ -92,6 +92,9 @@ impl SlotBurden {
             | HeldRelic::ArmoredViewport
             | HeldRelic::LandingLeg
             | HeldRelic::CockpitHatch
+            | HeldRelic::UnnHatch
+            | HeldRelic::BelterHatch
+            | HeldRelic::CommercialHatch
             | HeldRelic::BoardingLadder
             | HeldRelic::CrashCouch
             | HeldRelic::CabinLight

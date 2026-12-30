@@ -104,6 +104,10 @@ impl CraftCluster {
         fallback
     }
 
+    pub(in crate::relief) fn docking_collar_facing(&self, facing: (i32, i32)) -> Option<(i32, i32, f32)> {
+        dock_probe::DockProbe::new(&self.grid).collar_facing(facing)
+    }
+
     pub(crate) fn min_craft_step(&self, mast_u: i32, mast_v: i32, step: (i32, i32)) -> Option<i32> {
         dock_probe::DockProbe::new(&self.grid).min_craft_step(mast_u, mast_v, step)
     }
@@ -117,10 +121,9 @@ impl CraftCluster {
         mast_u: i32,
         mast_v: i32,
         step: (i32, i32),
-        preferred_z: f32,
         z_bounds: (f32, f32),
     ) -> Option<(f32, i32)> {
-        dock_probe::DockProbe::new(&self.grid).docking_posture(mast_u, mast_v, step, preferred_z, z_bounds)
+        dock_probe::DockProbe::new(&self.grid).docking_posture(mast_u, mast_v, step, z_bounds)
     }
 
     pub fn dismantle_into(self, strata: &NaturalStrata, shafts: &ShaftExcavation, crust_body: &mut GridBody, scars: &mut TurfScars) {

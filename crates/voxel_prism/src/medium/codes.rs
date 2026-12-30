@@ -54,6 +54,9 @@ impl BlockMedium {
             Self::AlloyHull => 48,
             Self::WallDisplay => 49,
             Self::ChromaSynth => 50,
+            Self::UnnHatch => 51,
+            Self::BelterHatch => 52,
+            Self::CommercialHatch => 53,
         }
     }
 
@@ -109,6 +112,9 @@ impl BlockMedium {
             48 => Self::AlloyHull,
             49 => Self::WallDisplay,
             50 => Self::ChromaSynth,
+            51 => Self::UnnHatch,
+            52 => Self::BelterHatch,
+            53 => Self::CommercialHatch,
             _ => Self::TurfEarth,
         }
     }

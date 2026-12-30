@@ -172,7 +172,7 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
         SignalCommand, WorldEarthworks,
     };
     use crate::attire::{CrewPhysique, EvaAttire};
-    use crate::avatar::{AvatarMotor, AvatarPresence, PlanetaryAvatar};
+    use crate::avatar::{Avatar, AvatarMotor, AvatarPresence, PlanetaryAvatar};
     use crate::controls::{InputTrigger, KeyMotion, KeyboardControls};
     use crate::flight::SurfaceFlight;
 
@@ -200,8 +200,8 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     let hatch_center = [-0.5, 0.0, 0.5, 1.0]
         .into_iter()
         .find_map(|dy| {
-            let probe = hpose.world_point_at(hlocal + Vec3::new(0.0, dy, -2.0));
-            let face = world.aimed_surface_face(probe, Vec3::Z)?;
+            let probe = hpose.world_point_at(hlocal + Vec3::new(-1.4, dy, 0.0));
+            let face = world.aimed_surface_face(probe, Vec3::X)?;
             (face.medium() == BlockMedium::CockpitHatch)
                 .then(|| face.transfer(|c, n, _, _| c - n * 0.25))
         })
@@ -212,36 +212,36 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     forward.register_trigger(InputTrigger::Key(KeyCode::KeyW), true);
 
     // Closed hatch must block walking into the cockpit
-    let mut blocked = PlanetaryAvatar::at(Vec3::new(hatch_center.x, sill_y - 2.0, hatch_center.z - 1.15));
-    blocked.rotate_view(std::f32::consts::PI / 0.001, 0.0);
+    let mut blocked = PlanetaryAvatar::at(Vec3::new(hatch_center.x - 1.15, sill_y - 2.0, hatch_center.z));
+    blocked.rotate_degrees(90.0, 0.0);
     for _ in 0..120 {
         blocked.step_motion(1.0 / 60.0, &forward, &world);
     }
     let mut sink = PosSink(Vec3::ZERO);
     blocked.report_presence(&mut sink);
-    assert!(sink.0.z < hatch_center.z - 0.20, "Closed CockpitHatch must block entry, got {:?}", sink.0);
+    assert!(sink.0.x < hatch_center.x - 0.20, "Closed CockpitHatch must block entry, got {:?}", sink.0);
 
     // Open hatch to stage 8 -> all crew builds climb the ladder (even over raised terrain where in_deep_shaft is false)
     // and walk cleanly through into the cabin without top-of-ladder jitter
     assert!(world.apply_signal_at(hatch_center, SignalCommand::HatchStage(8)).is_none());
-    assert!(world.apply_signal_at(hatch_center + Vec3::X * 0.5, SignalCommand::HatchStage(8)).is_some());
-    let plinth_eye = Vec3::new(hatch_center.x, sill_y - 1.0, hatch_center.z - 0.90);
+    assert!(world.apply_signal_at(hatch_center + Vec3::Z * 0.5, SignalCommand::HatchStage(8)).is_some());
+    let plinth_eye = Vec3::new(hatch_center.x - 0.90, sill_y - 1.0, hatch_center.z);
     let _ = world.place_molded_surface_block(plinth_eye, Vec3::NEG_Y, avatar, BlockMold::cube());
-    for start_dz in [-1.15, -0.95, -0.85] {
+    for start_dx in [-1.15, -0.95, -0.85] {
         for phys in [CrewPhysique::OrbitalCadet, CrewPhysique::DeckVanguard, CrewPhysique::from_region_bytes([41, 51, 51, 50])] {
             let mut player = PlanetaryAvatar::with_attire(
-                Vec3::new(hatch_center.x, sill_y - 1.5, hatch_center.z + start_dz),
+                Vec3::new(hatch_center.x + start_dx, sill_y - 1.5, hatch_center.z),
                 Box::new(SurfaceFlight::terrestrial(1.0)),
                 EvaAttire::astronaut().with_physique(phys),
             );
-            player.rotate_view(std::f32::consts::PI / 0.001, 0.0);
+            player.rotate_degrees(90.0, 0.0);
             for _ in 0..150 {
                 player.step_motion(1.0 / 60.0, &forward, &world);
             }
             player.report_presence(&mut sink);
             assert!(
-                sink.0.z > hatch_center.z + 0.30 && (sink.0.y - (sill_y + 1.0)).abs() < 0.30,
-                "Open MCRN Dart hatch (start_dz={start_dz}) must let player walk into cabin, got {:?} (hatch {hatch_center:?})",
+                sink.0.x > hatch_center.x + 0.30 && (sink.0.y - (sill_y + 1.0)).abs() < 0.30,
+                "Open MCRN Dart hatch (start_dx={start_dx}) must let player walk into cabin, got {:?} (hatch {hatch_center:?})",
                 sink.0
             );
         }

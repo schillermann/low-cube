@@ -28,7 +28,7 @@ impl<'a> AtomSignal<'a> {
             if !medium.switchable_target() {
                 return None;
             }
-            if medium == BlockMedium::CockpitHatch {
+            if medium.boarding_access() {
                 let pose = HatchPose::from_code(archetype.code());
                 let next = target.unwrap_or(!pose.passable());
                 resolved = Some(next);
@@ -45,7 +45,7 @@ impl<'a> AtomSignal<'a> {
 
     fn advance_hatch_stage(&mut self, stage: u8) -> bool {
         self.atom.map_molded_archetype(|medium, archetype| {
-            if medium != BlockMedium::CockpitHatch {
+            if !medium.boarding_access() {
                 return None;
             }
             Some(HatchPose::from_code(archetype.code()).at_stage(stage).archetype())

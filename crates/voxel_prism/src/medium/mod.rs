@@ -59,6 +59,9 @@ pub enum BlockMedium {
     AlloyHull,
     WallDisplay,
     ChromaSynth,
+    UnnHatch,
+    BelterHatch,
+    CommercialHatch,
 }
 
 impl BlockMedium {
@@ -119,17 +122,20 @@ impl BlockMedium {
 
     /// Indicates whether this medium provides ceramic carbon-silicate thermal entry and impact shielding.
     pub const fn thermal_shielded(self) -> bool {
-        matches!(self, Self::CarbonSilicate | Self::ArmoredViewport | Self::CockpitHatch)
+        self.boarding_access() || matches!(self, Self::CarbonSilicate | Self::ArmoredViewport)
     }
 
-    /// Indicates whether this medium is a toggleable spacecraft boarding access component (cockpit hatch).
+    /// Indicates whether this medium is a toggleable spacecraft boarding access component (any faction airlock hatch).
     pub const fn boarding_access(self) -> bool {
-        matches!(self, Self::CockpitHatch)
+        matches!(
+            self,
+            Self::CockpitHatch | Self::UnnHatch | Self::BelterHatch | Self::CommercialHatch
+        )
     }
 
-    /// Indicates whether this medium can be actuated via a `SignalCommand` (`CockpitHatch` or `LaserBeacon`).
+    /// Indicates whether this medium can be actuated via a `SignalCommand` (airlock hatches or `LaserBeacon`).
     pub const fn switchable_target(self) -> bool {
-        matches!(self, Self::LaserBeacon | Self::CockpitHatch)
+        self.boarding_access() || matches!(self, Self::LaserBeacon)
     }
 
     /// Indicates whether this medium is a stratified subterranean mineral ore deposit.
@@ -153,6 +159,7 @@ impl BlockMedium {
     /// Indicates whether this block medium is a sculpted mechanical vehicle component.
     pub const fn mechanical_part(self) -> bool {
         self.vehicle_engine()
+            || self.boarding_access()
             || matches!(
                 self,
                 Self::CarWheel
@@ -160,7 +167,6 @@ impl BlockMedium {
                     | Self::RocketCamera
                     | Self::ArmoredViewport
                     | Self::LandingLeg
-                    | Self::CockpitHatch
                     | Self::BoardingLadder
                     | Self::CrashCouch
                     | Self::CabinLight

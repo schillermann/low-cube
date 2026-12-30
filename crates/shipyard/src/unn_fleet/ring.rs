@@ -174,10 +174,10 @@ impl UnnHullRing {
         Self::new(l, 1).push_chamfers(parts, body_coat);
     }
 
-    pub(super) fn push_cockpit_interior(parts: &mut Vec<VehiclePart>, floor_layer: i32) {
+    pub(super) fn push_cockpit_interior(parts: &mut Vec<VehiclePart>, floor_layer: i32, hatch: BlockMedium) {
         parts.push(Self::part(0, 0, floor_layer, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::CrashCouch));
         parts.push(Self::part(
-            0, -2, floor_layer, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::South, BlockMedium::CockpitHatch,
+            0, -2, floor_layer, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::South, hatch,
         ));
         for oy in -1..=1 {
             let med = if oy == 0 { BlockMedium::FlightConsole } else { BlockMedium::CabinPanel };

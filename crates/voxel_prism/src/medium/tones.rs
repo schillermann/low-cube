@@ -81,6 +81,9 @@ impl MediumPalette {
             | BlockMedium::SuitFoundry => {
                 (Vec3::new(0.95, 0.56, 0.18), Vec3::new(0.14, 0.16, 0.19))
             }
+            BlockMedium::UnnHatch => (Vec3::new(0.20, 0.42, 0.68), Vec3::new(0.78, 0.81, 0.85)),
+            BlockMedium::BelterHatch => (Vec3::new(0.84, 0.62, 0.16), Vec3::new(0.22, 0.24, 0.28)),
+            BlockMedium::CommercialHatch => (Vec3::new(0.56, 0.62, 0.68), Vec3::new(0.16, 0.18, 0.22)),
             BlockMedium::WallDisplay | BlockMedium::ChromaSynth => {
                 (Vec3::new(0.24, 0.88, 1.00), Vec3::new(0.14, 0.16, 0.19))
             }

@@ -75,12 +75,12 @@ impl VanguardBridge {
 impl UnnSection for VanguardBridge {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
         let (wh, bl, sl) = (SurfaceCoat::CeramicWhite, SurfaceCoat::HullBlue, SurfaceCoat::AlloySlate);
-        UnnHullRing::push_cockpit_interior(parts, 8);
-        for layer in 8..=12 {
+        UnnHullRing::push_cockpit_interior(parts, 8, BlockMedium::UnnHatch);
+        for layer in 8..=13 {
             let ring = UnnHullRing::new(layer, 2);
             let band = layer == 10 || layer == 11;
             let wall = if band { bl } else { wh };
-            if layer == 12 {
+            if layer == 13 {
                 ring.push_corner_rcs(parts);
             } else {
                 ring.push_chamfers(parts, if band { bl } else { sl });
@@ -121,27 +121,27 @@ impl UnnSection for VanguardNose {
         let (wh, sl, ch) = (SurfaceCoat::CeramicWhite, SurfaceCoat::AlloySlate, SurfaceCoat::Charcoal);
         for ox in -1..=1 {
             for oy in -1..=1 {
-                parts.push(UnnHullRing::coated(ox, oy, 13, MoldArchetype::FullCube, WedgeHeading::North, wh));
+                parts.push(UnnHullRing::coated(ox, oy, 14, MoldArchetype::FullCube, WedgeHeading::North, wh));
             }
         }
-        let lower_cap = UnnHullRing::new(13, 2);
+        let lower_cap = UnnHullRing::new(14, 2);
         lower_cap.push_wedges(parts, MoldArchetype::SteepLowerWedge, wh, wh);
         lower_cap.push_steep_corners(parts, sl);
 
-        UnnHullRing::new(14, 2).push_wedges(parts, MoldArchetype::SteepUpperWedge, wh, wh);
-        UnnHullRing::new(14, 1).push_hollow_r1(parts, wh, wh);
+        UnnHullRing::new(15, 2).push_wedges(parts, MoldArchetype::SteepUpperWedge, wh, wh);
+        UnnHullRing::new(15, 1).push_hollow_r1(parts, wh, wh);
 
-        for (layer, arch) in [(15, MoldArchetype::SteepLowerWedge), (16, MoldArchetype::SteepUpperWedge)] {
+        for (layer, arch) in [(16, MoldArchetype::SteepLowerWedge), (17, MoldArchetype::SteepUpperWedge)] {
             parts.push(UnnHullRing::coated(0, 0, layer, MoldArchetype::FullCube, WedgeHeading::North, ch));
             parts.push(UnnHullRing::coated(0, 1, layer, arch, WedgeHeading::South, ch));
             parts.push(UnnHullRing::coated(0, -1, layer, arch, WedgeHeading::North, ch));
             parts.push(UnnHullRing::coated(-1, 0, layer, arch, WedgeHeading::East, ch));
             parts.push(UnnHullRing::coated(1, 0, layer, arch, WedgeHeading::West, ch));
-            if layer == 15 {
+            if layer == 16 {
                 UnnHullRing::new(layer, 1).push_steep_corners(parts, ch);
             }
         }
-        parts.push(UnnHullRing::coated_part(0, 0, 17, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, ch));
+        parts.push(UnnHullRing::coated_part(0, 0, 18, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, ch));
     }
 }
 

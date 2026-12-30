@@ -4,14 +4,16 @@ use super::OverhangMolds;
 use super::super::{AlteredDomain, DomainAlteration, MoldedStructure, NaturalStrata, ShaftExcavation};
 
 impl OverhangMolds {
-    pub fn coat_layer(&mut self, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<AlteredDomain> {
-        DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body).coat_at(u, v, layer_elev, coat)
+    pub fn coat_layer(&mut self, world_pos: glam::Vec3, u: i32, v: i32, layer_elev: f32, coat: crate::SurfaceCoat) -> Option<AlteredDomain> {
+        DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body).coat_at(world_pos, u, v, layer_elev, coat)
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn coat_surface_or_stratum(
         &mut self,
         strata: &NaturalStrata,
         shafts: &mut ShaftExcavation,
+        world_pos: glam::Vec3,
         u: i32,
         v: i32,
         layer_elev: f32,
@@ -19,7 +21,7 @@ impl OverhangMolds {
         sub: bool,
         coat: crate::SurfaceCoat,
     ) -> Option<AlteredDomain> {
-        if let Some(domain) = self.coat_layer(u, v, layer_elev, coat) {
+        if let Some(domain) = self.coat_layer(world_pos, u, v, layer_elev, coat) {
             return Some(domain);
         }
         if !coat.painted() || layer_elev >= ground_top - 0.06 || !shafts.diggable_at(strata, u, v, layer_elev) {
@@ -33,15 +35,15 @@ impl OverhangMolds {
             .then_some(AlteredDomain::Terrain((u, v)))
     }
 
-    pub fn weld_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<(BlockMedium, AlteredDomain)> {
+    pub fn weld_layer(&mut self, world_pos: glam::Vec3, u: i32, v: i32, layer_elev: f32) -> Option<(BlockMedium, AlteredDomain)> {
         DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body)
-            .revise_at(u, v, layer_elev, |a| a.integrity().weldable().then(|| a.welded()))
+            .revise_at(world_pos, u, v, layer_elev, |a| a.integrity().weldable().then(|| a.welded()))
             .map(|(atom, domain)| (atom.medium(), domain))
     }
 
-    pub fn damage_layer(&mut self, u: i32, v: i32, layer_elev: f32) -> Option<(crate::HullIntegrity, AlteredDomain)> {
+    pub fn damage_layer(&mut self, world_pos: glam::Vec3, u: i32, v: i32, layer_elev: f32) -> Option<(crate::HullIntegrity, AlteredDomain)> {
         DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body)
-            .revise_at(u, v, layer_elev, |a| (!a.integrity().frame()).then(|| a.damaged()))
+            .revise_at(world_pos, u, v, layer_elev, |a| (!a.integrity().frame()).then(|| a.damaged()))
             .map(|(atom, domain)| (atom.integrity(), domain))
     }
 
@@ -51,13 +53,14 @@ impl OverhangMolds {
 
     pub fn apply_signal_layer(
         &mut self,
+        world_pos: glam::Vec3,
         u: i32,
         v: i32,
         layer_elev: f32,
         command: crate::SignalCommand,
     ) -> Option<(bool, AlteredDomain)> {
         DomainAlteration::new(&mut self.rigs, &mut self.fleet, &mut self.crust_body)
-            .signal_at(u, v, layer_elev, command)
+            .signal_at(world_pos, u, v, layer_elev, command)
     }
 
     pub fn layer_coat_at(&self, u: i32, v: i32, layer_elev: f32) -> crate::SurfaceCoat {

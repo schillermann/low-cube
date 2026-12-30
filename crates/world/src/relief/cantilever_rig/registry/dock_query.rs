@@ -33,7 +33,7 @@ impl<'a> CraneDockQuery<'a> {
         self.fleet
             .bodies()
             .iter()
-            .filter(|b| b.blueprint().drivable() && b.identity().assigned())
+            .filter(|b| b.blueprint().drivable() && b.blueprint().crane_dockable() && b.identity().assigned())
             .filter_map(|b| arm.dock_distance(mast, b.pose().origin(), frame).map(|d| (d, b.identity())))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id)| id)

@@ -196,7 +196,7 @@ mod tests {
         for cam in cameras {
             let (ox, oy, elev_q, stamp) = cam.canonical_key();
             assert!(
-                (ox, oy, elev_q) == (0, 3, 0) || (ox, oy, elev_q) == (0, 0, 160),
+                (ox, oy, elev_q) == (0, 3, 0) || (ox, oy, elev_q) == (0, 0, 168),
                 "Unexpected MCRN Dart camera coordinate ({ox}, {oy}, {elev_q})"
             );
             assert_eq!(

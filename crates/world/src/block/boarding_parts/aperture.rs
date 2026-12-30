@@ -5,9 +5,11 @@ use super::super::airlock_panel::{JambFixture, JambMount};
 use super::super::cell::GridCell;
 use super::super::wedge::WedgeHeading;
 use super::aperture_mesh::ApertureSculpture;
-use super::{FRAME_DEPTH, FRAME_JAMB, FRAME_RECESS, FRAME_WALL, HATCH_HALF_WIDTH, HATCH_SPAN_HEIGHT};
+use super::{
+    FRAME_DEPTH, FRAME_JAMB, FRAME_RECESS, HATCH_FRAME_HEIGHT, HATCH_HALF_WIDTH, HATCH_SPAN_HEIGHT,
+};
 
-/// Encapsulated recessed `1.50 m × 2.45 m` bulkhead doorway geometry framing a `1.00 m` clear passage (`4` fields).
+/// Encapsulated recessed `1.50 m × 2.95 m` bulkhead doorway + docking-header geometry framing a `1.00 m` clear passage (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct HatchAperture {
     u_span: (f32, f32),
@@ -22,7 +24,7 @@ impl HatchAperture {
         Self { u_span, v_span, y_span, heading }
     }
 
-    /// Secondary constructor framing a `1.50 m × 2.45 m` bulkhead aperture recessed inward from `cell`'s outer face.
+    /// Secondary constructor framing a `1.50 m × 2.95 m` bulkhead aperture + 1-block docking header recessed inward from `cell`'s outer face.
     pub fn around(cell: GridCell, floor_elev: f32, heading: WedgeHeading) -> Self {
         let ((u0, u1), (v0, v1)) = (cell.u_bounds(), cell.v_bounds());
         let (uc, vc) = cell.center();
@@ -34,7 +36,11 @@ impl HatchAperture {
             WedgeHeading::North => ((uc - HATCH_HALF_WIDTH, uc + HATCH_HALF_WIDTH), (v1 - far, v1 - near)),
             WedgeHeading::South => ((uc - HATCH_HALF_WIDTH, uc + HATCH_HALF_WIDTH), (v0 + near, v0 + far)),
         };
-        Self::new(u_span, v_span, (floor_elev, floor_elev + HATCH_SPAN_HEIGHT), heading)
+        Self::new(u_span, v_span, (floor_elev, floor_elev + HATCH_FRAME_HEIGHT), heading)
+    }
+
+    const fn door_top(&self) -> f32 {
+        self.y_span.0 + HATCH_SPAN_HEIGHT
     }
 
     /// Tell-Don't-Ask fixture mounting onto both exterior and interior faces of the widened latch & pocket jambs.
@@ -94,14 +100,14 @@ impl HatchAperture {
         if depth < d0 - FRAME_RECESS || depth > d1 + FRAME_RECESS || lat < lat0 - 0.02 || lat > lat1 + 0.02 {
             return None;
         }
-        if open && lat > lat0 + FRAME_JAMB + 0.02 && lat < lat1 - FRAME_JAMB - 0.02 && elev < top - FRAME_WALL - 0.02 {
+        if open && lat > lat0 + FRAME_JAMB + 0.02 && lat < lat1 - FRAME_JAMB - 0.02 && elev < self.door_top() - 0.02 {
             return None;
         }
         let layer_idx = ((elev - bot - 0.02).max(0.0) / GridCell::SPAN).floor();
         Some(bot + (layer_idx + 1.0) * GridCell::SPAN)
     }
 
-    /// Returns whether discrete `(cell, elev)` belongs to this airlock's `1.50 m × 2.45 m` frame footprint.
+    /// Returns whether discrete `(cell, elev)` belongs to this airlock's `1.50 m × 2.95 m` frame + docking-header footprint.
     pub(crate) fn covers_cell(&self, anchor: (i32, i32), cell: (i32, i32), elev: f32) -> bool {
         let (bot, top) = self.y_span;
         if elev < bot - 0.05 || elev > top + 0.05 {
@@ -114,7 +120,7 @@ impl HatchAperture {
         }
     }
 
-    /// Evaluates continuous solidity across the `1.50 m × 2.45 m` frame while clearing the full `1.00 m` open doorway.
+    /// Evaluates continuous solidity across the `1.50 m × 2.95 m` frame while clearing the full `1.00 m × 2.29 m` open doorway.
     pub(crate) fn solid_at(&self, anchor: (i32, i32), cell: (i32, i32), u: f32, v: f32, elev: f32, open: bool) -> bool {
         if !self.covers_cell(anchor, cell, elev) {
             return false;
@@ -122,7 +128,8 @@ impl HatchAperture {
         if !open {
             return true;
         }
-        let (bot, top) = self.y_span;
+        let bot = self.y_span.0;
+        let door_top = self.door_top();
         let (lat, lat0, lat1) = if matches!(self.heading, WedgeHeading::North | WedgeHeading::South) {
             (u, self.u_span.0, self.u_span.1)
         } else {
@@ -131,11 +138,11 @@ impl HatchAperture {
         let clear = lat > lat0 + FRAME_JAMB + 1e-3
             && lat < lat1 - FRAME_JAMB - 1e-3
             && elev >= bot
-            && elev < top - FRAME_WALL;
+            && elev < door_top;
         !clear
     }
 
-    /// Visits exact ship-local solid AABBs (`min, max`) for a sealed leaf or the 3 open-doorway frame bars.
+    /// Visits exact ship-local solid AABBs (`min, max`) for a sealed leaf or the 3 open-doorway frame bars + docking lintel.
     pub(crate) fn visit_solid_boxes(
         &self,
         anchor: (i32, i32),
@@ -143,6 +150,7 @@ impl HatchAperture {
         visit: &mut impl FnMut(Vec3, Vec3),
     ) {
         let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
+        let door_top = self.door_top();
         let half = GridCell::SPAN * 0.5;
         let ns = matches!(self.heading, WedgeHeading::North | WedgeHeading::South);
         let (d0, d1) = if ns {
@@ -165,7 +173,7 @@ impl HatchAperture {
         } else {
             emit(l0, l0 + FRAME_JAMB, bot, top);
             emit(l1 - FRAME_JAMB, l1, bot, top);
-            emit(l0 + FRAME_JAMB, l1 - FRAME_JAMB, top - FRAME_WALL, top);
+            emit(l0 + FRAME_JAMB, l1 - FRAME_JAMB, door_top, top);
         }
     }
 
@@ -188,8 +196,8 @@ impl HatchAperture {
 
     /// Returns whether discrete `(cell, elev)` hits ONLY the interactive control-panel jamb beside the door.
     pub(crate) fn panel_cell(&self, anchor: (i32, i32), cell: (i32, i32), elev: f32) -> bool {
-        let (bot, top) = self.y_span;
-        if elev < bot - 0.05 || elev > top + 0.05 {
+        let (bot, door_top) = (self.y_span.0, self.door_top());
+        if elev < bot - 0.05 || elev > door_top + 0.05 {
             return false;
         }
         let expected = match self.heading {

@@ -137,23 +137,23 @@ pub trait ReliefElevation: Send + Sync {
     /// Places a multi-block or scalable `ModuleSpec` anchored at `(u, v, base)`.
     fn stack_module_cell(&mut self, _u: i32, _v: i32, _base: f32, _spec: ModuleSpec) -> bool { false }
 
-    /// Applies or strips a `SurfaceCoat` on the solid block at `(u, v, layer_elev)`.
-    fn coat_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32, _coat: crate::SurfaceCoat) -> Option<super::AlteredDomain> {
+    /// Applies or strips a `SurfaceCoat` on the solid block at `(world_pos, u, v, layer_elev)`.
+    fn coat_layer(&mut self, _world_pos: Vec3, _u: i32, _v: i32, _layer_elev: f32, _coat: crate::SurfaceCoat) -> Option<super::AlteredDomain> {
         None
     }
 
-    /// Welds an unwelded `Frame` or repairs a `Damaged` block to `Intact` at `(u, v, layer_elev)`.
-    fn weld_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32) -> Option<(BlockMedium, super::AlteredDomain)> {
+    /// Welds an unwelded `Frame` or repairs a `Damaged` block to `Intact` at `(world_pos, u, v, layer_elev)`.
+    fn weld_layer(&mut self, _world_pos: Vec3, _u: i32, _v: i32, _layer_elev: f32) -> Option<(BlockMedium, super::AlteredDomain)> {
         None
     }
 
-    /// Degrades structural `HullIntegrity` one step (`Intact -> Damaged -> Frame`) at `(u, v, layer_elev)`.
-    fn damage_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32) -> Option<(crate::HullIntegrity, super::AlteredDomain)> {
+    /// Degrades structural `HullIntegrity` one step (`Intact -> Damaged -> Frame`) at `(world_pos, u, v, layer_elev)`.
+    fn damage_layer(&mut self, _world_pos: Vec3, _u: i32, _v: i32, _layer_elev: f32) -> Option<(crate::HullIntegrity, super::AlteredDomain)> {
         None
     }
 
-    /// Applies a `SignalCommand` to a switchable block at `(u, v, layer_elev)`.
-    fn apply_signal_layer(&mut self, _u: i32, _v: i32, _layer_elev: f32, _command: crate::SignalCommand) -> Option<(bool, super::AlteredDomain)> {
+    /// Applies a `SignalCommand` to a switchable block at `(world_pos, u, v, layer_elev)`.
+    fn apply_signal_layer(&mut self, _world_pos: Vec3, _u: i32, _v: i32, _layer_elev: f32, _command: crate::SignalCommand) -> Option<(bool, super::AlteredDomain)> {
         None
     }
 
