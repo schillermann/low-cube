@@ -69,7 +69,9 @@ impl HelmedCraft {
     pub fn helm_optic_channel(&self) -> u8 { self.drive.helm_optic_channel(&self.assembly) }
     pub fn chassis_up(&self) -> Vec3 { self.assembly.normal().normalize_or_zero() }
     pub fn blend_subtick(&mut self, alpha: f32) { self.origin_span.1 = alpha.clamp(0.0, 1.0); }
-    pub fn toggle_retro_flip(&mut self) -> bool { self.drive.toggle_retro_flip(&self.assembly) }
+    pub fn toggle_retro_flip(&mut self) -> super::RetroFlipOutcome {
+        self.drive.toggle_retro_flip(&self.assembly)
+    }
     pub fn toggle_flight_guidance(&mut self) -> bool { self.drive.toggle_flight_guidance(&self.assembly) }
     pub fn toggle_landing_gear(&mut self) -> bool { self.drive.toggle_landing_gear(&self.assembly) }
     pub fn gear_stowed(&self) -> bool { self.drive.gear_stowed() }

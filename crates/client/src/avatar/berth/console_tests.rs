@@ -128,3 +128,86 @@ fn entering_world_triggers_visor_status_panel_boot_animation() {
         settled.0
     );
 }
+
+fn dart_pilot(world: &dyn world::PlanetaryWorld, velocity: Vec3) -> (VehiclePilot, u8, u8) {
+    use world::OpticMount;
+
+    let pose = CraftPose::parked(Vec3::new(0.0, 20.0, 0.0), Quat::IDENTITY, Vec3::Z);
+    let assembly = VehicleAssembly::from_blueprint(McrnDartBlueprint::new().craft(), pose);
+    let mut pilot = VehiclePilot::Pedestrian;
+    pilot.mount_with_momentum(assembly, velocity, Vec3::ZERO, world);
+    let views = pilot.collected_views();
+    let nose = views
+        .iter()
+        .position(|v| v.transfer(|_, _, _, m| m) == OpticMount::RocketNose)
+        .expect("MCRN Dart must carry a nose camera") as u8
+        + 1;
+    let belly = views
+        .iter()
+        .position(|v| v.transfer(|_, _, _, m| m) == OpticMount::RocketBelly)
+        .expect("MCRN Dart must carry a belly landing camera") as u8
+        + 1;
+    (pilot, nose, belly)
+}
+
+#[test]
+fn retro_flip_switches_from_nose_to_belly_camera_in_flight() {
+    use winit::keyboard::KeyCode;
+    use crate::controls::InputTrigger;
+
+    let world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let (mut pilot, nose, belly) = dart_pilot(&world, Vec3::Y * 50.0);
+    let mut console = CockpitConsole::cockpit();
+    console.select_channel(nose);
+
+    assert!(console.handle_trigger(&mut pilot, InputTrigger::Key(KeyCode::KeyR), &ActionBindings::seeded()));
+    assert_eq!(console.push_hull_camera_rays(&pilot, &mut Vec::new()), belly);
+}
+
+#[test]
+fn cancelling_retro_flip_preserves_current_camera() {
+    use winit::keyboard::KeyCode;
+    use crate::controls::InputTrigger;
+
+    let world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let (mut pilot, nose, _) = dart_pilot(&world, Vec3::Y * 50.0);
+    let bindings = ActionBindings::seeded();
+    let mut console = CockpitConsole::cockpit();
+
+    assert!(console.handle_trigger(&mut pilot, InputTrigger::Key(KeyCode::KeyR), &bindings));
+    console.select_channel(nose);
+    assert!(console.handle_trigger(&mut pilot, InputTrigger::Key(KeyCode::KeyR), &bindings));
+    assert_eq!(console.push_hull_camera_rays(&pilot, &mut Vec::new()), nose);
+}
+
+#[test]
+fn cockpit_wheel_click_retro_flip_switches_to_belly_camera() {
+    use crate::controls::InputTrigger;
+
+    let world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let (mut pilot, _, belly) = dart_pilot(&world, Vec3::Y * 50.0);
+    let mut console = CockpitConsole::cockpit();
+
+    assert!(console.handle_trigger(&mut pilot, InputTrigger::WheelClick, &ActionBindings::seeded()));
+    assert_eq!(console.push_hull_camera_rays(&pilot, &mut Vec::new()), belly);
+}
+
+#[test]
+fn retro_flip_keeps_camera_when_stationary_or_engine_offline() {
+    use winit::keyboard::KeyCode;
+    use crate::controls::InputTrigger;
+
+    let world = BiomedCubeWorld::barren_beveled(16, 1.0);
+    let bindings = ActionBindings::seeded();
+    let (mut parked, nose, _) = dart_pilot(&world, Vec3::ZERO);
+    let mut console = CockpitConsole::cockpit();
+    console.select_channel(nose);
+    assert!(!console.handle_trigger(&mut parked, InputTrigger::Key(KeyCode::KeyR), &bindings));
+    assert_eq!(console.push_hull_camera_rays(&parked, &mut Vec::new()), nose);
+
+    let (mut coasting, nose, _) = dart_pilot(&world, Vec3::Y * 50.0);
+    coasting.cutoff_engine();
+    console.select_channel(nose);
+    assert!(!console.handle_trigger(&mut coasting, InputTrigger::Key(KeyCode::KeyR), &bindings));
+    assert_eq!(console.push_hull_camera_rays(&coasting, &mut Vec::new()), nose);
+}

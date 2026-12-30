@@ -257,7 +257,14 @@ impl CockpitConsole {
         if (self.optics.cockpit_view() && bindings.matches(ControlAction::ToolMode, trigger))
             || bindings.matches(ControlAction::RetroFlip, trigger)
         {
-            return pilot.toggle_retro_flip();
+            return match pilot.toggle_retro_flip() {
+                crate::drive::RetroFlipOutcome::Engaged => {
+                    self.optics.select_mount(&pilot.collected_views(), world::OpticMount::RocketBelly);
+                    true
+                }
+                crate::drive::RetroFlipOutcome::Cancelled => true,
+                crate::drive::RetroFlipOutcome::Rejected => false,
+            };
         }
         false
     }

@@ -206,12 +206,16 @@ impl HelmTrim {
         self.flags.1
     }
 
-    pub(super) fn toggle_retro(&mut self, capable: bool, moving: bool) -> bool {
-        if !capable || !self.flags.0.engaged() || !moving {
-            return false;
+    pub(super) fn toggle_retro(&mut self, capable: bool, moving: bool) -> super::super::RetroFlipOutcome {
+        if !capable || !self.engine_live() || !self.flags.0.engaged() || !moving {
+            return super::super::RetroFlipOutcome::Rejected;
         }
         self.flags.1 = !self.flags.1;
-        true
+        if self.flags.1 {
+            super::super::RetroFlipOutcome::Engaged
+        } else {
+            super::super::RetroFlipOutcome::Cancelled
+        }
     }
 
     pub(super) fn toggle_guidance(&mut self, spacefaring: bool) -> bool {

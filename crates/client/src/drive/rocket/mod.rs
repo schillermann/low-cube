@@ -110,7 +110,7 @@ impl CraftDrive for RocketDrive {
         u8::from(assembly.camera_equipped())
     }
 
-    fn toggle_retro_flip(&mut self, assembly: &VehicleAssembly) -> bool {
+    fn toggle_retro_flip(&mut self, assembly: &VehicleAssembly) -> super::RetroFlipOutcome {
         self.trim.toggle_retro(assembly.attitude_capable(), self.kinematics.moving())
     }
 

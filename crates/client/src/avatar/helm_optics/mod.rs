@@ -66,6 +66,16 @@ impl HelmOptics {
         self.select_channel(strip.next_channel(self.channel, forward));
     }
 
+    pub(super) fn select_mount(&mut self, views: &[HullOptic], mount: world::OpticMount) {
+        if let Some(channel) = views
+            .iter()
+            .position(|v| v.transfer(|_, _, _, m| m) == mount)
+            .and_then(|i| u8::try_from(i + 1).ok())
+        {
+            self.select_channel(channel);
+        }
+    }
+
     pub(super) fn rotate(&mut self, dx: f32, dy: f32) {
         let s = 1.0 / self.zoom.factor();
         self.stick = self.stick.nudged(dx * s, dy * s);

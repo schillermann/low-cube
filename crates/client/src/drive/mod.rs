@@ -83,6 +83,14 @@ pub use self::transfer_arc::{BrachistochroneArc, CourseProfile, SymplecticOrbit}
 
 pub(super) const SEAT_EYE_SUPPORT: f32 = 1.0;
 
+/// Outcome of toggling retrograde flip-and-burn attitude alignment on a craft.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RetroFlipOutcome {
+    Rejected,
+    Engaged,
+    Cancelled,
+}
+
 /// Polymorphic propulsion strategy driving a `HelmedCraft` without car-vs-rocket type inspection.
 pub trait CraftDrive: Send + Sync {
     fn motion_channels(&self) -> (f32, f32);
@@ -92,7 +100,9 @@ pub trait CraftDrive: Send + Sync {
     fn sync_cargo_ballast(&mut self, _cargo_mass: f32) {}
     fn drain_flight_residue(&mut self, _world: &mut dyn PlanetaryWorld) -> bool { false }
     fn helm_optic_channel(&self, _assembly: &VehicleAssembly) -> u8 { 0 }
-    fn toggle_retro_flip(&mut self, _assembly: &VehicleAssembly) -> bool { false }
+    fn toggle_retro_flip(&mut self, _assembly: &VehicleAssembly) -> RetroFlipOutcome {
+        RetroFlipOutcome::Rejected
+    }
     fn toggle_flight_guidance(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn toggle_landing_gear(&mut self, _assembly: &VehicleAssembly) -> bool { false }
     fn gear_stowed(&self) -> bool { false }

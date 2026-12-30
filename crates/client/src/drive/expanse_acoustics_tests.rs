@@ -189,7 +189,7 @@ fn test_retro_flip_emits_rcs_slew_and_retrograde_arrest_valve_burst() {
         drive.advance(&mut ship, 1.0 / 60.0, &cut, world.as_ref());
     }
     let idle = KeyMotion::idle();
-    assert!(drive.toggle_retro_flip(&ship));
+    assert_eq!(drive.toggle_retro_flip(&ship), super::RetroFlipOutcome::Engaged);
 
     let flip_cues = HullWaveTrace::new(2).capture(|| {
         for _ in 0..90 {

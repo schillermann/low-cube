@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.239.0] - 2026-12-30
+
+### Added
+- Automatically switch cockpit optics to the downward belly landing camera (`OpticMount::RocketBelly`) via `HelmOptics::select_mount` when engaging rocket `RetroFlip` (`KeyR` or cockpit `WheelClick`).
+- Added `RetroFlipOutcome` (`Engaged`, `Cancelled`, `Rejected`) and guarded `HelmTrim::toggle_retro` with `engine_live()` so cancelling a flip, standing on the pad, or coasting with engines offline leaves the active camera unchanged.
+
 ## [0.238.0] - 2026-12-30
 
 ### Added
