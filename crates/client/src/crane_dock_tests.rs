@@ -150,11 +150,11 @@ fn crane_desk_button_toggles_dock_and_helmet_display_labels_aimed_controls() {
         CraftPose::parked(near_pad, Quat::IDENTITY, Vec3::X),
     )));
 
-    let op_eye = Vec3::new(spot.x, spot.y + 1.12, spot.z - 1.90);
-    let hoist_dir = (Vec3::new(spot.x - 0.20, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
-    let reach_dir = (Vec3::new(spot.x, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
-    let slew_dir = (Vec3::new(spot.x + 0.20, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
-    let button_dir = (Vec3::new(spot.x, spot.y + 0.96, spot.z - 0.975) - op_eye).normalize();
+    let op_eye = Vec3::new(spot.x - 0.35, spot.y + 1.26, spot.z);
+    let hoist_dir = (Vec3::new(spot.x + 0.44, spot.y + 1.26, spot.z + 0.22) - op_eye).normalize();
+    let reach_dir = (Vec3::new(spot.x + 0.44, spot.y + 1.26, spot.z) - op_eye).normalize();
+    let slew_dir = (Vec3::new(spot.x + 0.44, spot.y + 1.26, spot.z - 0.22) - op_eye).normalize();
+    let button_dir = (Vec3::new(spot.x + 0.265, spot.y + 0.97, spot.z) - op_eye).normalize();
 
     assert_eq!(world.aimed_rig_control(op_eye, hoist_dir), Some(DeskControlCue::HoistStick));
     assert_eq!(world.aimed_rig_control(op_eye, reach_dir), Some(DeskControlCue::ReachStick));
@@ -190,18 +190,18 @@ fn crane_desk_button_toggles_dock_and_helmet_display_labels_aimed_controls() {
 fn crane_eye_level_terminal_tracks_aimed_joystick_and_live_metrics() {
     let mut world = BiomedCubeWorld::barren(64);
     let spot = deploy_crane_at(&mut world, 0.25, 0.25);
-    let op_eye = Vec3::new(spot.x, spot.y + 1.12, spot.z - 1.90);
-    let hoist_dir = (Vec3::new(spot.x - 0.20, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
-    let reach_dir = (Vec3::new(spot.x, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
-    let button_dir = (Vec3::new(spot.x, spot.y + 0.96, spot.z - 0.975) - op_eye).normalize();
+    let op_eye = Vec3::new(spot.x - 0.35, spot.y + 1.26, spot.z);
+    let hoist_dir = (Vec3::new(spot.x + 0.44, spot.y + 1.26, spot.z + 0.22) - op_eye).normalize();
+    let reach_dir = (Vec3::new(spot.x + 0.44, spot.y + 1.26, spot.z) - op_eye).normalize();
+    let button_dir = (Vec3::new(spot.x + 0.265, spot.y + 0.97, spot.z) - op_eye).normalize();
 
     let mut terminals = Vec::new();
     world.collect_crane_terminals(op_eye, hoist_dir, &mut terminals);
-    assert_eq!(terminals.len(), 1, "Nearby crane must expose one eye-level terminal");
+    assert_eq!(terminals.len(), 1, "Nearby crane must expose one interior terminal");
     terminals[0].transfer(|screen, metrics, readout| {
         assert!(
-            screen.center().y > spot.y + 1.35 && screen.center().y < spot.y + 1.75,
-            "Crane terminal must sit at eye height above joysticks, got y={}",
+            screen.center().y > spot.y + 1.20 && screen.center().y < spot.y + 1.65,
+            "Interior crane terminal must sit right above joysticks below observation window, got y={}",
             screen.center().y - spot.y
         );
         assert!(screen.inward_normal().dot((op_eye - screen.center()).normalize()) > 0.85);
@@ -256,9 +256,9 @@ fn crane_must_point_toward_rocket_before_docking() {
         CraftPose::parked(behind_pad, Quat::IDENTITY, Vec3::X),
     )));
 
-    let op_eye = Vec3::new(spot.x, spot.y + 1.12, spot.z - 1.90);
-    let slew_dir = (Vec3::new(spot.x + 0.20, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
-    let button_dir = (Vec3::new(spot.x, spot.y + 0.96, spot.z - 0.975) - op_eye).normalize();
+    let op_eye = Vec3::new(spot.x - 0.35, spot.y + 1.26, spot.z);
+    let slew_dir = (Vec3::new(spot.x + 0.44, spot.y + 1.26, spot.z - 0.22) - op_eye).normalize();
+    let button_dir = (Vec3::new(spot.x + 0.265, spot.y + 0.97, spot.z) - op_eye).normalize();
 
     // Boom points +X while rocket stands at -X (within 5.5m): docking must be refused everywhere!
     assert!(world.nearby_vacant_crane(behind_pad).is_none());
@@ -273,14 +273,19 @@ fn crane_must_point_toward_rocket_before_docking() {
     // Slew crane 90° (perpendicular, +Z): still not pointing at rocket (-X)!
     assert!(world.adjust_rig(op_eye, slew_dir, 1, false));
     world.settle_rigs();
+    let op_90 = Vec3::new(spot.x, spot.y + 1.26, spot.z - 0.35);
+    let slew_90 = (Vec3::new(spot.x + 0.22, spot.y + 1.26, spot.z + 0.44) - op_90).normalize();
+    let btn_90 = (Vec3::new(spot.x, spot.y + 0.97, spot.z + 0.265) - op_90).normalize();
     assert!(world.nearby_vacant_crane(behind_pad).is_none());
-    assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockNoTarget));
+    assert_eq!(world.aimed_rig_control(op_90, btn_90), Some(DeskControlCue::MagLockNoTarget));
 
     // Slew another 90° (180° total, now pointing -X toward rocket): docking must succeed!
-    assert!(world.adjust_rig(op_eye, slew_dir, 1, false));
+    assert!(world.adjust_rig(op_90, slew_90, 1, false));
     world.settle_rigs();
+    let op_180 = Vec3::new(spot.x + 0.35, spot.y + 1.26, spot.z);
+    let btn_180 = (Vec3::new(spot.x - 0.265, spot.y + 0.97, spot.z) - op_180).normalize();
     assert!(world.nearby_vacant_crane(behind_pad).is_some_and(|d| (d - 5.5).abs() < 0.25));
-    assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockDock));
-    assert!(world.toggle_rig_clamp(op_eye, button_dir).altered());
+    assert_eq!(world.aimed_rig_control(op_180, btn_180), Some(DeskControlCue::MagLockDock));
+    assert!(world.toggle_rig_clamp(op_180, btn_180).altered());
     assert!(rig_craft_parts(&world) > 200);
 }

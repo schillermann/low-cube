@@ -103,11 +103,14 @@ impl ReliefDomain {
                 self.awake = true;
                 return Some(mast);
             }
+            let query = crate::CraneDockQueryOrder::AimedControl(eye, direction);
+            if matches!(self.relief.crane_dock_query(&self.frame, query), crate::CraneDockQueryReply::Control(..)) {
+                return None;
+            }
         }
         let half_size = self.frame.step_elevation(half);
-        let (cu, cv) = SurfaceSightRay::new(eye, direction)
-            .target_layer(&self.frame, self.relief.as_ref(), half, half_size)
-            .map_or((0, 0), |(cu, cv, _)| (cu, cv));
+        let (cu, cv, _) = SurfaceSightRay::new(eye, direction)
+            .target_layer(&self.frame, self.relief.as_ref(), half, half_size)?;
         let (changed, cell) = self.relief.adjust_rig_at(cu, cv, delta, rot);
         changed.then_some(cell)
     }

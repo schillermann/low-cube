@@ -1,23 +1,25 @@
 use glam::Vec3;
 use crate::MeshTarget;
+use super::super::walkway::{DESK_FWD, DESK_HEIGHT, DESK_LAT, PLINTH_HEIGHT};
 use super::rig_frame::{
-    AMBER_GLOW, CYAN_GLOW, EMERALD_GLOW, EMERALD_GRIP, HAZARD_AMBER, HAZARD_SHADE, PLINTH_STEEL,
-    RigFrame, RigPart, TRUSS_ALLOY, TRUSS_BRIGHT, TRUSS_DARK,
+    AMBER_GLOW, CYAN_GLOW, EMERALD_GLOW, EMERALD_GRIP, HAZARD_AMBER, PLINTH_STEEL, RigFrame,
+    RigPart, TRUSS_ALLOY, TRUSS_BRIGHT, TRUSS_DARK,
 };
 
 const MAX_DESK_REACH: f32 = 2.6;
 const MAX_STICK_TILT_RAD: f32 = 0.48;
+const STICK_FWD: f32 = 0.44;
 
-/// Selected control joystick or docking clamp button on the crane's ground-level operator desk.
+/// Selected control joystick or docking clamp button on the crane's interior ground-level operator desk.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RigJoystick {
     /// Left Amber joystick: raises (`+`) or lowers (`-`) the crane carriage & rocket.
     Hoist,
     /// Center Cyan joystick: extends (`+`) or retracts (`-`) the horizontal crane arm.
     Reach,
-    /// Right Emerald joystick: slews the crane boom & rocket in exact `90°` snap steps (`±90°`).
+    /// Right Emerald joystick: slews the crane tower, boom & rocket in exact `90°` snap steps (`±90°`).
     Slew,
-    /// Front-center illuminated Mag-Lock button: docks a nearby parked craft or undocks the clamped craft.
+    /// Operator-facing illuminated Mag-Lock button: docks a nearby parked craft or undocks the clamped craft.
     MagLock,
 }
 
@@ -56,13 +58,13 @@ impl LeverAxis {
     fn direction(self, tilt: f32) -> (f32, f32, f32) {
         let (sin_a, cos_a) = (tilt.clamp(-1.0, 1.0) * MAX_STICK_TILT_RAD).sin_cos();
         match self {
-            Self::ForeAft => (0.0, sin_a, cos_a),
-            Self::Lateral => (sin_a, 0.0, cos_a),
+            Self::ForeAft => (sin_a, 0.0, cos_a),
+            Self::Lateral => (0.0, -sin_a, cos_a),
         }
     }
 }
 
-/// Stationary ground-level shipyard operator control desk with three animated 3D joysticks and a Mag-Lock button (`4` fields).
+/// Interior ground-level operator control desk oriented toward the crane arm (`+fwd`) (`4` fields).
 pub(super) struct ControlDesk {
     ground_top: f32,
     locked: bool,
@@ -81,25 +83,29 @@ impl ControlDesk {
         Self { ground_top, locked, tilts, clamp_lamp }
     }
 
+    const fn floor_z(&self) -> f32 {
+        self.ground_top + PLINTH_HEIGHT
+    }
+
     fn emit_clamp_button(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
-        let z0 = self.ground_top;
-        let (fwd_c, lat_c) = (0.0_f32, -0.975_f32);
+        let zf = self.floor_z();
+        let (fwd_c, lat_c) = (DESK_FWD.0 + 0.015, 0.0_f32);
         let (bezel, cap, glow) = match self.clamp_lamp {
             ClampLamp::Docked => (HAZARD_AMBER, AMBER_GLOW, 0.94),
             ClampLamp::Idle => (TRUSS_ALLOY, CYAN_GLOW, 0.72),
         };
         rig.emit_prism(
-            (fwd_c - 0.095, fwd_c + 0.095),
-            (lat_c - 0.052, lat_c + 0.052),
-            (z0 + 0.85, z0 + 0.985),
+            (fwd_c - 0.052, fwd_c + 0.052),
+            (lat_c - 0.095, lat_c + 0.095),
+            (zf + 0.72, zf + 0.855),
             PLINTH_STEEL,
             bezel,
             target,
         );
         rig.emit_glow_cube(
-            (fwd_c - 0.068, fwd_c + 0.068),
-            (lat_c - 0.058, lat_c + 0.020),
-            (z0 + 0.885, z0 + 1.028),
+            (fwd_c - 0.058, fwd_c + 0.020),
+            (lat_c - 0.068, lat_c + 0.068),
+            (zf + 0.755, zf + 0.895),
             cap,
             glow,
             target,
@@ -109,20 +115,33 @@ impl ControlDesk {
     fn emit_joystick(
         &self,
         rig: &RigFrame<'_>,
-        fwd_c: f32,
+        lat_c: f32,
         tilt: f32,
         axis: LeverAxis,
         tones: (Vec3, Vec3),
         target: &mut dyn MeshTarget,
     ) {
-        let z0 = self.ground_top;
-        let lat_c = -0.855_f32;
-        let pivot_z = z0 + 0.985;
+        let zf = self.floor_z();
+        let pivot_z = zf + DESK_HEIGHT + 0.025;
         let (df, dl, dz) = axis.direction(tilt);
-        let at_len = |r: f32| (fwd_c + df * r, lat_c + dl * r, pivot_z + dz * r);
+        let at_len = |r: f32| (STICK_FWD + df * r, lat_c + dl * r, pivot_z + dz * r);
 
-        rig.emit_prism((fwd_c - 0.062, fwd_c + 0.062), (lat_c - 0.062, lat_c + 0.062), (z0 + 0.96, z0 + 1.005), PLINTH_STEEL, PLINTH_STEEL, target);
-        rig.emit_glow_cube((fwd_c - 0.050, fwd_c + 0.050), (lat_c - 0.092, lat_c - 0.070), (z0 + 0.96, z0 + 0.976), tones.1, 0.92, target);
+        rig.emit_prism(
+            (STICK_FWD - 0.062, STICK_FWD + 0.062),
+            (lat_c - 0.062, lat_c + 0.062),
+            (zf + DESK_HEIGHT, zf + DESK_HEIGHT + 0.045),
+            PLINTH_STEEL,
+            PLINTH_STEEL,
+            target,
+        );
+        rig.emit_glow_cube(
+            (STICK_FWD - 0.092, STICK_FWD - 0.070),
+            (lat_c - 0.050, lat_c + 0.050),
+            (zf + DESK_HEIGHT, zf + DESK_HEIGHT + 0.016),
+            tones.1,
+            0.92,
+            target,
+        );
         rig.emit_strut(at_len(0.0), at_len(0.175), 0.017, (TRUSS_BRIGHT, TRUSS_ALLOY), target);
         rig.emit_strut(at_len(0.165), at_len(0.235), 0.034, (tones.0, tones.0), target);
         let cap = at_len(0.250);
@@ -136,51 +155,51 @@ impl ControlDesk {
         );
     }
 
-    fn stick_cap(&self, rig: &RigFrame<'_>, fwd_c: f32, tilt: f32, axis: LeverAxis) -> Vec3 {
+    fn stick_cap(&self, rig: &RigFrame<'_>, lat_c: f32, tilt: f32, axis: LeverAxis) -> Vec3 {
         let (df, dl, dz) = axis.direction(tilt);
-        rig.point(fwd_c + df * 0.250, -0.855 + dl * 0.250, self.ground_top + 0.985 + dz * 0.250)
+        rig.point(STICK_FWD + df * 0.250, lat_c + dl * 0.250, self.floor_z() + DESK_HEIGHT + 0.025 + dz * 0.250)
     }
 
     pub(super) fn control_anchor(&self, rig: &RigFrame<'_>, stick: RigJoystick) -> Vec3 {
         match stick {
-            RigJoystick::Hoist => self.stick_cap(rig, -0.20, self.tilts[0], LeverAxis::ForeAft),
+            RigJoystick::Hoist => self.stick_cap(rig, 0.22, self.tilts[0], LeverAxis::ForeAft),
             RigJoystick::Reach => self.stick_cap(rig, 0.00, self.tilts[1], LeverAxis::ForeAft),
-            RigJoystick::Slew => self.stick_cap(rig, 0.20, self.tilts[2], LeverAxis::Lateral),
-            RigJoystick::MagLock => rig.point(0.0, -0.975, self.ground_top + 0.960),
+            RigJoystick::Slew => self.stick_cap(rig, -0.22, self.tilts[2], LeverAxis::Lateral),
+            RigJoystick::MagLock => rig.point(DESK_FWD.0 + 0.015, 0.0, self.floor_z() + 0.83),
         }
     }
 
     pub(super) fn terminal_screen(&self, rig: &RigFrame<'_>) -> (crate::relief::CockpitScreen, bool) {
-        let z0 = self.ground_top;
-        let lat_axis = (rig.point(0.0, 1.0, 0.0) - rig.point(0.0, 0.0, 0.0)).normalize_or_zero();
-        let up_axis = (rig.point(0.0, 0.0, 1.0) - rig.point(0.0, 0.0, 0.0)).normalize_or_zero();
-        let fwd_axis = (rig.point(1.0, 0.0, 0.0) - rig.point(0.0, 0.0, 0.0)).normalize_or_zero();
-        let right_axis = lat_axis.cross(up_axis).normalize_or_zero();
-        let hoist_on_right = fwd_axis.dot(right_axis) < 0.0;
-        let width = 0.68_f32;
-        let bottom_mid = rig.point(0.0, -0.748, z0 + 1.38);
-        let top_mid = rig.point(0.0, -0.774, z0 + 1.72);
+        let zf = self.floor_z();
+        let (fwd_axis, _, up_axis) = rig.axes();
+        let right_axis = fwd_axis.cross(up_axis).normalize_or_zero();
+        let width = 0.64_f32;
+        let bottom_mid = rig.point(DESK_FWD.1 - 0.095, 0.0, zf + 1.06);
+        let top_mid = rig.point(DESK_FWD.1 - 0.065, 0.0, zf + 1.38);
         let bl = bottom_mid - right_axis * (width * 0.5);
         let up_span = top_mid - bottom_mid;
         let right_span = right_axis * width;
         let aspect = width / up_span.length().max(0.01);
-        (crate::relief::CockpitScreen::new(bl, right_span, up_span, aspect), hoist_on_right)
+        (crate::relief::CockpitScreen::new(bl, right_span, up_span, aspect), false)
     }
 
     pub(super) fn hit_joystick(&self, rig: &RigFrame<'_>, eye: Vec3, dir: Vec3) -> Option<RigJoystick> {
         let (orig, ray) = rig.to_local_ray(eye, dir);
-        let z0 = self.ground_top;
+        let zf = self.floor_z();
         let button_hit = self
-            .ray_box(orig, ray, (-0.115, 0.115), (-1.055, -0.920), (z0 + 0.82, z0 + 1.05))
+            .ray_box(orig, ray, (DESK_FWD.0 - 0.06, DESK_FWD.0 + 0.09), (-0.115, 0.115), (zf + 0.70, zf + 0.94))
             .map(|t| (t, RigJoystick::MagLock));
         let candidates = [
-            (RigJoystick::Hoist, (-0.36, -0.105)),
+            (RigJoystick::Hoist, (0.105, 0.36)),
             (RigJoystick::Reach, (-0.095, 0.095)),
-            (RigJoystick::Slew, (0.105, 0.36)),
+            (RigJoystick::Slew, (-0.36, -0.105)),
         ];
         candidates
             .into_iter()
-            .filter_map(|(stick, fx)| self.ray_box(orig, ray, fx, (-0.94, -0.64), (z0 + 0.96, z0 + 1.38)).map(|t| (t, stick)))
+            .filter_map(|(stick, ly)| {
+                self.ray_box(orig, ray, (STICK_FWD - 0.14, STICK_FWD + 0.14), ly, (zf + DESK_HEIGHT - 0.04, zf + DESK_HEIGHT + 0.40))
+                    .map(|t| (t, stick))
+            })
             .chain(button_hit)
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, stick)| stick)
@@ -208,23 +227,20 @@ impl ControlDesk {
 
 impl RigPart for ControlDesk {
     fn emit(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
-        let z0 = self.ground_top;
-        rig.emit_prism((-0.34, 0.34), (-0.98, -0.64), (z0 + 0.14, z0 + 0.22), PLINTH_STEEL, PLINTH_STEEL, target);
-        rig.emit_prism((-0.30, 0.30), (-0.93, -0.68), (z0 + 0.22, z0 + 0.84), TRUSS_DARK, TRUSS_DARK, target);
-        rig.emit_prism((-0.315, -0.295), (-0.91, -0.70), (z0 + 0.62, z0 + 0.72), HAZARD_AMBER, HAZARD_SHADE, target);
-        rig.emit_prism((0.295, 0.315), (-0.91, -0.70), (z0 + 0.62, z0 + 0.72), HAZARD_AMBER, HAZARD_SHADE, target);
-        rig.emit_prism((-0.35, 0.35), (-0.99, -0.66), (z0 + 0.84, z0 + 0.96), TRUSS_ALLOY, TRUSS_DARK, target);
-        // Twin vertical risers lifting the eye-level shipyard operator display cleanly above the joysticks.
+        let zf = self.floor_z();
+        rig.emit_prism(DESK_FWD, DESK_LAT, (zf, zf + 0.08), PLINTH_STEEL, PLINTH_STEEL, target);
+        rig.emit_prism((DESK_FWD.0 + 0.04, DESK_FWD.1 - 0.04), (DESK_LAT.0 + 0.04, DESK_LAT.1 - 0.04), (zf + 0.08, zf + 0.84), TRUSS_DARK, TRUSS_DARK, target);
+        rig.emit_prism(DESK_FWD, DESK_LAT, (zf + 0.84, zf + DESK_HEIGHT), TRUSS_ALLOY, TRUSS_DARK, target);
         for side in [-0.30_f32, 0.30] {
-            rig.emit_prism((side - 0.028, side + 0.028), (-0.73, -0.67), (z0 + 0.96, z0 + 1.37), TRUSS_DARK, TRUSS_ALLOY, target);
+            rig.emit_prism((DESK_FWD.1 - 0.09, DESK_FWD.1 - 0.03), (side - 0.028, side + 0.028), (zf + DESK_HEIGHT, zf + 1.08), TRUSS_DARK, TRUSS_ALLOY, target);
         }
-        // Eye-level digital display housing framed in dark shipyard steel directly in front of the lattice mast.
-        rig.emit_prism((-0.36, 0.36), (-0.745, -0.665), (z0 + 1.35, z0 + 1.75), PLINTH_STEEL, TRUSS_DARK, target);
+        // Compact angled telemetry display right below eye level so operator looks straight out at the crane arm & rocket.
+        rig.emit_prism((DESK_FWD.1 - 0.09, DESK_FWD.1 - 0.02), (-0.34, 0.34), (zf + 1.04, zf + 1.40), PLINTH_STEEL, TRUSS_DARK, target);
         let accent = if self.locked { AMBER_GLOW } else { CYAN_GLOW };
-        rig.emit_glow_cube((-0.34, 0.34), (-0.748, -0.742), (z0 + 1.725, z0 + 1.745), accent, 0.92, target);
-        self.emit_joystick(rig, -0.20, self.tilts[0], LeverAxis::ForeAft, (HAZARD_AMBER, AMBER_GLOW), target);
+        rig.emit_glow_cube((DESK_FWD.1 - 0.095, DESK_FWD.1 - 0.088), (-0.32, 0.32), (zf + 1.38, zf + 1.40), accent, 0.92, target);
+        self.emit_joystick(rig, 0.22, self.tilts[0], LeverAxis::ForeAft, (HAZARD_AMBER, AMBER_GLOW), target);
         self.emit_joystick(rig, 0.00, self.tilts[1], LeverAxis::ForeAft, (TRUSS_BRIGHT, CYAN_GLOW), target);
-        self.emit_joystick(rig, 0.20, self.tilts[2], LeverAxis::Lateral, (EMERALD_GRIP, EMERALD_GLOW), target);
+        self.emit_joystick(rig, -0.22, self.tilts[2], LeverAxis::Lateral, (EMERALD_GRIP, EMERALD_GLOW), target);
         self.emit_clamp_button(rig, target);
     }
 }

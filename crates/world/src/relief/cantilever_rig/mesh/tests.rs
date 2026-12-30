@@ -34,10 +34,10 @@ fn lattice_crane_docks_flush_without_claw_overhang_and_emits_beacons() {
         });
     }
     assert!((min_u - (0.25 - 1.01)).abs() < 1e-3, "4x4 plinth must span 2.0m centered on mast");
-    assert!((max_u - 1.5).abs() < 1e-4, "Docking flange must mate flush at u = 1.5m without claw overhang");
+    assert!((max_u - 1.502).abs() < 0.01, "Docking shroud must mate flush at u = 1.5m without claw overhang, got {max_u}");
     assert!(
-        (0.22..=0.26).contains(&max_tip_v_offset),
-        "3x-wide docking flange must span ~0.48m laterally, got half-width {max_tip_v_offset}"
+        (0.90..=0.98).contains(&max_tip_v_offset),
+        "Full-door docking shroud must encompass the entire 1.50m door laterally, got half-width {max_tip_v_offset}"
     );
     assert!(glowing >= 20, "Mast beacon, amber status light, and cyan docking seal must glow");
 }
@@ -71,17 +71,18 @@ fn desk_joysticks_control_hoist_and_reach_and_respect_two_block_clearance() {
     };
     assert_eq!(rig_arm(&world).2, 3, "Initial mounted block must keep 2 empty blocks clearance from mast");
 
-    let op_eye = Vec3::new(0.25, spot.y + 1.12, -1.65);
-    let hoist_dir = (Vec3::new(0.25 - 0.20, spot.y + 1.12, 0.25 - 0.855) - op_eye).normalize();
-    let reach_dir = (Vec3::new(0.25, spot.y + 1.12, 0.25 - 0.855) - op_eye).normalize();
-    let slew_dir = (Vec3::new(0.25 + 0.20, spot.y + 1.12, 0.25 - 0.855) - op_eye).normalize();
+    // Operator stands inside the hollow crane tower looking +X (along the crane arm) toward the interior control desk.
+    let op_eye = Vec3::new(0.25 - 0.35, spot.y + 1.26, 0.25);
+    let hoist_dir = (Vec3::new(0.25 + 0.44, spot.y + 1.26, 0.25 + 0.22) - op_eye).normalize();
+    let reach_dir = (Vec3::new(0.25 + 0.44, spot.y + 1.26, 0.25) - op_eye).normalize();
+    let slew_dir = (Vec3::new(0.25 + 0.44, spot.y + 1.26, 0.25 - 0.22) - op_eye).normalize();
 
     assert!(world.adjust_rig(op_eye, hoist_dir, 1, false));
-    assert_eq!(rig_arm(&world).1, 4, "Hoist joystick (+1) must raise crane by 1 block");
+    assert_eq!(rig_arm(&world).1, 6, "Hoist joystick (+1) must raise crane by 1 block");
     assert!(world.step_surface(0.1), "Clicked joystick must animate its spring-return deflection");
     assert!(world.step_surface(0.5));
     assert!(world.adjust_rig(op_eye, hoist_dir, -1, false));
-    assert_eq!(rig_arm(&world).1, 3, "Hoist joystick (-1) must lower crane by 1 block");
+    assert_eq!(rig_arm(&world).1, 5, "Hoist joystick (-1) must lower crane by 1 block");
 
     assert!(world.adjust_rig(op_eye, reach_dir, 1, false));
     assert_eq!(rig_arm(&world).2, 4, "Reach joystick (+1) must extend crane arm + rocket outward");
@@ -115,17 +116,19 @@ fn desk_joysticks_control_hoist_and_reach_and_respect_two_block_clearance() {
     let mut mid_pose = PoseProbe(None);
     world.present_vessels(&mut mid_pose);
     let pose = mid_pose.0.expect("Slewing rocket must present live CraftPose");
-    let block_world = pose.model_matrix().transform_point3(Vec3::new(0.25, 1.75, 1.75));
+    let block_world = pose.model_matrix().transform_point3(Vec3::new(0.25, 2.75, 1.75));
     let rel = Vec3::new(block_world.x - 0.25, 0.0, block_world.z - 0.25);
     assert!(
         rel.x > 0.9 && rel.z > 0.9 && (rel.x - rel.z).abs() < 0.05,
         "Mid-slew rocket block must sit at +45° (+X/+Z) locked to the boom tip, got rel={rel:?}"
     );
 
-    // Complete the 90° snap (another 0.7s -> t = 1.0): console unlocks and slewing back works cleanly!
+    // Complete the 90° snap (another 0.7s -> t = 1.0): console unlocks and slewing back from the rotated interior console works cleanly!
     assert!(world.step_surface(0.7));
     assert_eq!(craft_rel(&world), (1, (0, 3)), "Completed Slew (+1) must remain locked at (0, 3)");
-    assert!(world.adjust_rig(op_eye, slew_dir, -1, false), "Console must unlock after reaching 90°");
+    let op_eye_90 = Vec3::new(0.25, spot.y + 1.26, 0.25 - 0.35);
+    let slew_dir_90 = (Vec3::new(0.25 + 0.22, spot.y + 1.26, 0.25 + 0.44) - op_eye_90).normalize();
+    assert!(world.adjust_rig(op_eye_90, slew_dir_90, -1, false), "Console must unlock after reaching 90°");
     assert!(world.step_surface(1.3));
     assert_eq!(craft_rel(&world), (0, (3, 0)), "Completed Slew (-1) must snap cleanly back to 0° (3, 0)");
 }

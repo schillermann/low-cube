@@ -213,8 +213,8 @@ fn floor_pocket_hatch_retracts_inward_and_sinks_into_floor_without_hull_protrusi
             bounds.min_z, bounds.max_z
         );
         assert!(
-            bounds.min_y >= -1e-4 && bounds.max_y <= 2.96,
-            "FloorPocket hatch at progress {progress} must stay within [0.0, 2.95] height (door + 1-block docking header), got [{}, {}]",
+            bounds.min_y >= -1e-4 && bounds.max_y <= 2.46,
+            "FloorPocket hatch at progress {progress} must stay within [0.0, 2.45] height, got [{}, {}]",
             bounds.min_y, bounds.max_y
         );
         if (progress - 0.65).abs() < 1e-3 { mid_leaf_y = bounds.leaf_max_y; }
@@ -244,40 +244,4 @@ fn hatch_form_cycles_like_block_forms_and_preserves_variant_through_actuation() 
     assert_eq!(closed.form(), HatchForm::FloorPocket);
     assert!(!closed.passable());
     assert_eq!(closed.archetype(), MoldArchetype::GentleUpperWedge);
-}
-
-#[test]
-fn cockpit_hatch_header_emits_centered_one_block_docking_collar_above_door() {
-    struct LintelProbe {
-        header_quads: usize,
-        header_glows: usize,
-        x_span: (f32, f32),
-        y_span: (f32, f32),
-    }
-    impl MeshTarget for LintelProbe {
-        fn push_quad(&mut self, quad: Quad) {
-            let glow = quad.radiate(|g| g);
-            quad.transfer(|v0, v1, v2, v3, normal, _| {
-                if (v0.y + v1.y + v2.y + v3.y) * 0.25 > 2.50 && normal.z < -0.5 {
-                    self.header_quads += 1;
-                    if glow > 0.8 {
-                        self.header_glows += 1;
-                        for v in [v0, v1, v2, v3] {
-                            self.x_span = (self.x_span.0.min(v.x), self.x_span.1.max(v.x));
-                            self.y_span = (self.y_span.0.min(v.y), self.y_span.1.max(v.y));
-                        }
-                    }
-                }
-            });
-        }
-    }
-    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
-    let code = HatchPose::sealed(HatchForm::FloorPocket).archetype().code();
-    for med in [BlockMedium::CockpitHatch, BlockMedium::UnnHatch, BlockMedium::BelterHatch, BlockMedium::CommercialHatch] {
-        let mut probe = LintelProbe { header_quads: 0, header_glows: 0, x_span: (f32::MAX, f32::MIN), y_span: (f32::MAX, f32::MIN) };
-        CockpitHatchMesh::for_medium(med, WedgeHeading::South, code).emit(GridCell::new(0, 0), 0.0, &frame, &mut probe);
-        assert!(probe.header_quads >= 4 && probe.header_glows >= 1, "{med:?} docking lintel must emit geometry & indicator");
-        assert!(probe.x_span.0 >= 0.0 && probe.x_span.1 <= 0.50, "{med:?} indicator X out of center block: {:?}", probe.x_span);
-        assert!(probe.y_span.0 >= 2.50 && probe.y_span.1 <= 2.95, "{med:?} indicator Y out of lintel: {:?}", probe.y_span);
-    }
 }

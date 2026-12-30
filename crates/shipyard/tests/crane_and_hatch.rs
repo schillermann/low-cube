@@ -67,11 +67,11 @@ fn mcrn_dart_mount_docks_boom_exclusively_at_door_frame_docking_marker() {
     let docked_hatch = rig.craft_cells().iter().find(|&&(ru, rv, fq, stamp)| {
         BlockMedium::from_code(stamp[2]) == BlockMedium::CockpitHatch
             && (ru, rv) == dock_rel
-            && ((fq + 10) - dock_fq).abs() <= 1
+            && (fq - dock_fq).abs() <= 1
     });
     assert!(
         docked_hatch.is_some(),
-        "Boom tip at rel={dock_rel:?}, hoist_q={dock_fq} (arm=({gq},{hs},{rs},{turn})) must dock exclusively onto the 1-block CockpitHatch header marker (+2.50 m above hatch floor)"
+        "Boom tip at rel={dock_rel:?}, hoist_q={dock_fq} (arm=({gq},{hs},{rs},{turn})) must dock directly onto the CockpitHatch doorway floor so the hollow crane arm encompasses the entire door"
     );
     assert!(rs >= 2, "Boom must bridge across ladder clearance to reach door-frame docking marker, got reach={rs}");
 }

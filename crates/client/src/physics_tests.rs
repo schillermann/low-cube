@@ -211,8 +211,8 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     let mut forward = KeyMotion::idle();
     forward.register_trigger(InputTrigger::Key(KeyCode::KeyW), true);
 
-    // Closed hatch must block walking into the cockpit
-    let mut blocked = PlanetaryAvatar::at(Vec3::new(hatch_center.x - 1.15, sill_y - 2.0, hatch_center.z));
+    // Closed hatch must block walking from the hollow crane arm into the cockpit
+    let mut blocked = PlanetaryAvatar::at(Vec3::new(hatch_center.x - 1.15, sill_y + 1.0, hatch_center.z));
     blocked.rotate_degrees(90.0, 0.0);
     for _ in 0..120 {
         blocked.step_motion(1.0 / 60.0, &forward, &world);
@@ -221,16 +221,13 @@ fn test_mcrn_dart_ladder_and_open_hatch_walkthrough() {
     blocked.report_presence(&mut sink);
     assert!(sink.0.x < hatch_center.x - 0.20, "Closed CockpitHatch must block entry, got {:?}", sink.0);
 
-    // Open hatch to stage 8 -> all crew builds climb the ladder (even over raised terrain where in_deep_shaft is false)
-    // and walk cleanly through into the cabin without top-of-ladder jitter
+    // Open hatch to stage 8 -> all crew builds walk straight along the hollow crane arm into the cabin
     assert!(world.apply_signal_at(hatch_center, SignalCommand::HatchStage(8)).is_none());
     assert!(world.apply_signal_at(hatch_center + Vec3::Z * 0.5, SignalCommand::HatchStage(8)).is_some());
-    let plinth_eye = Vec3::new(hatch_center.x - 0.90, sill_y - 1.0, hatch_center.z);
-    let _ = world.place_molded_surface_block(plinth_eye, Vec3::NEG_Y, avatar, BlockMold::cube());
     for start_dx in [-1.15, -0.95, -0.85] {
         for phys in [CrewPhysique::OrbitalCadet, CrewPhysique::DeckVanguard, CrewPhysique::from_region_bytes([41, 51, 51, 50])] {
             let mut player = PlanetaryAvatar::with_attire(
-                Vec3::new(hatch_center.x + start_dx, sill_y - 1.5, hatch_center.z),
+                Vec3::new(hatch_center.x + start_dx, sill_y + 1.0, hatch_center.z),
                 Box::new(SurfaceFlight::terrestrial(1.0)),
                 EvaAttire::astronaut().with_physique(phys),
             );

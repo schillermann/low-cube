@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.235.0] - 2026-12-30
+
+### Added
+- Replaced the solid cantilever crane mast and boom with a walkable hollow gantry tower (`HollowTower`), climbable interior ladder (`InteriorLadder` exposed as `BlockMedium::BoardingLadder`), upper landing deck with ladder well, and walkable hollow boarding boom (`WalkableBoom`) with a full-door docking shroud (`DockingFlange`) encompassing the entire `1.50 m × 2.45 m` spacecraft door (`RigWalkway`).
+- Relocated the crane operator `ControlDesk` inside the ground-floor tower chamber facing `+fwd` (toward the crane arm and rocket, rotating with slew) under an open observation bay, and added end-to-end avatar walk/climb/boarding coverage (`hollow_crane_walks_inside_climbs_interior_ladder_and_walks_boom_to_rocket_door`).
+
+### Changed
+- Reverted the `+1` block airlock door height extension (`CockpitHatchMesh`, `HatchAperture`, `faction.rs`) back to `1.50 m × 2.45 m` and reverted the `+1` block hull height extension across all 4 built-in shipyard blueprints (`McrnDartBlueprint`, `UnnVanguardBlueprint`, `UnnAscentPodBlueprint`, `EarthCapsuleBlueprint`) and their `worlds/tes_world/chronicle.wal` instances.
+- Docked the crane boom directly onto the rocket doorway threshold (`DockProbe`) so players walk straight from the hollow crane arm through the rocket door.
+
 ## [0.234.0] - 2026-12-30
 
 ### Added

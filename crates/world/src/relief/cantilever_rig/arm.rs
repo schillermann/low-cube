@@ -3,10 +3,11 @@ use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
 use super::heading::CraneHeading;
 use super::mesh::{RigGeometry, RigJoystick, RigMotion};
+use super::walkway::RigWalkway;
 use super::{BLOCK_STEP, MAX_HOIST_STEPS, MAX_REACH_STEPS, MIN_ROCKET_STEP};
 
 const MIN_HOIST_STEPS: i32 = 0;
-const INITIAL_HOIST_STEPS: i32 = 3;
+const INITIAL_HOIST_STEPS: i32 = 5;
 const INITIAL_REACH_STEPS: i32 = MIN_ROCKET_STEP;
 
 /// Geometric posture of a cantilever crane's mast, hoist carriage, telescoping boom, and slew heading (`4` fields).
@@ -122,41 +123,50 @@ impl RigArm {
         self.reach_steps - prev
     }
 
-    pub fn occupies_desk_at(&self, mast: (i32, i32), u: i32, v: i32, layer_elev: f32) -> bool {
-        self.reach_steps > 0
-            && u == mast.0
-            && (v == mast.1 - 2 || v == mast.1 - 1)
-            && layer_elev >= self.ground_top - 0.05
-            && layer_elev <= self.ground_top + 1.80
+    fn local_planar(&self, mast: (i32, i32), planar: (f32, f32)) -> (f32, f32) {
+        let (mx, my) = GridCell::new(mast.0, mast.1).center();
+        let (du, dv) = self.step_vectors();
+        let (rx, ry) = (planar.0 - mx, planar.1 - my);
+        let (fu, fv) = (du as f32, dv as f32);
+        (rx * fu + ry * fv, rx * (-fv) + ry * fu)
     }
 
-    pub const fn desk_ceiling(&self) -> f32 {
-        self.ground_top + 1.24
+    fn walkway(&self) -> RigWalkway {
+        let arm_len = (self.reach_steps as f32) * BLOCK_STEP - 0.25;
+        RigWalkway::new(self.ground_top, self.hoist_elevation(), arm_len, self.reach_steps)
+    }
+
+    pub fn occupies_desk_at(&self, mast: (i32, i32), u: i32, v: i32, layer_elev: f32) -> bool {
+        let (fwd, lat) = self.local_planar(mast, GridCell::new(u, v).center());
+        self.walkway().occupies_desk(fwd, lat, layer_elev)
+    }
+
+    pub fn occupies_ladder_cell(&self, mast: (i32, i32), u: i32, v: i32, layer_elev: f32) -> bool {
+        if self.reach_steps <= 0 {
+            return false;
+        }
+        let (du, dv) = self.step_vectors();
+        let (lu, lv) = (-dv, du);
+        let ladder_col = (u == mast.0 + lu && v == mast.1 + lv)
+            || (u == mast.0 + 2 * lu && v == mast.1 + 2 * lv);
+        ladder_col && layer_elev >= self.ground_top - 0.05 && layer_elev <= self.hoist_elevation() + 0.25
+    }
+
+    pub fn hit_rig_top(&self, mast: (i32, i32), planar: (f32, f32), ray_elev: f32) -> Option<f32> {
+        let (fwd, lat) = self.local_planar(mast, planar);
+        self.walkway().hit_top(fwd, lat, ray_elev)
     }
 
     pub fn constrain_footprint(
         &self,
         mast: (i32, i32),
-        cell: GridCell,
+        _cell: GridCell,
         planar: (f32, f32),
         support_h: f32,
         foot_elev: f32,
     ) -> f32 {
-        let (cu, cv) = cell.feed_coordinates(|gu, gv| (gu, gv));
-        if (cu, cv) == mast {
-            return self.constrain_mast_support(support_h, foot_elev);
-        }
-        if self.occupies_desk_at(mast, cu, cv, foot_elev) {
-            return support_h.max(self.desk_ceiling());
-        }
-        if self.reach_steps > 0 && (cu - mast.0).abs() <= 2 && (cv - mast.1).abs() <= 2 {
-            let (cx, cy) = GridCell::new(mast.0, mast.1).center();
-            let deck = self.ground_top + 0.14;
-            if (planar.0 - cx).abs() <= 1.0 && (planar.1 - cy).abs() <= 1.0 && foot_elev <= deck + 0.18 {
-                return support_h.max(deck);
-            }
-        }
-        support_h
+        let (fwd, lat) = self.local_planar(mast, planar);
+        self.walkway().constrain_support(fwd, lat, support_h, foot_elev)
     }
 
     pub fn reset(&mut self) {
@@ -181,8 +191,12 @@ impl RigArm {
         self.ground_top + (self.hoist_steps as f32) * BLOCK_STEP
     }
 
-    pub const fn mast_ceiling(&self) -> f32 {
-        self.hoist_elevation() + 0.65
+    pub fn mast_ceiling(&self) -> f32 {
+        if self.reach_steps <= 0 {
+            self.hoist_elevation() + 0.65
+        } else {
+            self.walkway().tower_top()
+        }
     }
 
     pub const fn ground_top(&self) -> f32 {
@@ -270,14 +284,6 @@ impl RigArm {
 
     pub fn occupies_mast_layer(&self, layer_elev: f32) -> bool {
         layer_elev >= self.ground_top - 0.05 && layer_elev <= self.mast_ceiling()
-    }
-
-    pub fn constrain_mast_support(&self, support_h: f32, foot_elev: f32) -> f32 {
-        if foot_elev + 0.08 <= self.ground_top {
-            support_h
-        } else {
-            support_h.max(self.hoist_elevation() + BLOCK_STEP)
-        }
     }
 
     pub fn clamped_step_delta(&self, delta_steps: i32) -> f32 {

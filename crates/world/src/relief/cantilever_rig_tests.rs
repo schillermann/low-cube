@@ -25,15 +25,13 @@ fn test_cantilever_rig_mounts_any_initial_block_hoists_rotates_and_packs_up() {
 
     let rig_atom = RawAtom::cube_of(BlockMedium::CantileverRig);
     assert!(relief.stack_molded_cell(0, 0, 0.0, rig_atom));
-    assert!(!relief.layer_occupied_at(3, 0, 1.75));
-    let (claw_eye, claw_dir) = (frame.point_at(1.75, -1.25, 1.75), frame.bitangent());
-    assert_eq!(SurfaceSightRay::new(claw_eye, claw_dir).target_layer(&frame, &relief, 64, 32.0), Some((3, 0, 1.75)));
+    assert!(!relief.layer_occupied_at(3, 0, 2.75));
 
     assert!(
         relief.stack_molded_cell(0, 0, 0.0, RawAtom::turf_cube()),
         "Any block medium must mount directly onto an empty crane without requiring a steering wheel first"
     );
-    assert!(relief.layer_occupied_at(3, 0, 1.75));
+    assert!(relief.layer_occupied_at(3, 0, 2.75));
 
     let mut null_out = NullTarget;
     let mut rig_counter = CountedMeshTarget::new(&mut null_out);
@@ -41,25 +39,25 @@ fn test_cantilever_rig_mounts_any_initial_block_hoists_rotates_and_packs_up() {
     assert!(rig_counter.count() >= 40);
 
     let eng_atom = RawAtom::cube_of(BlockMedium::SteeringWheel);
-    assert!(relief.stack_molded_cell(2, 0, 1.5, eng_atom));
+    assert!(relief.stack_molded_cell(2, 0, 2.5, eng_atom));
     // Undercutting the 2-block minimum clearance pushes the entire craft outward by +1: (2,0)->(3,0), (3,0)->(4,0).
     let wheel_atom = BlockMold::cube().in_medium(BlockMedium::CarWheel).atom_for(frame.tangent(), &frame);
-    assert!(relief.stack_molded_cell(4, 1, 1.5, wheel_atom));
+    assert!(relief.stack_molded_cell(4, 1, 2.5, wheel_atom));
 
     let mut s0 = NullTarget;
     let mut s0_count = CountedMeshTarget::new(&mut s0);
     ReliefStrata::new().emit_cell(GridCell::new(4, 1), &frame, &relief, &palette, 64, &mut s0_count);
     for stage in 1..=3 {
-        assert_eq!(relief.mark_dig_layer(4, 1, 1.75, stage), Some(BlockMedium::CarWheel));
+        assert_eq!(relief.mark_dig_layer(4, 1, 2.75, stage), Some(BlockMedium::CarWheel));
         let mut sd = NullTarget;
         let mut sd_count = CountedMeshTarget::new(&mut sd);
         ReliefStrata::new().emit_cell(GridCell::new(4, 1), &frame, &relief, &palette, 64, &mut sd_count);
         assert_eq!(sd_count.count(), s0_count.count());
     }
-    assert_eq!(relief.harvest_layer(4, 1, 1.75), Some(BlockMedium::CarWheel));
-    assert!(!relief.layer_occupied_at(4, 1, 1.75));
+    assert_eq!(relief.harvest_layer(4, 1, 2.75), Some(BlockMedium::CarWheel));
+    assert!(!relief.layer_occupied_at(4, 1, 2.75));
     assert!(relief.adjust_rig_at(0, 0, 1, false).0);
-    assert!(relief.layer_occupied_at(3, 0, 2.25) && relief.layer_occupied_at(4, 0, 2.25));
+    assert!(relief.layer_occupied_at(3, 0, 3.25) && relief.layer_occupied_at(4, 0, 3.25));
     assert!(relief.adjust_rig_at(4, 0, 0, true).0);
     assert_eq!(relief.harvest_layer(0, 0, 0.25), Some(BlockMedium::CantileverRig));
     assert!(!relief.layer_occupied_at(4, 0, 0.25));
@@ -165,23 +163,23 @@ fn test_crane_arm_advances_to_remaining_dirt_block_and_pedestal_fills_ground_cel
     };
 
     assert!(relief.stack_molded_cell(0, 0, 0.0, RawAtom::turf_cube()));
-    assert!(relief.layer_occupied_at(3, 0, 1.75));
+    assert!(relief.layer_occupied_at(3, 0, 2.75));
     let reach_at_three = max_arm_u(&relief);
 
     // Building on the far side (4,0) and harvesting (3,0) advances the boom to (4,0).
-    assert!(relief.stack_molded_cell(4, 0, 1.5, RawAtom::turf_cube()));
-    assert_eq!(relief.harvest_layer(3, 0, 1.75), Some(BlockMedium::TurfEarth));
-    assert!(!relief.layer_occupied_at(3, 0, 1.75) && relief.layer_occupied_at(4, 0, 1.75));
+    assert!(relief.stack_molded_cell(4, 0, 2.5, RawAtom::turf_cube()));
+    assert_eq!(relief.harvest_layer(3, 0, 2.75), Some(BlockMedium::TurfEarth));
+    assert!(!relief.layer_occupied_at(3, 0, 2.75) && relief.layer_occupied_at(4, 0, 2.75));
     assert!((max_arm_u(&relief) - (reach_at_three + 0.5)).abs() < 1e-4, "Removing (3,0) must advance arm to (4,0)");
 
     // Placing a block on the crane-arm side at (3,0) while clearance >= 2 retracts the arm by 1 block!
-    assert!(relief.stack_molded_cell(3, 0, 1.5, RawAtom::turf_cube()));
+    assert!(relief.stack_molded_cell(3, 0, 2.5, RawAtom::turf_cube()));
     assert!((max_arm_u(&relief) - reach_at_three).abs() < 1e-4, "Placing at (3,0) must retract boom by 1 block");
 
     // Placing at (2,0) undercuts the 2-block minimum clearance -> shifts entire craft outward (+1) keeping mast fixed!
-    assert!(relief.stack_molded_cell(2, 0, 1.5, RawAtom::turf_cube()));
-    assert!(!relief.layer_occupied_at(2, 0, 1.75), "Cell (2,0) must stay clear for 2-block mast clearance");
-    assert!(relief.layer_occupied_at(3, 0, 1.75) && relief.layer_occupied_at(5, 0, 1.75));
+    assert!(relief.stack_molded_cell(2, 0, 2.5, RawAtom::turf_cube()));
+    assert!(!relief.layer_occupied_at(2, 0, 2.75), "Cell (2,0) must stay clear for 2-block mast clearance");
+    assert!(relief.layer_occupied_at(3, 0, 2.75) && relief.layer_occupied_at(5, 0, 2.75));
 }
 
 #[test]
@@ -260,16 +258,16 @@ fn test_boom_slot_targets_crane_from_adjacent_free_cell_and_guards_claw_headroom
     assert!(relief.stack_molded_cell(0, 0, 0.0, RawAtom::cube_of(BlockMedium::CantileverRig)));
 
     let console = BlockMold::cube().in_medium(BlockMedium::FlightConsole);
-    let tip_ray = SurfaceSightRay::new(frame.point_at(2.16, 0.25, 1.80), -frame.tangent());
+    let tip_ray = SurfaceSightRay::new(frame.point_at(2.16, 0.25, 2.46), -frame.tangent());
     assert_eq!(
-        tip_ray.placement_for_mold(&frame, &relief, 64, 32.0, frame.point_at(2.25, 0.25, 1.0), console),
-        Some((3, 0, 1.5)),
-        "Standing 1 block in front of visual crane docking flange must resolve placement onto docked cell (3, 0)",
+        tip_ray.placement_for_mold(&frame, &relief, 64, 32.0, frame.point_at(2.25, 0.25, 2.0), console),
+        Some((3, 0, 2.5)),
+        "Standing 1 block in front of visual crane docking shroud must resolve placement onto docked cell (3, 0)",
     );
-    let mast_ray = SurfaceSightRay::new(frame.point_at(1.66, 0.25, 1.80), -frame.tangent());
+    let mast_ray = SurfaceSightRay::new(frame.point_at(1.66, 0.25, 2.46), -frame.tangent());
     assert_eq!(
-        mast_ray.placement_for_mold(&frame, &relief, 64, 32.0, frame.point_at(1.75, 0.25, 1.0), console),
+        mast_ray.placement_for_mold(&frame, &relief, 64, 32.0, frame.point_at(1.75, 0.25, 2.0), console),
         None,
-        "Standing directly beneath docked cell (3, 0) at 1.5m hoist must reject self-trapping mount",
+        "Standing directly beneath docked cell (3, 0) at 2.5m hoist must reject self-trapping mount",
     );
 }

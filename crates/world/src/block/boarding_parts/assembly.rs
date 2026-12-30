@@ -2,7 +2,7 @@ use crate::frame::SurfaceFrame;
 use crate::MeshTarget;
 use super::{HatchAperture, HatchFaction, LADDER_AMBER, LEAF_DROP_SPAN, LEAF_SLIDE_SPAN};
 
-/// Polymorphic upright walk-through (`1.00 m` 2-block opening in recessed `1.50 m × 2.95 m` bay) pressure hatch contract.
+/// Polymorphic upright walk-through (`1.00 m` 2-block opening in recessed `1.50 m × 2.45 m` bay) pressure hatch contract.
 pub trait HatchAssembly {
     fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget);
 }
@@ -154,24 +154,6 @@ impl HatchAssembly for SealBeacon {
         if self.progress <= 0.001 {
             aperture.sculpture().emit_seal_led(frame, target);
         }
-    }
-}
-
-/// `HatchAssembly` part sculpting the centered 1-block (`0.50 m × 0.50 m`) faction crane/bridge docking collar (`1` field).
-pub(super) struct DockingCollar {
-    faction: HatchFaction,
-}
-
-impl DockingCollar {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(faction: HatchFaction) -> Self {
-        Self { faction }
-    }
-}
-
-impl HatchAssembly for DockingCollar {
-    fn emit_hatch(&self, aperture: &HatchAperture, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        aperture.sculpture().emit_docking_collar(self.faction, frame, target);
     }
 }
 

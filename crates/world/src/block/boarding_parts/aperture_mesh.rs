@@ -3,11 +3,7 @@ use crate::frame::SurfaceFrame;
 use crate::{MeshTarget, Quad};
 use super::super::timber_grain::BlockMedium;
 use super::super::wedge::WedgeHeading;
-use super::dock_lintels::{FactionLintel, HatchFaction};
-use super::{
-    CHARCOAL, FRAME_JAMB, FRAME_RECESS, FRAME_WALL, GUNMETAL, HATCH_EMERALD, HATCH_SPAN_HEIGHT,
-    RAIL_STEEL,
-};
+use super::{CHARCOAL, FRAME_JAMB, FRAME_RECESS, FRAME_WALL, GUNMETAL, HATCH_EMERALD, RAIL_STEEL};
 
 const COLLAR_LIP: f32 = 0.04;
 const COLLAR_CHEEK: f32 = 0.006;
@@ -51,16 +47,11 @@ impl ApertureSculpture {
         }
     }
 
-    const fn door_top(&self) -> f32 {
-        self.y_span.0 + HATCH_SPAN_HEIGHT
-    }
-
     pub(super) fn emit_frame(&self, accent: Vec3, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
         let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
-        let door_top = self.door_top();
         BlockMedium::emit_box(fu0, fu1, fv0, fv1, bot, bot + FRAME_WALL, frame, CHARCOAL, accent, true, target);
-        BlockMedium::emit_box(fu0, fu1, fv0, fv1, door_top, top, frame, CHARCOAL, accent, true, target);
-        let y_mid = (bot + FRAME_WALL, door_top);
+        BlockMedium::emit_box(fu0, fu1, fv0, fv1, top - FRAME_WALL, top, frame, CHARCOAL, accent, true, target);
+        let y_mid = (bot + FRAME_WALL, top - FRAME_WALL);
         self.emit_side_bars((self.u_span, self.v_span, y_mid), FRAME_JAMB, (CHARCOAL, GUNMETAL, true), frame, target);
     }
 
@@ -88,8 +79,8 @@ impl ApertureSculpture {
         frame: &SurfaceFrame,
         target: &mut dyn MeshTarget,
     ) {
-        let ((fu0, fu1), (fv0, fv1), (bot, _)) = (self.u_span, self.v_span, self.y_span);
-        let (y_floor, y_top) = (bot + FRAME_WALL, self.door_top());
+        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
+        let (y_floor, y_top) = (bot + FRAME_WALL, top - FRAME_WALL);
         let visible_top = y_top - drop;
         if visible_top <= y_floor + 0.004 {
             return;
@@ -111,8 +102,8 @@ impl ApertureSculpture {
     }
 
     pub(super) fn emit_seal_led(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((fu0, fu1), (fv0, fv1)) = (self.u_span, self.v_span);
-        let y1 = self.door_top();
+        let ((fu0, fu1), (fv0, fv1), (_, top)) = (self.u_span, self.v_span, self.y_span);
+        let y1 = top - FRAME_WALL;
         let (near, far) = (FRAME_JAMB + 0.06, FRAME_JAMB + 0.16);
         let led_inset = LEAF_INSET - 0.002;
         let (lu0, lu1, lv0, lv1, led_n) = match self.heading {
@@ -131,7 +122,7 @@ impl ApertureSculpture {
     }
 
     pub(super) fn emit_floor_pocket_slot(&self, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let ((fu0, fu1), (fv0, fv1), (bot, _)) = (self.u_span, self.v_span, self.y_span);
+        let ((fu0, fu1), (fv0, fv1), (bot, top)) = (self.u_span, self.v_span, self.y_span);
         let (outer, inner) = (LEAF_INSET + 0.12, LEAF_INSET + 0.14 + LEAF_THICKNESS + 0.02);
         let (su0, su1, sv0, sv1) = match self.heading {
             WedgeHeading::East => (fu1 - inner, fu1 - outer, fv0 + FRAME_JAMB - 0.02, fv1 - FRAME_JAMB + 0.02),
@@ -140,11 +131,7 @@ impl ApertureSculpture {
             WedgeHeading::South => (fu0 + FRAME_JAMB - 0.02, fu1 - FRAME_JAMB + 0.02, fv0 + outer, fv0 + inner),
         };
         BlockMedium::emit_box(su0, su1, sv0, sv1, bot, bot + FRAME_WALL, frame, CHARCOAL, GUNMETAL, true, target);
-        let y_mid = (bot + FRAME_WALL, self.door_top());
+        let y_mid = (bot + FRAME_WALL, top - FRAME_WALL);
         self.emit_side_bars(((su0, su1), (sv0, sv1), y_mid), 0.018, (RAIL_STEEL, GUNMETAL, false), frame, target);
-    }
-
-    pub(super) fn emit_docking_collar(&self, faction: HatchFaction, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        FactionLintel::new(self.u_span, self.v_span, self.y_span, self.heading).emit(faction, frame, target);
     }
 }

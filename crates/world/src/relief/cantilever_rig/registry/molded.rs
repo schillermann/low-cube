@@ -84,6 +84,13 @@ impl MoldedStructure for RigRegistry {
         }
         if self
             .rigs
+            .iter()
+            .any(|(&(mu, mv), r)| r.flange().is_some_and(|f| f.occupies_ladder_at(mu, mv, u, v, layer_elev)))
+        {
+            return Some(BlockMedium::BoardingLadder);
+        }
+        if self
+            .rigs
             .get(&(u, v))
             .and_then(GridBody::flange)
             .is_some_and(|f| f.occupies_mast_layer(layer_elev))

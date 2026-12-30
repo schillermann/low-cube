@@ -3,6 +3,7 @@ mod blueprint_mount;
 mod heading;
 mod mesh;
 mod registry;
+mod walkway;
 
 use crate::block::GridCell;
 pub use self::arm::RigArm;

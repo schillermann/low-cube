@@ -91,8 +91,8 @@ mod tests {
     #[test]
     fn unn_blueprints_mount_south_facing_belly_fairing_and_matched_camera_coats() {
         for (name, bp, nose_layer, nose_coat) in [
-            (UnnAscentPodBlueprint::TITLE, UnnAscentPodBlueprint::new().craft(), 20, SurfaceCoat::CeramicWhite),
-            (UnnVanguardBlueprint::TITLE, UnnVanguardBlueprint::new().craft(), 18, SurfaceCoat::Charcoal),
+            (UnnAscentPodBlueprint::TITLE, UnnAscentPodBlueprint::new().craft(), 19, SurfaceCoat::CeramicWhite),
+            (UnnVanguardBlueprint::TITLE, UnnVanguardBlueprint::new().craft(), 17, SurfaceCoat::Charcoal),
         ] {
             let fairing = bp
                 .parts()

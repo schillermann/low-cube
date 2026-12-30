@@ -138,9 +138,9 @@ impl HullSection for TacticalCockpit {
             0, -2, 10, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::South, BlockMedium::CockpitHatch,
         ));
 
-        for layer in 10..=15 {
+        for layer in 10..=14 {
             let ring = HullRing::new(layer, 2);
-            if layer == 15 {
+            if layer == 14 {
                 ring.push_corner_rcs(parts);
             } else {
                 ring.push_chamfers(parts, ch);
@@ -150,13 +150,13 @@ impl HullSection for TacticalCockpit {
                     let med = if oy == 0 { BlockMedium::FlightConsole } else { BlockMedium::CabinPanel };
                     parts.push(HullRing::part(2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::East, med));
                 } else {
-                    let coat = if layer == 15 { or } else { ch };
+                    let coat = if layer == 14 { or } else { ch };
                     parts.push(HullRing::painted(2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::East, coat));
                 }
                 if layer == 13 && oy != 0 {
                     parts.push(HullRing::part(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, BlockMedium::CabinLight));
                 } else {
-                    let coat = if layer == 15 { or } else { ch };
+                    let coat = if layer == 14 { or } else { ch };
                     parts.push(HullRing::painted(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, coat));
                 }
             }
@@ -166,7 +166,7 @@ impl HullSection for TacticalCockpit {
                 } else if ox == 0 && (11..=13).contains(&layer) {
                     parts.push(HullRing::part(0, 2, layer, MoldArchetype::FinPlate, WedgeHeading::North, BlockMedium::CabinCabinet));
                 } else {
-                    let front = if layer == 15 || (ox != 0 && layer == 12) { or } else { ch };
+                    let front = if layer == 14 || (ox != 0 && layer == 12) { or } else { ch };
                     parts.push(HullRing::painted(ox, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, front));
                 }
             }
@@ -195,30 +195,30 @@ impl HullSection for StealthNose {
         let (ch, or) = (SurfaceCoat::Charcoal, SurfaceCoat::SafetyOrange);
         for ox in -1..=1 {
             for oy in -1..=1 {
-                parts.push(HullRing::painted(ox, oy, 16, MoldArchetype::FullCube, WedgeHeading::North, ch));
+                parts.push(HullRing::painted(ox, oy, 15, MoldArchetype::FullCube, WedgeHeading::North, ch));
             }
         }
-        let lower_cap = HullRing::new(16, 2);
+        let lower_cap = HullRing::new(15, 2);
         lower_cap.push_wedges(parts, MoldArchetype::SteepLowerWedge, ch, or);
         lower_cap.push_steep_corners(parts, ch);
 
-        HullRing::new(17, 2).push_wedges(parts, MoldArchetype::SteepUpperWedge, ch, ch);
+        HullRing::new(16, 2).push_wedges(parts, MoldArchetype::SteepUpperWedge, ch, ch);
+        HullRing::new(16, 1).push_hollow_r1(parts, ch);
         HullRing::new(17, 1).push_hollow_r1(parts, ch);
-        HullRing::new(18, 1).push_hollow_r1(parts, ch);
 
         for (layer, arch) in [
-            (19, MoldArchetype::SteepLowerWedge),
-            (20, MoldArchetype::SteepUpperWedge),
+            (18, MoldArchetype::SteepLowerWedge),
+            (19, MoldArchetype::SteepUpperWedge),
         ] {
             parts.push(HullRing::painted(0, 0, layer, MoldArchetype::FullCube, WedgeHeading::North, ch));
             parts.push(HullRing::painted(0, 1, layer, arch, WedgeHeading::South, ch));
             parts.push(HullRing::painted(0, -1, layer, arch, WedgeHeading::North, ch));
             parts.push(HullRing::painted(-1, 0, layer, arch, WedgeHeading::East, ch));
             parts.push(HullRing::painted(1, 0, layer, arch, WedgeHeading::West, ch));
-            if layer == 19 {
+            if layer == 18 {
                 HullRing::new(layer, 1).push_steep_corners(parts, ch);
             }
         }
-        parts.push(HullRing::coated_part(0, 0, 21, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, ch));
+        parts.push(HullRing::coated_part(0, 0, 20, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, ch));
     }
 }

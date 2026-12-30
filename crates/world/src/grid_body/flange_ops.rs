@@ -123,6 +123,10 @@ impl<'a> FlangeSurvey<'a> {
         self.arm.occupies_desk_at((mast_u, mast_v), u, v, layer_elev)
     }
 
+    pub fn occupies_ladder_at(&self, mast_u: i32, mast_v: i32, u: i32, v: i32, layer_elev: f32) -> bool {
+        self.arm.occupies_ladder_cell((mast_u, mast_v), u, v, layer_elev)
+    }
+
     pub fn hit_joystick_anchor(
         &self,
         mast_u: i32,
@@ -153,14 +157,7 @@ impl<'a> FlangeSurvey<'a> {
         if let Some(craft_top) = self.grid.hit_top_at(cu, cv, u, v, ray_elev) {
             return Some(craft_top);
         }
-        if (cu, cv) == (mast_u, mast_v) && self.arm.occupies_mast_layer(ray_elev) {
-            return Some(self.arm.mast_ceiling());
-        }
-        if self.occupies_desk_at(mast_u, mast_v, cu, cv, ray_elev) {
-            return Some(self.arm.desk_ceiling());
-        }
-        self.boom_slot_at(mast_u, mast_v, cu, cv, ray_elev)
-            .then_some(self.arm.hoist_elevation() + BLOCK_STEP)
+        self.arm.hit_rig_top((mast_u, mast_v), (u, v), ray_elev)
     }
 
     /// Emits strictly the static ground-anchored crane mast; hoisted vessels present via `VesselSink`.

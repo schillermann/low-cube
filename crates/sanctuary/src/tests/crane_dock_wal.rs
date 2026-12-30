@@ -68,8 +68,8 @@ fn crane_desk_dock_and_undock_persist_across_wal_reboot_without_duplication() {
             CraftPose::parked(pad, Quat::IDENTITY, Vec3::X),
         )));
 
-        op_eye = Vec3::new(spot.x, spot.y + 1.12, spot.z - 1.90);
-        button_dir = (Vec3::new(spot.x, spot.y + 0.96, spot.z - 0.975) - op_eye).normalize();
+        op_eye = Vec3::new(spot.x - 0.35, spot.y + 1.26, spot.z);
+        button_dir = (Vec3::new(spot.x + 0.265, spot.y + 0.97, spot.z) - op_eye).normalize();
         assert!(world.toggle_rig_clamp(op_eye, button_dir).altered());
     }
 

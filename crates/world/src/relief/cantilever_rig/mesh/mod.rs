@@ -7,11 +7,11 @@ use glam::Vec3;
 use crate::MeshTarget;
 use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
-use self::boom::{BoomFloodlights, DockingFlange, LatticeBoom, SlewJoint, TwinKneeBrace};
+use self::boom::{BoomFloodlights, DockingFlange, TwinKneeBrace, WalkableBoom};
 use self::desk::ControlDesk;
 pub use self::desk::{ClampLamp, DeskControlCue, RigJoystick};
 use self::rig_frame::{RigFrame, RigPart};
-use self::tower::{CellAnchorPad, HoistCarriage, LatticeMast, LaunchPlinth};
+use self::tower::{CellAnchorPad, HollowTower, InteriorLadder, LaunchPlinth};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
@@ -63,30 +63,27 @@ impl RigGeometry {
         Self::with_motion(ground_top, hoist_elev, reach_steps, motion)
     }
 
-    /// Emits the stationary lattice tower + hoist carriage and the 360° rotatable slew-joint docking boom.
+    /// Emits the stationary launch plinth and the 360° rotatable hollow tower, interior console, ladder, and walkable boom.
     pub fn emit(&self, cell: GridCell, frame: &SurfaceFrame, target: &mut dyn MeshTarget) {
-        let tower_rig = RigFrame::anchored(cell, 0, frame);
+        let plinth_rig = RigFrame::anchored(cell, 0, frame);
         let pad = CellAnchorPad::new(cell, self.ground_top);
-        pad.emit(&tower_rig, target);
+        pad.emit(&plinth_rig, target);
         if self.reach_steps <= 0 {
             return;
         }
         let plinth = LaunchPlinth::new(self.ground_top);
-        let desk = self.motion.desk(self.ground_top);
-        let mast = LatticeMast::new(self.ground_top + 0.29, self.hoist_elev + 0.65);
-        let carriage = HoistCarriage::new(self.hoist_elev);
-        let stationary: [&dyn RigPart; 4] = [&plinth, &desk, &mast, &carriage];
-        for part in stationary {
-            part.emit(&tower_rig, target);
-        }
+        plinth.emit(&plinth_rig, target);
+
         let boom_rig = self.motion.boom_frame(cell, frame);
         let arm_len = self.arm_len();
-        let joint = SlewJoint::new(self.hoist_elev);
-        let boom = LatticeBoom::new(self.hoist_elev, arm_len);
+        let tower = HollowTower::new(self.ground_top, self.hoist_elev);
+        let ladder = InteriorLadder::new(self.ground_top, self.hoist_elev);
+        let desk = self.motion.desk(self.ground_top);
+        let boom = WalkableBoom::new(self.hoist_elev, arm_len);
         let brace = TwinKneeBrace::new(self.ground_top, self.hoist_elev, arm_len);
         let flange = DockingFlange::new(self.hoist_elev, arm_len);
         let floods = BoomFloodlights::new(self.ground_top, self.hoist_elev, arm_len);
-        let rotating: [&dyn RigPart; 5] = [&joint, &boom, &brace, &flange, &floods];
+        let rotating: [&dyn RigPart; 7] = [&tower, &ladder, &desk, &boom, &brace, &flange, &floods];
         for part in rotating {
             part.emit(&boom_rig, target);
         }
@@ -105,12 +102,12 @@ impl RigGeometry {
         BoomFloodlights::new(self.ground_top, self.hoist_elev, self.arm_len()).beams(&boom_rig)
     }
 
-    /// Resolves the eye-level shipyard operator display screen quad above the crane's three joysticks.
+    /// Resolves the eye-level shipyard operator display screen quad inside the crane base facing the crane arm.
     pub fn terminal_screen(&self, cell: GridCell, frame: &SurfaceFrame) -> Option<(crate::relief::CockpitScreen, bool)> {
         if self.reach_steps <= 0 {
             return None;
         }
-        let desk_rig = RigFrame::anchored(cell, 0, frame);
+        let desk_rig = self.motion.boom_frame(cell, frame);
         Some(self.motion.desk(self.ground_top).terminal_screen(&desk_rig))
     }
 
@@ -122,7 +119,7 @@ impl RigGeometry {
         eye: Vec3,
         dir: Vec3,
     ) -> Option<(RigJoystick, Vec3)> {
-        let desk_rig = RigFrame::anchored(cell, 0, frame);
+        let desk_rig = self.motion.boom_frame(cell, frame);
         let desk = self.motion.desk(self.ground_top);
         let stick = desk.hit_joystick(&desk_rig, eye, dir)?;
         Some((stick, desk.control_anchor(&desk_rig, stick)))

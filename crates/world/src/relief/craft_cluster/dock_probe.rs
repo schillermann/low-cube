@@ -1,10 +1,7 @@
-use crate::block::{GridCell, WedgeHeading};
+use crate::block::WedgeHeading;
 use crate::brick_arena::{BrickCell, BrickStructure};
 
-const BLOCK_STEP: f32 = GridCell::SPAN;
-const DOCK_LINTEL_OFFSET: f32 = 5.0 * BLOCK_STEP;
-
-/// Spatial boom-clearance and door-lintel docking probe over a mounted craft structure (`1` field).
+/// Spatial boom-clearance and full-door docking probe over a mounted craft structure (`1` field).
 pub(super) struct DockProbe<'a> {
     grid: &'a BrickStructure,
 }
@@ -43,7 +40,7 @@ impl<'a> DockProbe<'a> {
             if let BrickCell::RawAtom(a) = cell {
                 if a.medium().boarding_access() && Self::heading_step(a.heading()) == needed_facing {
                     let (cu, cv) = coord.planar();
-                    let dock_z = coord.floor_elev(datum) + DOCK_LINTEL_OFFSET;
+                    let dock_z = coord.floor_elev(datum);
                     if found.is_none() {
                         found = Some((cu, cv, dock_z));
                     }
@@ -116,7 +113,7 @@ impl<'a> DockProbe<'a> {
             if s < 1 {
                 return;
             }
-            let dock_z = coord.floor_elev(datum) + DOCK_LINTEL_OFFSET;
+            let dock_z = coord.floor_elev(datum);
             if dock_z < z_bounds.0 - 1e-4 || dock_z > z_bounds.1 + 1e-4 {
                 return;
             }
