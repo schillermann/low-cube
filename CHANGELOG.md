@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.233.1] - 2026-12-30
+
+### Fixed
+- Required cantilever cranes to point their boom toward a parked rocket (`±45°` sector, resting/not slewing) before docking via the crane desk Mag-Lock button or Rocket-Cam `[K]` shortcut, encapsulating mast position and dock-envelope checks directly on `RigArm` (`mast_world`, `dock_distance`) and removing automatic boom snapping (`FlangeHoist::mount_blueprint_clamped`, `CraneDockQuery::nearest_parked`, `CraneClampDock`, `ShipyardCraneOps`).
+- Parked an `McrnDartBlueprint` Mars rocket at `(-6.75, 65.00, -6.25)` (`5.5 m` off-axis from the empty crane) in `worlds/tes_world/chronicle.wal` for direct alignment & docking testing, covered by `crane_must_point_toward_rocket_before_docking`.
+
 ## [0.233.0] - 2026-12-29
 
 ### Changed

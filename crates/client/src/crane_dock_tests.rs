@@ -244,3 +244,43 @@ fn crane_eye_level_terminal_tracks_aimed_joystick_and_live_metrics() {
     let hoist_after = terminals[0].transfer(|_, m, _| m.transfer(|h, _, _, _| h));
     assert!((hoist_after - hoist_before).abs() < 1e-4, "Idle Mag-Lock click must never hoist the crane");
 }
+
+#[test]
+fn crane_must_point_toward_rocket_before_docking() {
+    let mut world = BiomedCubeWorld::barren(64);
+    let spot = deploy_crane_at(&mut world, 0.25, 0.25);
+    let pod = UnnAscentPodBlueprint::new().craft();
+    let behind_pad = world.constrain_to_surface(Vec3::new(spot.x - 5.5, 32.0, spot.z), 0.0);
+    assert!(world.park_vehicle(VehicleAssembly::from_blueprint(
+        pod,
+        CraftPose::parked(behind_pad, Quat::IDENTITY, Vec3::X),
+    )));
+
+    let op_eye = Vec3::new(spot.x, spot.y + 1.12, spot.z - 1.90);
+    let slew_dir = (Vec3::new(spot.x + 0.20, spot.y + 1.12, spot.z - 0.855) - op_eye).normalize();
+    let button_dir = (Vec3::new(spot.x, spot.y + 0.96, spot.z - 0.975) - op_eye).normalize();
+
+    // Boom points +X while rocket stands at -X (within 5.5m): docking must be refused everywhere!
+    assert!(world.nearby_vacant_crane(behind_pad).is_none());
+    assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockNoTarget));
+    assert!(!world.toggle_rig_clamp(op_eye, button_dir).altered());
+    let trial = CockpitBoardingTrial::for_cube_blocks(64);
+    let mut pilot = trial.board_console(&mut world);
+    pilot.step_motion(1.0 / 60.0, &KeyMotion::idle(), &world);
+    assert!(!pilot.press_world_key(KeyCode::KeyK, &mut world));
+    assert!(HandGesture::RightTap.perform(&mut pilot, &mut world));
+
+    // Slew crane 90° (perpendicular, +Z): still not pointing at rocket (-X)!
+    assert!(world.adjust_rig(op_eye, slew_dir, 1, false));
+    world.settle_rigs();
+    assert!(world.nearby_vacant_crane(behind_pad).is_none());
+    assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockNoTarget));
+
+    // Slew another 90° (180° total, now pointing -X toward rocket): docking must succeed!
+    assert!(world.adjust_rig(op_eye, slew_dir, 1, false));
+    world.settle_rigs();
+    assert!(world.nearby_vacant_crane(behind_pad).is_some_and(|d| (d - 5.5).abs() < 0.25));
+    assert_eq!(world.aimed_rig_control(op_eye, button_dir), Some(DeskControlCue::MagLockDock));
+    assert!(world.toggle_rig_clamp(op_eye, button_dir).altered());
+    assert!(rig_craft_parts(&world) > 200);
+}

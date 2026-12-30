@@ -7,9 +7,7 @@ use super::super::super::{
     VehicleAssembly,
 };
 use super::super::BLOCK_STEP;
-use super::dock_query::{
-    mast_world_point, nearest_parked_id, turn_toward, within_dock_envelope,
-};
+use super::dock_query::CraneDockQuery;
 
 /// Polymorphic outcome of toggling a crane desk's physical Mag-Lock dock/undock button.
 #[derive(Clone, Debug)]
@@ -69,8 +67,10 @@ impl<'a> CraneClampDock<'a> {
         let Some(rig) = self.rigs.get_mut(&mast) else {
             return (RigClampOutcome::Unchanged, None);
         };
-        let ground = rig.rig_arm().map_or(0.0, |a| a.ground_top());
-        let mast_world = mast_world_point(mast, ground, frame);
+        let Some(arm) = rig.rig_arm() else {
+            return (RigClampOutcome::Unchanged, None);
+        };
+        let mast_world = arm.mast_world(mast, frame);
         let Some(assembly) = rig
             .with_flange_hoist(|h| {
                 h.undock_to_ground(mast, frame, |cu, cv| (shafts.elevation_at(strata, cu, cv) as f32) * BLOCK_STEP)
@@ -93,15 +93,16 @@ impl<'a> CraneClampDock<'a> {
         shafts: &ShaftExcavation,
         frame: &SurfaceFrame,
     ) -> (RigClampOutcome, Option<(i32, i32)>) {
-        let ground = self.rigs.get(&mast).and_then(GridBody::rig_arm).map_or(0.0, |a| a.ground_top());
-        let mast_world = mast_world_point(mast, ground, frame);
-        let Some((craft_id, craft_origin)) = nearest_parked_id(self.fleet, mast_world, frame) else {
+        let Some(arm) = self.rigs.get(&mast).and_then(GridBody::rig_arm) else {
+            return (RigClampOutcome::Unchanged, None);
+        };
+        let mast_world = arm.mast_world(mast, frame);
+        let Some(craft_id) = CraneDockQuery::new(self.rigs, self.fleet).nearest_parked(mast, arm, frame) else {
             return (RigClampOutcome::Unchanged, None);
         };
         let Some(assembly) = self.fleet.board_by_id(craft_id) else {
             return (RigClampOutcome::Unchanged, None);
         };
-        let turn = turn_toward(mast_world, craft_origin, frame);
         let bp = assembly.blueprint().clone();
         let Some(rig) = self.rigs.get_mut(&mast) else {
             let (body, _) = GridBody::settled_on_surface(strata, shafts, frame, assembly);
@@ -110,7 +111,7 @@ impl<'a> CraneClampDock<'a> {
         };
         let mounted = rig
             .with_flange_hoist(|h| {
-                h.mount_blueprint_oriented(mast, &bp, turn, frame, |cu, cv| {
+                h.mount_blueprint_clamped(mast, &bp, frame, |cu, cv| {
                     (shafts.elevation_at(strata, cu, cv) as f32) * BLOCK_STEP
                 })
             })
@@ -138,7 +139,7 @@ impl<'a> CraneClampDock<'a> {
                 if rig.structure().vacant() || arm.slewing() {
                     return None;
                 }
-                let pt = mast_world_point(m, arm.ground_top(), frame);
+                let pt = arm.mast_world(m, frame);
                 let dist = (pt - mast_world).length();
                 (dist <= 1.75).then_some((dist, m))
             })
@@ -166,19 +167,18 @@ impl<'a> CraneClampDock<'a> {
             .iter()
             .filter_map(|(&m, rig)| {
                 let arm = rig.rig_arm()?;
-                if arm.reach_steps() <= 0 || arm.slewing() || !rig.structure().vacant() {
+                if !rig.structure().vacant() {
                     return None;
                 }
-                let pt = mast_world_point(m, arm.ground_top(), frame);
-                within_dock_envelope(pt, craft_origin, frame).map(|d| (d, m, pt))
+                let pt = arm.mast_world(m, frame);
+                arm.dock_distance(m, craft_origin, frame).map(|d| (d, m, pt))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, m, pt)| (m, pt))?;
-        let turn = turn_toward(mast_world, craft_origin, frame);
         let rig = self.rigs.get_mut(&mast)?;
         let clamped = rig
             .with_flange_hoist(|h| {
-                h.mount_blueprint_oriented(mast, assembly.blueprint(), turn, frame, |cu, cv| {
+                h.mount_blueprint_clamped(mast, assembly.blueprint(), frame, |cu, cv| {
                     (shafts.elevation_at(strata, cu, cv) as f32) * BLOCK_STEP
                 })
             })
@@ -196,9 +196,8 @@ impl<'a> CraneClampDock<'a> {
         fallback: Option<&CraftBlueprint>,
     ) -> Option<(i32, i32)> {
         let parked = self.fleet.board_by_id(craft);
-        let craft_origin = parked.as_ref().map_or(rig_origin + frame.tangent() * 3.0, VehicleAssembly::origin);
         let bp = parked.as_ref().map(VehicleAssembly::blueprint).or(fallback)?.clone();
-        let (mast, mast_world) = self
+        let mast = self
             .rigs
             .iter()
             .filter_map(|(&m, rig)| {
@@ -206,16 +205,15 @@ impl<'a> CraneClampDock<'a> {
                 if arm.reach_steps() <= 0 || !rig.structure().vacant() {
                     return None;
                 }
-                let pt = mast_world_point(m, arm.ground_top(), frame);
+                let pt = arm.mast_world(m, frame);
                 let dist = (pt - rig_origin).length();
-                (dist <= 2.0).then_some((dist, m, pt))
+                (dist <= 2.0).then_some((dist, m))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, m, pt)| (m, pt))?;
-        let turn = turn_toward(mast_world, craft_origin, frame);
+            .map(|(_, m)| m)?;
         let rig = self.rigs.get_mut(&mast)?;
         rig.with_flange_hoist(|h| {
-            h.mount_blueprint_oriented(mast, &bp, turn, frame, |cu, cv| {
+            h.mount_blueprint_clamped(mast, &bp, frame, |cu, cv| {
                 (shafts.elevation_at(strata, cu, cv) as f32) * BLOCK_STEP
             })
         })

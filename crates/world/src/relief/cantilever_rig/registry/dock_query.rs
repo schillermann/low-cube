@@ -4,49 +4,7 @@ use crate::block::GridCell;
 use crate::frame::SurfaceFrame;
 use crate::grid_body::{GridBody, GridFleet};
 use super::super::super::{CraftIdentity, MoldedStructure};
-use super::super::{
-    DeskControlCue, MAX_CRANE_DOCK_ALTITUDE, MAX_CRANE_DOCK_RADIUS, RigJoystick,
-};
-
-pub(super) fn mast_world_point(mast: (i32, i32), ground_top: f32, frame: &SurfaceFrame) -> Vec3 {
-    let (mx, my) = GridCell::new(mast.0, mast.1).center();
-    frame.point_at(mx, my, ground_top)
-}
-
-pub(super) fn within_dock_envelope(mast_world: Vec3, probe: Vec3, frame: &SurfaceFrame) -> Option<f32> {
-    let (mu, mv) = frame.decompose(mast_world);
-    let (pu, pv) = frame.decompose(probe);
-    let planar = (pu - mu).hypot(pv - mv);
-    let vert = frame.elevation_of(probe) - frame.elevation_of(mast_world);
-    let ok = planar <= MAX_CRANE_DOCK_RADIUS && (-1.5..=MAX_CRANE_DOCK_ALTITUDE).contains(&vert);
-    ok.then_some(planar)
-}
-
-pub(super) fn turn_toward(mast_world: Vec3, target_world: Vec3, frame: &SurfaceFrame) -> u8 {
-    let (mu, mv) = frame.decompose(mast_world);
-    let (tu, tv) = frame.decompose(target_world);
-    let (du, dv) = (tu - mu, tv - mv);
-    if du.abs() >= dv.abs() {
-        if du >= 0.0 { 0 } else { 2 }
-    } else if dv >= 0.0 {
-        1
-    } else {
-        3
-    }
-}
-
-pub(super) fn nearest_parked_id(fleet: &GridFleet, mast_world: Vec3, frame: &SurfaceFrame) -> Option<(CraftIdentity, Vec3)> {
-    fleet
-        .bodies()
-        .iter()
-        .filter(|b| b.blueprint().drivable() && b.identity().assigned())
-        .filter_map(|b| {
-            let origin = b.pose().origin();
-            within_dock_envelope(mast_world, origin, frame).map(|d| (d, b.identity(), origin))
-        })
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, id, origin)| (id, origin))
-}
+use super::super::{DeskControlCue, RigArm, RigJoystick};
 
 /// Narrow 1-method visibility contract verifying a line of sight to a 3D world anchor.
 pub trait SightLine {
@@ -64,6 +22,21 @@ impl<'a> CraneDockQuery<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub(super) const fn new(rigs: &'a HashMap<(i32, i32), GridBody>, fleet: &'a GridFleet) -> Self {
         Self { rigs, fleet }
+    }
+
+    pub(super) fn nearest_parked(
+        self,
+        mast: (i32, i32),
+        arm: RigArm,
+        frame: &SurfaceFrame,
+    ) -> Option<CraftIdentity> {
+        self.fleet
+            .bodies()
+            .iter()
+            .filter(|b| b.blueprint().drivable() && b.identity().assigned())
+            .filter_map(|b| arm.dock_distance(mast, b.pose().origin(), frame).map(|d| (d, b.identity())))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
     }
 
     pub(super) fn nearest_hit(
@@ -101,14 +74,10 @@ impl<'a> CraneDockQuery<'a> {
             RigJoystick::MagLock => {
                 if !rig.structure().vacant() {
                     DeskControlCue::MagLockUndock
+                } else if rig.rig_arm().is_some_and(|arm| self.nearest_parked(mast, arm, frame).is_some()) {
+                    DeskControlCue::MagLockDock
                 } else {
-                    let ground = rig.rig_arm().map_or(0.0, |a| a.ground_top());
-                    let mast_world = mast_world_point(mast, ground, frame);
-                    if nearest_parked_id(self.fleet, mast_world, frame).is_some() {
-                        DeskControlCue::MagLockDock
-                    } else {
-                        DeskControlCue::MagLockNoTarget
-                    }
+                    DeskControlCue::MagLockNoTarget
                 }
             }
         };
@@ -142,13 +111,10 @@ impl<'a> CraneDockQuery<'a> {
                 .map_or(crate::DeskFocus::Idle, |(s, _)| crate::DeskFocus::Aimed(s));
             let clamp = if !rig.structure().vacant() {
                 crate::ClampReadout::Docked
+            } else if self.nearest_parked(mast, arm, frame).is_some() {
+                crate::ClampReadout::TargetInRange
             } else {
-                let mast_world = mast_world_point(mast, arm.ground_top(), frame);
-                if nearest_parked_id(self.fleet, mast_world, frame).is_some() {
-                    crate::ClampReadout::TargetInRange
-                } else {
-                    crate::ClampReadout::NoTarget
-                }
+                crate::ClampReadout::NoTarget
             };
             let metrics = crate::CraneMetrics::new(
                 arm.hoist_meters(),
@@ -167,11 +133,10 @@ impl<'a> CraneDockQuery<'a> {
             .iter()
             .filter_map(|(&mast, rig)| {
                 let arm = rig.rig_arm()?;
-                if arm.reach_steps() <= 0 || arm.slewing() || !rig.structure().vacant() {
+                if !rig.structure().vacant() {
                     return None;
                 }
-                let mast_world = mast_world_point(mast, arm.ground_top(), frame);
-                within_dock_envelope(mast_world, craft_origin, frame)
+                arm.dock_distance(mast, craft_origin, frame)
             })
             .min_by(f32::total_cmp)
     }

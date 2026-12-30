@@ -6,7 +6,6 @@ use crate::frame::SurfaceFrame;
 use crate::grid_body::GridBody;
 use crate::HullIntegrity;
 use super::super::super::MoldedStructure;
-use super::dock_query::mast_world_point;
 
 const SHIPYARD_LINK_RADIUS: f32 = 12.0;
 
@@ -33,7 +32,7 @@ impl<'a> ShipyardCraneOps<'a> {
                     return None;
                 }
                 let arm = rig.rig_arm()?;
-                let mw = mast_world_point(mast, arm.ground_top(), frame);
+                let mw = arm.mast_world(mast, frame);
                 let (mu, mv) = frame.decompose(mw);
                 let dist = (pu - mu).hypot(pv - mv);
                 (dist <= SHIPYARD_LINK_RADIUS).then_some((dist, mast, mw))
@@ -157,7 +156,7 @@ impl<'a> ShipyardCraneOps<'a> {
             if !probe.spacefaring() {
                 continue;
             }
-            let mw = mast_world_point(mast, arm.ground_top(), frame);
+            let mw = arm.mast_world(mast, frame);
             let ray = crate::relief::SurfaceSightRay::new(mw, frame.tangent());
             if let Some(assembly) = probe.into_clamped_vehicle(mw, ray, frame) {
                 if assembly.identity() == craft {

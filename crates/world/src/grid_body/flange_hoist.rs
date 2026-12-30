@@ -35,18 +35,16 @@ impl<'a> FlangeHoist<'a> {
         res
     }
 
-    pub fn mount_blueprint_oriented(
+    pub fn mount_blueprint_clamped(
         self,
         mast: (i32, i32),
         blueprint: &CraftBlueprint,
-        turn: u8,
         frame: &SurfaceFrame,
         ground_fn: impl Fn(i32, i32) -> f32,
     ) -> Option<VehicleAssembly> {
         if !self.grid.vacant() || !blueprint.drivable() || self.arm.slewing() {
             return None;
         }
-        self.arm.orient_to_turn(turn);
         let mut cluster = CraftCluster::new(std::mem::replace(self.grid, BrickStructure::untouched()));
         let mounted = BlueprintHoist::new(blueprint, frame).mount_into(mast, self.arm, &mut cluster, ground_fn);
         if mounted.is_none() {

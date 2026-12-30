@@ -189,8 +189,29 @@ impl RigArm {
         self.ground_top
     }
 
-    pub fn orient_to_turn(&mut self, turn: u8) {
-        self.heading = CraneHeading::resting(turn & 3);
+    pub fn mast_world(&self, mast: (i32, i32), frame: &SurfaceFrame) -> Vec3 {
+        let (mx, my) = GridCell::new(mast.0, mast.1).center();
+        frame.point_at(mx, my, self.ground_top)
+    }
+
+    pub fn dock_distance(&self, mast: (i32, i32), probe: Vec3, frame: &SurfaceFrame) -> Option<f32> {
+        if self.reach_steps <= 0 || self.slewing() {
+            return None;
+        }
+        let mast_world = self.mast_world(mast, frame);
+        let (mu, mv) = frame.decompose(mast_world);
+        let (pu, pv) = frame.decompose(probe);
+        let (du, dv) = (pu - mu, pv - mv);
+        let (su, sv) = self.step_vectors();
+        let forward = du * (su as f32) + dv * (sv as f32);
+        let lateral = (du * (sv as f32) - dv * (su as f32)).abs();
+        if forward <= 0.0 || forward < lateral {
+            return None;
+        }
+        let planar = du.hypot(dv);
+        let vert = frame.elevation_of(probe) - frame.elevation_of(mast_world);
+        let ok = planar <= super::MAX_CRANE_DOCK_RADIUS && (-1.5..=super::MAX_CRANE_DOCK_ALTITUDE).contains(&vert);
+        ok.then_some(planar)
     }
 
     pub fn geometry(&self) -> RigGeometry {
