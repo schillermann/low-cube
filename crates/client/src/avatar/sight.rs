@@ -51,6 +51,15 @@ impl AvatarSight {
         self.look.rotate(dx, dy);
     }
 
+    pub fn swivel_around(&mut self, axis: Vec3, angle_rad: f32) {
+        if angle_rad.abs() <= 1e-6 || axis.length_squared() <= 1e-6 {
+            return;
+        }
+        let rot = Quat::from_axis_angle(axis.normalize(), angle_rad);
+        self.surface_rot = (rot * self.surface_rot).normalize();
+        self.camera_rot = (rot * self.camera_rot).normalize();
+    }
+
     pub fn reset_horizon(&mut self) {
         self.surface_rot = Quat::IDENTITY;
         self.camera_rot = Quat::IDENTITY;

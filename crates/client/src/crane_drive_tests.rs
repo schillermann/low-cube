@@ -158,3 +158,45 @@ fn hollow_crane_walks_inside_climbs_interior_ladder_and_walks_boom_to_rocket_doo
         "Avatar must walk along hollow crane arm floor straight to rocket door at x={door_x}, hoist_y={hoist_y} (got {at_door:?})"
     );
 }
+
+#[test]
+fn slewing_crane_turntable_rotates_standing_avatar_with_tower() {
+    use world::{CardinalTurn, MoldArchetype};
+
+    let mut world = BiomedCubeWorld::barren(24);
+    let spot = world.constrain_to_surface(Vec3::new(2.25, 24.0, 2.25), 0.0);
+    let eye = spot + Vec3::Y * 1.62;
+    let rig_mold = BlockMold::with_medium(MoldArchetype::FullCube, CardinalTurn::Forward, BlockMedium::CantileverRig);
+    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot - Vec3::X * 2.0, rig_mold));
+
+    // Stand on the rotating turntable floor inside the crane tower behind the desk (-X) facing +X.
+    let start_pos = world.constrain_to_surface(Vec3::new(spot.x - 0.35, spot.y + 1.5, spot.z), 1.0);
+    let mut pilot = PlanetaryAvatar::at(start_pos);
+    pilot.rotate_degrees(90.0, 0.0); // face +X toward control desk
+    let idle = KeyMotion::idle();
+    pilot.step_motion(1.0 / 60.0, &idle, &world);
+
+    let op_eye = Vec3::new(spot.x - 0.35, spot.y + 1.26, spot.z);
+    let slew_dir = (Vec3::new(spot.x + 0.44, spot.y + 1.26, spot.z - 0.22) - op_eye).normalize();
+    assert!(world.adjust_rig(op_eye, slew_dir, 1, false), "Slew (+1) must initiate +90° turntable rotation");
+
+    let dt = 1.0 / 60.0;
+    for _ in 0..80 {
+        let _ = world.step_surface(dt);
+        pilot.step_motion(dt, &idle, &world);
+    }
+
+    let inv_vp = pilot.view_projection_matrix(1.0).inverse();
+    let end_cam = inv_vp.project_point3(Vec3::ZERO);
+    let end_fwd = (inv_vp.project_point3(Vec3::new(0.0, 0.0, 0.5)) - end_cam).normalize();
+    let rel_x = end_cam.x - spot.x;
+    let rel_z = end_cam.z - spot.z;
+    assert!(
+        rel_x.abs() < 0.05 && (rel_z + 0.23).abs() < 0.05,
+        "Avatar standing on turntable floor must rotate +90° around mast to (0, -0.23) camera eye, got ({rel_x:.3}, {rel_z:.3})"
+    );
+    assert!(
+        end_fwd.z > 0.95 && end_fwd.x.abs() < 0.15,
+        "Avatar view direction must rotate +90° with the crane desk from +X to +Z, got {end_fwd:?}"
+    );
+}

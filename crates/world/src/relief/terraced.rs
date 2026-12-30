@@ -98,19 +98,14 @@ impl ReliefElevation for TerracedRelief {
     fn crust_floor_at(&self, u: i32, v: i32) -> i32 { self.shafts.crust_floor_at(&self.strata, u, v) }
     fn lethal_at(&self, u: f32, v: f32, elev: f32) -> bool { self.clearance().lethal_at(u, v, elev) }
 
-    fn confine(&self, u: f32, v: f32, elev: f32) -> (f32, f32, f32) {
-        self.clearance().confine(u, v, elev)
-    }
-
-    fn bare_dirt_at(&self, u: i32, v: i32) -> bool {
-        self.molds.bare_dirt_at(u, v)
-    }
-
+    fn confine(&self, u: f32, v: f32, elev: f32) -> (f32, f32, f32) { self.clearance().confine(u, v, elev) }
+    fn bare_dirt_at(&self, u: i32, v: i32) -> bool { self.molds.bare_dirt_at(u, v) }
     fn ground_bare_at(&self, u: i32, v: i32) -> bool {
-        let ground_top = (self.elevation_at(u, v) as f32) * 0.5;
-        self.molds.ground_bare_at(u, v, ground_top)
+        self.molds.ground_bare_at(u, v, (self.elevation_at(u, v) as f32) * 0.5)
     }
-
+    fn suppresses_meadow_blades_at(&self, u: i32, v: i32) -> bool {
+        self.molds.fleet_covers_ground_at(u, v, (self.elevation_at(u, v) as f32) * 0.5)
+    }
     fn emit_molded_top(&self, cell: GridCell, frame: &SurfaceFrame, top_col: Vec3, wall_col: Vec3, target: &mut dyn MeshTarget) -> bool {
         self.molds.emit_molded_top(cell, frame, (top_col, wall_col), target)
     }
@@ -167,6 +162,9 @@ impl ReliefElevation for TerracedRelief {
 
     fn stack_molded_cell(&mut self, u: i32, v: i32, base: f32, atom: RawAtom) -> bool {
         let ground_top = (self.elevation_at(u, v) as f32) * 0.5;
+        if atom.medium() == BlockMedium::CantileverRig && !super::cantilever_rig::CraneFootprint::new(self).clear_at(u, v, ground_top) {
+            return false;
+        }
         let sub = base < (self.crust_floor_at(u, v) as f32) * 0.5 + 0.1;
         self.molds.stack_molded(u, v, ground_top, sub, base, atom)
     }

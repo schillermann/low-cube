@@ -123,6 +123,37 @@ impl<'a> RigFrame<'a> {
         target.push_quad(Quad::new(b1, b2, t2, t1, f_dir, wall_col));
     }
 
+    pub(super) fn emit_octagonal_drum(
+        &self,
+        radius: f32,
+        elev: (f32, f32),
+        top_col: Vec3,
+        wall_col: Vec3,
+        target: &mut dyn MeshTarget,
+    ) {
+        let (f_dir, l_dir, up) = self.axes();
+        let mut bot = [Vec3::ZERO; 8];
+        let mut top = [Vec3::ZERO; 8];
+        let mut dir = [(0.0_f32, 0.0_f32); 8];
+        for i in 0..8 {
+            let angle = (i as f32 + 0.5) * std::f32::consts::FRAC_PI_4;
+            let (s, c) = angle.sin_cos();
+            dir[i] = (c, s);
+            bot[i] = self.point(c * radius, s * radius, elev.0);
+            top[i] = self.point(c * radius, s * radius, elev.1);
+        }
+        for i in 0..8 {
+            let next = (i + 1) & 7;
+            let (nf, nl) = (dir[i].0 + dir[next].0, dir[i].1 + dir[next].1);
+            let normal = (f_dir * nf + l_dir * nl).normalize_or_zero();
+            target.push_quad(Quad::new(bot[i], bot[next], top[next], top[i], normal, wall_col));
+        }
+        for [a, b, c, d] in [[0, 1, 2, 3], [0, 3, 4, 7], [4, 5, 6, 7]] {
+            target.push_quad(Quad::new(top[a], top[b], top[c], top[d], up, top_col));
+            target.push_quad(Quad::new(bot[d], bot[c], bot[b], bot[a], -up, wall_col));
+        }
+    }
+
     pub(super) fn emit_glow_cube(
         &self,
         fwd: (f32, f32),

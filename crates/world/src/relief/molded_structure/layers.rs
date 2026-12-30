@@ -28,6 +28,7 @@ impl MoldedStructure for SanctuaryStructure<'_> {
         self.body.constrain_support(cell, planar, h, span)
     }
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.body.layer_occupied_at(u, v, layer_elev) }
+    fn covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool { self.body.covers_ground_at(u, v, ground_top) }
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
         self.body.crust().sanctuary_at(u, v) || self.body.locked_at(u, v, layer_elev)
     }
@@ -70,6 +71,9 @@ impl<S: MoldedStructure> MoldedStructure for ParkedStructure<'_, S> {
     }
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
         self.fleet.layer_occupied_at(u, v, layer_elev) || self.inner.layer_occupied_at(u, v, layer_elev)
+    }
+    fn covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
+        self.inner.covers_ground_at(u, v, ground_top)
     }
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
         self.fleet.layer_occupied_at(u, v, layer_elev) || self.inner.locked_at(u, v, layer_elev)
@@ -123,6 +127,9 @@ impl<S: MoldedStructure> MoldedStructure for RiggedStructure<'_, S> {
     }
     fn layer_occupied_at(&self, u: i32, v: i32, layer_elev: f32) -> bool {
         self.rigs.layer_occupied_at(u, v, layer_elev) || self.inner.layer_occupied_at(u, v, layer_elev)
+    }
+    fn covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
+        self.rigs.covers_ground_at(u, v, ground_top) || self.inner.covers_ground_at(u, v, ground_top)
     }
     fn locked_at(&self, u: i32, v: i32, layer_elev: f32) -> bool { self.inner.locked_at(u, v, layer_elev) }
     fn medium_at(&self, u: i32, v: i32, layer_elev: f32) -> Option<BlockMedium> {

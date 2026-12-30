@@ -207,6 +207,12 @@ impl super::RigRegistry {
         CraneDockQuery::new(&self.rigs, fleet).nearby_vacant_crane(frame, craft_origin)
     }
 
+    pub fn turntable_spin(&self, frame: &SurfaceFrame, probe: Vec3) -> Option<crate::relief::TurntableSpin> {
+        self.rigs
+            .iter()
+            .find_map(|(&mast, rig)| rig.rig_arm()?.turntable_spin(mast, probe, frame))
+    }
+
     pub fn toggle_clamp_at(
         &mut self,
         fleet: &mut GridFleet,

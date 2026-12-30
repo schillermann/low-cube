@@ -59,6 +59,15 @@ impl EmbodiedAvatar {
             self.gear.sync_jetpack_plume(false);
             return;
         }
+        if let world::CraneDockQueryReply::TurntableSpin(spin) =
+            world.query_crane_mooring(world::CraneDockQueryOrder::TurntableSpin(pos - terrain_up))
+        {
+            spin.carry(pos, dt, |rotated_pos, axis, delta_rad| {
+                self.body.nudge_position(rotated_pos);
+                self.sight_line.swivel_around(axis, delta_rad);
+            });
+        }
+        let pos = self.body.position();
         let motion_up = if landable { terrain_up } else { self.sight_line.surface_up() };
         let facing = self.sight_line.view_direction();
         self.bearing.decay_tilt(dt);

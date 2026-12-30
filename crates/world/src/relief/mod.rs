@@ -50,6 +50,7 @@ pub(crate) use cantilever_rig::{BlueprintHoist, ClampLamp, RigArm};
 pub use cantilever_rig::{
     DeskControlCue, RigJoystick, MAX_CRANE_DOCK_ALTITUDE, MAX_CRANE_DOCK_RADIUS, RigClampOutcome,
 };
+pub use cantilever_rig::TurntableSpin;
 pub use crane_dock::{CraneDockOrder, CraneDockQueryOrder, CraneDockQueryReply, CraneDockResult};
 pub(crate) use corner::NaturalCrown;
 pub(crate) use craft_cluster::{CockpitSeatPerch, CraftCluster};

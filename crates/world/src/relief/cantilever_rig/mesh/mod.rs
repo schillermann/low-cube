@@ -12,7 +12,7 @@ use self::boom::{BoomFloodlights, DockingFlange, TwinKneeBrace, WalkableBoom};
 use self::desk::ControlDesk;
 pub use self::desk::{ClampLamp, DeskControlCue, RigJoystick};
 use self::rig_frame::{RigFrame, RigPart};
-use self::tower::{CellAnchorPad, HollowTower, InteriorLadder, LaunchPlinth};
+use self::tower::{CellAnchorPad, HollowTower, InteriorLadder, LaunchPlinth, TurntableDeck};
 
 const BLOCK_STEP: f32 = GridCell::SPAN;
 
@@ -77,6 +77,7 @@ impl RigGeometry {
 
         let boom_rig = self.motion.boom_frame(cell, frame);
         let arm_len = self.arm_len();
+        let deck = TurntableDeck::new(self.ground_top);
         let tower = HollowTower::new(self.ground_top, self.hoist_elev);
         let ladder = InteriorLadder::new(self.ground_top, self.hoist_elev);
         let desk = self.motion.desk(self.ground_top);
@@ -84,7 +85,7 @@ impl RigGeometry {
         let brace = TwinKneeBrace::new(self.ground_top, self.hoist_elev, arm_len);
         let flange = DockingFlange::new(self.hoist_elev, arm_len);
         let floods = BoomFloodlights::new(self.ground_top, self.hoist_elev, arm_len);
-        let rotating: [&dyn RigPart; 7] = [&tower, &ladder, &desk, &boom, &brace, &flange, &floods];
+        let rotating: [&dyn RigPart; 8] = [&deck, &tower, &ladder, &desk, &boom, &brace, &flange, &floods];
         for part in rotating {
             part.emit(&boom_rig, target);
         }

@@ -1,6 +1,6 @@
 use glam::Vec3;
 use crate::frame::SurfaceFrame;
-use super::cantilever_rig::{DeskControlCue, RigClampOutcome};
+use super::cantilever_rig::{DeskControlCue, RigClampOutcome, TurntableSpin};
 use super::craft_entity::{CraftBlueprint, CraftIdentity};
 use super::natural_strata::NaturalStrata;
 use super::overhang_molds::OverhangMolds;
@@ -13,13 +13,14 @@ pub enum CraneDockQueryOrder {
     AimedControl(Vec3, Vec3),
     NearbyVacant(Vec3),
     NearbyOccupied(Vec3),
+    TurntableSpin(Vec3),
 }
 
 impl CraneDockQueryOrder {
     pub const fn probe_point(&self) -> Vec3 {
         match *self {
             Self::AimedControl(eye, _) => eye,
-            Self::NearbyVacant(origin) | Self::NearbyOccupied(origin) => origin,
+            Self::NearbyVacant(origin) | Self::NearbyOccupied(origin) | Self::TurntableSpin(origin) => origin,
         }
     }
 
@@ -28,6 +29,7 @@ impl CraneDockQueryOrder {
             Self::AimedControl(eye, dir) => Self::AimedControl(eye + delta, dir),
             Self::NearbyVacant(origin) => Self::NearbyVacant(origin + delta),
             Self::NearbyOccupied(origin) => Self::NearbyOccupied(origin + delta),
+            Self::TurntableSpin(origin) => Self::TurntableSpin(origin + delta),
         }
     }
 }
@@ -43,6 +45,7 @@ pub enum CraneDockQueryReply {
         paintable_parts: u32,
         frame_parts: u32,
     },
+    TurntableSpin(TurntableSpin),
 }
 
 impl CraneDockQueryReply {
@@ -54,6 +57,7 @@ impl CraneDockQueryReply {
                 paintable_parts,
                 frame_parts,
             },
+            Self::TurntableSpin(spin) => Self::TurntableSpin(spin.shifted(delta)),
             other => other,
         }
     }
@@ -195,6 +199,10 @@ impl<'a> ReliefDockView<'a> {
                 .map_or(CraneDockQueryReply::Absent, |(mast_world, paintable_parts, frame_parts)| {
                     CraneDockQueryReply::OccupiedRig { mast_world, paintable_parts, frame_parts }
                 }),
+            CraneDockQueryOrder::TurntableSpin(probe) => self
+                .molds
+                .turntable_spin(frame, probe)
+                .map_or(CraneDockQueryReply::Absent, CraneDockQueryReply::TurntableSpin),
         }
     }
 

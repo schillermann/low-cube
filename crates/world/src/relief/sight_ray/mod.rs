@@ -251,6 +251,9 @@ impl SurfaceSightRay {
         let (cu, cv, base, underside) = self.resolve_placement(
             frame, relief, half_blocks, half_size, avatar_pos, !mold.wall_mounted_pod(), mold.medium() != BlockMedium::CantileverRig,
         )?;
+        if mold.medium() == BlockMedium::CantileverRig && !super::cantilever_rig::CraneFootprint::new(relief).clear_at(cu, cv, base) {
+            return None;
+        }
         let effective = if underside { mold.mounted_on_underside() } else { mold };
         Some((cu, cv, base, effective))
     }

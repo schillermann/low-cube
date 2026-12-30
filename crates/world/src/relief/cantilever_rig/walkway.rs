@@ -1,6 +1,11 @@
+use glam::Vec3;
 use crate::block::GridCell;
+use crate::frame::SurfaceFrame;
 
-pub(super) const PLINTH_HEIGHT: f32 = 0.14;
+pub(super) const BASE_PLATE_HEIGHT: f32 = 0.07;
+pub(super) const SLEW_AXIS_TOP: f32 = 0.17;
+pub(super) const PLINTH_HEIGHT: f32 = 0.24;
+pub(super) const PLINTH_HALF: f32 = 1.25;
 pub(super) const TOWER_HALF: f32 = 0.95;
 const TOWER_WALL: f32 = 0.12;
 pub(super) const TOWER_INNER: f32 = TOWER_HALF - TOWER_WALL;
@@ -102,6 +107,22 @@ impl RigWalkway {
         true
     }
 
+    pub(super) fn on_rotating_deck(&self, fwd: f32, lat: f32, z: f32) -> bool {
+        if self.reach_steps <= 0 {
+            return false;
+        }
+        let on_turntable = fwd.abs() <= TOWER_HALF + 0.06
+            && lat.abs() <= TOWER_HALF + 0.06
+            && z >= self.floor_elev() - 0.18
+            && z <= self.tower_top() + 0.30;
+        let on_boom = fwd >= TOWER_INNER
+            && fwd <= self.arm_len + 0.12
+            && lat.abs() <= ARM_OUTER_HALF + 0.06
+            && z >= self.hoist_elev - 0.35
+            && z <= self.arm_roof_top() + 0.30;
+        on_turntable || on_boom
+    }
+
     pub(super) fn constrain_support(&self, fwd: f32, lat: f32, mut support_h: f32, foot_elev: f32) -> f32 {
         let z_floor = self.floor_elev();
         if self.reach_steps <= 0 {
@@ -110,8 +131,12 @@ impl RigWalkway {
             }
             return support_h;
         }
-        let in_plinth = fwd.abs() <= 1.0 && lat.abs() <= 1.0;
-        if in_plinth && foot_elev <= z_floor + 0.25 {
+        let in_base_plate = fwd.abs() <= PLINTH_HALF && lat.abs() <= PLINTH_HALF;
+        if in_base_plate && foot_elev >= self.ground_top - 0.1 {
+            support_h = support_h.max(self.ground_top + BASE_PLATE_HEIGHT);
+        }
+        let in_turntable = fwd.abs() <= TOWER_HALF + 0.05 && lat.abs() <= TOWER_HALF + 0.05;
+        if in_turntable && foot_elev >= self.ground_top - 0.1 {
             support_h = support_h.max(z_floor);
         }
         let in_tower = fwd.abs() <= TOWER_HALF && lat.abs() <= TOWER_HALF;
@@ -157,8 +182,11 @@ impl RigWalkway {
             }
             return None;
         }
-        if fwd.abs() <= 1.0 && lat.abs() <= 1.0 && z >= self.ground_top - 0.02 && z <= z_floor + 0.02 {
+        if fwd.abs() <= TOWER_HALF + 0.05 && lat.abs() <= TOWER_HALF + 0.05 && z >= self.ground_top - 0.02 && z <= z_floor + 0.02 {
             return Some(z_floor);
+        }
+        if fwd.abs() <= PLINTH_HALF && lat.abs() <= PLINTH_HALF && z >= self.ground_top - 0.02 && z <= self.ground_top + BASE_PLATE_HEIGHT + 0.02 {
+            return Some(self.ground_top + BASE_PLATE_HEIGHT);
         }
         if self.occupies_ladder(fwd, lat, z) {
             return Some(self.hoist_elev + 0.15);
@@ -192,5 +220,50 @@ impl RigWalkway {
             }
         }
         None
+    }
+}
+
+impl super::RigArm {
+    pub fn occupies_desk_at(&self, mast: (i32, i32), u: i32, v: i32, layer_elev: f32) -> bool {
+        self.project_walkway(mast, GridCell::new(u, v).center(), |w, fwd, lat| {
+            w.occupies_desk(fwd, lat, layer_elev)
+        })
+    }
+
+    pub fn hit_rig_top(&self, mast: (i32, i32), planar: (f32, f32), ray_elev: f32) -> Option<f32> {
+        self.project_walkway(mast, planar, |w, fwd, lat| w.hit_top(fwd, lat, ray_elev))
+    }
+
+    pub fn constrain_footprint(
+        &self,
+        mast: (i32, i32),
+        _cell: GridCell,
+        planar: (f32, f32),
+        support_h: f32,
+        foot_elev: f32,
+    ) -> f32 {
+        self.project_walkway(mast, planar, |w, fwd, lat| {
+            w.constrain_support(fwd, lat, support_h, foot_elev)
+        })
+    }
+
+    /// Returns the active [`TurntableSpin`] if `probe` stands on this crane's actively slewing turntable or boom.
+    pub fn turntable_spin(&self, mast: (i32, i32), probe: Vec3, frame: &SurfaceFrame) -> Option<crate::relief::TurntableSpin> {
+        if self.reach_steps() <= 0 || !self.slewing() {
+            return None;
+        }
+        let omega = self.slew_angular_velocity();
+        if omega.abs() <= 1e-5 {
+            return None;
+        }
+        let planar = frame.decompose(probe);
+        let elev = frame.elevation_of(probe);
+        let on_deck = self.project_walkway(mast, planar, |w, fwd, lat| w.on_rotating_deck(fwd, lat, elev));
+        if !on_deck {
+            return None;
+        }
+        let pivot = self.mast_world(mast, frame);
+        let axis = frame.tangent().cross(frame.bitangent()).normalize_or_zero();
+        Some(crate::relief::TurntableSpin::new(pivot, axis, omega))
     }
 }

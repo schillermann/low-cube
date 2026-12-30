@@ -189,6 +189,9 @@ impl ReliefCellCache {
                     let mut lifted = LiftedTarget { inner: target, lift: cell_up * 0.003 };
                     self.strata.emit_cell(cell, frame, relief, palette, half, &mut lifted);
                 }
+                if relief.suppresses_meadow_blades_at(gu, gv) {
+                    continue;
+                }
                 if lod == 0 {
                     let entry = tufts.entry((gu, gv)).or_default();
                     if entry.is_empty() {

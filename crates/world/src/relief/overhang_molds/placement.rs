@@ -61,6 +61,13 @@ impl<'a> MoldStack<'a> {
             return false;
         }
         if atom.medium() == BlockMedium::CantileverRig {
+            let r = super::super::cantilever_rig::PLINTH_CELL_RADIUS;
+            let overlaps_rig = (-r..=r).any(|dv| {
+                (-r..=r).any(|du| self.rigs.covers_ground_at(u + du, v + dv, ground_top))
+            });
+            if overlaps_rig {
+                return false;
+            }
             self.rigs.deploy(u, v, ground_top);
             self.scars.clear_stage(u, v);
             return true;

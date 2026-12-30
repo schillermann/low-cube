@@ -123,22 +123,26 @@ impl RigArm {
         self.reach_steps - prev
     }
 
-    fn local_planar(&self, mast: (i32, i32), planar: (f32, f32)) -> (f32, f32) {
+    pub(super) fn project_walkway<R>(
+        &self,
+        mast: (i32, i32),
+        planar: (f32, f32),
+        run: impl FnOnce(RigWalkway, f32, f32) -> R,
+    ) -> R {
         let (mx, my) = GridCell::new(mast.0, mast.1).center();
-        let (du, dv) = self.step_vectors();
+        let (fv, fu) = self.heading.visual_angle_rad().sin_cos();
         let (rx, ry) = (planar.0 - mx, planar.1 - my);
-        let (fu, fv) = (du as f32, dv as f32);
-        (rx * fu + ry * fv, rx * (-fv) + ry * fu)
+        let (fwd, lat) = (rx * fu + ry * fv, rx * (-fv) + ry * fu);
+        run(self.walkway(), fwd, lat)
+    }
+
+    pub(super) fn slew_angular_velocity(&self) -> f32 {
+        self.heading.slew_angular_velocity()
     }
 
     fn walkway(&self) -> RigWalkway {
         let arm_len = (self.reach_steps as f32) * BLOCK_STEP - 0.25;
         RigWalkway::new(self.ground_top, self.hoist_elevation(), arm_len, self.reach_steps)
-    }
-
-    pub fn occupies_desk_at(&self, mast: (i32, i32), u: i32, v: i32, layer_elev: f32) -> bool {
-        let (fwd, lat) = self.local_planar(mast, GridCell::new(u, v).center());
-        self.walkway().occupies_desk(fwd, lat, layer_elev)
     }
 
     pub fn occupies_ladder_cell(&self, mast: (i32, i32), u: i32, v: i32, layer_elev: f32) -> bool {
@@ -150,23 +154,6 @@ impl RigArm {
         let ladder_col = (u == mast.0 + lu && v == mast.1 + lv)
             || (u == mast.0 + 2 * lu && v == mast.1 + 2 * lv);
         ladder_col && layer_elev >= self.ground_top - 0.05 && layer_elev <= self.hoist_elevation() + 0.25
-    }
-
-    pub fn hit_rig_top(&self, mast: (i32, i32), planar: (f32, f32), ray_elev: f32) -> Option<f32> {
-        let (fwd, lat) = self.local_planar(mast, planar);
-        self.walkway().hit_top(fwd, lat, ray_elev)
-    }
-
-    pub fn constrain_footprint(
-        &self,
-        mast: (i32, i32),
-        _cell: GridCell,
-        planar: (f32, f32),
-        support_h: f32,
-        foot_elev: f32,
-    ) -> f32 {
-        let (fwd, lat) = self.local_planar(mast, planar);
-        self.walkway().constrain_support(fwd, lat, support_h, foot_elev)
     }
 
     pub fn reset(&mut self) {

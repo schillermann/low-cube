@@ -1,8 +1,8 @@
 use crate::MeshTarget;
 use crate::block::GridCell;
 use super::super::walkway::{
-    ARM_CLEAR_HEIGHT, ARM_FLOOR_THICK, ARM_ROOF_THICK, DOOR_HEIGHT, PLINTH_HEIGHT, TOWER_HALF,
-    TOWER_INNER, WELL_FWD, WELL_LAT_MIN,
+    ARM_CLEAR_HEIGHT, ARM_FLOOR_THICK, ARM_ROOF_THICK, BASE_PLATE_HEIGHT, DOOR_HEIGHT,
+    PLINTH_HALF, PLINTH_HEIGHT, SLEW_AXIS_TOP, TOWER_HALF, TOWER_INNER, WELL_FWD, WELL_LAT_MIN,
 };
 use super::lattice::{LatticeStack, PortalKnees, WallPlane};
 use super::rig_frame::{
@@ -29,7 +29,7 @@ impl RigPart for CellAnchorPad {
     }
 }
 
-/// Grounded `4 × 4`-block (`2.0m × 2.0m`) bolted steel launchpad plinth with corner bumpers (`1` field).
+/// Grounded `5 × 5`-block (`2.5m × 2.5m`) grid-aligned steel base plate and stationary lower slewing-axis bearing (`1` field).
 pub(super) struct LaunchPlinth {
     ground_top: f32,
 }
@@ -44,15 +44,63 @@ impl LaunchPlinth {
 impl RigPart for LaunchPlinth {
     fn emit(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
         let z0 = self.ground_top;
-        rig.emit_prism((-1.00, 1.00), (-1.00, 1.00), (z0, z0 + PLINTH_HEIGHT), PLINTH_STEEL, PLINTH_STEEL, target);
-        for (bf0, bf1) in [(-1.01_f32, -0.66_f32), (0.66_f32, 1.01_f32)] {
-            for (bl0, bl1) in [(-1.01_f32, -0.66_f32), (0.66_f32, 1.01_f32)] {
-                rig.emit_prism((bf0, bf1), (bl0, bl1), (z0 + 0.02, z0 + 0.18), HAZARD_AMBER, HAZARD_SHADE, target);
+        let z_base = z0 + BASE_PLATE_HEIGHT;
+        let z_axis = z0 + SLEW_AXIS_TOP;
+        let h = PLINTH_HALF;
+        // Stationary bolted 5×5 grid-flush base plate (Bodenplatte).
+        rig.emit_prism((-h, h), (-h, h), (z0, z_base), PLINTH_STEEL, PLINTH_STEEL, target);
+        for (bf0, bf1) in [(-h, -h + 0.36), (h - 0.36, h)] {
+            for (bl0, bl1) in [(-h, -h + 0.36), (h - 0.36, h)] {
+                rig.emit_prism((bf0, bf1), (bl0, bl1), (z0 + 0.01, z_base + 0.02), HAZARD_AMBER, HAZARD_SHADE, target);
             }
         }
-        for side in [-0.90_f32, 0.90] {
-            rig.emit_prism((side - 0.06, side + 0.06), (-0.18, 0.18), (z0 + 0.14, z0 + 0.17), TRUSS_BRIGHT, TRUSS_ALLOY, target);
-            rig.emit_prism((-0.18, 0.18), (side - 0.06, side + 0.06), (z0 + 0.14, z0 + 0.17), TRUSS_BRIGHT, TRUSS_ALLOY, target);
+        for side in [-1.14_f32, 1.14] {
+            rig.emit_prism((side - 0.06, side + 0.06), (-0.22, 0.22), (z_base - 0.01, z_base + 0.015), TRUSS_BRIGHT, TRUSS_ALLOY, target);
+            rig.emit_prism((-0.22, 0.22), (side - 0.06, side + 0.06), (z_base - 0.01, z_base + 0.015), TRUSS_BRIGHT, TRUSS_ALLOY, target);
+        }
+        // Stationary central rotation axis & machined lower bearing race (Drehachse).
+        rig.emit_octagonal_drum(0.56, (z_base, z_axis), TRUSS_DARK, TRUSS_DARK, target);
+        rig.emit_octagonal_drum(0.62, (z_base + 0.025, z_base + 0.060), TRUSS_BRIGHT, TRUSS_ALLOY, target);
+    }
+}
+
+/// Rotating upper slewing-ring flange and walkable turntable floor deck that turns with the crane tower (`1` field).
+pub(super) struct TurntableDeck {
+    ground_top: f32,
+}
+
+impl TurntableDeck {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub(super) const fn new(ground_top: f32) -> Self {
+        Self { ground_top }
+    }
+}
+
+impl RigPart for TurntableDeck {
+    fn emit(&self, rig: &RigFrame<'_>, target: &mut dyn MeshTarget) {
+        let z0 = self.ground_top;
+        let z_ring = z0 + BASE_PLATE_HEIGHT + 0.062;
+        let z_deck = z0 + SLEW_AXIS_TOP;
+        let z_floor = z0 + PLINTH_HEIGHT;
+        // Rotating upper slewing gear flange & radial drive lugs.
+        rig.emit_octagonal_drum(0.65, (z_ring, z_deck), TRUSS_ALLOY, TRUSS_DARK, target);
+        for side in [-1.0_f32, 1.0] {
+            let (a, b) = if side > 0.0 { (0.63, 0.72) } else { (-0.72, -0.63) };
+            rig.emit_prism((a, b), (-0.08, 0.08), (z_ring, z_deck), HAZARD_AMBER, HAZARD_SHADE, target);
+            rig.emit_prism((-0.08, 0.08), (a, b), (z_ring, z_deck), HAZARD_AMBER, HAZARD_SHADE, target);
+        }
+        // Rotating turntable floor deck (Drehboden) carrying the operator, desk, ladder, and tower.
+        let half = TOWER_HALF + 0.03;
+        rig.emit_prism((-half, half), (-half, half), (z_deck, z_floor - 0.006), TRUSS_DARK, TRUSS_ALLOY, target);
+        rig.emit_prism((-0.84, 0.84), (-0.84, 0.84), (z_floor - 0.006, z_floor), PLINTH_STEEL, TRUSS_DARK, target);
+        for lat in [-0.48_f32, 0.0, 0.48] {
+            rig.emit_prism((-0.80, 0.80), (lat - 0.04, lat + 0.04), (z_floor - 0.004, z_floor + 0.003), TRUSS_ALLOY, TRUSS_DARK, target);
+        }
+        rig.emit_prism((-half, -half + 0.12), (-0.78, 0.78), (z_floor - 0.012, z_floor + 0.004), HAZARD_AMBER, HAZARD_SHADE, target);
+        rig.emit_prism((half - 0.12, half), (-0.78, 0.78), (z_floor - 0.012, z_floor + 0.004), TRUSS_BRIGHT, TRUSS_ALLOY, target);
+        for side in [-1.0_f32, 1.0] {
+            let (l0, l1) = if side > 0.0 { (TOWER_HALF, half + 0.01) } else { (-half - 0.01, -TOWER_HALF) };
+            rig.emit_prism((-0.95, 0.95), (l0, l1), (z_deck + 0.01, z_floor - 0.005), TRUSS_BRIGHT, TRUSS_DARK, target);
         }
     }
 }

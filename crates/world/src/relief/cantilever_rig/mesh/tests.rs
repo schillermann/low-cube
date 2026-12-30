@@ -27,13 +27,13 @@ fn lattice_crane_docks_flush_without_claw_overhang_and_emits_beacons() {
                 let (u, v) = frame.decompose(pt);
                 min_u = min_u.min(u);
                 max_u = max_u.max(u);
-                if u > 1.35 {
+                if u > 1.35 && pt.y > 0.5 {
                     max_tip_v_offset = max_tip_v_offset.max((v - 0.25).abs());
                 }
             }
         });
     }
-    assert!((min_u - (0.25 - 1.01)).abs() < 1e-3, "4x4 plinth must span 2.0m centered on mast");
+    assert!((min_u - (0.25 - 1.25)).abs() < 1e-3, "5x5 plinth must span 2.5m centered on mast");
     assert!((max_u - 1.502).abs() < 0.01, "Docking shroud must mate flush at u = 1.5m without claw overhang, got {max_u}");
     assert!(
         (0.90..=0.98).contains(&max_tip_v_offset),
@@ -248,4 +248,49 @@ fn crane_tower_and_boom_are_open_on_all_sides_with_diagonal_struts() {
     for (idx, min_quads) in [8, 8, 12, 12, 16].into_iter().enumerate() {
         assert!(audit.0[idx] >= min_quads, "Crane face #{idx} must emit diagonal struts, got {}", audit.0[idx]);
     }
+}
+
+#[test]
+fn crane_pedestal_separates_stationary_base_plate_slew_axis_and_rotating_floor() {
+    use super::RigMotion;
+
+    let frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+    let cell = GridCell::new(0, 0);
+    let measure = |angle: f32| {
+        let mut sink = RigSink(Vec::new());
+        let motion = RigMotion::new(angle, false, [0.0; 3]);
+        RigGeometry::with_motion(0.0, 2.0, 4, motion).emit(cell, &frame, &mut sink);
+        let (mut base_u, mut axis_r, mut deck_u) = (0.0_f32, 0.0_f32, 0.0_f32);
+        for q in &sink.0 {
+            q.transfer(|v0, v1, v2, v3, _, _| {
+                let (mut y_lo, mut y_hi) = (f32::MAX, f32::MIN);
+                let (mut max_du, mut max_r) = (0.0_f32, 0.0_f32);
+                for pt in [v0, v1, v2, v3] {
+                    y_lo = y_lo.min(pt.y);
+                    y_hi = y_hi.max(pt.y);
+                    let (du, dv) = (pt.x - 0.25, pt.z - 0.25);
+                    max_du = max_du.max(du.abs());
+                    max_r = max_r.max(du.hypot(dv));
+                }
+                if y_hi - y_lo < 0.005 {
+                    return;
+                }
+                let y_mid = (y_lo + y_hi) * 0.5;
+                if y_mid < 0.070 {
+                    base_u = base_u.max(max_du);
+                } else if y_mid > 0.075 && y_mid < 0.168 {
+                    axis_r = axis_r.max(max_r);
+                } else if y_mid > 0.175 && y_mid < 0.244 {
+                    deck_u = deck_u.max(max_du);
+                }
+            });
+        }
+        (base_u, axis_r, deck_u)
+    };
+    let (base_0, axis_0, deck_0) = measure(0.0);
+    let (base_45, axis_45, deck_45) = measure(std::f32::consts::FRAC_PI_4);
+    assert!((base_0 - 1.25).abs() < 0.02 && (base_45 - 1.25).abs() < 0.02, "5x5 base plate must stay stationary");
+    assert!(axis_0 > 0.50 && axis_0 < 0.78 && axis_45 < 0.78, "Slew axis must sit recessed between base and deck");
+    assert!(deck_0 > 0.95 && deck_0 < 1.02, "Resting turntable floor must match tower footprint, got {deck_0}");
+    assert!(deck_45 > 1.32, "Turntable floor must rotate with crane at 45 deg, got {deck_45}");
 }

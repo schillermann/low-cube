@@ -133,7 +133,7 @@ pub use survivor::{
 pub use relief::{
     AimedFace, AttitudeGuidance, BlueprintCatalog, BlueprintScreen, CellRole, ClipmapLod,
     CockpitAxes, CockpitScreen, CraftBlueprint, CraftIdentity, CraftPose, CraneDockOrder,
-    CraneDockQueryOrder, CraneDockQueryReply, CraneDockResult, CrustVault, DeckFrame,
+    CraneDockQueryOrder, CraneDockQueryReply, CraneDockResult, CrustVault, DeckFrame, TurntableSpin,
     DeskControlCue, ExposedStratum, FacetedReliefFace, HelmLocks, HollowVeins, HullBreachState,
     HullOptic, HullStress, HullVolume, HullWireframe, JetTone, LaunchReadiness, LaunchTriptych,
     LivingVeins, MeadowRing,

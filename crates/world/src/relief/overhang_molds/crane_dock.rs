@@ -218,6 +218,10 @@ impl OverhangMolds {
         self.rigs.nearby_occupied_crane(frame, probe)
     }
 
+    pub fn turntable_spin(&self, frame: &SurfaceFrame, probe: Vec3) -> Option<crate::relief::TurntableSpin> {
+        self.rigs.turntable_spin(frame, probe)
+    }
+
     pub fn weld_next_crane_layer(&mut self, frame: &SurfaceFrame, mast_world: Vec3) -> Option<(u32, Vec3, (i32, i32))> {
         self.rigs.weld_next_crane_layer(frame, mast_world)
     }

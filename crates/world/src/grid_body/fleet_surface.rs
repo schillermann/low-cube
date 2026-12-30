@@ -156,6 +156,17 @@ impl MoldedStructure for SurfaceFleetView<'_> {
         })
     }
 
+    fn covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
+        let (uc, vc) = GridCell::new(u, v).center();
+        self.bodies.iter().any(|b| {
+            let BodyMooring::SurfaceSettled(ff) = b.mooring() else { return false };
+            let (cu, cv) = Self::local_cell_at(b, ff.point_at(uc, vc, ground_top));
+            b.covers_ground_at(cu, cv, ground_top)
+                || b.structure().layer_occupied_at(cu, cv, ground_top + 0.25)
+                || b.structure().layer_occupied_at(cu, cv, ground_top + 0.75)
+        })
+    }
+
     fn top_steps_at(&self, u: i32, v: i32, floor_steps: i32) -> i32 {
         let (uc, vc) = GridCell::new(u, v).center();
         self.bodies.iter().fold(floor_steps, |acc, b| {

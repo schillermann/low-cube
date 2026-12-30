@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.237.0] - 2026-12-30
+
+### Added
+- Rebuilt the cantilever crane pedestal into three distinct layers: a stationary grid-aligned `5 × 5` (`2.5 m × 2.5 m`) steel base plate with lower slewing-axis bearing (`LaunchPlinth`), a recessed octagonal slewing ring (`RigFrame::emit_octagonal_drum`), and a rotating walkable turntable floor deck (`TurntableDeck`) turning with the tower, desk, ladder, and boom.
+- Added smooth avatar carry on actively slewing cranes via `TurntableSpin::carry`, `CraneDockQueryOrder::TurntableSpin`, and `AvatarSight::swivel_around` so operators standing on the rotating crane floor or boom rotate seamlessly in position and view direction (`slewing_crane_turntable_rotates_standing_avatar_with_tower`).
+- Added `5 × 5` flat unobstructed crane pad validation (`CraneFootprint::clear_at`) and dynamic 3D grass-blade suppression under parked vehicles (`SurfaceFleetView::covers_ground_at`, `ReliefElevation::suppresses_meadow_blades_at`) without scarring soil beneath vehicles.
+
+### Changed
+- Promoted `covers_ground_at` into the `MoldedStructure` contract (`GridBody`, `SanctuaryStructure`, `RigRegistry`, `RiggedStructure`) so stationary multi-cell structures automatically suppress meadow grass across their footprint (`test_crane_base_plate_suppresses_grass_across_plinth_footprint`).
+
 ## [0.236.1] - 2026-12-30
 
 ### Fixed

@@ -70,7 +70,10 @@ impl OverhangMolds {
     pub fn present_at(&self, u: i32, v: i32) -> bool { self.decorated().present_at(u, v) }
     pub fn bare_dirt_at(&self, u: i32, v: i32) -> bool { self.crust_body.bare_surface_at(u, v, self.scars.bare_at(u, v)) }
     pub fn ground_bare_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
-        self.scars.bare_at(u, v) || self.crust_body.covers_ground_at(u, v, ground_top)
+        self.scars.bare_at(u, v) || self.decorated().covers_ground_at(u, v, ground_top)
+    }
+    pub fn fleet_covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
+        self.fleet.surface_view().covers_ground_at(u, v, ground_top)
     }
     pub fn expose_dirt(&mut self, u: i32, v: i32) { self.scars.expose_dirt(u, v); }
 

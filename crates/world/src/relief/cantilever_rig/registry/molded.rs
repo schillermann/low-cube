@@ -58,6 +58,18 @@ impl MoldedStructure for RigRegistry {
         self.rigs.contains_key(&(u, v)) || self.rigs.values().any(|r| r.structure().present_at(u, v))
     }
 
+    fn covers_ground_at(&self, u: i32, v: i32, ground_top: f32) -> bool {
+        self.rigs.iter().any(|(&(mu, mv), rig)| {
+            let Some(arm) = rig.rig_arm() else {
+                return false;
+            };
+            let reach = if arm.reach_steps() > 0 { super::super::PLINTH_CELL_RADIUS } else { 0 };
+            (u - mu).abs() <= reach
+                && (v - mv).abs() <= reach
+                && (arm.ground_top() - ground_top).abs() <= 0.55
+        })
+    }
+
     fn top_steps_at(&self, u: i32, v: i32, floor_steps: i32) -> i32 {
         self.rigs.values().fold(floor_steps, |acc, r| r.structure().top_steps_at(u, v, acc))
     }

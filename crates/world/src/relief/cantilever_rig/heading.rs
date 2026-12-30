@@ -105,6 +105,16 @@ impl CraneHeading {
         (f32::from(self.turn & 3)) * FRAC_PI_2 + self.slew_angle_rad()
     }
 
+    /// Instantaneous angular velocity (`rad/s`) of the rotating crane turntable during an active `90°` slew.
+    pub(super) fn slew_angular_velocity(self) -> f32 {
+        if !self.active() {
+            return 0.0;
+        }
+        let t = self.slew_progress.clamp(0.0, 1.0);
+        let slope = 6.0 * t * (1.0 - t) / SLEW_DURATION_SECS;
+        -(self.lag_dir as f32) * FRAC_PI_2 * slope
+    }
+
     /// Commits the exact `90°` quarter-turn immediately and sets a `-90°` visual lag to ease out smoothly.
     pub(super) fn commit_slew(&mut self, delta: i32) -> Option<i32> {
         if self.active() || delta == 0 {

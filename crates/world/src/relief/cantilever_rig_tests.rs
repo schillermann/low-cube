@@ -271,3 +271,23 @@ fn test_boom_slot_targets_crane_from_adjacent_free_cell_and_guards_claw_headroom
         "Standing directly beneath docked cell (3, 0) at 2.5m hoist must reject self-trapping mount",
     );
 }
+
+#[test]
+fn test_crane_base_plate_suppresses_grass_across_plinth_footprint() {
+    let mut relief = TerracedRelief::in_span(Box::new(FlatMeadow), 64);
+    assert!(relief.stack_molded_cell(0, 0, 0.0, RawAtom::cube_of(BlockMedium::CantileverRig)));
+    for dv in -2..=2 {
+        for du in -2..=2 {
+            assert!(
+                relief.ground_bare_at(du, dv),
+                "Cell ({du}, {dv}) beneath crane base plate must suppress grass"
+            );
+        }
+    }
+    assert!(!relief.ground_bare_at(3, 0), "Meadow outside crane base plate must stay grassy");
+    assert!(!relief.stack_molded_cell(3, 0, 0.0, RawAtom::cube_of(BlockMedium::CantileverRig)), "Overlapping 5x5 crane must be rejected");
+    assert_eq!(relief.harvest_layer(0, 0, 0.25), Some(BlockMedium::CantileverRig));
+    assert!(!relief.ground_bare_at(1, 0), "Removing crane must release surrounding meadow cells");
+    assert!(relief.stack_molded_cell(2, 0, 0.0, RawAtom::cube_of(BlockMedium::TitaniumHull)));
+    assert!(!relief.stack_molded_cell(0, 0, 0.0, RawAtom::cube_of(BlockMedium::CantileverRig)), "Crane must refuse obstructed 5x5 pad");
+}
