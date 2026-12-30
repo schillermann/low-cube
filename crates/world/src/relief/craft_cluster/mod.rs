@@ -88,6 +88,17 @@ impl CraftCluster {
     pub fn rotate_around(&mut self, piv_u: i32, piv_v: i32) { self.grid.rotate_around(piv_u, piv_v); }
     pub(crate) fn translate_by(&mut self, du: i32, dv: i32, dz: f32) { let _ = self.grid.translate_by(du, dv, dz); }
 
+    pub(crate) fn overlaps_columns(&self, occupied: impl Fn(i32, i32) -> bool) -> bool {
+        let mut hit = false;
+        self.grid.bricks().inner().visit_occupied_cells(|coord, _| {
+            if !hit {
+                let (cu, cv) = coord.planar();
+                hit = occupied(cu, cv);
+            }
+        });
+        hit
+    }
+
     pub(in crate::relief) fn claw_anchor(&self) -> Option<(i32, i32, f32)> {
         if let Some((u, v, z, _)) = self.steering_unit() {
             return Some((u, v, z));

@@ -54,3 +54,7 @@ impl<A: BlueprintArchive> BlueprintArchive for BundledBlueprints<A> {
 #[cfg(test)]
 #[path = "bundled_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tes_world_tests.rs"]
+mod tes_world_tests;

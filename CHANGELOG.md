@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.236.1] - 2026-12-30
+
+### Fixed
+- Prevented empty cantilever cranes from constructing a new spacecraft blueprint over columns already occupied by an undocked parked rocket or neighboring crane/vessel (`BlueprintHoist::mount_into`, `CraftCluster::overlaps_columns`, `FlangeRelease::mount_blueprint`, `BlueprintCommission`), preserving crane arm state on rejection and adding regression coverage (`crane_rejects_blueprint_while_undocked_rocket_occupies_pad`).
+- Split `tes_world_spawns_with_unn_rockets_on_separate_towers_when_present` into `crates/client/src/blueprint/tes_world_tests.rs` with `FootprintProbe` verification for zero stale parked fleet duplicates and non-overlapping rocket footprints.
+
 ## [0.236.0] - 2026-12-30
 
 ### Changed

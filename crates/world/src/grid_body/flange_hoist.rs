@@ -28,9 +28,10 @@ impl<'a> FlangeHoist<'a> {
         blueprint: &CraftBlueprint,
         frame: &SurfaceFrame,
         ground_fn: impl Fn(i32, i32) -> f32,
+        obstructed: impl Fn(i32, i32) -> bool,
     ) -> Option<Option<(i32, i32)>> {
         let mut cluster = CraftCluster::new(std::mem::replace(self.grid, BrickStructure::untouched()));
-        let res = BlueprintHoist::new(blueprint, frame).mount_into(mast, self.arm, &mut cluster, ground_fn);
+        let res = BlueprintHoist::new(blueprint, frame).mount_into(mast, self.arm, &mut cluster, ground_fn, obstructed);
         *self.grid = cluster.into_structure();
         res
     }
@@ -46,7 +47,7 @@ impl<'a> FlangeHoist<'a> {
             return None;
         }
         let mut cluster = CraftCluster::new(std::mem::replace(self.grid, BrickStructure::untouched()));
-        let mounted = BlueprintHoist::new(blueprint, frame).mount_into(mast, self.arm, &mut cluster, ground_fn);
+        let mounted = BlueprintHoist::new(blueprint, frame).mount_into(mast, self.arm, &mut cluster, ground_fn, |_, _| false);
         if mounted.is_none() {
             *self.grid = cluster.into_structure();
             return None;

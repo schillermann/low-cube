@@ -240,7 +240,7 @@ impl OverhangMolds {
         &mut self, strata: &NaturalStrata, shafts: &ShaftExcavation, frame: &SurfaceFrame,
         u: i32, v: i32, ground_top: f32, sub: bool, raw_floor: f32, ray: SurfaceSightRay, blueprint: &CraftBlueprint,
     ) -> Option<(i32, i32)> {
-        BlueprintCommission::new(&mut self.rigs, &mut self.scars)
+        BlueprintCommission::new(&mut self.rigs, &mut self.scars, &self.fleet)
             .build(strata, shafts, frame, (u, v, ground_top, raw_floor), sub, ray, blueprint)
     }
 

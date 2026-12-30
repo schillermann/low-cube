@@ -236,3 +236,38 @@ fn off_grid_parked_rocket_door_opener_toggles_cleanly() {
     assert!(face.medium().boarding_access());
     assert_eq!(world.apply_signal_at(target, SignalCommand::Toggle), Some(true));
 }
+
+#[test]
+fn crane_rejects_blueprint_while_undocked_rocket_occupies_pad() {
+    let mut world = BiomedCubeWorld::barren(64);
+    let spot = world.constrain_to_surface(Vec3::new(0.25, 40.0, 0.25), 0.0);
+    let rig_mold = BlockMold::with_medium(
+        MoldArchetype::FullCube,
+        CardinalTurn::Forward,
+        BlockMedium::CantileverRig,
+    );
+    let eye = spot + Vec3::Y * 1.62;
+    assert!(world.place_molded_surface_block(eye, Vec3::NEG_Y, spot + Vec3::X * 2.5, rig_mold));
+
+    let dart = McrnDartBlueprint::new().craft();
+    assert!(world.build_rig_blueprint(eye, Vec3::NEG_Y, &dart));
+
+    let op_eye = Vec3::new(spot.x - 0.35, spot.y + 1.26, spot.z);
+    let button_dir = (Vec3::new(spot.x + 0.265, spot.y + 0.97, spot.z) - op_eye).normalize();
+    assert!(world.toggle_rig_clamp(op_eye, button_dir).altered());
+
+    assert!(
+        !world.build_rig_blueprint(eye, Vec3::NEG_Y, &dart),
+        "Empty crane must refuse building a second rocket over an undocked craft occupying its pad"
+    );
+
+    struct Tally(usize);
+    impl world::VesselSink for Tally {
+        fn receive_vessel(&mut self, _: &world::CraftBlueprint, _: CraftPose) {
+            self.0 += 1;
+        }
+    }
+    let mut tally = Tally(0);
+    world.present_vessels(&mut tally);
+    assert_eq!(tally.0, 1, "Only the single undocked rocket may exist after rejected build");
+}

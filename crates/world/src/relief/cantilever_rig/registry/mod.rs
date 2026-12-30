@@ -253,8 +253,9 @@ impl RigRegistry {
         strata: &NaturalStrata,
         shafts: &ShaftExcavation,
         frame: &SurfaceFrame,
+        obstructed: impl Fn(i32, i32) -> bool,
     ) -> Option<(i32, i32)> {
-        let out = FlangeRelease::new(&mut self.rigs).mount_blueprint(mast, blueprint, strata, shafts, frame)?;
+        let out = FlangeRelease::new(&mut self.rigs).mount_blueprint(mast, blueprint, strata, shafts, frame, obstructed)?;
         if let Some(rig) = self.rigs.get_mut(&out) {
             for &(local, ref ins) in blueprint.signs() {
                 rig.blueprint_mut().inscribe_sign(local, ins.clone());

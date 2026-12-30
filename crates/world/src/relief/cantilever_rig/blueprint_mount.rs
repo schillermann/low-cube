@@ -30,13 +30,15 @@ impl<'a> BlueprintHoist<'a> {
         arm: &mut RigArm,
         craft: &mut CraftCluster,
         ground_fn: impl Fn(i32, i32) -> f32,
+        obstructed: impl Fn(i32, i32) -> bool,
     ) -> Option<Option<(i32, i32)>> {
         if !craft.vacant() || !self.blueprint.drivable() || !self.blueprint.crane_dockable() {
             return None;
         }
-        arm.reset();
+        let mut next_arm = *arm;
+        next_arm.reset();
         let mut cluster = self.blueprint.to_face_cluster(self.frame);
-        let step = arm.step_vectors();
+        let step = next_arm.step_vectors();
         let needed_facing = (-step.0, -step.1);
         let mut collar = None;
         for _ in 0..4 {
@@ -47,8 +49,8 @@ impl<'a> BlueprintHoist<'a> {
             cluster.rotate_around(0, 0);
         }
         let (anchor_u, anchor_v, anchor_z) = collar?;
-        let (gu, gv) = arm.gripped_cell(mast.0, mast.1);
-        let hoist_z = arm.hoist_elevation();
+        let (gu, gv) = next_arm.gripped_cell(mast.0, mast.1);
+        let hoist_z = next_arm.hoist_elevation();
         cluster.translate_by(gu - anchor_u, gv - anchor_v, hoist_z - anchor_z);
 
         let min_up = cluster.clamped_vertical_delta(0.0, &ground_fn);
@@ -78,7 +80,11 @@ impl<'a> BlueprintHoist<'a> {
             mast_ground + (super::MAX_HOIST_STEPS as f32) * BLOCK_STEP,
         );
         let (dock_z, dock_reach) = cluster.docking_posture(mast.0, mast.1, step, z_bounds)?;
-        arm.dock_mast(mast_ground, dock_z, dock_reach);
+        if cluster.overlaps_columns(obstructed) {
+            return None;
+        }
+        next_arm.dock_mast(mast_ground, dock_z, dock_reach);
+        *arm = next_arm;
         *craft = cluster;
         Some(None)
     }
@@ -235,13 +241,24 @@ impl<'a> FlangeRelease<'a> {
         strata: &NaturalStrata,
         shafts: &ShaftExcavation,
         frame: &SurfaceFrame,
+        obstructed: impl Fn(i32, i32) -> bool,
     ) -> Option<(i32, i32)> {
         let mut rig = self.rigs.remove(&mast)?;
+        let other_rigs = &*self.rigs;
         let mounted = rig
             .with_flange_hoist(|h| {
-                h.mount_blueprint(mast, blueprint, frame, |cu, cv| {
-                    (shafts.elevation_at(strata, cu, cv) as f32) * BLOCK_STEP
-                })
+                h.mount_blueprint(
+                    mast,
+                    blueprint,
+                    frame,
+                    |cu, cv| (shafts.elevation_at(strata, cu, cv) as f32) * BLOCK_STEP,
+                    |cu, cv| {
+                        obstructed(cu, cv)
+                            || other_rigs.iter().any(|(&(ou, ov), r)| {
+                                (ou, ov) == (cu, cv) || r.structure().present_at(cu, cv)
+                            })
+                    },
+                )
             })
             .flatten();
         let final_mast = mounted.map(|rel| rel.unwrap_or(mast));

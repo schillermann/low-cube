@@ -212,16 +212,17 @@ impl<P: super::super::SurfacePerch> super::super::SurfacePerch for OpticSurfaceP
     }
 }
 
-/// Collaborator assembling a saved `CraftBlueprint` onto an aimed empty flange / rig and clearing turf scars.
+/// Collaborator assembling a saved `CraftBlueprint` onto an aimed empty flange / rig and clearing turf scars (`3` fields).
 pub(super) struct BlueprintCommission<'a> {
     rigs: &'a mut RigRegistry,
     scars: &'a mut TurfScars,
+    fleet: &'a GridFleet,
 }
 
 impl<'a> BlueprintCommission<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) fn new(rigs: &'a mut RigRegistry, scars: &'a mut TurfScars) -> Self {
-        Self { rigs, scars }
+    pub(super) fn new(rigs: &'a mut RigRegistry, scars: &'a mut TurfScars, fleet: &'a GridFleet) -> Self {
+        Self { rigs, scars, fleet }
     }
 
     pub(super) fn build(
@@ -236,7 +237,12 @@ impl<'a> BlueprintCommission<'a> {
     ) -> Option<(i32, i32)> {
         let (u, v, ground_top, raw_floor) = cell_floor;
         let mast = self.rigs.resolve_empty_rig((u, v), (ground_top, raw_floor), sub, ray, frame)?;
-        let final_mast = self.rigs.build_blueprint(mast, blueprint, strata, shafts, frame)?;
+        let surface_fleet = self.fleet.surface_view();
+        let final_mast = self
+            .rigs
+            .build_blueprint(mast, blueprint, strata, shafts, frame, |cu, cv| {
+                surface_fleet.present_at(cu, cv)
+            })?;
         self.scars.clear_stage(final_mast.0, final_mast.1);
         Some(final_mast)
     }
