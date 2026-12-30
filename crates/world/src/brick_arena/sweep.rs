@@ -148,9 +148,11 @@ impl<'a> MediumSiteScan<'a> {
                 let pt = frame.point_at(cx, cy, crown);
                 out.push((pt, frame.up_at(pt)));
             }
-            BrickCell::ModuleAnchor(spec) if spec.medium() == medium => {
-                let (cx, cy) = coord.grid_cell().center();
-                let (_, _, dw) = spec.span().dimensions();
+            BrickCell::ModuleAnchor(spec) if spec.medium() == medium && !spec.integrity().frame() => {
+                let (u, v, _) = coord.components();
+                let (du, dv, dw) = spec.span().dimensions();
+                let cx = ((u as f32) + (du as f32) * 0.5) * GridCell::SPAN;
+                let cy = ((v as f32) + (dv as f32) * 0.5) * GridCell::SPAN;
                 let top = coord.floor_elev(datum) + (dw as f32) * GridCell::SPAN;
                 let pt = frame.point_at(cx, cy, top);
                 out.push((pt, frame.up_at(pt)));

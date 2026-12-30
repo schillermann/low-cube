@@ -5,52 +5,46 @@ use crate::avatar::Avatar;
 use crate::holo_slate::SightCapture;
 use super::projection::HoloProjection;
 use super::stance::GripManifest;
-pub use super::thermal::{FeedstockNotice, ToolThermal};
+pub use super::thermal::{FeedstockNotice, FrameVisorCue, ToolThermal, WeldStream};
 use super::weld_projection::{
     AlignmentFrameProjection, HandPlaceAcoustic, WeldSeamProjection, WeldTargetBracket,
 };
 
-/// Polymorphic live assembly/arc-welding stream driven by the standalone Expanse `WeldTorch` (`0` Option fields).
-#[derive(Clone, Copy, Debug)]
-pub enum WeldStream {
-    Dormant,
-    Armed,
-    Welding {
-        face: AimedFace,
-        elapsed: f32,
-        duration: f32,
-    },
-}
-
-impl WeldStream {
-    pub const fn dormant() -> Self { Self::Dormant }
-    pub const fn active(self) -> bool { !matches!(self, Self::Dormant) }
-}
-
-/// Pure-OOP two-class builder & standalone Expanse `WeldTorch` deck (`3` private fields).
+/// Pure-OOP two-class builder & standalone Expanse `WeldTorch` deck (`4` private fields).
 #[derive(Clone, Copy, Debug)]
 pub struct WeldDeck {
     stream: WeldStream,
     notice: FeedstockNotice,
     thermal: ToolThermal,
+    visor: FrameVisorCue,
 }
 
 impl WeldDeck {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(stream: WeldStream, notice: FeedstockNotice, thermal: ToolThermal) -> Self {
-        Self { stream, notice, thermal }
+    pub const fn new(stream: WeldStream, notice: FeedstockNotice, thermal: ToolThermal, visor: FrameVisorCue) -> Self {
+        Self { stream, notice, thermal, visor }
     }
 
     pub const fn dormant() -> Self {
-        Self::new(WeldStream::dormant(), FeedstockNotice::silent(), ToolThermal::cold())
+        Self::new(WeldStream::dormant(), FeedstockNotice::silent(), ToolThermal::cold(), FrameVisorCue::silent())
     }
 
     pub const fn cease(self) -> Self {
-        Self::new(WeldStream::dormant(), self.notice, self.thermal)
+        Self::new(WeldStream::dormant(), self.notice, self.thermal, self.visor)
     }
 
     pub fn advance_notice(self, dt: f32) -> Self {
-        Self::new(self.stream, self.notice.advance(dt), self.thermal)
+        Self::new(self.stream, self.notice.advance(dt), self.thermal, self.visor)
+    }
+
+    pub fn observe_aim(&mut self, origin: &dyn Avatar, world: &dyn PlanetaryWorld) {
+        self.visor = match self.stream {
+            WeldStream::Welding { face, elapsed, duration } => FrameVisorCue::Welding {
+                medium: face.medium(),
+                progress: (elapsed / duration.max(1e-3)).clamp(0.0, 1.0),
+            },
+            _ => FrameVisorCue::observe(origin, world),
+        };
     }
 
     #[cfg(test)]
@@ -280,7 +274,7 @@ impl WeldDeck {
         false
     }
 
-    pub fn emit_notice(&self, target: &mut dyn MeshTarget) {
-        self.notice.emit_hud(target);
+    pub fn emit_notice(&self, belt_key: &str, target: &mut dyn MeshTarget) {
+        self.notice.emit_or(self.visor, belt_key, target);
     }
 }

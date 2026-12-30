@@ -36,6 +36,47 @@ impl<L: ScreenLayer> ScreenLayer for StationReadoutLayer<'_, L> {
     }
 }
 
+/// Fixed front-bulkhead mounting geometry for a finished shipyard station console (`3` private fields).
+#[derive(Clone, Copy, Debug)]
+struct StationFrontMount {
+    site: Vec3,
+    up: Vec3,
+    inset: (f32, f32),
+}
+
+impl StationFrontMount {
+    const fn new(site: Vec3, up: Vec3, drop: f32, depth: f32) -> Self {
+        Self { site, up, inset: (drop, depth) }
+    }
+
+    fn outward(self, up_n: Vec3) -> Vec3 {
+        if up_n.y.abs() >= 0.9 {
+            (Vec3::Z - up_n * Vec3::Z.dot(up_n)).normalize_or_zero()
+        } else {
+            let tangent = Vec3::Y.cross(up_n).normalize_or_zero();
+            up_n.cross(tangent).normalize_or_zero()
+        }
+    }
+
+    fn pane_for(self, viewer: Vec3) -> Option<CockpitScreen> {
+        let up_n = self.up.normalize_or_zero();
+        if up_n.length_squared() < 0.25 {
+            return None;
+        }
+        let anchor = self.site - up_n * self.inset.0;
+        let to_eye = viewer - anchor;
+        if to_eye.length_squared() > CONSOLE_RANGE_SQ || to_eye.length_squared() < 0.04 {
+            return None;
+        }
+        let outward = self.outward(up_n);
+        let right = up_n.cross(outward).normalize_or_zero();
+        let (w, h) = (0.56_f32, 0.26_f32);
+        let center = anchor + outward * self.inset.1;
+        let bl = center - right * (w * 0.5) - up_n * (h * 0.5);
+        Some(CockpitScreen::new(bl, right * w, up_n * h, w / h))
+    }
+}
+
 /// Renders diegetic `DigitalCanvas` world-space front consoles on placed `ArcFurnace`, `ChromaSynth`, and `AssemblyBench` stations (`1` field).
 #[derive(Clone, Copy, Debug)]
 pub(super) struct StationConsoleStage {
@@ -48,48 +89,19 @@ impl StationConsoleStage {
         Self { viewer }
     }
 
-    fn console_pane(&self, site: Vec3, up: Vec3, lift: f32) -> Option<CockpitScreen> {
-        let up_n = up.normalize_or_zero();
-        if up_n.length_squared() < 0.25 {
-            return None;
-        }
-        let anchor = site + up_n * lift;
-        let to_eye = self.viewer - anchor;
-        if to_eye.length_squared() > CONSOLE_RANGE_SQ || to_eye.length_squared() < 0.04 {
-            return None;
-        }
-        let horiz = (to_eye - up_n * to_eye.dot(up_n)).normalize_or_zero();
-        let outward = if horiz.length_squared() > 0.1 {
-            horiz
-        } else {
-            let ref_axis = if up_n.y.abs() < 0.9 { Vec3::Y } else { Vec3::Z };
-            up_n.cross(ref_axis).normalize_or_zero()
-        };
-        let right = outward.cross(up_n).normalize_or_zero();
-        let w = 0.56_f32;
-        let h = 0.28_f32;
-        let center = anchor + outward * 0.56;
-        let bl = center - right * (w * 0.5) - up_n * (h * 0.5);
-        Some(CockpitScreen::new(bl, right * w, up_n * h, w / h))
-    }
-
     fn emit_card(
         &self,
-        site: Vec3,
-        up: Vec3,
-        lift: f32,
+        mount: StationFrontMount,
         accent: Vec3,
-        title: &str,
-        status: &str,
-        subline: &str,
+        copy: (&str, &str, &str),
         target: &mut dyn MeshTarget,
     ) {
-        let Some(pane) = self.console_pane(site, up, lift) else {
+        let Some(pane) = mount.pane_for(self.viewer) else {
             return;
         };
         let well = Vec3::new(0.02, 0.06, 0.11);
         let framed = GlowingBezel::new(ObsidianWell::new(well), accent);
-        let layer = StationReadoutLayer::new(framed, title, status, (subline, accent));
+        let layer = StationReadoutLayer::new(framed, copy.0, copy.1, (copy.2, accent));
         DigitalCanvas::from_screen(pane).paint_with(&layer, target);
     }
 
@@ -103,7 +115,7 @@ impl StationConsoleStage {
             } else {
                 ("1.00 ATM // TERRESTRIAL", "ALLOYS READY - TI LOCK", AMBER)
             };
-            self.emit_card(pos, up, 1.05, accent, "ARC FURNACE // AF-02", status, sub, target);
+            self.emit_card(StationFrontMount::new(pos, up, 0.44, 0.48), accent, ("ARC FURNACE // AF-02", status, sub), target);
         }
 
         sites.clear();
@@ -118,20 +130,16 @@ impl StationConsoleStage {
             } else {
                 ("5 BASE CARTRIDGES", "CERAMIC-POLYMER READY", CYAN)
             };
-            self.emit_card(pos, up, 1.05, accent, "HULL COAT // CS-05", status, sub, target);
+            self.emit_card(StationFrontMount::new(pos, up, 0.44, 0.48), accent, ("HULL COAT // CS-05", status, sub), target);
         }
 
         sites.clear();
         world.collect_medium_sites(BlockMedium::AssemblyBench, &mut sites);
         for &(pos, up) in &sites {
             self.emit_card(
-                pos,
-                up,
-                0.78,
+                StationFrontMount::new(pos, up, 0.28, 0.24),
                 AMBER,
-                "MACHINE SHOP // FAB-01",
-                "CNC & METAL 3D READY",
-                "DRIVE - AVIONICS - TOOLS",
+                ("MACHINE SHOP // FAB-01", "CNC & METAL 3D READY", "DRIVE - AVIONICS - TOOLS"),
                 target,
             );
         }
@@ -177,5 +185,23 @@ mod tests {
             "All three placed shipyard stations must emit diegetic DigitalCanvas console quads, got {}",
             quads.0
         );
+    }
+
+    #[test]
+    fn unwelded_frame_emits_no_console_and_intact_console_faces_fixed_front() {
+        let mut world = BiomedCubeWorld::barren(16);
+        let ground = world.constrain_to_surface(Vec3::new(0.25, 16.0, -1.75), 0.0);
+        let frame_mold = BlockMold::cube().in_medium(BlockMedium::ArcFurnace).as_frame();
+        assert!(world.place_molded_surface_block(ground + Vec3::Y * 1.6, Vec3::NEG_Y, ground + Vec3::Z * 2.5, frame_mold));
+        let viewer = world.constrain_to_surface(Vec3::new(0.25, 16.0, 1.25), 1.6);
+        let mut frame_quads = QuadTally(0);
+        StationConsoleStage::new(viewer).emit(&world, &mut frame_quads);
+        assert_eq!(frame_quads.0, 0, "Unwelded ArcFurnace Frame must never display a live console");
+
+        let mount = super::StationFrontMount::new(ground + Vec3::Y * 1.5, Vec3::Y, 0.44, 0.48);
+        let pane_front = mount.pane_for(viewer).expect("Front viewer within range must resolve pane");
+        let pane_side = mount.pane_for(ground + Vec3::new(2.0, 1.6, 0.0)).expect("Side viewer within range must resolve pane");
+        assert!(pane_front.inward_normal().dot(Vec3::Z) > 0.99, "Fixed front console must face outward (+Z)");
+        assert_eq!(pane_front.inward_normal(), pane_side.inward_normal(), "Fixed console must not billboard-rotate with viewer");
     }
 }

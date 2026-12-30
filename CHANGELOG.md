@@ -8,6 +8,18 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.240.0] - 2026-12-30
+
+### Added
+- Upgraded multi-block placement previews in `SiteCanvas::emit_alignment_only` to an austere Expanse 12-edge amber/red construction-laser wireframe cage with a ground perimeter and `FRONT` directional chevron.
+- Added EVA helmet-visor telemetry (`FrameVisorCue`) in `WeldDeck` displaying unwelded frame instructions and live welding progress (`WELDING <STATION> // xx%`) with an amber progress bar.
+- Mounted a physical glowing amber construction status LED onto unwelded `SpanFrameMesh` machine skeletons.
+
+### Fixed
+- Replaced the floating, viewer-rotating `StationConsoleStage` billboard (and its inverted backface normal) with a fixed front-bulkhead console (`StationFrontMount`) mounted flush on finished `ArcFurnace`, `ChromaSynth`, and `AssemblyBench` housings.
+- Filtered unwelded `HullIntegrity::Frame` modules out of `MediumSiteScan::collect` and centered reported sites on the true multi-cell footprint so unwelded skeletons never display active station consoles.
+- Cleared obsolete `server.toml` starter inventory override so fresh worlds fall back to `EvaKitSatchel` with `WeldTorch` included.
+
 ## [0.239.0] - 2026-12-30
 
 ### Added

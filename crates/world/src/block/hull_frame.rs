@@ -184,6 +184,16 @@ impl SpanFrameMesh {
         let mid_h = (h0 + h1) * 0.5;
         BlockMedium::emit_box(u0, u1, v0, v0 + BEAM, mid_h - 0.02, mid_h + 0.02, frame, GUNMETAL, STEEL_TOP, true, target);
         BlockMedium::emit_box(u0, u1, v1 - BEAM, v1, mid_h - 0.02, mid_h + 0.02, frame, GUNMETAL, STEEL_TOP, true, target);
+        let mid_u = (u0 + u1) * 0.5;
+        let beacon_amber = Vec3::new(1.00, 0.62, 0.14);
+        BlockMedium::emit_box(mid_u - 0.05, mid_u + 0.05, v1 - 0.06, v1 + 0.01, h1 - 0.09, h1 - 0.01, frame, GUNMETAL, STEEL_TOP, true, target);
+        let [l0, l1, l2, l3] = [
+            frame.point_at(mid_u - 0.032, v1 + 0.014, h1 - 0.072),
+            frame.point_at(mid_u + 0.032, v1 + 0.014, h1 - 0.072),
+            frame.point_at(mid_u + 0.032, v1 + 0.014, h1 - 0.028),
+            frame.point_at(mid_u - 0.032, v1 + 0.014, h1 - 0.028),
+        ];
+        target.push_quad(Quad::glowing(l0, l1, l2, l3, frame.bitangent(), beacon_amber, 1.4));
     }
 }
 

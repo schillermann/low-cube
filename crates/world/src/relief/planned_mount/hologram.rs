@@ -106,7 +106,7 @@ impl<'a> SiteCanvas<'a> {
             .emit(0.0, self.frame, self.domain.obstructed(), &mut shifted);
     }
 
-    /// Emits austere construction-laser edge alignment brackets (amber when clear, red when obstructed, zero hologram fill).
+    /// Emits austere Expanse construction-laser ground perimeter, `FRONT` arrow, and wireframe cage (amber/red, zero solid fill).
     pub(super) fn emit_alignment_only(
         self,
         cell: GridCell,
@@ -121,10 +121,17 @@ impl<'a> SiteCanvas<'a> {
         };
         if let Some(module_spec) = spec {
             let (u, v) = cell.feed_coordinates(|cu, cv| (cu, cv));
-            let anchor = crate::CellCoord::from_floor(u, v, floor_elev, 0.0);
-            let mut shifted = BracketShiftTarget { shift: self.shift, col, inner: target };
-            crate::SpanHologram::new(anchor, module_spec, self.domain)
-                .emit(0.0, self.frame, self.domain.obstructed(), &mut shifted);
+            let (du, dv, dw) = module_spec.span().dimensions();
+            let step = GridCell::SPAN;
+            let bounds = [
+                (u as f32) * step,
+                ((u + i32::from(du)) as f32) * step,
+                (v as f32) * step,
+                ((v + i32::from(dv)) as f32) * step,
+                floor_elev,
+                floor_elev + (dw as f32) * step,
+            ];
+            self.emit_laser_span(bounds, col, target);
             return;
         }
         let ((u0, u1), (v0, v1)) = (cell.u_bounds(), cell.v_bounds());
@@ -149,6 +156,37 @@ impl<'a> SiteCanvas<'a> {
                 }
             }
         }
+    }
+
+    fn emit_laser_span(self, bounds: [f32; 6], col: Vec3, target: &mut dyn MeshTarget) {
+        let [u0, u1, v0, v1, h0, h1] = bounds;
+        let t = 0.014_f32;
+        let mut rod = |au0: f32, au1: f32, av0: f32, av1: f32, az0: f32, az1: f32| {
+            let mut shifted = BracketShiftTarget { shift: self.shift, col, inner: target };
+            BlockMedium::emit_box(au0, au1, av0, av1, az0, az1, self.frame, col, col, false, &mut shifted);
+        };
+        // Ground & crown 12-edge austere laser wireframe cage
+        for &(hz0, hz1) in &[(h0 + 0.008, h0 + 0.008 + t), (h1 - t, h1)] {
+            rod(u0, u1, v0, v0 + t, hz0, hz1);
+            rod(u0, u1, v1 - t, v1, hz0, hz1);
+            rod(u0, u0 + t, v0, v1, hz0, hz1);
+            rod(u1 - t, u1, v0, v1, hz0, hz1);
+        }
+        for &(cu0, cu1) in &[(u0, u0 + t), (u1 - t, u1)] {
+            for &(cv0, cv1) in &[(v0, v0 + t), (v1 - t, v1)] {
+                rod(cu0, cu1, cv0, cv1, h0, h1);
+            }
+        }
+        // Ground FRONT directional chevron pointing outward from the machine's front console side (+V)
+        let mid_u = (u0 + u1) * 0.5;
+        let fz = h0 + 0.018;
+        let tip = self.frame.point_at(mid_u, v1 + 0.24, fz) + self.shift;
+        let left_w = self.frame.point_at(mid_u - 0.16, v1 + 0.08, fz) + self.shift;
+        let right_w = self.frame.point_at(mid_u + 0.16, v1 + 0.08, fz) + self.shift;
+        let inner = self.frame.point_at(mid_u, v1 + 0.15, fz) + self.shift;
+        let n = self.frame.normal();
+        target.push_quad(Quad::glowing(left_w, inner, tip, tip.lerp(left_w, 0.15), n, col, 0.94));
+        target.push_quad(Quad::glowing(inner, right_w, tip.lerp(right_w, 0.15), tip, n, col, 0.94));
     }
 
     pub(super) fn emit_atom(

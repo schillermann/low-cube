@@ -1,7 +1,27 @@
 use glam::Vec3;
-use world::{BlockMedium, MeshTarget};
+use world::{AimedFace, BlockMedium, HullIntegrity, MeshTarget, PlanetaryWorld};
 use crate::attire::{HeldRelic, TorchGrade};
+use crate::avatar::Avatar;
+use crate::holo_slate::SightCapture;
 use crate::menu::{PixelStamp, ScreenBounds};
+use super::stance::GripManifest;
+
+/// Polymorphic live assembly/arc-welding stream driven by the standalone Expanse `WeldTorch` (`0` Option fields).
+#[derive(Clone, Copy, Debug)]
+pub enum WeldStream {
+    Dormant,
+    Armed,
+    Welding {
+        face: AimedFace,
+        elapsed: f32,
+        duration: f32,
+    },
+}
+
+impl WeldStream {
+    pub const fn dormant() -> Self { Self::Dormant }
+    pub const fn active(self) -> bool { !matches!(self, Self::Dormant) }
+}
 
 const FEEDSTOCK_NOTICE_SECS: f32 = 3.5;
 const HEAT_RISE_PER_SEC: f32 = 0.28;
@@ -90,9 +110,12 @@ impl FeedstockNotice {
         }
     }
 
-    pub fn emit_hud(self, target: &mut dyn MeshTarget) {
+    pub fn emit_or(self, fallback: FrameVisorCue, belt_key: &str, target: &mut dyn MeshTarget) {
         let (headline, sub, accent) = match self {
-            Self::Silent => return,
+            Self::Silent => {
+                fallback.emit_hud(belt_key, target);
+                return;
+            }
             Self::Missing { medium, .. } => {
                 let title = HeldRelic::from_medium(medium).title();
                 (
@@ -111,6 +134,73 @@ impl FeedstockNotice {
         pill.emit_framed(Vec3::new(0.14, 0.05, 0.03), accent, 0.006, target);
         PixelStamp::new(0.0044, 0.0076, Vec3::new(1.00, 0.56, 0.22)).emit_centered(&headline, 0.0, -0.472, target);
         PixelStamp::new(0.0038, 0.0068, Vec3::new(0.96, 0.88, 0.54)).emit_centered(sub, 0.0, -0.530, target);
+    }
+}
+
+/// Polymorphic EVA helmet-visor telemetry cue for aimed unwelded `Frame` skeletons and live welding (`0` Option fields).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FrameVisorCue {
+    Silent,
+    AimedFrame { medium: BlockMedium, torch_held: bool, torch_owned: bool },
+    Welding { medium: BlockMedium, progress: f32 },
+}
+
+impl FrameVisorCue {
+    pub const fn silent() -> Self { Self::Silent }
+
+    pub fn observe(origin: &dyn Avatar, world: &dyn PlanetaryWorld) -> Self {
+        if origin.satchel_open() || origin.helm_occupied() {
+            return Self::Silent;
+        }
+        let (eye, forward, _, _, _) = SightCapture::from_avatar(origin).aim_ray();
+        let Some(face) = world.aimed_surface_face(eye, forward) else {
+            return Self::Silent;
+        };
+        if !world.aimed_surface_integrity(eye, forward).is_some_and(HullIntegrity::frame) {
+            return Self::Silent;
+        }
+        let manifest = origin.snapshot_manifest();
+        let torch = HeldRelic::WeldTorch.code();
+        Self::AimedFrame {
+            medium: face.medium(),
+            torch_held: GripManifest::new(manifest).holds_any(torch),
+            torch_owned: manifest.count_of(torch) > 0,
+        }
+    }
+
+    pub fn emit_hud(self, belt_key: &str, target: &mut dyn MeshTarget) {
+        let amber = Vec3::new(0.98, 0.62, 0.14);
+        match self {
+            Self::Silent => {}
+            Self::Welding { medium, progress } => {
+                let pct = (progress.clamp(0.0, 1.0) * 100.0).round() as u32;
+                let title = HeldRelic::from_medium(medium).title();
+                let headline = format!("WELDING {title}  //  {pct}%");
+                let pill = ScreenBounds::new(-0.56, -0.58, 0.56, -0.44);
+                pill.emit_framed(Vec3::new(0.08, 0.05, 0.02), amber, 0.005, target);
+                PixelStamp::new(0.0042, 0.0072, Vec3::new(1.00, 0.84, 0.44)).emit_centered(&headline, 0.0, -0.486, target);
+                let fill_x1 = -0.48 + 0.96 * progress.clamp(0.0, 1.0);
+                ScreenBounds::new(-0.48, -0.546, 0.48, -0.526).emit_fill(Vec3::new(0.18, 0.12, 0.06), target);
+                if fill_x1 > -0.478 {
+                    ScreenBounds::new(-0.48, -0.546, fill_x1, -0.526).emit_fill(amber, target);
+                }
+            }
+            Self::AimedFrame { medium, torch_held, torch_owned } => {
+                let title = HeldRelic::from_medium(medium).title();
+                let headline = format!("{title} [UNWELDED FRAME]");
+                let sub = if torch_held {
+                    "HOLD RMB TO WELD  //  FREE HAND TO DISMANTLE".to_string()
+                } else if torch_owned {
+                    format!("PRESS [{belt_key}] FOR WELD TORCH")
+                } else {
+                    "WELD TORCH REQUIRED TO COMPLETE".to_string()
+                };
+                let pill = ScreenBounds::new(-0.62, -0.58, 0.62, -0.44);
+                pill.emit_framed(Vec3::new(0.06, 0.04, 0.02), amber, 0.005, target);
+                PixelStamp::new(0.0042, 0.0072, Vec3::new(1.00, 0.72, 0.28)).emit_centered(&headline, 0.0, -0.486, target);
+                PixelStamp::new(0.0036, 0.0064, Vec3::new(0.92, 0.94, 0.96)).emit_centered(&sub, 0.0, -0.538, target);
+            }
+        }
     }
 }
 

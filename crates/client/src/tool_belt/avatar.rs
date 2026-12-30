@@ -190,6 +190,7 @@ impl AvatarMotor for ToolBeltAvatar {
         self.origin.step_motion(dt, controls, world);
         self.deck = self.deck.advanced_notice(dt, self.origin.mounted_bit());
         self.weld = self.weld.advance_notice(dt);
+        self.weld.observe_aim(self.origin.as_ref(), world);
     }
 
     fn emit_reticle_for_frame(&self, frame: crate::surface::DisplayFrame, target: &mut dyn MeshTarget) {
@@ -197,8 +198,9 @@ impl AvatarMotor for ToolBeltAvatar {
         if !self.origin.satchel_open() && !self.origin.helm_occupied() {
             let bit_key = self.bindings.label_for(ControlAction::BitCycle);
             let satchel_key = self.bindings.label_for(ControlAction::Satchel);
+            let belt_key = self.bindings.label_for(ControlAction::BeltTool);
             self.deck.emit_notice(bit_key, satchel_key, target);
-            self.weld.emit_notice(target);
+            self.weld.emit_notice(belt_key, target);
         }
     }
 }
