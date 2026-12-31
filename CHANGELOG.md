@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.241.1] - 2026-12-31
+
+### Added
+- Added `scripts/test-changed.sh` with automatic `cargo-nextest` failure-only detection (falling back to `cargo test -q`), git-based changed/untracked file detection, transitive workspace reverse-dependency resolution via `cargo metadata --no-deps`, global config fallback (`Cargo.toml`, `Cargo.lock`, `.cargo/config.toml`, `rust-toolchain.toml`), `--all`/`--dry-run` modes, and 1-line skip on non-Rust changes.
+
+### Changed
+- Documented the compact iterative (`./scripts/test-changed.sh`) and pre-completion (`./scripts/test-changed.sh --all`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`) test workflow in `AGENTS.md`.
+
 ## [0.241.0] - 2026-12-30
 
 ### Added
