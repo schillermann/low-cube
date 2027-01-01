@@ -149,7 +149,7 @@ impl<C: SatchelConfirmation> SatchelConfirmation for BeltItemConfirm<C> {
         let Some((chosen, _)) = avatar.selected_satchel_block() else {
             return outcome;
         };
-        let (updated, changed) = if chosen.right_hand_tool() {
+        let (updated, changed) = if chosen.right_hand_tool() || chosen.right_hand_weapon() {
             grip.draw_right_tool(chosen.code())
         } else if chosen.placeable_block() {
             grip.equip_placeable_block(chosen.code())

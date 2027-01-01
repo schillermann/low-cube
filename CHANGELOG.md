@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.242.1] - 2027-01-01
+
+### Added
+- Added `HeldRelic::right_hand_weapon` contract routing future handheld weapons alongside tools and placeable blocks/machines into the right hand (`fits_hand`, `handheld_tool`, `BeltItemConfirm`).
+
+### Changed
+- Restricted `AirlockAvatar` door/hatch actuation strictly to right-click with a free right hand (`EmptyPalm`), preventing occupied right hands or left-hand clicks from toggling airlocks.
+
+### Fixed
+- Automatically stow the Expanse `HandTerminal` from the right hand after placing a structural/machine `Frame` when only one unit is in the satchel (e.g. a single crafted `ArcFurnace`), preserving feedstock until `WeldTorch` completes welding.
+
 ## [0.242.0] - 2027-01-01
 
 ### Added

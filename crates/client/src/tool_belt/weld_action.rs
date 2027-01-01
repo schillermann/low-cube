@@ -76,6 +76,15 @@ impl WeldDeck {
         origin.commit_manifest(manifest);
     }
 
+    fn stow_single_frame_terminal(origin: &mut dyn Avatar, gripped: HeldRelic) {
+        let mut manifest = origin.snapshot_manifest();
+        if manifest.count_of(gripped.code()) <= 1 {
+            let (_, left) = manifest.held_codes();
+            manifest.reconcile_hands(0, left);
+            origin.commit_manifest(manifest);
+        }
+    }
+
     /// Handles 1-click placement of held blocks (natural = finished block; structural = open `Frame` skeleton)
     /// and trigger ignition of the standalone Expanse `WeldTorch`.
     pub fn try_act_hand(
@@ -129,6 +138,7 @@ impl WeldDeck {
         if !planned.as_frame().mount_into(world) {
             return false;
         }
+        Self::stow_single_frame_terminal(origin, gripped);
         MagClampClonk::hull_lock().thump();
         true
     }

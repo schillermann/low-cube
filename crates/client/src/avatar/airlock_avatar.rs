@@ -115,8 +115,9 @@ impl AvatarMotor for AirlockAvatar {
     fn rotate_view(&mut self, dx: f32, dy: f32) { self.origin.rotate_view(dx, dy); }
 
     fn act_hand(&mut self, side: f32, world: &mut dyn PlanetaryWorld) -> bool {
-        if !self.origin.satchel_open()
-            && GripManifest::new(self.origin.snapshot_manifest()).palm_free_on_side(side)
+        if side > 0.0
+            && !self.origin.satchel_open()
+            && GripManifest::new(self.origin.snapshot_manifest()).palm_free_on_side(1.0)
         {
             if let Some(face) = self.aimed_face(world) {
                 if face.medium().boarding_access() {
@@ -180,5 +181,47 @@ impl Avatar for AirlockAvatar {
     }
     fn install_navigation_course(&mut self, course: crate::drive::NavigationCourse) {
         self.origin.install_navigation_course(course);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::attire::HeldRelic;
+    use crate::avatar::PlanetaryAvatar;
+    use world::{BiomedCubeWorld, BlockMedium, BlockMold, WorldEarthworks};
+
+    #[test]
+    fn door_toggle_requires_free_right_hand_and_rejects_left_hand_or_occupied_right_hand() {
+        let mut world = BiomedCubeWorld::barren(16);
+        let spawn = world.constrain_to_surface(Vec3::new(0.25, 22.0, 0.25), 1.0);
+        let hatch_eye = Vec3::new(-0.25, spawn.y + 1.5, -0.75);
+        assert!(world.place_molded_surface_block(
+            hatch_eye,
+            Vec3::NEG_Y,
+            spawn,
+            BlockMold::cube().in_medium(BlockMedium::CockpitHatch),
+        ));
+
+        let mut inner = PlanetaryAvatar::at(spawn);
+        inner.apply_attire(EvaAttire::astronaut().with_relics(HeldRelic::CoreDrill, HeldRelic::EmptyPalm));
+        inner.rotate_degrees(0.0, 14.0);
+        let mut avatar = AirlockAvatar::wrapping(Box::new(inner));
+        let face = avatar.aimed_face(&world).expect("must aim at placed CockpitHatch");
+        assert_eq!(face.medium(), BlockMedium::CockpitHatch);
+
+        // Occupied right hand (CoreDrill / ArcFurnace) must not open door, nor may free left hand open it.
+        assert!(!avatar.use_left_hand(&mut world), "Left hand must never open doors");
+        let mut occupied_manifest = avatar.snapshot_manifest();
+        occupied_manifest.credit_code(HeldRelic::ArcFurnace.code(), 1);
+        occupied_manifest.reconcile_hands(HeldRelic::ArcFurnace.code(), 0);
+        avatar.commit_manifest(occupied_manifest);
+        assert!(!avatar.use_left_hand(&mut world), "Left hand must not open door while right holds ArcFurnace");
+
+        // Free right hand -> right-click toggles the CockpitHatch immediately.
+        let mut free_manifest = avatar.snapshot_manifest();
+        free_manifest.reconcile_hands(0, 0);
+        avatar.commit_manifest(free_manifest);
+        assert!(avatar.use_right_hand(&mut world), "Free right hand must open aimed CockpitHatch");
     }
 }

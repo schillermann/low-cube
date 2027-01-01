@@ -220,9 +220,19 @@ fn unwelded_frame_dismantles_without_duping_and_heavy_machine_welds_slower_than_
         &world,
         HeldRelic::ArcFurnace,
         HeldRelic::EmptyPalm,
-        &[(HeldRelic::WeldTorch, 1), (HeldRelic::ArcFurnace, 1)],
+        &[(HeldRelic::WeldTorch, 1)],
     );
     assert!(furnace_avatar.use_right_hand(&mut world), "Right hand must place ArcFurnace skeleton");
+    assert_eq!(
+        furnace_avatar.snapshot_manifest().held_codes(),
+        (0, 0),
+        "Placing the only crafted ArcFurnace must clear the hand-terminal from the right hand"
+    );
+    assert_eq!(
+        furnace_avatar.snapshot_manifest().count_of(HeldRelic::ArcFurnace.code()),
+        1,
+        "Clearing the hand-terminal must preserve ArcFurnace feedstock in satchel until welding completes"
+    );
     let (f_eye, f_fwd, _, _, _) = SightCapture::from_avatar(&furnace_avatar).aim_ray();
     assert_eq!(world.aimed_surface_medium(f_eye, f_fwd), Some(BlockMedium::ArcFurnace));
     assert_eq!(world.aimed_surface_integrity(f_eye, f_fwd), Some(HullIntegrity::Frame));

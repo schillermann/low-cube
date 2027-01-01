@@ -128,17 +128,19 @@ impl HeldRelic {
     pub const fn gripped(self) -> bool { !matches!(self, Self::EmptyPalm) }
     pub const fn free_palm(self) -> bool { matches!(self, Self::EmptyPalm) }
     pub const fn right_hand_tool(self) -> bool { matches!(self, Self::CoreDrill | Self::WeldTorch | Self::CoatGun) }
-    /// True when this item belongs in the right work hand (mining/welding tools or placeable blocks/machines).
+    /// True when this item is a handheld right-hand weapon (sidearm, pulse rifle, etc.).
+    pub const fn right_hand_weapon(self) -> bool { false }
+    /// True when this item belongs in the right hand (tools, weapons, or placeable blocks/machines).
     pub const fn right_hand_work(self) -> bool {
-        self.right_hand_tool() || self.placeable_block()
+        self.right_hand_tool() || self.right_hand_weapon() || self.placeable_block()
     }
     pub const fn welding_torch(self) -> bool { matches!(self, Self::WeldTorch) }
     pub const fn offhand_defense(self) -> bool { false }
     pub const fn fits_hand(self, side: f32) -> bool {
-        if side > 0.0 { self.right_hand_tool() } else { self.offhand_defense() }
+        if side > 0.0 { self.right_hand_tool() || self.right_hand_weapon() } else { self.offhand_defense() }
     }
     pub const fn handheld_tool(self) -> bool {
-        self.right_hand_tool() || self.offhand_defense()
+        self.right_hand_tool() || self.right_hand_weapon() || self.offhand_defense()
     }
     pub const fn scalable_module(self) -> bool {
         matches!(self, Self::PropulsionBell | Self::PropellantTank | Self::ThermalFin)
