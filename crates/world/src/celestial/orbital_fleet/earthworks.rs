@@ -181,7 +181,7 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
                 0.0
             };
             let quiet = assembly.with_motion(0.0, parked_steer);
-            self.fleet.insert_orbital(quiet, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
+            self.fleet.insert_orbital_or_docked(quiet, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
             true
         } else {
             self.origin.park_vehicle(assembly)
@@ -200,7 +200,7 @@ impl<W: PlanetaryWorld> WorldEarthworks for OrbitalFleetWorld<W> {
             || angular_vel.length_squared() > 1e-5
             || proper_accel.length_squared() > 0.05;
         if airborne {
-            self.fleet.insert_orbital(assembly, linear_vel, angular_vel, proper_accel);
+            self.fleet.insert_orbital_or_docked(assembly, linear_vel, angular_vel, proper_accel);
             true
         } else {
             self.origin.park_vehicle(assembly)

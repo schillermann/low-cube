@@ -139,6 +139,7 @@ pub enum BodyMooring {
     SurfaceSettled(SurfaceFrame),
     FreeFlight,
     DockedPort(DockedLink),
+    OrbitalAnchor,
 }
 
 impl BodyMooring {
@@ -148,6 +149,14 @@ impl BodyMooring {
 
     pub const fn free_flight() -> Self {
         Self::FreeFlight
+    }
+
+    pub const fn orbital_anchor() -> Self {
+        Self::OrbitalAnchor
+    }
+
+    pub const fn anchored_in_orbit(self) -> bool {
+        matches!(self, Self::OrbitalAnchor)
     }
 
     pub const fn free_moving(self) -> bool {

@@ -1,5 +1,6 @@
 mod damage;
 mod impulse;
+mod mooring;
 mod part;
 
 use glam::{Quat, Vec3};
@@ -13,47 +14,9 @@ pub(in crate::relief) use self::impulse::{
     CraftPropulsion, MAX_FUSION_ACCEL, MAX_KEEL_FUSION_ACCEL, MAX_THRUST_ACCEL, MIN_CRAFT_MASS,
 };
 pub use self::impulse::{AttitudeGuidance, CockpitAxes, PilotOrder, RigidImpulse};
+pub use self::mooring::{CockpitMounts, CraftMooring, PerchedOptic, PerchedTriptych};
 pub(crate) use self::part::dock::PartFootprint;
 pub use self::part::VehiclePart;
-
-/// Polymorphic mounted cockpit flatscreen feed preserved when perched on a stationary docked seat (`0` Option fields).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum PerchedOptic {
-    Absent,
-    Mounted(CockpitScreen, (Vec3, Vec3, Vec3)),
-}
-
-/// Polymorphic mounted lower-bulkhead launch triptych preserved when perched (`0` Option fields).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum PerchedTriptych {
-    Absent,
-    Mounted(LaunchTriptych),
-}
-
-/// Polymorphic mooring state distinguishing a free-moving vehicle from a rocket clamped to a crane mast (`0` Option fields).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum CraftMooring {
-    Free,
-    CraneClamped(Vec3),
-}
-
-/// Cohesive cockpit flatscreen and launch-triptych mounts keeping `VehicleAssembly` within 4 fields (`2` fields).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CockpitMounts {
-    optic: PerchedOptic,
-    triptych: PerchedTriptych,
-}
-
-impl CockpitMounts {
-    /// Primary constructor doing nothing except assigning arguments to fields.
-    pub const fn new(optic: PerchedOptic, triptych: PerchedTriptych) -> Self {
-        Self { optic, triptych }
-    }
-
-    pub const fn absent() -> Self {
-        Self::new(PerchedOptic::Absent, PerchedTriptych::Absent)
-    }
-}
 
 /// Drivable multi-block vehicle assembly uniting its `CraftBlueprint`, `CraftPose`, cockpit mounts, and crane mooring (`4` fields).
 #[derive(Clone, Debug, PartialEq)]
@@ -161,12 +124,28 @@ impl VehicleAssembly {
     pub const fn clamped_mast(&self) -> Option<Vec3> {
         match self.mooring {
             CraftMooring::CraneClamped(mast) => Some(mast),
-            CraftMooring::Free => None,
+            CraftMooring::Free | CraftMooring::GateDocked(_, _, _) => None,
+        }
+    }
+
+    pub const fn gate_docked(&self) -> Option<(CraftIdentity, u8, Vec3)> {
+        match self.mooring {
+            CraftMooring::GateDocked(station, gate, outward) => Some((station, gate, outward)),
+            CraftMooring::Free | CraftMooring::CraneClamped(_) => None,
         }
     }
 
     pub fn with_crane_clamp(self, mast_world: Vec3) -> Self {
         Self::from_parts(self.blueprint, self.pose, self.mounts, CraftMooring::CraneClamped(mast_world))
+    }
+
+    pub fn with_gate_dock(self, station: CraftIdentity, gate: u8, outward: Vec3) -> Self {
+        Self::from_parts(
+            self.blueprint,
+            self.pose,
+            self.mounts,
+            CraftMooring::GateDocked(station, gate, outward),
+        )
     }
 
     pub fn released_from_crane(self) -> Self {

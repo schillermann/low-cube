@@ -1,7 +1,7 @@
 use glam::{Vec2, Vec3};
 use world::MeshTarget;
 use crate::controls::{ActionBindings, ControlAction};
-use crate::drive::EngineIgnition;
+use crate::drive::{CraneDockStatus, EngineIgnition};
 use crate::menu::glyph::{FittedInk, PixelStamp, TextInk};
 use crate::menu::viewfinder::GuidanceReadout;
 use super::hud_pen::HudPen;
@@ -15,6 +15,7 @@ const LABEL_HUD: Vec3 = PhosphorTone::StationLabel.color();
 const VALUE_ON: Vec3 = PhosphorTone::CautionBeam.color();
 const VALUE_DIM: Vec3 = PhosphorTone::NearBand.color();
 const VALUE_WARN: Vec3 = Vec3::new(0.98, 0.32, 0.20);
+const VALUE_DOCK: Vec3 = Vec3::new(0.42, 0.98, 0.72);
 
 /// Immutable dynamic key badges displayed beside each avionics row (`4` fields).
 #[derive(Clone, Copy, Debug)]
@@ -53,13 +54,20 @@ impl AvionicsShortcuts {
     }
 }
 
+/// Cohesive avionics shortcut set and boarding-bridge dock cue (`2` fields).
+#[derive(Clone, Copy, Debug)]
+struct AvionicsControls {
+    shortcuts: AvionicsShortcuts,
+    dock: (CraneDockStatus, &'static str),
+}
+
 /// Immutable spacecraft avionics status snapshot rendered in the bottom-right HUD frame (`4` fields).
 #[derive(Clone, Copy, Debug)]
 pub struct AvionicsStatus {
     guidance: GuidanceReadout,
     ignition: EngineIgnition,
     gear_optic: (bool, f32),
-    shortcuts: AvionicsShortcuts,
+    controls: AvionicsControls,
 }
 
 impl AvionicsStatus {
@@ -70,7 +78,23 @@ impl AvionicsStatus {
         gear_optic: (bool, f32),
         shortcuts: AvionicsShortcuts,
     ) -> Self {
-        Self { guidance, ignition, gear_optic, shortcuts }
+        Self {
+            guidance,
+            ignition,
+            gear_optic,
+            controls: AvionicsControls { shortcuts, dock: (CraneDockStatus::Unavailable, "") },
+        }
+    }
+
+    pub const fn with_dock(self, dock_status: CraneDockStatus, dock_key: &'static str) -> Self {
+        Self {
+            controls: AvionicsControls { shortcuts: self.controls.shortcuts, dock: (dock_status, dock_key) },
+            ..self
+        }
+    }
+
+    pub const fn dock_cue(self) -> (CraneDockStatus, &'static str) {
+        self.controls.dock
     }
 
     #[cfg(test)]
@@ -93,7 +117,7 @@ impl AvionicsStatus {
         self,
         f: impl FnOnce(GuidanceReadout, EngineIgnition, bool, f32, AvionicsShortcuts) -> R,
     ) -> R {
-        f(self.guidance, self.ignition, self.gear_optic.0, self.gear_optic.1, self.shortcuts)
+        f(self.guidance, self.ignition, self.gear_optic.0, self.gear_optic.1, self.controls.shortcuts)
     }
 }
 
@@ -169,6 +193,18 @@ impl OpticOverlay for AvionicsRows {
                 let zoom_val = format!("{}X", zoom_factor.round() as u32);
                 let zoom_col = if zoom_factor > 1.5 { VALUE_ON } else { LABEL_HUD };
                 self.emit_row(y1 - 0.244, k_optic, "OPTIC", &zoom_val, zoom_col, target);
+                match self.status.dock_cue() {
+                    (CraneDockStatus::GateInRange(gate, dist), k_dock) => {
+                        let label = format!("DOCK G{gate:02}");
+                        let val = format!("{:.1}M", dist.max(0.0));
+                        self.emit_row(y1 - 0.298, k_dock, &label, &val, VALUE_DOCK, target);
+                    }
+                    (CraneDockStatus::GateDocked(gate), k_dock) => {
+                        let label = format!("UNDOCK G{gate:02}");
+                        self.emit_row(y1 - 0.298, k_dock, &label, "SEALED", VALUE_ON, target);
+                    }
+                    _ => {}
+                }
             });
         });
     }
@@ -209,77 +245,10 @@ impl<O: OpticOverlay> OpticOverlay for AvionicsPanelOverlay<O> {
             }
             let ux = self.inv_aspect;
             let x1 = 0.945;
-            let bounds = ((x1 - 0.80 * ux).max(0.40), -0.885, x1, -0.610);
+            let y1 = if self.status.dock_cue().0.gate_prompt() { -0.556 } else { -0.610 };
+            let bounds = ((x1 - 0.80 * ux).max(0.40), -0.885, x1, y1);
             let rows = AvionicsRows::new(self.status, bounds, ux, self.text_gain);
             BootFrameOverlay::new(rows, bounds, ignition, ux).emit(target);
         });
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use world::{MeshTarget, Quad};
-    use crate::drive::EngineIgnition;
-    use crate::menu::viewfinder::GuidanceReadout;
-    use super::super::overlays::{OpticOverlay, SilentOverlay};
-    use super::{AvionicsPanelOverlay, AvionicsStatus};
-
-    struct PanelProbe {
-        quads: usize,
-        min_x: f32,
-        max_x: f32,
-        green_value: bool,
-        warn_value: bool,
-    }
-    impl MeshTarget for PanelProbe {
-        fn push_quad(&mut self, quad: Quad) {
-            quad.transfer(|v0, _, v2, _, _, col| {
-                let c = (v0 + v2) * 0.5;
-                assert!(c.x > 0.38 && c.y < -0.60, "Avionics panel must stay in bottom-right corner: {c:?}");
-                self.quads += 1;
-                self.min_x = self.min_x.min(v0.x.min(v2.x));
-                self.max_x = self.max_x.max(v0.x.max(v2.x));
-                if col.y > 0.90 && col.x < 0.30 {
-                    self.green_value = true;
-                }
-                if col.x > 0.90 && col.y < 0.35 {
-                    self.warn_value = true;
-                }
-            });
-        }
-    }
-
-    fn probe_with(status: AvionicsStatus) -> PanelProbe {
-        let mut p = PanelProbe {
-            quads: 0,
-            min_x: f32::INFINITY,
-            max_x: f32::NEG_INFINITY,
-            green_value: false,
-            warn_value: false,
-        };
-        AvionicsPanelOverlay::new(SilentOverlay, status, 16.0 / 9.0).emit(&mut p);
-        p
-    }
-
-    #[test]
-    fn avionics_panel_expands_its_four_corners_outward_then_fades_in_details() {
-        let absent = probe_with(AvionicsStatus::new(GuidanceReadout::Absent, EngineIgnition::Online, false, 1.0));
-        assert_eq!(absent.quads, 0);
-
-        let boot_start = probe_with(AvionicsStatus::new(GuidanceReadout::Engaged, EngineIgnition::Booting(0.05), false, 1.0));
-        assert_eq!(boot_start.quads, 8, "Initial boot must emit only the 4 expanding corner brackets of the box");
-
-        let boot_mid = probe_with(AvionicsStatus::new(GuidanceReadout::Engaged, EngineIgnition::Booting(0.80), false, 1.0));
-        assert!(
-            (boot_mid.max_x - boot_mid.min_x) > (boot_start.max_x - boot_start.min_x) + 0.12
-                && boot_mid.quads > 40,
-            "Box corners must expand outward and details must fade in"
-        );
-
-        let on = probe_with(AvionicsStatus::new(GuidanceReadout::Engaged, EngineIgnition::Online, false, 1.0));
-        assert!(on.quads > 40 && on.green_value && !on.warn_value);
-
-        let off = probe_with(AvionicsStatus::new(GuidanceReadout::Manual, EngineIgnition::Online, true, 6.0));
-        assert!(off.quads > 40 && off.warn_value);
     }
 }

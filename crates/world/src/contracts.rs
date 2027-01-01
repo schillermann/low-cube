@@ -163,6 +163,8 @@ pub trait VesselPhysics {
     fn hull_velocity_at(&self, _world_point: Vec3) -> Option<Vec3> { None }
     fn open_hatch_up_near(&self, _world_point: Vec3) -> Option<Vec3> { None }
     fn resolve_hull_capsule(&self, _a: Vec3, _b: Vec3, _radius: f32) -> Vec3 { Vec3::ZERO }
+    fn nearby_boarding_gate(&self, _craft_origin: Vec3) -> Option<(u8, f32)> { None }
+    fn dock_craft_to_boarding_gate(&mut self, _assembly: &VehicleAssembly) -> Option<VehicleAssembly> { None }
 }
 
 /// Focused vehicle presentation, passenger seating, and blueprint/mount planning contract.

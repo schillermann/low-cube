@@ -113,6 +113,12 @@ impl GridBody {
         Self::new(grid, bp, motion, BodyMooring::free_flight())
     }
 
+    pub fn orbital_anchor(blueprint: CraftBlueprint, pose: CraftPose) -> Self {
+        let local_frame = SurfaceFrame::new(Vec3::X, Vec3::Z, Vec3::Y, 0.0);
+        let grid = blueprint.to_face_cluster(&local_frame).into_structure();
+        Self::new(grid, blueprint, BodyMotion::stationary(pose), BodyMooring::orbital_anchor())
+    }
+
     pub fn settled_on_surface(
         strata: &NaturalStrata,
         shafts: &ShaftExcavation,

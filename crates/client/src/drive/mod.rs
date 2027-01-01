@@ -43,6 +43,8 @@ mod optic_scale_tests;
 #[cfg(test)]
 mod orrery_route_tests;
 #[cfg(test)]
+mod boarding_bridge_tests;
+#[cfg(test)]
 mod preview_vessel_tests;
 #[cfg(test)]
 mod rcs_guidance_tests;

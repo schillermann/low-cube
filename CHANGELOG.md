@@ -8,6 +8,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.244.0] - 2027-01-01
+
+### Added
+- Added `UnnOrbitalStationBlueprint` (`UNN LEO-01 ORBITAL STATION`) in `world::celestial::unn_station` with a central pressurized spine (`StationSpine`), 10 cantilevered boarding bridges (`BoardingBridges`), aft resupply depot (`AftDepot`), and deterministic orbital anchor identity (`UNN_LEO_STATION_CODE`).
+- Added orbital boarding-gate discovery and docking (`BoardingGate`, `BoardingGateSurvey`, `CraftMooring::GateDocked`, `CockpitMounts`) across `world`, `sanctuary` (`HostedPlanet`, `RemotePlanet`, `SimKernel`), and `client` flight/HUD (`CraneDockHud`, `AvionicsPanel`) with integration tests (`boarding_bridge_tests`, `avionics_panel_tests`).
+
 ## [0.243.0] - 2027-01-01
 
 ### Changed

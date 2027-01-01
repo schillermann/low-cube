@@ -73,6 +73,12 @@ impl VesselPhysics for LoopbackPlanet {
     fn resolve_hull_capsule(&self, a: Vec3, b: Vec3, radius: f32) -> Vec3 {
         self.kernel().world().resolve_hull_capsule(a, b, radius)
     }
+    fn nearby_boarding_gate(&self, craft_origin: Vec3) -> Option<(u8, f32)> {
+        self.kernel().world().nearby_boarding_gate(craft_origin)
+    }
+    fn dock_craft_to_boarding_gate(&mut self, assembly: &world::VehicleAssembly) -> Option<world::VehicleAssembly> {
+        self.kernel_mut().world_mut().dock_craft_to_boarding_gate(assembly)
+    }
 }
 
 impl VesselDeck for LoopbackPlanet {

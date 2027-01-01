@@ -108,6 +108,18 @@ impl<W: VesselPhysics> VesselPhysics for OrbitalFleetWorld<W> {
         let push = self.fleet().orbital_survey().resolve_hull_capsule(a, b, radius);
         push + self.inner().resolve_hull_capsule(a + push, b + push, radius)
     }
+
+    fn nearby_boarding_gate(&self, craft_origin: Vec3) -> Option<(u8, f32)> {
+        self.fleet()
+            .nearby_boarding_gate(craft_origin)
+            .or_else(|| self.inner().nearby_boarding_gate(craft_origin))
+    }
+
+    fn dock_craft_to_boarding_gate(&mut self, assembly: &crate::VehicleAssembly) -> Option<crate::VehicleAssembly> {
+        self.fleet()
+            .dock_craft_to_boarding_gate(assembly)
+            .or_else(|| self.inner_mut().dock_craft_to_boarding_gate(assembly))
+    }
 }
 
 impl<W: PlanetaryWorld> OrbitalFleetWorld<W> {
@@ -167,9 +179,9 @@ impl<W: VesselDeck> VesselDeck for OrbitalFleetWorld<W> {
 
     fn present_vessels_near(&self, center: Vec3, radius: f32, sink: &mut dyn VesselSink) {
         self.inner().present_vessels_near(center, radius, sink);
-        let r_sq = radius * radius;
         for body in self.fleet().bodies() {
-            if (body.pose().origin() - center).length_squared() <= r_sq {
+            let reach = if body.mooring().anchored_in_orbit() { radius + 64.0 } else { radius };
+            if (body.pose().origin() - center).length_squared() <= reach * reach {
                 sink.receive_vessel(body.blueprint(), body.pose());
             }
         }

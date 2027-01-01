@@ -17,6 +17,7 @@ mod proportions;
 mod sky_signal;
 mod spin;
 mod translated;
+mod unn_station;
 
 use glam::Vec3;
 use crate::{BeveledGravity, BiomedCubeWorld, ClimateZone, GravityField, PlanetaryWorld};
@@ -42,6 +43,10 @@ pub use self::proportions::{BeltAndReach, SolarProportions};
 pub use self::sky_signal::{SignalKind, SkySignal};
 pub use self::spin::{ApexSpin, PlanetarySpin};
 pub use self::translated::TranslatedWorld;
+pub use self::unn_station::{
+    BoardingGate, BoardingGateSurvey, UnnOrbitalStationBlueprint, BOARDING_GATE_RANGE,
+    UNN_LEO_STATION_CODE,
+};
 
 /// Cubic climate-zone gravity field resolving outward cardinal face normals around a `CubePlanet` origin.
 #[derive(Clone, Copy, Debug)]
@@ -79,6 +84,13 @@ impl CelestialSystem {
         Vec3::new(0.0, half + 256.0, -96.0)
     }
 
+    /// Low-Earth-Orbit station center directly above Earth's `+Y` launch face (`0.0g` vacuum).
+    pub const fn leo_station_center(home_blocks: u32) -> Vec3 {
+        let half = (home_blocks as f32) * 0.5;
+        let alt = if half >= 32.0 { 128.0 } else { 64.0 };
+        Vec3::new(0.0, half + alt, 0.0)
+    }
+
     fn compose_gravity(home_half: f32, margin: f32, moon_center: Vec3) -> SystemGravity {
         let home_well = RadialWell::homeworld(
             BeveledGravity::decorating(ZoneGravity::new(), home_half, margin),
@@ -99,7 +111,10 @@ impl CelestialSystem {
         let moon_pos = Self::moon_center(blocks);
         let moon = TranslatedWorld::new(LunarWorld::authoritative(), moon_pos);
         let gravity = Self::compose_gravity(home_half, margin, moon_pos);
-        Box::new(OrbitalFleetWorld::wrapping(BinaryPlanet::new(home, moon, gravity, home_half)))
+        Box::new(OrbitalFleetWorld::with_leo_station(
+            BinaryPlanet::new(home, moon, gravity, home_half),
+            Self::leo_station_center(blocks),
+        ))
     }
 
     /// Barren flora-free Earth-Moon system for fast headless physics and multiplayer tests (`< 3ms`).
@@ -109,7 +124,10 @@ impl CelestialSystem {
         let moon_pos = Self::moon_center(blocks);
         let moon = TranslatedWorld::new(LunarWorld::authoritative(), moon_pos);
         let gravity = Self::compose_gravity(home_half, margin, moon_pos);
-        Box::new(OrbitalFleetWorld::wrapping(BinaryPlanet::new(home, moon, gravity, home_half)))
+        Box::new(OrbitalFleetWorld::with_leo_station(
+            BinaryPlanet::new(home, moon, gravity, home_half),
+            Self::leo_station_center(blocks),
+        ))
     }
 
     /// Zero-knowledge client Earth-Moon system without unexposed subterranean ores.
@@ -119,27 +137,33 @@ impl CelestialSystem {
         let moon_pos = Self::moon_center(blocks);
         let moon = TranslatedWorld::new(LunarWorld::hollow(), moon_pos);
         let gravity = Self::compose_gravity(home_half, margin, moon_pos);
-        Box::new(OrbitalFleetWorld::wrapping(BinaryPlanet::new(home, moon, gravity, home_half)))
+        Box::new(OrbitalFleetWorld::with_leo_station(
+            BinaryPlanet::new(home, moon, gravity, home_half),
+            Self::leo_station_center(blocks),
+        ))
     }
 
     /// Authoritative full Solar System (`HeliosphereWorld`) scaled to `proportions`.
     pub fn heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
         let earth = BiomedCubeWorld::seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
         let eph = SolarEphemeris::new(proportions, 0.0);
-        Box::new(OrbitalFleetWorld::wrapping(HeliosphereWorld::assembled(earth, eph, true)))
+        let leo = Self::leo_station_center(proportions.earth_blocks());
+        Box::new(OrbitalFleetWorld::with_leo_station(HeliosphereWorld::assembled(earth, eph, true), leo))
     }
 
     /// Flora-free authoritative full Solar System for fast physics, slingshot, and map tests.
     pub fn barren_heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
         let earth = BiomedCubeWorld::barren_seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
         let eph = SolarEphemeris::new(proportions, 0.0);
-        Box::new(OrbitalFleetWorld::wrapping(HeliosphereWorld::assembled(earth, eph, true)))
+        let leo = Self::leo_station_center(proportions.earth_blocks());
+        Box::new(OrbitalFleetWorld::with_leo_station(HeliosphereWorld::assembled(earth, eph, true), leo))
     }
 
     /// Zero-knowledge client full Solar System without unexposed subterranean ores.
     pub fn hollow_heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
         let earth = BiomedCubeWorld::hollow_seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
         let eph = SolarEphemeris::new(proportions, 0.0);
-        Box::new(OrbitalFleetWorld::wrapping(HeliosphereWorld::assembled(earth, eph, false)))
+        let leo = Self::leo_station_center(proportions.earth_blocks());
+        Box::new(OrbitalFleetWorld::with_leo_station(HeliosphereWorld::assembled(earth, eph, false), leo))
     }
 }

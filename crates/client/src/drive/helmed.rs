@@ -76,7 +76,7 @@ impl HelmedCraft {
     pub fn toggle_landing_gear(&mut self) -> bool { self.drive.toggle_landing_gear(&self.assembly) }
     pub fn gear_stowed(&self) -> bool { self.drive.gear_stowed() }
     pub fn toggle_engine(&mut self) -> bool {
-        !self.assembly.crane_clamped() && self.drive.toggle_engine()
+        !self.assembly.crane_clamped() && self.assembly.gate_docked().is_none() && self.drive.toggle_engine()
     }
     pub fn cutoff_engine(&mut self) { self.drive.cutoff_engine(); }
     pub fn toggle_overdrive(&mut self) -> bool { self.drive.toggle_overdrive(&self.assembly) }
@@ -166,7 +166,7 @@ impl HelmedCraft {
 
     pub fn seat_position(&self, world: &dyn PlanetaryWorld) -> Vec3 {
         let origin = self.assembly.origin();
-        if self.assembly.crane_clamped() || Self::orbital_at(origin, world) {
+        if self.assembly.crane_clamped() || self.assembly.gate_docked().is_some() || Self::orbital_at(origin, world) {
             let up = self.assembly.normal().normalize_or_zero();
             return origin + up * (SEAT_EYE_SUPPORT + 0.12 + self.assembly.seat_floor_offset());
         }
@@ -180,7 +180,7 @@ impl HelmedCraft {
         controls: &dyn KeyboardControls,
         world: &dyn PlanetaryWorld,
     ) -> (Vec3, Vec3, f32) {
-        if self.assembly.crane_clamped() {
+        if self.assembly.crane_clamped() || self.assembly.gate_docked().is_some() {
             return (self.seat_position(world), self.chassis_up(), 0.0);
         }
         let prev_origin = self.assembly.origin();

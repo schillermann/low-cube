@@ -30,7 +30,9 @@ impl CraneDockHud {
 impl OpticOverlay for CraneDockHud {
     fn emit(&self, target: &mut dyn MeshTarget) {
         let (prefix, suffix, key_col, text_col) = match self.status {
-            CraneDockStatus::Unavailable => return,
+            CraneDockStatus::Unavailable
+            | CraneDockStatus::GateInRange(_, _)
+            | CraneDockStatus::GateDocked(_) => return,
             CraneDockStatus::InRange(dist_m) => (
                 format!("[{}]", self.dock_key),
                 format!(" DOCK CRANE {:.1}M", dist_m.max(0.0)),

@@ -61,6 +61,12 @@ impl VesselPhysics for RemotePlanet {
         }
         self.journal.fleet().resolve_craft_capsule_local(craft, a, b, radius)
     }
+    fn nearby_boarding_gate(&self, craft_origin: Vec3) -> Option<(u8, f32)> {
+        self.world.nearby_boarding_gate(craft_origin)
+    }
+    fn dock_craft_to_boarding_gate(&mut self, assembly: &world::VehicleAssembly) -> Option<world::VehicleAssembly> {
+        self.world.dock_craft_to_boarding_gate(assembly)
+    }
 }
 
 impl VesselDeck for RemotePlanet {

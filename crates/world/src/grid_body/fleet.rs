@@ -171,6 +171,7 @@ impl GridFleet {
             .iter()
             .enumerate()
             .filter_map(|(i, b)| {
+                if b.mooring().anchored_in_orbit() { return None; }
                 let rel = b.pose().origin() + b.pose().normal().normalize_or_zero() * (b.blueprint().seat_floor_offset() + 0.8) - eye;
                 let along = rel.dot(dir);
                 if !(-0.6..=ORBITAL_BOARD_REACH).contains(&along) {

@@ -202,6 +202,7 @@ impl HelmOptics {
         &self,
         pilot: &VehiclePilot,
         views: &[HullOptic],
+        dock_status: CraneDockStatus,
         bindings: &ActionBindings,
         frame: crate::surface::DisplayFrame,
         target: &mut dyn MeshTarget,
@@ -209,12 +210,14 @@ impl HelmOptics {
         let ignition = pilot.engine_ignition();
         HullSchematicHud::new(self.optic_telemetry(views, pilot), ignition, frame.aspect()).emit(target);
         let shortcuts = AvionicsShortcuts::from_bindings(bindings);
+        let dock_key = bindings.badge_for(ControlAction::CraneDock);
         let status = AvionicsStatus::with_shortcuts(
             pilot.guidance_readout(),
             ignition,
             (pilot.gear_stowed(), self.zoom.factor()),
             shortcuts,
-        );
+        )
+        .with_dock(dock_status, dock_key);
         AvionicsPanelOverlay::for_frame(crate::menu::SilentOverlay, status, frame).emit(target);
     }
 
@@ -253,14 +256,14 @@ impl HelmOptics {
                 let mut trace = VectorTraceTarget::new(ignition.progress());
                 self.emit_flight_layers(pilot, &views, posture, sight, vp, frame, &mut trace);
                 trace.flush(target);
-                self.emit_boot_panels(pilot, &views, bindings, frame, target);
+                self.emit_boot_panels(pilot, &views, dock_status, bindings, frame, target);
                 EngineBootOverlay::with_prompt(crate::menu::SilentOverlay, ignition, prompt, aspect)
                     .emit(target);
             }
             EngineIgnition::Online => {
                 let views = pilot.collected_views();
                 self.emit_flight_layers(pilot, &views, posture, sight, vp, frame, target);
-                self.emit_boot_panels(pilot, &views, bindings, frame, target);
+                self.emit_boot_panels(pilot, &views, dock_status, bindings, frame, target);
             }
         }
         CraneDockHud::new(dock_status, dock_key, frame).emit(target);

@@ -1,4 +1,6 @@
 mod avionics_panel;
+#[cfg(test)]
+mod avionics_panel_tests;
 mod boresight_reticle;
 mod brake_cue;
 mod burn_magnet;

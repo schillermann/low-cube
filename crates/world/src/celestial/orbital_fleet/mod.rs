@@ -20,6 +20,11 @@ impl<W> OrbitalFleetWorld<W> {
         Self::new(origin, GridFleet::untouched())
     }
 
+    pub fn with_leo_station(origin: W, station_center: Vec3) -> Self {
+        let station = super::UnnOrbitalStationBlueprint::new().anchored_at(station_center);
+        Self::new(origin, GridFleet::new(vec![station]))
+    }
+
     pub const fn fleet(&self) -> &GridFleet {
         &self.fleet
     }
