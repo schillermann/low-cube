@@ -10,6 +10,7 @@ fn bundled_blueprints_include_mcrn_dart_and_unn_earth_rockets_when_empty() {
         McrnDartBlueprint::TITLE,
         UnnVanguardBlueprint::TITLE,
         UnnAscentPodBlueprint::TITLE,
+        UnnOrbitalPodBlueprint::TITLE,
     ] {
         let entry = saved
             .iter()

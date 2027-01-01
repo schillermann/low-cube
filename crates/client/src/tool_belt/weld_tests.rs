@@ -65,13 +65,16 @@ fn natural_blocks_render_in_hand_project_austere_amber_lines_and_place_in_one_cl
 
     let mut hull_palm = HueProbe::empty();
     HeldRelic::AlloyHull.figure(BlockMold::cube()).emit_in_palm(-1.0, &frame, &mut hull_palm);
-    assert_eq!(hull_palm.quads, 0, "Weld-assembled structural hull blocks must not render balanced on palm");
+    assert!(
+        hull_palm.quads > 0 && hull_palm.amber_or_hot > 0,
+        "Weld-assembled structural hull blocks must render the amber-rimmed Expanse hand-terminal in palm"
+    );
 
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = two_hand_avatar(
         &world,
-        HeldRelic::EmptyPalm,
         HeldRelic::QuarriedStone,
+        HeldRelic::EmptyPalm,
         &[(HeldRelic::QuarriedStone, 2)],
     );
     let mut preview = HueProbe::empty();
@@ -80,7 +83,7 @@ fn natural_blocks_render_in_hand_project_austere_amber_lines_and_place_in_one_cl
     assert_eq!(preview.cold_cyan, 0, "Natural block preview must emit zero blue sci-fi hologram fill");
 
     let before = avatar.snapshot_manifest().count_of(HeldRelic::QuarriedStone.code());
-    assert!(avatar.use_left_hand(&mut world), "1-click must mechanically place finished natural block");
+    assert!(avatar.use_right_hand(&mut world), "Right hand 1-click must mechanically place finished natural block");
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::QuarriedStone.code()), before - 1);
     let (eye, fwd, _, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     assert_eq!(world.aimed_surface_medium(eye, fwd), Some(BlockMedium::QuarriedStone));
@@ -95,15 +98,15 @@ fn expanse_weld_torch_sculpts_standalone_and_welds_metal_skeletons_with_feedstoc
     assert!(torch_probe.quads > 40, "Standalone Expanse WeldTorch must sculpt full 3D twin-jaw chassis");
 
     let mut world = BiomedCubeWorld::barren(16);
-    // Two-hand Expanse flow: Left hand places AlloyHull skeleton, Right hand holds standalone WeldTorch (no feedstock yet)
+    // Right work hand places AlloyHull skeleton, then draws WeldTorch in right hand (left hand reserved for defense).
     let mut avatar = two_hand_avatar(
         &world,
-        HeldRelic::WeldTorch,
         HeldRelic::AlloyHull,
+        HeldRelic::EmptyPalm,
         &[(HeldRelic::WeldTorch, 1)],
     );
     let alloy_before = avatar.snapshot_manifest().count_of(HeldRelic::AlloyHull.code());
-    assert!(avatar.use_left_hand(&mut world), "Left hand must snap open AlloyHull metal skeleton");
+    assert!(avatar.use_right_hand(&mut world), "Right hand must snap open AlloyHull metal skeleton");
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::AlloyHull.code()),
         alloy_before,
@@ -113,8 +116,9 @@ fn expanse_weld_torch_sculpts_standalone_and_welds_metal_skeletons_with_feedstoc
     assert_eq!(world.aimed_surface_medium(eye, fwd), Some(BlockMedium::AlloyHull));
     assert_eq!(world.aimed_surface_integrity(eye, fwd), Some(HullIntegrity::Frame));
 
-    // Attempt to weld with zero stowed AlloyHull -> fail-fast FeedstockNotice!
+    // Switch right hand to WeldTorch with zero stowed AlloyHull -> fail-fast FeedstockNotice!
     let mut empty_satchel = avatar.snapshot_manifest();
+    empty_satchel.reconcile_hands(HeldRelic::WeldTorch.code(), 0);
     empty_satchel.deduct_medium_if_present(BlockMedium::AlloyHull);
     avatar.commit_manifest(empty_satchel);
     assert!(!avatar.use_right_hand(&mut world));
@@ -127,7 +131,7 @@ fn expanse_weld_torch_sculpts_standalone_and_welds_metal_skeletons_with_feedstoc
     avatar.commit_manifest(stocked);
     let _ = avatar.use_right_hand(&mut world);
     assert!(!avatar.feedstock_notice().active());
-    assert!(avatar.step_digging(&mut world) == false);
+    assert!(!avatar.step_digging(&mut world));
     assert!(avatar.active_weld_progress().is_some());
 
     let mut sparks = HueProbe::empty();
@@ -188,16 +192,19 @@ fn unwelded_frame_dismantles_without_duping_and_heavy_machine_welds_slower_than_
     let mut world = BiomedCubeWorld::barren(16);
     let mut avatar = two_hand_avatar(
         &world,
-        HeldRelic::EmptyPalm,
         HeldRelic::AlloyHull,
+        HeldRelic::EmptyPalm,
         &[(HeldRelic::AlloyHull, 1), (HeldRelic::ArcFurnace, 1), (HeldRelic::WeldTorch, 1)],
     );
     let before = avatar.snapshot_manifest().count_of(HeldRelic::AlloyHull.code());
-    assert!(avatar.use_left_hand(&mut world), "Left hand must place unwelded AlloyHull skeleton");
+    assert!(avatar.use_right_hand(&mut world), "Right hand must place unwelded AlloyHull skeleton");
     let (eye, fwd, _, _, _) = SightCapture::from_avatar(&avatar).aim_ray();
     assert_eq!(world.aimed_surface_integrity(eye, fwd), Some(HullIntegrity::Frame));
 
-    // Free-hand 1-click dismantle of an unwelded Frame must remove it with zero duplicated material.
+    // Free right-hand 1-click dismantle of an unwelded Frame must remove it with zero duplicated material.
+    let mut cleared = avatar.snapshot_manifest();
+    cleared.reconcile_hands(0, 0);
+    avatar.commit_manifest(cleared);
     assert!(avatar.use_right_hand(&mut world), "Free palm must dismantle unwelded Frame in 1 click");
     assert_eq!(
         avatar.snapshot_manifest().count_of(HeldRelic::AlloyHull.code()),
@@ -206,20 +213,23 @@ fn unwelded_frame_dismantles_without_duping_and_heavy_machine_welds_slower_than_
     );
     assert_ne!(world.aimed_surface_medium(eye, fwd), Some(BlockMedium::AlloyHull));
 
-    // Heavy 2x2x3 machine (ArcFurnace) places as Frame and requires ~1.75 s bolting/welding (not 0.32 s).
+    // Heavy 2x2x3 machine (ArcFurnace) places from right hand as Frame, then WeldTorch in right hand welds in ~1.75 s.
     assert!(BlockMedium::ArcFurnace.heavy_machine());
     assert!((BlockMedium::ArcFurnace.weld_duration_secs() - 1.75).abs() < 1e-3);
     let mut furnace_avatar = two_hand_avatar(
         &world,
-        HeldRelic::WeldTorch,
         HeldRelic::ArcFurnace,
+        HeldRelic::EmptyPalm,
         &[(HeldRelic::WeldTorch, 1), (HeldRelic::ArcFurnace, 1)],
     );
-    assert!(furnace_avatar.use_left_hand(&mut world), "Left hand must place ArcFurnace skeleton");
+    assert!(furnace_avatar.use_right_hand(&mut world), "Right hand must place ArcFurnace skeleton");
     let (f_eye, f_fwd, _, _, _) = SightCapture::from_avatar(&furnace_avatar).aim_ray();
     assert_eq!(world.aimed_surface_medium(f_eye, f_fwd), Some(BlockMedium::ArcFurnace));
     assert_eq!(world.aimed_surface_integrity(f_eye, f_fwd), Some(HullIntegrity::Frame));
 
+    let mut torch_ready = furnace_avatar.snapshot_manifest();
+    torch_ready.reconcile_hands(HeldRelic::WeldTorch.code(), 0);
+    furnace_avatar.commit_manifest(torch_ready);
     let _ = furnace_avatar.use_right_hand(&mut world);
     for _ in 0..60 {
         assert!(

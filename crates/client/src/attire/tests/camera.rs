@@ -92,9 +92,9 @@ fn multi_tool_avatar_with_camera(spawn: Vec3) -> ToolBeltAvatar {
 fn place_camera_with_multi_tool(avatar: &mut ToolBeltAvatar, world: &mut dyn PlanetaryWorld) {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Tab)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
-    let placed = avatar.use_left_hand(world);
+    let placed = avatar.use_right_hand(world);
     let _ = avatar.release_hand(world);
-    assert!(placed, "Placing FieldCamera from hand must mount tripod into the world");
+    assert!(placed, "Placing FieldCamera from right work hand must mount tripod into the world");
 }
 
 #[test]
@@ -142,9 +142,7 @@ fn test_placed_camera_runs_six_second_white_self_timer_countdown() {
     avatar.rotate_degrees(0.0, 58.0);
     place_camera_with_multi_tool(&mut avatar, &mut world);
 
-    // Must holster Multi-Tool before clicking the placed camera to trigger its self-timer
-    assert!(!avatar.use_left_hand(&mut world));
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
+    // Placing FieldCamera empties the right hand, so clicking the placed camera immediately triggers its self-timer
     assert!(avatar.use_right_hand(&mut world));
     assert_eq!(avatar.take_photo_shutter(), PhotoShutter::Idle);
     let (mut cd_large, mut cd_small) = (QuadLedger::empty(), QuadLedger::empty());
@@ -181,7 +179,6 @@ fn test_camera_on_three_dirt_blocks_photographs_from_tripod_lens_and_picks_up_in
     assert!(tripod_hub.y > spawn.y + 0.7);
 
     assert!(!avatar.adjust_aimed_rig(InputTrigger::WheelClick, &mut world));
-    assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
     avatar.rotate_degrees(0.0, -24.0);
     assert!(avatar.use_right_hand(&mut world));
     let mut walked = KeyMotion::idle();
@@ -236,7 +233,7 @@ fn test_glass_slate_prints_field_camera_directly_into_world_via_multi_tool() {
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Enter)));
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::Escape)));
     assert_eq!(avatar.snapshot_manifest().count_of(HeldRelic::FieldCamera.code()), 1);
-    assert!(avatar.use_left_hand(&mut world), "Placing fabricated FieldCamera from free left hand must mount tripod");
+    assert!(avatar.use_right_hand(&mut world), "Placing fabricated FieldCamera from right work hand must mount tripod");
     assert!(world.placed_camera_tripod().is_some());
     assert!(avatar.dispatch_trigger(InputTrigger::Key(KeyCode::KeyE)));
     assert!(avatar.use_right_hand(&mut world), "Empty-hand click on placed FieldCamera must arm self-timer shutter");

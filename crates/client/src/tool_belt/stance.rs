@@ -94,17 +94,17 @@ impl GripManifest {
         HeldRelic::from_code(code).fits_hand(side)
     }
 
-    /// Preserves only defensive left-hand gear or a stowed placeable block in the left hand.
+    /// Preserves only defensive offhand gear (`offhand_defense`) in the left hand.
     fn preserved_left(self) -> u8 {
         let (_, left) = self.manifest.held_codes();
         let relic = HeldRelic::from_code(left);
-        if relic.offhand_defense() || relic.placeable_block() { left } else { 0 }
+        if relic.offhand_defense() { left } else { 0 }
     }
 
-    /// Preserves only a valid right-hand tool, clearing any stray non-tool right-hand item.
+    /// Preserves only a valid right-hand work item (tool or placeable block/machine).
     fn clean_right(self) -> u8 {
         let (right, _) = self.manifest.held_codes();
-        if HeldRelic::from_code(right).right_hand_tool() { right } else { 0 }
+        if HeldRelic::from_code(right).right_hand_work() { right } else { 0 }
     }
 
     /// Cycles the right hand through owned belt tools (`CoreDrill` -> `WeldTorch` -> `CoatGun` -> `EmptyPalm`).
@@ -146,18 +146,18 @@ impl GripManifest {
         (updated, true)
     }
 
-    /// Equips a placeable block into the left hand while preserving any right-hand belt tool.
+    /// Equips a placeable block or machine into the right work hand while preserving left-hand protection.
     pub fn equip_placeable_block(self, block_code: u8) -> (SatchelManifest, bool) {
         if self.manifest.count_of(block_code) == 0 {
             return (self.manifest, false);
         }
-        let (_, left) = self.manifest.held_codes();
-        if left == block_code {
+        let (right, left) = self.manifest.held_codes();
+        let clean_left = self.preserved_left();
+        if right == block_code && left == clean_left {
             return (self.manifest, false);
         }
-        let clean_right = self.clean_right();
         let mut updated = self.manifest;
-        updated.reconcile_hands(clean_right, block_code);
+        updated.reconcile_hands(block_code, clean_left);
         (updated, true)
     }
 

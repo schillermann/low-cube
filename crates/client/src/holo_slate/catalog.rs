@@ -131,14 +131,12 @@ impl BlueprintEntry {
         })
     }
 
-    /// Fabricates a field-craftable item into `manifest` and equips placeable blocks into a free left palm.
+    /// Fabricates a field-craftable item into `manifest` and equips placeable blocks into the right work hand.
     pub fn fabricate_into_satchel(self, manifest: SatchelManifest) -> Option<SatchelManifest> {
         let mut updated = self.order.execute_on(manifest)?;
         if self.product.placeable_block() {
-            let (right, left) = updated.held_codes();
-            if left == HeldRelic::EmptyPalm.code() {
-                updated.reconcile_hands(right, self.product.code());
-            }
+            let (_, left) = updated.held_codes();
+            updated.reconcile_hands(self.product.code(), left);
         }
         Some(updated)
     }

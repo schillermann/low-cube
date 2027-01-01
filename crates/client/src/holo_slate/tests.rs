@@ -85,8 +85,8 @@ fn test_glass_slate_fabricates_directly_into_satchel_and_equips_free_hand() {
     assert_eq!(manifest.count_of(HeldRelic::ChromaSynth.code()), 1, "Glass Slate must fabricate ChromaSynth into satchel");
     assert_eq!(
         manifest.held_codes(),
-        (HeldRelic::CoreDrill.code(), HeldRelic::ChromaSynth.code()),
-        "Fabricated placeable block must equip into free left hand for physical Frame placement"
+        (HeldRelic::ChromaSynth.code(), 0),
+        "Fabricated placeable block must equip into the right work hand while leaving the left protection hand free"
     );
 }
 

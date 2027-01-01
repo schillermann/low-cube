@@ -119,6 +119,7 @@ impl ToolTemper {
         match self.relic {
             HeldRelic::CoreDrill => MartialStyle::RigTorque,
             HeldRelic::SuitRadio | HeldRelic::FieldCamera => MartialStyle::RadioSignal,
+            relic if relic.placeable_block() => MartialStyle::RadioSignal,
             _ => MartialStyle::Unarmed,
         }
     }

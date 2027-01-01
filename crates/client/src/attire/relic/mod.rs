@@ -1,4 +1,5 @@
 mod codes;
+mod hand_terminal;
 mod lexicon;
 mod mesh;
 mod nozzle;
@@ -127,6 +128,10 @@ impl HeldRelic {
     pub const fn gripped(self) -> bool { !matches!(self, Self::EmptyPalm) }
     pub const fn free_palm(self) -> bool { matches!(self, Self::EmptyPalm) }
     pub const fn right_hand_tool(self) -> bool { matches!(self, Self::CoreDrill | Self::WeldTorch | Self::CoatGun) }
+    /// True when this item belongs in the right work hand (mining/welding tools or placeable blocks/machines).
+    pub const fn right_hand_work(self) -> bool {
+        self.right_hand_tool() || self.placeable_block()
+    }
     pub const fn welding_torch(self) -> bool { matches!(self, Self::WeldTorch) }
     pub const fn offhand_defense(self) -> bool { false }
     pub const fn fits_hand(self, side: f32) -> bool {

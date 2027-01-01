@@ -1,5 +1,8 @@
 use glam::Vec3;
-use shipyard::{EarthCapsuleBlueprint, McrnDartBlueprint, UnnAscentPodBlueprint, UnnVanguardBlueprint};
+use shipyard::{
+    EarthCapsuleBlueprint, McrnDartBlueprint, UnnAscentPodBlueprint, UnnOrbitalPodBlueprint,
+    UnnVanguardBlueprint,
+};
 use world::{
     BiomedCubeWorld, BlockMedium, BlockMold, CardinalTurn, CraftBlueprint, CraftPose,
     MoldArchetype, PlanetaryWorld, VehicleAssembly, WorldEarthworks,
@@ -181,4 +184,16 @@ fn earth_capsule_mounted_cockpit_deck_is_solid() {
 fn earth_capsule_parked_cockpit_deck_is_solid() {
     let blueprint = EarthCapsuleBlueprint::new().craft();
     ParkedCraft::new(EarthCapsuleBlueprint::TITLE, &blueprint).verify_deck();
+}
+
+#[test]
+fn unn_orbital_pod_mounted_cockpit_deck_is_solid() {
+    let blueprint = UnnOrbitalPodBlueprint::new().craft();
+    MountedCraft::new(UnnOrbitalPodBlueprint::TITLE, &blueprint).verify_deck();
+}
+
+#[test]
+fn unn_orbital_pod_parked_cockpit_deck_is_solid() {
+    let blueprint = UnnOrbitalPodBlueprint::new().craft();
+    ParkedCraft::new(UnnOrbitalPodBlueprint::TITLE, &blueprint).verify_deck();
 }

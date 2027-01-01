@@ -8,6 +8,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.242.0] - 2027-01-01
+
+### Added
+- Added `UnnOrbitalPodBlueprint` (`UNN ORBITAL POD`), an ultra-compact 9-layer (~4.5 m) Earth-native `AlloyHull` UNN orbital shuttle with a direct `CarbonSilicate` cabin floor, dual corner RCS rings, `UnnHatch` cockpit, and blunt station-docking collar with forward nose camera, registered in `BundledBlueprints` and deployed on a 5th crane tower near spawn in `tes_world`.
+- Added the Expanse glass `HandTerminal` palm mesh for blueprint and machine placement in the active EVA hand.
+
+### Changed
+- Routed placeable blocks and machines into the right work hand (`equip_placeable_block`, `fabricate_into_satchel`) while reserving the left hand for offhand defense gear.
+
 ## [0.241.1] - 2026-12-31
 
 ### Added

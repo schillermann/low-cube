@@ -120,13 +120,35 @@ fn test_english_weight_grades_stack_summation_and_corner_triangle_pigment() {
 }
 
 #[test]
-fn test_placeable_crane_omits_palm_geometry_and_emits_3d_showcase_plinths() {
+fn test_placeable_crane_emits_hand_terminal_and_3d_showcase_plinths() {
     let hand = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
     let mut palm_ledger = QuadLedger::empty();
     HeldRelic::CantileverCrane.figure(world::BlockMold::cube()).emit_in_palm(1.0, &hand, &mut palm_ledger);
-    assert!(palm_ledger.quads.is_empty(), "Placeable crane must not float on the open EVA glove palm");
+    assert!(
+        palm_ledger.quads.len() > 40,
+        "Placeable crane must render an Expanse hand-terminal with title and 3D miniature in palm, got {} quads",
+        palm_ledger.quads.len()
+    );
 
     let mut showcase_ledger = QuadLedger::empty();
     HeldRelic::CantileverCrane.figure(world::BlockMold::cube()).emit_showcase(&hand, &mut showcase_ledger);
     assert!(showcase_ledger.quads.len() > 24, "Showcase miniature must still emit full 3D crane plinth geometry");
+}
+
+#[test]
+fn test_arc_furnace_raises_expanse_hand_terminal_with_miniature_and_sdf_title() {
+    assert_eq!(
+        HeldRelic::ArcFurnace.martial_style(),
+        crate::attire::MartialStyle::RadioSignal,
+        "Heavy machines must raise the EVA hand into first-person view to display the Expanse hand-terminal"
+    );
+    let hand = LimbFrame::new(Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_Z);
+    let mut palm_ledger = QuadLedger::empty();
+    HeldRelic::ArcFurnace.figure(world::BlockMold::cube()).emit_in_palm(1.0, &hand, &mut palm_ledger);
+    let has_glass = palm_ledger.quads.iter().any(|q| q.radiate(|g| g < -8.0 && g > -9.0));
+    let has_sdf_text = palm_ledger.quads.iter().any(|q| q.radiate(|g| g < -10.0));
+    let has_miniature = palm_ledger.quads.iter().any(|q| q.radiate(|g| g >= 0.0));
+    assert!(has_glass, "ArcFurnace hand-terminal must emit translucent smoky-glass screen quads");
+    assert!(has_sdf_text, "ArcFurnace hand-terminal must emit readable SDF title & status typography");
+    assert!(has_miniature, "ArcFurnace hand-terminal must emit the 3D miniature preview & titanium grip dock");
 }

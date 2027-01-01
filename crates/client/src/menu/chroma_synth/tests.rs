@@ -163,8 +163,8 @@ fn fabricating_chroma_synth_in_glass_slate_equips_free_hand_and_projects_3d_grou
 
     assert_eq!(
         avatar.snapshot_manifest().held_codes(),
-        (HeldRelic::CoatGun.code(), HeldRelic::ChromaSynth.code()),
-        "Fabricating ChromaSynth with free left hand must equip it for physical Frame placement"
+        (HeldRelic::ChromaSynth.code(), 0),
+        "Fabricating ChromaSynth must equip it in the right work hand while leaving the left protection hand free"
     );
     let planned = avatar.planned_mount(&world).expect("Held ChromaSynth must project a ground PlannedMount");
     assert!((planned.build_height() - 1.5).abs() < 1e-4, "2x2x3 ChromaSynth must report 1.5m build height");

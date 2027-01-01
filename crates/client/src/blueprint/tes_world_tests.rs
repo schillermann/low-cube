@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 use glam::{Vec2, Vec3};
-use shipyard::{EarthCapsuleBlueprint, UnnAscentPodBlueprint, UnnVanguardBlueprint};
+use shipyard::{
+    EarthCapsuleBlueprint, UnnAscentPodBlueprint, UnnOrbitalPodBlueprint, UnnVanguardBlueprint,
+};
 use world::{
     BlockMedium, CraftBlueprint, CraftPose, MoldArchetype, SatchelManifest, SectorSnapshot,
     VesselSink,
@@ -82,19 +84,22 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
     let vanguard_parts = UnnVanguardBlueprint::new().craft().part_count();
     let ascent_parts = UnnAscentPodBlueprint::new().craft().part_count();
     let starter_parts = EarthCapsuleBlueprint::new().craft().part_count();
+    let orbital_parts = UnnOrbitalPodBlueprint::new().craft().part_count();
     let van_mast = masts.iter().find(|&&(_, _, c, _, _)| c == vanguard_parts).copied();
     let asc_mast = masts.iter().find(|&&(_, _, c, _, _)| c == ascent_parts).copied();
     let start_mast = masts.iter().find(|&&(_, _, c, _, _)| c == starter_parts).copied();
-    assert_eq!(masts.len(), 4, "Expected 4 separate rocket crane towers in tes_world");
+    let orb_mast = masts.iter().find(|&&(_, _, c, _, _)| c == orbital_parts).copied();
+    assert_eq!(masts.len(), 5, "Expected 5 separate rocket crane towers in tes_world");
     assert!(van_mast.is_some(), "Expected UNN VANGUARD on its own crane tower in tes_world");
     assert!(asc_mast.is_some(), "Expected UNN ASCENT POD on its own crane tower in tes_world");
     assert!(start_mast.is_some(), "Expected EARTH STARTER on its own crane tower in tes_world");
+    assert!(orb_mast.is_some(), "Expected UNN ORBITAL POD on its own crane tower in tes_world");
     assert_eq!(van_mast.unwrap().3, 1, "UNN VANGUARD in tes_world must have 1 hull-width chemical engine");
     assert_eq!(asc_mast.unwrap().3, 1, "UNN ASCENT POD in tes_world must have 1 hull-width chemical engine");
     assert_eq!(start_mast.unwrap().3, 1, "EARTH STARTER in tes_world must have 1 hull-width chemical engine");
-    assert_ne!((van_mast.unwrap().0, van_mast.unwrap().1), (asc_mast.unwrap().0, asc_mast.unwrap().1));
-    assert_ne!((start_mast.unwrap().0, start_mast.unwrap().1), (van_mast.unwrap().0, van_mast.unwrap().1));
-    assert_ne!((start_mast.unwrap().0, start_mast.unwrap().1), (asc_mast.unwrap().0, asc_mast.unwrap().1));
+    assert_eq!(orb_mast.unwrap().3, 1, "UNN ORBITAL POD in tes_world must have 1 hull-width chemical engine");
+    let coords: std::collections::HashSet<(i32, i32)> = masts.iter().map(|&(u, v, _, _, _)| (u, v)).collect();
+    assert_eq!(coords.len(), 5, "All 5 rocket crane towers in tes_world must occupy distinct mast coordinates");
 
     let mut probe = FootprintProbe::empty();
     world.present_vessels(&mut probe);
@@ -111,6 +116,7 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
         ("UNN VANGUARD", van_mast.unwrap()),
         ("UNN ASCENT POD", asc_mast.unwrap()),
         ("EARTH STARTER", start_mast.unwrap()),
+        ("UNN ORBITAL POD", orb_mast.unwrap()),
     ] {
         for u in u0..=u1 {
             for v in v0..=v1 {

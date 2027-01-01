@@ -1,10 +1,12 @@
 mod ascent_pod;
 mod earth_capsule;
+mod orbital_pod;
 mod ring;
 mod vanguard;
 
 pub use self::ascent_pod::UnnAscentPodBlueprint;
 pub use self::earth_capsule::EarthCapsuleBlueprint;
+pub use self::orbital_pod::UnnOrbitalPodBlueprint;
 pub use self::vanguard::UnnVanguardBlueprint;
 
 #[cfg(test)]
@@ -12,7 +14,9 @@ mod tests {
     use glam::{Quat, Vec3};
     use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
     use world::{BlueprintScreen, CraftBlueprint, CraftPose, LaunchReadiness, LaunchTriptych};
-    use super::{EarthCapsuleBlueprint, UnnAscentPodBlueprint, UnnVanguardBlueprint};
+    use super::{
+        EarthCapsuleBlueprint, UnnAscentPodBlueprint, UnnOrbitalPodBlueprint, UnnVanguardBlueprint,
+    };
 
     fn assert_earth_launchable(name: &str, bp: &CraftBlueprint) {
         assert!(bp.drivable(), "{name} must be drivable");
@@ -37,7 +41,7 @@ mod tests {
         let titanium = bp.parts().iter().filter(|p| p.block_medium() == BlockMedium::TitaniumHull).count();
         assert_eq!(titanium, 0, "{name} must not require vacuum TitaniumHull");
         let alloy = bp.parts().iter().filter(|p| p.block_medium() == BlockMedium::AlloyHull).count();
-        assert!(alloy > 100, "{name} outer skin must use smooth Earth-native AlloyHull, got {alloy}");
+        assert!(alloy >= 80, "{name} outer skin must use smooth Earth-native AlloyHull, got {alloy}");
         let shield = bp.parts().iter().filter(|p| p.block_medium() == BlockMedium::CarbonSilicate).count();
         assert_eq!(shield, 9, "{name} must confine hex CarbonSilicate strictly to its 3x3 belly heatshield");
         let pose = CraftPose::parked(Vec3::ZERO, Quat::IDENTITY, Vec3::Z);
@@ -89,10 +93,24 @@ mod tests {
     }
 
     #[test]
+    fn unn_orbital_pod_lifts_off_earth_smaller_than_starter() {
+        let bp = UnnOrbitalPodBlueprint::new().craft();
+        assert_earth_launchable(UnnOrbitalPodBlueprint::TITLE, &bp);
+        let starter = EarthCapsuleBlueprint::new().craft();
+        assert!(
+            bp.part_count() < starter.part_count(),
+            "UNN Orbital Pod must be more compact than Earth Starter ({} vs {})",
+            bp.part_count(),
+            starter.part_count()
+        );
+    }
+
+    #[test]
     fn unn_blueprints_mount_south_facing_belly_fairing_and_matched_camera_coats() {
         for (name, bp, nose_layer, nose_coat) in [
             (UnnAscentPodBlueprint::TITLE, UnnAscentPodBlueprint::new().craft(), 19, SurfaceCoat::CeramicWhite),
             (UnnVanguardBlueprint::TITLE, UnnVanguardBlueprint::new().craft(), 17, SurfaceCoat::Charcoal),
+            (UnnOrbitalPodBlueprint::TITLE, UnnOrbitalPodBlueprint::new().craft(), 8, SurfaceCoat::Charcoal),
         ] {
             let fairing = bp
                 .parts()

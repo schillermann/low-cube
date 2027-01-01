@@ -2,6 +2,7 @@ use glam::Vec3;
 use world::{BlockMold, MeshTarget, Quad};
 use super::super::compartment::{CompartmentBackplate, ShowcasedCompartment, SlotPlaque};
 use super::super::limb::{AxialLimb, FacetedSolid, LimbFrame, TaperedPrism};
+use super::hand_terminal::HandTerminal;
 use super::nozzle::DrillBit;
 use super::plinth::{SlopedBeam, SquarePlinth, TitaniumIngot};
 use super::temper::ToolCondition;
@@ -100,15 +101,19 @@ impl RelicFigure {
         if self.relic.free_palm() {
             return;
         }
-        if self.relic.placeable_block() && self.relic.block_medium().hand_placed() {
-            frame.emit_upright_block(
-                Vec3::new(gx, 0.048, gz + 0.028),
-                self.mold.in_medium(self.relic.block_medium()),
-                0.155,
-                Vec3::new(0.44, 0.31, 0.19),
-                Vec3::new(0.28, 0.65, 0.25),
-                target,
-            );
+        if self.relic.placeable_block() {
+            if self.relic.block_medium().hand_placed() {
+                frame.emit_upright_block(
+                    Vec3::new(gx, 0.048, gz + 0.028),
+                    self.mold.in_medium(self.relic.block_medium()),
+                    0.155,
+                    Vec3::new(0.44, 0.31, 0.19),
+                    Vec3::new(0.28, 0.65, 0.25),
+                    target,
+                );
+            } else if self.relic != HeldRelic::FieldCamera {
+                HandTerminal::new(self.relic, self.mold, self.condition).emit_in_palm(side, frame, target);
+            }
             return;
         }
         if !self.relic.placeable_block() && self.relic != HeldRelic::TitaniumBillet {

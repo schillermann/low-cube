@@ -1,4 +1,7 @@
-use shipyard::{EarthCapsuleBlueprint, McrnDartBlueprint, UnnAscentPodBlueprint, UnnVanguardBlueprint};
+use shipyard::{
+    EarthCapsuleBlueprint, McrnDartBlueprint, UnnAscentPodBlueprint, UnnOrbitalPodBlueprint,
+    UnnVanguardBlueprint,
+};
 use super::archive::BlueprintArchive;
 use super::SavedBlueprint;
 
@@ -19,6 +22,7 @@ impl<A: BlueprintArchive> BundledBlueprints<A> {
             SavedBlueprint::new(McrnDartBlueprint::TITLE.to_owned(), McrnDartBlueprint::new().craft()),
             SavedBlueprint::new(UnnVanguardBlueprint::TITLE.to_owned(), UnnVanguardBlueprint::new().craft()),
             SavedBlueprint::new(UnnAscentPodBlueprint::TITLE.to_owned(), UnnAscentPodBlueprint::new().craft()),
+            SavedBlueprint::new(UnnOrbitalPodBlueprint::TITLE.to_owned(), UnnOrbitalPodBlueprint::new().craft()),
         ]
     }
 }

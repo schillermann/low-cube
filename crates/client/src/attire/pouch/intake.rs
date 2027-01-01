@@ -30,14 +30,14 @@ impl SatchelIntake {
         let clean = manifest.sanitized();
         let (rc, lc) = clean.held_codes();
         let (raw_r, raw_l) = (HeldRelic::from_code(rc), HeldRelic::from_code(lc));
-        let right = if raw_r.right_hand_tool() {
+        let right = if raw_r.right_hand_work() {
             raw_r
-        } else if raw_l.right_hand_tool() {
+        } else if raw_l.right_hand_work() {
             raw_l
         } else {
             HeldRelic::EmptyPalm
         };
-        let left = if raw_l.offhand_defense() || raw_l.placeable_block() {
+        let left = if raw_l.offhand_defense() {
             raw_l
         } else {
             HeldRelic::EmptyPalm
@@ -107,7 +107,7 @@ impl SatchelIntake {
         if !relic.handheld_tool() {
             return (self.palms, self.tray.focused_on(side).stowed_with(relic, 1), self.temper, attire);
         }
-        let target = if relic.right_hand_tool() { 1.0 } else { -1.0 };
+        let target = if relic.right_hand_work() { 1.0 } else { -1.0 };
         let (hand, _) = attire.hand_pair(target);
         if hand.free_palm() {
             self.palms.reset_mold(target);
@@ -129,7 +129,7 @@ impl SatchelIntake {
             self.tray = self.tray.stowed_with(relic, 1);
             return (self.palms, self.tray, self.temper, attire);
         }
-        let target = if relic.right_hand_tool() { 1.0 } else { -1.0 };
+        let target = if relic.right_hand_work() { 1.0 } else { -1.0 };
         let (hand, _) = attire.hand_pair(target);
         let next_attire = if hand.free_palm() {
             self.palms.reset_mold(target);
