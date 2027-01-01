@@ -21,6 +21,9 @@ impl FootprintProbe {
 
 impl VesselSink for FootprintProbe {
     fn receive_vessel(&mut self, bp: &CraftBlueprint, pose: CraftPose) {
+        if bp.identity() == world::UnnOrbitalStationBlueprint::identity() {
+            return;
+        }
         let mut lo = Vec2::splat(f32::INFINITY);
         let mut hi = Vec2::splat(f32::NEG_INFINITY);
         for p in bp.parts() {

@@ -110,14 +110,15 @@ impl<W: VesselPhysics> VesselPhysics for OrbitalFleetWorld<W> {
     }
 
     fn nearby_boarding_gate(&self, craft_origin: Vec3) -> Option<(u8, f32)> {
-        self.fleet()
-            .nearby_boarding_gate(craft_origin)
+        super::super::BoardingGateSurvey::new(self.fleet().bodies())
+            .nearest_vacant(craft_origin)
+            .map(|(gate, dist)| (gate.number(), dist))
             .or_else(|| self.inner().nearby_boarding_gate(craft_origin))
     }
 
     fn dock_craft_to_boarding_gate(&mut self, assembly: &crate::VehicleAssembly) -> Option<crate::VehicleAssembly> {
-        self.fleet()
-            .dock_craft_to_boarding_gate(assembly)
+        super::super::BoardingGateSurvey::new(self.fleet().bodies())
+            .dock_assembly(assembly)
             .or_else(|| self.inner_mut().dock_craft_to_boarding_gate(assembly))
     }
 }
@@ -232,6 +233,9 @@ impl<W: PlanetaryWorld> PlanetaryWorld for OrbitalFleetWorld<W> {
         let up = self.inner().surface_up_at(position);
         let mut best = ground;
         for body in self.fleet().bodies() {
+            if body.mooring().anchored_in_orbit() {
+                continue;
+            }
             if let Some(supported) = body.blueprint().constrain_at(body.pose(), position, player_height) {
                 if supported.dot(up) > best.dot(up) {
                     best = supported;

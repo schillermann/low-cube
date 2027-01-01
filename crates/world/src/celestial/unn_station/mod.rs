@@ -9,7 +9,7 @@ use crate::relief::{CraftBlueprint, CraftIdentity, CraftPose};
 use self::aft::AftDepot;
 use self::bridges::BoardingBridges;
 use self::spine::StationSpine;
-pub use self::gate::{BoardingGate, BoardingGateSurvey, BOARDING_GATE_RANGE};
+pub use self::gate::{BoardingGate, BoardingGateSurvey, HatchAnchor, BOARDING_GATE_RANGE};
 
 /// Deterministic 64-bit entity identity (`"UNN_LEO1"`) shared across all worlds and saves.
 pub const UNN_LEO_STATION_CODE: u64 = 0x554E_4E5F_4C45_4F31;
@@ -34,7 +34,7 @@ impl UnnOrbitalStationBlueprint {
         let mut signs = Vec::with_capacity(16);
         StationSpine::new().emit(&mut parts, &mut signs);
         BoardingBridges::new().emit(&mut parts, &mut signs);
-        AftDepot::new().emit(&mut parts);
+        AftDepot::new().emit(&mut parts, &mut signs);
         CraftBlueprint::new(Self::identity(), parts).with_signs(signs)
     }
 
@@ -56,6 +56,8 @@ mod tests {
     fn unn_station_blueprint_has_no_overlapping_parts_and_exposes_ten_vacant_boarding_gates() {
         let bp = UnnOrbitalStationBlueprint::new().craft();
         assert!(bp.part_count() > 500, "station must have full concourse, 10 bridges, and aft depot");
+        let airlocks = bp.parts().iter().filter(|p| p.block_medium() == crate::BlockMedium::AirlockChamber).count();
+        assert!(airlocks >= 8, "station must include dedicated EVA airlock chambers for spacewalks");
         let mut seen = HashSet::with_capacity(bp.part_count());
         for part in bp.parts() {
             let (ox, oy, elev_q, _) = part.canonical_key();

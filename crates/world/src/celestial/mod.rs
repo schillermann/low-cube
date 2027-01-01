@@ -44,7 +44,7 @@ pub use self::sky_signal::{SignalKind, SkySignal};
 pub use self::spin::{ApexSpin, PlanetarySpin};
 pub use self::translated::TranslatedWorld;
 pub use self::unn_station::{
-    BoardingGate, BoardingGateSurvey, UnnOrbitalStationBlueprint, BOARDING_GATE_RANGE,
+    BoardingGate, BoardingGateSurvey, HatchAnchor, UnnOrbitalStationBlueprint, BOARDING_GATE_RANGE,
     UNN_LEO_STATION_CODE,
 };
 

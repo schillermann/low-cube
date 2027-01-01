@@ -1,7 +1,8 @@
 use glam::{Quat, Vec3};
 use shipyard::UnnAscentPodBlueprint;
 use world::{
-    CelestialSystem, CraftPose, SolarProportions, UnnOrbitalStationBlueprint, VehicleAssembly,
+    CelestialSystem, CraftPose, HatchAnchor, SolarProportions, UnnOrbitalStationBlueprint,
+    VehicleAssembly,
 };
 use super::{CraneDockStatus, HelmedCraft, VehiclePilot};
 
@@ -35,7 +36,7 @@ fn leo_station_is_permanently_present_and_auto_docks_rocket_side_hatch_to_boardi
     let (station_id, docked_gate, outward) = craft.gate_docked().expect("craft must record GateDocked");
     assert_eq!(station_id, UnnOrbitalStationBlueprint::identity());
     assert_eq!(docked_gate, gate);
-    let (local_door, local_out) = craft.assembly().blueprint().side_hatch_anchor();
+    let (local_door, local_out) = HatchAnchor::of(craft.assembly().blueprint());
     let world_door = craft.assembly().pose().world_point_at(local_door);
     let world_out = (craft.assembly().pose().hull_rotation() * local_out).normalize();
     assert!(

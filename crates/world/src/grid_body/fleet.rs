@@ -84,8 +84,7 @@ impl GridFleet {
     }
 
     pub fn insert_orbital(&mut self, assembly: VehicleAssembly, linear_vel: Vec3, angular_vel: Vec3, proper_accel: Vec3) {
-        let body = GridBody::from_free_assembly(assembly, linear_vel, angular_vel, proper_accel);
-        self.insert_body(body);
+        FleetDockyard::new(&mut self.bodies).insert_orbital_or_docked(assembly, linear_vel, angular_vel, proper_accel);
     }
 
     pub fn present_vessels(&self, sink: &mut dyn VesselSink) {
@@ -191,6 +190,7 @@ impl GridFleet {
 
     pub fn sample_deck_at(&self, position: Vec3, player_height: f32) -> Option<DeckFrame> {
         for body in &self.bodies {
+            if (body.pose().origin() - position).length_squared() > 72.0 * 72.0 { continue; }
             let orbital = !matches!(body.mooring(), BodyMooring::SurfaceSettled(_));
             if let Some(frame) = DeckFrame::probe_with_dynamics(
                 body.blueprint(),

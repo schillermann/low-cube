@@ -105,6 +105,34 @@ impl<'a> FleetDockyard<'a> {
             None => asm,
         })
     }
+    /// Inserts an orbital assembly, locking it rigidly via `DockedLink` when `gate_docked` to an anchored station.
+    pub fn insert_orbital_or_docked(
+        &mut self,
+        assembly: VehicleAssembly,
+        linear_vel: Vec3,
+        angular_vel: Vec3,
+        proper_accel: Vec3,
+    ) {
+        let gate_host = assembly.gate_docked().and_then(|(station_id, _, _)| {
+            self.bodies.iter().find(|b| b.identity() == station_id).map(|station| (station_id, station.pose()))
+        });
+        let body = if let Some((station_id, host_pose)) = gate_host {
+            let pose = assembly.pose();
+            let local_offset = host_pose.local_point_of(pose.origin());
+            let local_rot = (host_pose.hull_rotation().inverse() * pose.hull_rotation()).normalize();
+            let link = super::DockedLink::new(station_id, local_offset, local_rot);
+            let mut b = GridBody::from_free_assembly(assembly, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
+            b.lock_to_port(link, super::BodyMotion::stationary(pose));
+            b
+        } else {
+            GridBody::from_free_assembly(assembly, linear_vel, angular_vel, proper_accel)
+        };
+        let id = body.identity();
+        if id.assigned() {
+            self.bodies.retain(|b| b.identity() != id);
+        }
+        self.bodies.push(body);
+    }
 }
 
 /// Read-only collaborator querying passenger seats across a fleet of `GridBody`s (`1` field).
@@ -128,43 +156,5 @@ impl<'a> FleetPassengerQuery<'a> {
     pub fn seat_frame(&self, id: CraftIdentity, local_seat: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
         let body = self.bodies.iter().find(|b| b.identity() == id)?;
         Some(body.pose().world_seat_at(local_seat))
-    }
-}
-
-impl super::GridFleet {
-    /// Returns `(gate_number, distance_m)` of the nearest vacant station boarding bridge within docking range.
-    pub fn nearby_boarding_gate(&self, craft_origin: Vec3) -> Option<(u8, f32)> {
-        crate::celestial::BoardingGateSurvey::new(self.bodies())
-            .nearest_vacant(craft_origin)
-            .map(|(gate, dist)| (gate.number(), dist))
-    }
-
-    /// Computes a gate-docked `VehicleAssembly` with the rocket's side hatch aligned flush to the nearest vacant boarding bridge.
-    pub fn dock_craft_to_boarding_gate(&self, assembly: &VehicleAssembly) -> Option<VehicleAssembly> {
-        crate::celestial::BoardingGateSurvey::new(self.bodies()).dock_assembly(assembly)
-    }
-
-    /// Inserts an orbital assembly, locking it rigidly via `DockedLink` when `gate_docked` to an anchored station.
-    pub fn insert_orbital_or_docked(
-        &mut self,
-        assembly: VehicleAssembly,
-        linear_vel: Vec3,
-        angular_vel: Vec3,
-        proper_accel: Vec3,
-    ) {
-        let gate_host = assembly.gate_docked().and_then(|(station_id, _, _)| {
-            self.find(station_id).map(|station| (station_id, station.pose()))
-        });
-        if let Some((station_id, host_pose)) = gate_host {
-            let pose = assembly.pose();
-            let local_offset = host_pose.local_point_of(pose.origin());
-            let local_rot = (host_pose.hull_rotation().inverse() * pose.hull_rotation()).normalize();
-            let link = super::DockedLink::new(station_id, local_offset, local_rot);
-            let mut body = GridBody::from_free_assembly(assembly, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO);
-            body.lock_to_port(link, super::BodyMotion::stationary(pose));
-            self.insert_body(body);
-        } else {
-            self.insert_orbital(assembly, linear_vel, angular_vel, proper_accel);
-        }
     }
 }

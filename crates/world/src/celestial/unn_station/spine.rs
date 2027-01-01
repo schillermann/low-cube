@@ -1,10 +1,11 @@
-use crate::block::{BlockMedium, BlockMold, MoldArchetype, SurfaceCoat, WedgeHeading};
+use crate::block::{BlockMedium, BlockMold, HatchForm, MoldArchetype, SurfaceCoat, WedgeHeading};
 use crate::relief::VehiclePart;
 use crate::{DisplayTone, SignInscription};
 
 const WHITE: SurfaceCoat = SurfaceCoat::CeramicWhite;
 const BLUE: SurfaceCoat = SurfaceCoat::HullBlue;
 const SLATE: SurfaceCoat = SurfaceCoat::AlloySlate;
+const CHARCOAL: SurfaceCoat = SurfaceCoat::Charcoal;
 
 /// Grid X-cell centers of the 5 port/starboard gate pairs (`10.0 m` center-to-center spacing).
 pub(super) const GATE_X_CELLS: [i32; 5] = [-40, -20, 0, 20, 40];
@@ -30,7 +31,7 @@ impl StationSpine {
 
     pub(super) fn emit(&self, parts: &mut Vec<VehiclePart>, signs: &mut Vec<((i32, i32, i32), SignInscription)>) {
         self.emit_corridor_shell(parts);
-        self.emit_bow_bulkhead(parts);
+        self.emit_bow_eva_airlock(parts, signs);
         self.emit_concourse_interior(parts, signs);
     }
 
@@ -69,11 +70,14 @@ impl StationSpine {
         }
     }
 
-    fn emit_bow_bulkhead(&self, parts: &mut Vec<VehiclePart>) {
+    fn emit_bow_eva_airlock(&self, parts: &mut Vec<VehiclePart>, signs: &mut Vec<((i32, i32, i32), SignInscription)>) {
         for z in -3i32..=3i32 {
             for layer in -1..=5 {
+                if z == 0 && (0..=3).contains(&layer) {
+                    continue;
+                }
                 let coat = if layer == 2 || layer == 3 { BLUE } else { WHITE };
-                let med = if z.abs() <= 1 && (1..=3).contains(&layer) {
+                let med = if z.abs() == 2 && (1..=3).contains(&layer) {
                     BlockMedium::ArmoredViewport
                 } else {
                     BlockMedium::AlloyHull
@@ -81,7 +85,35 @@ impl StationSpine {
                 parts.push(Self::part(-47, z, layer, MoldArchetype::FullCube, WedgeHeading::West, med, coat));
             }
         }
-        parts.push(Self::part(-48, 0, 6, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::LaserBeacon, SurfaceCoat::Bare));
+        parts.push(Self::part(-47, 0, 0, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::West, BlockMedium::UnnHatch, SurfaceCoat::Bare));
+        for x in -49..=-48 {
+            for z in -1..=1 {
+                parts.push(Self::part(x, z, -1, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::TitaniumHull, CHARCOAL));
+                parts.push(Self::part(x, z, 4, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::TitaniumHull, CHARCOAL));
+            }
+            for &sz in &[-2, 2] {
+                let h = if sz < 0 { WedgeHeading::South } else { WedgeHeading::North };
+                parts.push(Self::part(x, sz, 0, MoldArchetype::FullCube, h, BlockMedium::AirlockChamber, SurfaceCoat::Bare));
+                for layer in 1..=3 {
+                    parts.push(Self::part(x, sz, layer, MoldArchetype::HullPlate, h, BlockMedium::AlloyHull, BLUE));
+                }
+            }
+        }
+        parts.push(Self::part(-48, 0, 3, MoldArchetype::HullPlate, WedgeHeading::West, BlockMedium::CabinLight, SurfaceCoat::Bare));
+        for z in -1..=1 {
+            parts.push(Self::part(-50, z, -1, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::TitaniumHull, CHARCOAL));
+            parts.push(Self::part(-50, z, 4, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::TitaniumHull, CHARCOAL));
+        }
+        for &sz in &[-1, 1] {
+            for layer in 0..=3 {
+                parts.push(Self::part(-50, sz, layer, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::TitaniumHull, CHARCOAL));
+            }
+            parts.push(Self::part(-51, sz, 1, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::BoardingLadder, SurfaceCoat::Bare));
+        }
+        parts.push(Self::part(-50, 0, 0, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::West, BlockMedium::UnnHatch, SurfaceCoat::Bare));
+        parts.push(Self::part(-50, 0, 5, MoldArchetype::FullCube, WedgeHeading::West, BlockMedium::LaserBeacon, SurfaceCoat::Bare));
+        parts.push(Self::part(-48, -1, 2, MoldArchetype::HullPlate, WedgeHeading::North, BlockMedium::WallDisplay, SurfaceCoat::Bare));
+        signs.push(((-48, -1, 2), SignInscription::sanitized("EVA AIRLOCK 01\nSPACEWALK", DisplayTone::Amber)));
     }
 
     fn emit_concourse_interior(

@@ -31,7 +31,7 @@ impl BoardingGate {
 
     /// Computes the exact `CraftPose` aligning `blueprint`'s side hatch flush against this boarding bridge.
     pub fn aligned_craft_pose(self, blueprint: &CraftBlueprint) -> CraftPose {
-        let (local_door, local_outward) = blueprint.side_hatch_anchor();
+        let (local_door, local_outward) = HatchAnchor::of(blueprint);
         let target_outward = -self.outward();
         let up = self.up().normalize_or_zero();
         let yaw = Quat::from_rotation_arc(local_outward.normalize_or_zero(), target_outward.normalize_or_zero());
@@ -68,6 +68,9 @@ impl<'a> BoardingGateSurvey<'a> {
                     continue;
                 }
                 let (ox, oy, elev_q, stamp) = part.canonical_key();
+                if oy.abs() < super::bridges::BRIDGE_TIP_Z {
+                    continue;
+                }
                 let heading = WedgeHeading::from_code(stamp[1] & 0x03);
                 let local_out = heading_local_vector(heading);
                 let local_door = Vec3::new(
@@ -95,16 +98,48 @@ impl<'a> BoardingGateSurvey<'a> {
     }
 
     pub fn nearest_vacant(&self, craft_origin: Vec3) -> Option<(BoardingGate, f32)> {
-        let mut gates = Vec::new();
-        self.collect_gates(&mut gates);
-        gates
-            .into_iter()
-            .filter(|&g| self.vacant(g))
-            .filter_map(|g| {
-                let d = (g.door_world() - craft_origin).length();
-                (d <= BOARDING_GATE_RANGE).then_some((g, d))
-            })
-            .min_by(|a, b| a.1.total_cmp(&b.1))
+        let mut best: Option<(BoardingGate, f32)> = None;
+        for body in self.bodies {
+            if !matches!(body.mooring(), BodyMooring::OrbitalAnchor) {
+                continue;
+            }
+            if (body.pose().origin() - craft_origin).length_squared() > 90.0 * 90.0 {
+                continue;
+            }
+            let pose = body.pose();
+            let up = pose.normal().normalize_or_zero();
+            for part in body.blueprint().parts() {
+                if !hatch_medium(part.block_medium()) {
+                    continue;
+                }
+                let (ox, oy, elev_q, stamp) = part.canonical_key();
+                if oy.abs() < super::bridges::BRIDGE_TIP_Z {
+                    continue;
+                }
+                let gate_num = gate_number_for(ox, oy);
+                let heading = WedgeHeading::from_code(stamp[1] & 0x03);
+                let local_out = heading_local_vector(heading);
+                let local_door = Vec3::new(
+                    (ox as f32) * GridCell::SPAN,
+                    (elev_q as f32) * 0.25,
+                    (oy as f32) * GridCell::SPAN,
+                ) + local_out * (GridCell::SPAN * 0.5);
+                let door_world = pose.world_point_at(local_door);
+                let outward = (pose.hull_rotation() * local_out).normalize_or_zero();
+                let dist = (door_world - craft_origin).length();
+                if dist > BOARDING_GATE_RANGE {
+                    continue;
+                }
+                let gate = BoardingGate::new(body.identity(), gate_num, door_world, (outward, up));
+                if !self.vacant(gate) {
+                    continue;
+                }
+                if best.is_none_or(|(_, d)| dist < d) {
+                    best = Some((gate, dist));
+                }
+            }
+        }
+        best
     }
 
     pub fn dock_assembly(&self, assembly: &VehicleAssembly) -> Option<VehicleAssembly> {
@@ -136,10 +171,21 @@ fn hatch_medium(medium: BlockMedium) -> bool {
     )
 }
 
-impl CraftBlueprint {
-    /// Returns `(local_door_floor_center, local_outward_normal)` of this craft's side cabin hatch.
-    pub fn side_hatch_anchor(&self) -> (Vec3, Vec3) {
-        for part in self.parts() {
+fn gate_number_for(ox: i32, oy: i32) -> u8 {
+    let slot = super::spine::GATE_X_CELLS
+        .iter()
+        .position(|&gx| gx == ox)
+        .unwrap_or(0) as u8;
+    if oy < 0 { slot + 1 } else { slot + 6 }
+}
+
+/// Stateless projector resolving a `CraftBlueprint`'s side cabin hatch anchor (`0` fields).
+pub struct HatchAnchor;
+
+impl HatchAnchor {
+    /// Returns `(local_door_floor_center, local_outward_normal)` of `blueprint`'s side cabin hatch.
+    pub fn of(blueprint: &CraftBlueprint) -> (Vec3, Vec3) {
+        for part in blueprint.parts() {
             if !hatch_medium(part.block_medium()) {
                 continue;
             }
@@ -153,6 +199,6 @@ impl CraftBlueprint {
             ) + outward * (GridCell::SPAN * 0.5);
             return (center, outward);
         }
-        (Vec3::new(0.0, self.seat_floor_offset(), -1.25), -Vec3::Z)
+        (Vec3::new(0.0, blueprint.seat_floor_offset(), -1.25), -Vec3::Z)
     }
 }

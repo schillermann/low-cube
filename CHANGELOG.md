@@ -8,6 +8,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.245.0] - 2027-01-01
+
+### Added
+- Added two dedicated EVA spacewalk airlock vestibules (`EVA AIRLOCK 01` at the bow in `StationSpine` and `EVA AIRLOCK 02` at the aft hydroponics deck in `AftDepot`) with inner/outer `UnnHatch` doors, `AirlockChamber` walls, exterior `BoardingLadder` grab rails, and status beacons to `UnnOrbitalStationBlueprint`.
+- Added stateless `HatchAnchor` projector for resolving side cabin hatch anchors without split inherent `impl` blocks.
+
+### Fixed
+- Skipped `BodyMooring::OrbitalAnchor` stations in `OrbitalFleetWorld::constrain_to_surface`, added a `72 m` distance guard in `GridFleet::sample_deck_at`, and made `BoardingGateSurvey::nearest_vacant` zero-allocation while filtering strictly to the 10 cantilevered boarding bridges (`|oy| >= BRIDGE_TIP_Z`).
+- Ignored `UnnOrbitalStationBlueprint::identity()` in `tes_world_tests::FootprintProbe` surface crane tower overlap checks.
+
 ## [0.244.0] - 2027-01-01
 
 ### Added
