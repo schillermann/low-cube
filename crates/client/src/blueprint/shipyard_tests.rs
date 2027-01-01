@@ -129,6 +129,26 @@ fn crane_blueprint_requires_strict_resources_draws_nearby_cargo_pod_and_auto_wel
     assert_eq!(after_frames, 0, "Automated crane welding arm must weld all skeleton layers to Intact");
     assert!(after_paintable > 10, "Finished docked rocket must expose paintable hull blocks");
 
+    let mut welded_snaps = Vec::new();
+    world.collect_sector_snapshots(&mut welded_snaps);
+    let welded_coats: std::collections::HashSet<world::SurfaceCoat> = welded_snaps
+        .iter()
+        .flat_map(|s| s.columns().rigs().iter())
+        .flat_map(|r| r.craft_cells().iter())
+        .map(|&(_, _, _, st)| world::SurfaceCoat::from_packed(st[1]))
+        .collect();
+    for expected in [
+        world::SurfaceCoat::Charcoal,
+        world::SurfaceCoat::CeramicWhite,
+        world::SurfaceCoat::HullBlue,
+        world::SurfaceCoat::AlloySlate,
+    ] {
+        assert!(
+            welded_coats.contains(&expected),
+            "Automated crane welding must preserve blueprint {expected:?} coat (got {welded_coats:?})"
+        );
+    }
+
     // 3. Place ChromaSynth beside the CantileverRig -> sprays docked rocket with exact ml deduction!
     let chroma_pos = world.constrain_to_surface(Vec3::new(-1.75, 16.0, 2.25), 1.0);
     let mut avatar = PlanetaryAvatar::with_attire_and_bindings(

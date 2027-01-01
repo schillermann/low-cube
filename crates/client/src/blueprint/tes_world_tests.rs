@@ -58,7 +58,7 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
     let world = vault.mount_solitary(&spec);
     let mut snaps = Vec::new();
     world.collect_sector_snapshots(&mut snaps);
-    let mut masts: Vec<(i32, i32, usize, usize, (i32, i32, i32, i32))> = Vec::new();
+    let mut masts: Vec<(i32, i32, usize, usize, (i32, i32, i32, i32), bool)> = Vec::new();
     for s in &snaps {
         let sec = s.sector();
         for rig in s.columns().rigs() {
@@ -71,6 +71,10 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
                         && MoldArchetype::from_code(st[0]) == MoldArchetype::HullPlate
                 })
                 .count();
+            let unn_coated = rig
+                .craft_cells()
+                .iter()
+                .any(|(_, _, _, st)| world::SurfaceCoat::from_packed(st[1]) == world::SurfaceCoat::HullBlue);
             let (mut u0, mut u1, mut v0, mut v1) = (mu - 2, mu + 1, mv - 2, mv + 1);
             for &(du, dv, _, _) in rig.craft_cells() {
                 u0 = u0.min(mu + i32::from(du));
@@ -78,17 +82,17 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
                 v0 = v0.min(mv + i32::from(dv));
                 v1 = v1.max(mv + i32::from(dv));
             }
-            masts.push((mu, mv, rig.craft_cells().len(), wide_bells, (u0, u1, v0, v1)));
+            masts.push((mu, mv, rig.craft_cells().len(), wide_bells, (u0, u1, v0, v1), unn_coated));
         }
     }
     let vanguard_parts = UnnVanguardBlueprint::new().craft().part_count();
     let ascent_parts = UnnAscentPodBlueprint::new().craft().part_count();
     let starter_parts = EarthCapsuleBlueprint::new().craft().part_count();
     let orbital_parts = UnnOrbitalPodBlueprint::new().craft().part_count();
-    let van_mast = masts.iter().find(|&&(_, _, c, _, _)| c == vanguard_parts).copied();
-    let asc_mast = masts.iter().find(|&&(_, _, c, _, _)| c == ascent_parts).copied();
-    let start_mast = masts.iter().find(|&&(_, _, c, _, _)| c == starter_parts).copied();
-    let orb_mast = masts.iter().find(|&&(_, _, c, _, _)| c == orbital_parts).copied();
+    let van_mast = masts.iter().find(|&&(_, _, c, _, _, _)| c == vanguard_parts).copied();
+    let asc_mast = masts.iter().find(|&&(_, _, c, _, _, _)| c == ascent_parts).copied();
+    let start_mast = masts.iter().find(|&&(_, _, c, _, _, _)| c == starter_parts).copied();
+    let orb_mast = masts.iter().find(|&&(_, _, c, _, _, _)| c == orbital_parts).copied();
     assert_eq!(masts.len(), 5, "Expected 5 separate rocket crane towers in tes_world");
     assert!(van_mast.is_some(), "Expected UNN VANGUARD on its own crane tower in tes_world");
     assert!(asc_mast.is_some(), "Expected UNN ASCENT POD on its own crane tower in tes_world");
@@ -98,7 +102,8 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
     assert_eq!(asc_mast.unwrap().3, 1, "UNN ASCENT POD in tes_world must have 1 hull-width chemical engine");
     assert_eq!(start_mast.unwrap().3, 1, "EARTH STARTER in tes_world must have 1 hull-width chemical engine");
     assert_eq!(orb_mast.unwrap().3, 1, "UNN ORBITAL POD in tes_world must have 1 hull-width chemical engine");
-    let coords: std::collections::HashSet<(i32, i32)> = masts.iter().map(|&(u, v, _, _, _)| (u, v)).collect();
+    assert!(start_mast.unwrap().5, "EARTH STARTER in tes_world must carry UNN HullBlue livery");
+    let coords: std::collections::HashSet<(i32, i32)> = masts.iter().map(|&(u, v, _, _, _, _)| (u, v)).collect();
     assert_eq!(coords.len(), 5, "All 5 rocket crane towers in tes_world must occupy distinct mast coordinates");
 
     let mut probe = FootprintProbe::empty();
@@ -112,7 +117,7 @@ fn tes_world_spawns_with_unn_rockets_on_separate_towers_when_present() {
     }
 
     let half = spec.proportions(1.0).earth_blocks() as f32 * 0.25;
-    for (label, (_, _, _, _, (u0, u1, v0, v1))) in [
+    for (label, (_, _, _, _, (u0, u1, v0, v1), _)) in [
         ("UNN VANGUARD", van_mast.unwrap()),
         ("UNN ASCENT POD", asc_mast.unwrap()),
         ("EARTH STARTER", start_mast.unwrap()),

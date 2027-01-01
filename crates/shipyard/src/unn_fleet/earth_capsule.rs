@@ -3,73 +3,71 @@ use voxel_prism::{BlockMedium, MoldArchetype, SurfaceCoat, WedgeHeading};
 use world::{CraftBlueprint, VehiclePart};
 use super::ring::{ChemicalSkirt, UnnHullRing, UnnSection, UnnStages};
 
-/// `UnnSection` building the compact unpainted Earth prototype lower tank bay, belly heatshield, fins, and solid cabin floor (`0` fields).
-struct PrototypeTankBay;
+/// `UnnSection` building the compact UNN starter lower drive bay, charcoal thermal skirt, and armored bulkhead deck (`0` fields).
+struct StarterDriveBay;
 
-impl PrototypeTankBay {
+impl StarterDriveBay {
     const fn new() -> Self {
         Self
     }
 }
 
-impl UnnSection for PrototypeTankBay {
+impl UnnSection for StarterDriveBay {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        let bare = SurfaceCoat::Bare;
+        let (sl, ch) = (SurfaceCoat::AlloySlate, SurfaceCoat::Charcoal);
         for ox in -1..=1 {
             for oy in -1..=1 {
                 parts.push(UnnHullRing::part(ox, oy, 1, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::CarbonSilicate));
             }
         }
-        for layer in 1..=2 {
-            let ring = UnnHullRing::new(layer, 2);
-            ring.push_walls(parts, MoldArchetype::HullPlate, bare);
-            if layer == 2 {
-                ring.push_corner_rcs(parts);
-            } else {
-                ring.push_chamfers(parts, bare);
-            }
-        }
-        for &(sign, dir) in &[(-1, WedgeHeading::East), (1, WedgeHeading::West)] {
-            parts.push(UnnHullRing::coated(sign * 3, 0, 1, MoldArchetype::FinPlate, dir, bare));
-            parts.push(UnnHullRing::coated(sign * 3, 0, 2, MoldArchetype::FinWedge, dir, bare));
-        }
+        let lower = UnnHullRing::new(1, 2);
+        lower.push_walls(parts, MoldArchetype::HullPlate, ch);
+        lower.push_chamfers(parts, ch);
+
+        let rcs_ring = UnnHullRing::new(2, 2);
+        rcs_ring.push_walls(parts, MoldArchetype::HullPlate, sl);
+        rcs_ring.push_corner_rcs(parts);
+
         for ox in -1..=1 {
             for oy in -1..=1 {
-                parts.push(UnnHullRing::coated(ox, oy, 3, MoldArchetype::FullCube, WedgeHeading::North, bare));
+                parts.push(UnnHullRing::coated(ox, oy, 3, MoldArchetype::FullCube, WedgeHeading::North, sl));
             }
         }
         let deck_ring = UnnHullRing::new(3, 2);
-        deck_ring.push_walls(parts, MoldArchetype::FullCube, bare);
-        deck_ring.push_chamfers(parts, bare);
+        deck_ring.push_walls(parts, MoldArchetype::FullCube, sl);
+        deck_ring.push_chamfers(parts, ch);
     }
 }
 
-/// `UnnSection` building the bare-alloy `3×3` Earth prototype crew capsule with CrashCouch, FlightConsole, locker, and viewport (`0` fields).
-struct PrototypeCabin;
+/// `UnnSection` building the ceramic-white `3×3` UNN starter crew cabin with cobalt identification band and slate collar (`0` fields).
+struct StarterCabin;
 
-impl PrototypeCabin {
+impl StarterCabin {
     const fn new() -> Self {
         Self
     }
 }
 
-impl UnnSection for PrototypeCabin {
+impl UnnSection for StarterCabin {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        let bare = SurfaceCoat::Bare;
-        UnnHullRing::push_cockpit_interior(parts, 4, BlockMedium::CommercialHatch);
+        let (wh, bl, sl) = (SurfaceCoat::CeramicWhite, SurfaceCoat::HullBlue, SurfaceCoat::AlloySlate);
+        UnnHullRing::push_cockpit_interior(parts, 4, BlockMedium::UnnHatch);
         for layer in 4..=8 {
             let ring = UnnHullRing::new(layer, 2);
+            let band = layer == 6;
+            let wall = if band { bl } else if layer == 8 { sl } else { wh };
             if layer == 8 {
                 ring.push_corner_rcs(parts);
             } else {
-                ring.push_chamfers(parts, bare);
+                ring.push_chamfers(parts, if band { bl } else { sl });
             }
             for oy in -1..=1 {
+                let side = if layer == 5 && oy == 0 { bl } else { wall };
                 if layer != 5 {
-                    parts.push(UnnHullRing::coated(2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::East, bare));
+                    parts.push(UnnHullRing::coated(2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::East, side));
                 }
                 if !(layer == 7 && oy != 0) {
-                    parts.push(UnnHullRing::coated(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, bare));
+                    parts.push(UnnHullRing::coated(-2, oy, layer, MoldArchetype::HullPlate, WedgeHeading::West, side));
                 }
             }
             for ox in -1..=1 {
@@ -79,69 +77,67 @@ impl UnnSection for PrototypeCabin {
                 if ox == 0 && layer == 8 {
                     parts.push(UnnHullRing::part(0, 2, layer, MoldArchetype::FullCube, WedgeHeading::North, BlockMedium::ArmoredViewport));
                 } else {
-                    parts.push(UnnHullRing::coated(ox, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, bare));
+                    parts.push(UnnHullRing::coated(ox, 2, layer, MoldArchetype::HullPlate, WedgeHeading::North, wall));
                 }
             }
         }
     }
 }
 
-/// `UnnSection` capping the Earth prototype with a bare-alloy tapered nose cone and unpainted nose camera (`0` fields).
-struct PrototypeNose;
+/// `UnnSection` capping the UNN starter with a blunt stepped armored charcoal nose bulkhead and optical nose camera (`0` fields).
+struct StarterArmoredNose;
 
-impl PrototypeNose {
+impl StarterArmoredNose {
     const fn new() -> Self {
         Self
     }
 }
 
-impl UnnSection for PrototypeNose {
+impl UnnSection for StarterArmoredNose {
     fn assemble(&self, parts: &mut Vec<VehiclePart>) {
-        let bare = SurfaceCoat::Bare;
+        let (wh, bl, sl, ch) = (
+            SurfaceCoat::CeramicWhite,
+            SurfaceCoat::HullBlue,
+            SurfaceCoat::AlloySlate,
+            SurfaceCoat::Charcoal,
+        );
         for ox in -1..=1 {
             for oy in -1..=1 {
-                parts.push(UnnHullRing::coated(ox, oy, 9, MoldArchetype::FullCube, WedgeHeading::North, bare));
+                parts.push(UnnHullRing::coated(ox, oy, 9, MoldArchetype::FullCube, WedgeHeading::North, wh));
             }
         }
-        let lower_cap = UnnHullRing::new(9, 2);
-        lower_cap.push_wedges(parts, MoldArchetype::SteepLowerWedge, bare, bare);
-        lower_cap.push_steep_corners(parts, bare);
+        let shoulder = UnnHullRing::new(9, 2);
+        shoulder.push_wedges(parts, MoldArchetype::RampWedge, wh, wh);
+        shoulder.push_steep_corners(parts, sl);
 
-        UnnHullRing::new(10, 2).push_wedges(parts, MoldArchetype::SteepUpperWedge, bare, bare);
-        UnnHullRing::new(10, 1).push_hollow_r1(parts, bare, bare);
+        parts.push(UnnHullRing::coated(0, 0, 10, MoldArchetype::FullCube, WedgeHeading::North, ch));
+        UnnHullRing::new(10, 1).push_hollow_r1(parts, ch, bl);
 
-        for (layer, arch) in [(11, MoldArchetype::SteepLowerWedge), (12, MoldArchetype::SteepUpperWedge)] {
-            parts.push(UnnHullRing::coated(0, 0, layer, MoldArchetype::FullCube, WedgeHeading::North, bare));
-            parts.push(UnnHullRing::coated(0, 1, layer, arch, WedgeHeading::South, bare));
-            parts.push(UnnHullRing::coated(0, -1, layer, arch, WedgeHeading::North, bare));
-            parts.push(UnnHullRing::coated(-1, 0, layer, arch, WedgeHeading::East, bare));
-            parts.push(UnnHullRing::coated(1, 0, layer, arch, WedgeHeading::West, bare));
-            if layer == 11 {
-                UnnHullRing::new(layer, 1).push_steep_corners(parts, bare);
-            }
-        }
-        parts.push(UnnHullRing::coated_part(0, 0, 13, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, bare));
+        let cap = UnnHullRing::new(11, 1);
+        cap.push_wedges(parts, MoldArchetype::RampWedge, ch, ch);
+        cap.push_steep_corners(parts, sl);
+        parts.push(UnnHullRing::coated_part(0, 0, 11, MoldArchetype::SteppedStair, WedgeHeading::North, BlockMedium::RocketCamera, ch));
     }
 }
 
-/// Built-in compact ~7.0 m unpainted Earth-native `AlloyHull` starter rocket blueprint ready to coat (`0` fields).
+/// Built-in compact ~6.0 m UNN Expanse-style `AlloyHull` Earth starter rocket blueprint (`0` fields).
 pub struct EarthCapsuleBlueprint;
 
 impl EarthCapsuleBlueprint {
     pub const TITLE: &'static str = "EARTH STARTER";
 
-    /// Primary constructor initializing the compact unpainted Earth starter rocket blueprint.
+    /// Primary constructor initializing the compact UNN Earth starter rocket blueprint.
     pub const fn new() -> Self {
         Self
     }
 
-    /// Composes the 14-layer unpainted bare-alloy Earth starter capsule via ordered `UnnSection` stages.
+    /// Composes the 12-layer ceramic-white, UN-blue, slate, and charcoal-armored UNN starter rocket via ordered `UnnSection` stages.
     pub fn craft(&self) -> CraftBlueprint {
-        let mut parts = Vec::with_capacity(210);
-        let skirt = ChemicalSkirt::new(3, SurfaceCoat::Bare);
-        let bay = PrototypeTankBay::new();
-        let cabin = PrototypeCabin::new();
-        let nose = PrototypeNose::new();
+        let mut parts = Vec::with_capacity(200);
+        let skirt = ChemicalSkirt::new(3, SurfaceCoat::Charcoal);
+        let bay = StarterDriveBay::new();
+        let cabin = StarterCabin::new();
+        let nose = StarterArmoredNose::new();
         let stages: [&dyn UnnSection; 4] = [&skirt, &bay, &cabin, &nose];
         UnnStages::new(&stages).assemble(&mut parts);
         CraftBlueprint::commission(Vec3::ZERO, parts)

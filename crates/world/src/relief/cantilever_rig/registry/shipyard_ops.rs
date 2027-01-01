@@ -93,10 +93,7 @@ impl<'a> ShipyardCraneOps<'a> {
             }
             let floor = coord.floor_elev(datum);
             match cell {
-                BrickCell::RawAtom(_) => {
-                    let _ = rig.revise_atom_at(u, v, floor + 0.05, |a| Some(a.welded()));
-                }
-                BrickCell::ModuleAnchor(_) => {
+                BrickCell::RawAtom(_) | BrickCell::ModuleAnchor(_) => {
                     let _ = rig.revise_atom_at(u, v, floor + 0.05, |a| Some(a.with_integrity(HullIntegrity::Intact)));
                 }
                 _ => continue,

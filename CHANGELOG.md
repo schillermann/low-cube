@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.243.0] - 2027-01-01
+
+### Changed
+- Redesigned `EarthCapsuleBlueprint` (`EARTH STARTER`) into a compact 12-layer (~6.0 m) Expanse-style UNN starter rocket (`StarterDriveBay`, `StarterCabin`, `StarterArmoredNose`) with matte `Charcoal` thermal skirt and blunt armored nose cap, `CeramicWhite` pressurized hull, `AlloySlate` structural chamfers, `HullBlue` UNN identification band, and `UnnHatch`, and updated `worlds/tes_world` to mount the redesigned starter rocket.
+
+### Fixed
+- Preserved blueprint `SurfaceCoat` livery during automated shipyard crane layer-by-layer welding (`ShipyardCraneOps::weld_next_layer` transitions `Frame -> Intact` without stripping coat to `SurfaceCoat::Bare`, while manual `WeldTorch` battle-damage repair via `RawAtom::welded` retains bare patch metal).
+
 ## [0.242.1] - 2027-01-01
 
 ### Added

@@ -73,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    fn earth_capsule_starter_lifts_off_earth_unpainted_and_compact() {
+    fn earth_capsule_starter_lifts_off_earth_with_unn_livery_and_compact() {
         let bp = EarthCapsuleBlueprint::new().craft();
         assert_earth_launchable(EarthCapsuleBlueprint::TITLE, &bp);
         assert!(
@@ -82,12 +82,20 @@ mod tests {
             bp.part_count(),
             UnnVanguardBlueprint::new().craft().part_count()
         );
-        for part in bp.parts() {
-            let (_, _, _, stamp) = part.canonical_key();
-            assert_eq!(
-                SurfaceCoat::from_packed(stamp[1]),
-                SurfaceCoat::Bare,
-                "Starter rocket must ship completely unpainted (Bare) ready for ChromaSynth coating"
+        let coats: std::collections::HashSet<SurfaceCoat> = bp
+            .parts()
+            .iter()
+            .map(|p| SurfaceCoat::from_packed(p.canonical_key().3[1]))
+            .collect();
+        for expected in [
+            SurfaceCoat::Charcoal,
+            SurfaceCoat::CeramicWhite,
+            SurfaceCoat::HullBlue,
+            SurfaceCoat::AlloySlate,
+        ] {
+            assert!(
+                coats.contains(&expected),
+                "UNN Earth Starter must carry {expected:?} Expanse UNN livery coat"
             );
         }
     }
@@ -110,6 +118,7 @@ mod tests {
         for (name, bp, nose_layer, nose_coat) in [
             (UnnAscentPodBlueprint::TITLE, UnnAscentPodBlueprint::new().craft(), 19, SurfaceCoat::CeramicWhite),
             (UnnVanguardBlueprint::TITLE, UnnVanguardBlueprint::new().craft(), 17, SurfaceCoat::Charcoal),
+            (EarthCapsuleBlueprint::TITLE, EarthCapsuleBlueprint::new().craft(), 11, SurfaceCoat::Charcoal),
             (UnnOrbitalPodBlueprint::TITLE, UnnOrbitalPodBlueprint::new().craft(), 8, SurfaceCoat::Charcoal),
         ] {
             let fairing = bp
