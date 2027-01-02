@@ -113,3 +113,47 @@ fn eva_astronaut_and_approaching_craft_hover_weightlessly_beside_leo_station() {
         end_pose.origin()
     );
 }
+
+#[test]
+fn mag_boots_auto_step_up_one_block_from_boarding_bridge_onto_station_concourse() {
+    use winit::keyboard::KeyCode;
+    use crate::avatar::{Avatar as _, AvatarMotor, AvatarOptics, PlanetaryAvatar, SatchelPort};
+    use crate::controls::{InputTrigger, KeyboardControls, LocomotionTarget};
+    use crate::flight::SurfaceFlight;
+    use crate::zero_g_flight::ZeroGFlight;
+
+    struct WalkNorthKeys;
+    impl KeyboardControls for WalkNorthKeys {
+        fn drive_locomotion(&self, _fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+            target.travel(Vec3::NEG_Z);
+        }
+    }
+
+    let props = SolarProportions::true_scale(64);
+    let world = CelestialSystem::barren_heliosphere(props, 1.0);
+    let station = CelestialSystem::leo_station_center(props.earth_blocks());
+    // Standing on Boarding Bridge 08 roof (top y = station.y + 2.5, z = 2.5), walking toward Concourse roof (top y = station.y + 3.0, z <= 1.5).
+    let bridge_start = station + Vec3::new(0.0, 3.5, 2.5);
+    let mut eva = PlanetaryAvatar::with_flight(
+        bridge_start,
+        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
+    );
+    let mut manifest = eva.snapshot_manifest();
+    manifest.credit_code(world::MAG_BOOTS_CODE, 1);
+    assert!(manifest.equip_suit_code(world::MAG_BOOTS_CODE));
+    eva.commit_manifest(manifest);
+    assert!(eva.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)));
+
+    for _ in 0..80 {
+        eva.step_motion(0.02, &WalkNorthKeys, world.as_ref());
+    }
+    let end_eye = eva.sight_cone().gaze(|eye, _| eye);
+    assert!(
+        end_eye.z < station.z + 1.4,
+        "Walking with Mag-Boots must climb the 1-block Boarding Bridge step onto the concourse (end_eye={end_eye:?}, station={station:?})"
+    );
+    assert!(
+        end_eye.y < station.y + 5.2,
+        "Mag-Boots step-up must stay latched on the concourse roof instead of floating away (end_eye={end_eye:?}, station={station:?})"
+    );
+}

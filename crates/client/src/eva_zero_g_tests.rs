@@ -202,14 +202,18 @@ fn mag_boots_on_key_b_latch_to_zero_g_deck_and_release_on_space() {
         eye_of(&crew).y
     );
 
-    // Space kicks off the deck into weightless float.
+    // Space while Mag-Boots are locked must NOT kick off into 0g float (Expanse-style lock).
     for _ in 0..15 {
         crew.step_motion(0.02, &JumpKeys, &world);
     }
-    assert!(
-        eye_of(&crew).y > latched_y + 0.15,
-        "Pressing Space with Mag-Boots latched must kick off into 0g float"
-    );
+    assert!((eye_of(&crew).y - latched_y).abs() < 0.08, "Space with locked Mag-Boots must stay anchored");
+
+    // Disengaging Mag-Boots with KeyB and pressing Space kicks off into weightless float.
+    assert!(crew.dispatch_trigger(InputTrigger::Key(KeyCode::KeyB)));
+    for _ in 0..15 {
+        crew.step_motion(0.02, &JumpKeys, &world);
+    }
+    assert!(eye_of(&crew).y > latched_y + 0.15, "KeyB off + Space must kick off into 0g float");
 }
 
 #[test]

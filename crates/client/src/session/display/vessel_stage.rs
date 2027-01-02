@@ -1,14 +1,15 @@
 use std::collections::HashMap;
 use glam::{Mat4, Vec3};
-use engine::{FramePass, Mesh, QuadBatch};
+use engine::{FramePass, Mesh};
 use world::{
     BlueprintScreen, CraftBlueprint, CraftIdentity, CraftPose, LaunchTriptych, MeshTarget,
     PerchedOptic, VesselSink,
 };
 use crate::surface::PlatformSurface;
+use super::hull_worker::HullMeshDeck;
 
 /// Immutable GPU hull cache signature pairing structural fingerprint with stationary baking mode (`2` fields).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct HullSignature {
     fingerprint: u64,
     stationary: bool,
@@ -18,6 +19,10 @@ impl HullSignature {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub const fn new(fingerprint: u64, stationary: bool) -> Self {
         Self { fingerprint, stationary }
+    }
+
+    pub(super) const fn stationary(self) -> bool {
+        self.stationary
     }
 }
 
@@ -32,26 +37,26 @@ pub enum NearbyTriptych {
 pub struct VesselStage {
     hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
     instances: Vec<(CraftIdentity, Mat4)>,
-    scratch: QuadBatch,
+    foundry: HullMeshDeck,
     screen: (Vec3, PerchedOptic, NearbyTriptych),
 }
 
 impl VesselStage {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(
+    pub(super) fn new(
         hulls: HashMap<CraftIdentity, (HullSignature, Box<dyn Mesh>)>,
         instances: Vec<(CraftIdentity, Mat4)>,
-        scratch: QuadBatch,
+        foundry: HullMeshDeck,
         screen: (Vec3, PerchedOptic, NearbyTriptych),
     ) -> Self {
-        Self { hulls, instances, scratch, screen }
+        Self { hulls, instances, foundry, screen }
     }
 
     pub fn empty() -> Self {
         Self::new(
             HashMap::new(),
             Vec::with_capacity(16),
-            QuadBatch::with_quad_capacity(1_024),
+            HullMeshDeck::spawned(),
             (Vec3::ZERO, PerchedOptic::Absent, NearbyTriptych::Absent),
         )
     }
@@ -94,23 +99,31 @@ impl VesselStage {
                 }
             }
         }
+        self.foundry.drain_completed(|done| {
+            let (done_id, done_sig, batch) = done.into_parts();
+            let uploaded = match self.hulls.remove(&done_id) {
+                Some((_, prev)) => surface.replace_mesh(&*prev, &batch),
+                None => surface.upload_mesh(&batch),
+            };
+            self.hulls.insert(done_id, (done_sig, uploaded));
+        });
         let id = blueprint.identity();
         if id.assigned() {
             let stationary = pose.stationary();
             let sig = HullSignature::new(blueprint.hull_fingerprint(), stationary);
-            let stale = self.hulls.get(&id).is_none_or(|(cached, _)| *cached != sig);
+            let cached_entry = self.hulls.get(&id).map(|(cached, _)| *cached);
+            let stale = cached_entry.is_none_or(|cached| cached != sig);
             if stale {
-                self.scratch.clear();
-                if stationary {
-                    blueprint.emit_stationary_hull(&mut self.scratch);
+                if HullMeshDeck::should_async(blueprint, cached_entry.is_some()) {
+                    self.foundry.dispatch_async(id, sig, blueprint);
                 } else {
-                    blueprint.emit_local_hull(&mut self.scratch);
+                    let batch = self.foundry.build_sync(sig, blueprint);
+                    let uploaded = match self.hulls.remove(&id) {
+                        Some((_, prev)) => surface.replace_mesh(&*prev, batch),
+                        None => surface.upload_mesh(batch),
+                    };
+                    self.hulls.insert(id, (sig, uploaded));
                 }
-                let uploaded = match self.hulls.remove(&id) {
-                    Some((_, prev)) => surface.replace_mesh(&*prev, &self.scratch),
-                    None => surface.upload_mesh(&self.scratch),
-                };
-                self.hulls.insert(id, (sig, uploaded));
             }
             self.instances.push((id, pose.model_matrix()));
             if !stationary {

@@ -81,6 +81,10 @@ impl ColumnScan {
         &self.solid
     }
 
+    pub fn overhead_clear(&self) -> &[bool] {
+        &self.overhead_clear
+    }
+
     pub fn sky_alpha(&self) -> &[u8] {
         &self.sky_alpha
     }

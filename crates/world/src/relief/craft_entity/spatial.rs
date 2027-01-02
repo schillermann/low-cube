@@ -93,27 +93,57 @@ impl<'a> PosedHull<'a> {
 
     pub(crate) fn medium_at_world(self, world_pt: Vec3) -> Option<BlockMedium> {
         let local = self.pose.local_point_of(world_pt);
+        let spatial = self.blueprint.spatial();
+        if !spatial.encloses_point(local) {
+            return None;
+        }
         let (car_u, car_v, car_elev) = (local.x + 0.25, local.z + 0.25, local.y);
         let (cu, cv) = GridCell::at_planar(car_u, car_v).feed_coordinates(|gu, gv| (gu, gv));
         let lift = self.blueprint.wheel_ground_lift();
-        self.blueprint
-            .parts()
-            .iter()
-            .rev()
-            .find_map(|part| part.hit_medium_at((car_u, car_v), (cu, cv), car_elev, lift))
+        let mut hit = None;
+        spatial.visit_region(
+            self.blueprint.parts(),
+            (cu - 1, cu + 1),
+            (cv - 1, cv + 1),
+            |part| {
+                if let Some(med) = part.hit_medium_at((car_u, car_v), (cu, cv), car_elev, lift) {
+                    hit = Some(med);
+                }
+                false
+            },
+        );
+        hit
     }
 
     pub(crate) fn touches_world_floor(self, cell_floor_world: Vec3) -> bool {
         let local = self.pose.local_point_of(cell_floor_world);
+        let spatial = self.blueprint.spatial();
+        if !spatial.encloses_point(local) {
+            return false;
+        }
         let (car_u, car_v, car_floor) = (local.x + 0.25, local.z + 0.25, local.y);
+        let (cu, cv) = GridCell::at_planar(car_u, car_v).feed_coordinates(|gu, gv| (gu, gv));
         let lift = self.blueprint.wheel_ground_lift();
-        self.blueprint.parts().iter().any(|part| {
-            let Some((floor_h, _)) = part.any_ceiling(lift) else { return false };
-            let mut b = (0, 0, 0, 0);
-            part.expand_span((1, 0, 0, 1), &mut b);
-            let (px, py) = GridCell::new(b.0 + b.1, b.2 + b.3).center();
-            (car_u - px).abs() + (car_v - py).abs() <= 0.65 && (car_floor - floor_h).abs() <= 0.62
-        })
+        let mut touched = false;
+        spatial.visit_region(
+            self.blueprint.parts(),
+            (cu - 2, cu + 2),
+            (cv - 2, cv + 2),
+            |part| {
+                let Some((floor_h, _)) = part.any_ceiling(lift) else { return false };
+                let mut b = (0, 0, 0, 0);
+                part.expand_span((1, 0, 0, 1), &mut b);
+                let (px, py) = GridCell::new(b.0 + b.1, b.2 + b.3).center();
+                if (car_u - px).abs() + (car_v - py).abs() <= 0.65
+                    && (car_floor - floor_h).abs() <= 0.62
+                {
+                    touched = true;
+                    return true;
+                }
+                false
+            },
+        );
+        touched
     }
 
     pub(crate) fn targets_helm(self, hit_world: Vec3, ray: SurfaceSightRay) -> bool {

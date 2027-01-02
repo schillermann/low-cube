@@ -90,7 +90,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     let stride = Vec3::new(0.25, 0.0, 0.0);
 
     let latched_order = DeckOrder::new(stride, 0.0, true, false);
-    let latched_boots = MagBootLock::standby().engage_cabin(Some(0.0), Vec3::Y, false, 0.0, 0.0);
+    let latched_boots = MagBootLock::standby().engage_cabin(Some(0.0), Vec3::Y, 0.0, 0.0);
     let latched_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(latched_order, Vec3::Y), &field, latched_order),
         latched_boots,
@@ -102,7 +102,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     assert!((pos.x - 0.25).abs() < 1e-4 && vel.length() < 1e-5, "Latched mag-boots must walk without floating");
 
     let kick_order = DeckOrder::new(Vec3::ZERO, 1.0, true, false);
-    let kick_boots = latched_boots.engage_cabin(Some(0.0), Vec3::Y, true, 0.0, 0.0);
+    let kick_boots = latched_boots.disarm().engage_cabin(Some(0.0), Vec3::Y, 0.0, 0.0);
     let kick_motion = MagBootDeck::new(
         InertialDeck::new(BallisticFloat::new(kick_order, Vec3::Y), &field, kick_order),
         kick_boots,
@@ -111,7 +111,7 @@ fn test_mag_boots_latch_in_zero_g_and_kick_off_on_space() {
     let (kick_pos, kick_vel, _) = kick_motion
         .advance(CabinState::new(Vec3::ZERO, Vec3::ZERO, Vec3::Y), 0.1)
         .transfer(|p, v, u| (p, v, u));
-    assert!(kick_vel.y > 0.5 && kick_pos.y > 0.0, "Space kick-off must release mag-boots into 0g float");
+    assert!(kick_vel.y > 0.5 && kick_pos.y > 0.0, "Disarming mag-boots then pressing Space must kick off into 0g float");
 }
 
 #[test]

@@ -1,10 +1,10 @@
 use glam::Vec3;
 use engine::{
-    DarkCavityField, OccludedLightField, PointLightCluster, RadianceAnchor, RadianceVolume,
-    SkyColumnField, VoxelOcclusion,
+    PointLightCluster, RadianceAnchor, RadianceLoom, RadianceVolume, VoxelOcclusion,
 };
 use world::{MeadowRing, PlanetaryWorld};
 use crate::surface::PlatformSurface;
+use super::frame_probe::FrameProbe;
 
 /// Adapts a `PlanetaryWorld` into a `VoxelOcclusion` source for 3D radiance baking (`2` private fields).
 pub struct WorldOcclusion<'a> {
@@ -43,21 +43,27 @@ impl VoxelOcclusion for WorldOcclusion<'_> {
     }
 }
 
-/// Dirty-tracked `32³` scene radiance cache uploading to `PlatformSurface` only on changes (`3` private fields).
+/// Dirty-tracked `32³` scene radiance cache uploading to `PlatformSurface` via async worker (`4` private fields).
 pub struct SceneRadiance {
     volume: RadianceVolume,
+    loom: RadianceLoom,
     world_revision: u64,
     uploaded_revision: u64,
 }
 
 impl SceneRadiance {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub fn new(volume: RadianceVolume, world_revision: u64, uploaded_revision: u64) -> Self {
-        Self { volume, world_revision, uploaded_revision }
+    pub fn new(
+        volume: RadianceVolume,
+        loom: RadianceLoom,
+        world_revision: u64,
+        uploaded_revision: u64,
+    ) -> Self {
+        Self { volume, loom, world_revision, uploaded_revision }
     }
 
     pub fn dormant() -> Self {
-        Self::new(RadianceVolume::dormant(), 1, 0)
+        Self::new(RadianceVolume::dormant(), RadianceLoom::spawned(), 1, 0)
     }
 
     pub fn mark_world_changed(&mut self) {
@@ -72,8 +78,7 @@ impl SceneRadiance {
         lights: &PointLightCluster,
     ) -> RadianceAnchor {
         let occlusion = WorldOcclusion::new(world, viewer);
-        let field = OccludedLightField::new(SkyColumnField::new(DarkCavityField::new()), lights);
-        self.volume.refresh(viewer, self.world_revision, &occlusion, &field);
+        self.volume.refresh_async(viewer, self.world_revision, &occlusion, lights, &mut self.loom);
         if self.volume.revision() != self.uploaded_revision {
             surface.upload_radiance_volume(self.volume.texels());
             self.uploaded_revision = self.volume.revision();
@@ -92,16 +97,17 @@ impl SceneRadiance {
     }
 }
 
-/// Cohesive local terrain ring and 3D radiance cache keeping `ShadedScenePass` within 4 fields (`2` private fields).
+/// Cohesive local terrain ring, 3D radiance cache, and frame probe keeping `ShadedScenePass` within 4 fields (`3` fields).
 pub struct LocalRadianceRing {
     meadow: MeadowRing,
     radiance: SceneRadiance,
+    probe: FrameProbe,
 }
 
 impl LocalRadianceRing {
     /// Primary constructor doing nothing except assigning arguments to fields.
     pub fn new(meadow: MeadowRing, radiance: SceneRadiance) -> Self {
-        Self { meadow, radiance }
+        Self { meadow, radiance, probe: FrameProbe::from_cli() }
     }
 
     pub fn meadow_mut(&mut self) -> &mut MeadowRing {
@@ -110,6 +116,10 @@ impl LocalRadianceRing {
 
     pub fn radiance_mut(&mut self) -> &mut SceneRadiance {
         &mut self.radiance
+    }
+
+    pub fn probe_mut(&mut self) -> &mut FrameProbe {
+        &mut self.probe
     }
 }
 

@@ -70,12 +70,6 @@ impl<F> ZeroGFlight<F> {
                 self.cue.release_jetpack();
                 self.trajectory = self.trajectory.with_anchor(surface_vel);
                 let rel_v = velocity - surface_vel;
-                if up_kick {
-                    self.boots = self.boots.release_contact();
-                    let next_v = surface_vel + hull_normal * push_speed + g_dv;
-                    let delta = (velocity + next_v) * (0.5 * dt);
-                    return EvaHullGuard::new(hull_normal, world).step_clear(position, delta, next_v);
-                }
                 self.boots = self.boots.engage_exterior(hull_normal, clearance, rel_v.dot(hull_normal));
                 if !self.boots.active_contact() {
                     let next_v = velocity + g_dv;
@@ -85,7 +79,7 @@ impl<F> ZeroGFlight<F> {
                 let (base_pos, delta, next_v) = self.boots.step_exterior(
                     position, velocity, stride, hull_normal, surface_vel, standoff_target, dt,
                 );
-                EvaHullGuard::new(hull_normal, world).step_clear(base_pos, delta, next_v)
+                EvaHullGuard::new(hull_normal, world).step_mag_clear(base_pos, delta, next_v)
             }
             EvaContact::Handhold { away_normal, surface_vel } => {
                 self.trajectory = self.trajectory.with_anchor(surface_vel);

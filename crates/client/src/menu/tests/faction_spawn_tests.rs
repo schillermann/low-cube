@@ -4,11 +4,11 @@ use winit::keyboard::KeyCode;
 use world::{BodyId, CosmicFrame, FactionOrigin, SatchelManifest};
 use crate::avatar::{Avatar, PlanetaryAvatar};
 use crate::menu::{
-    EscapeMenu, ModalDirective, ModalKeyboard, ModalPointer, SavedWorldStudio, ScreenPoint,
-    WorldLayout,
+    EscapeMenu, ModalDirective, ModalKeyboard, ModalPointer, ModalStage, SavedWorldStudio,
+    ScreenPoint, WorldLayout, WorldStudio,
 };
 use crate::world_vault::{DiskWorldVault, RealmPort, WallEpoch, WorldArchive};
-use super::FakeSurface;
+use super::{FakeSurface, QuadCapture};
 
 fn temp_faction_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -155,5 +155,48 @@ fn test_multiplayer_first_join_selects_and_locks_guest_faction_on_server() {
         locked_rec.frame(),
         CosmicFrame::Body(BodyId::MARS),
         "Returning multiplayer guest must remain locked to their first-join faction (MIR)"
+    );
+}
+
+#[test]
+fn test_faction_showcase_renders_banner_and_hides_extra_world_options_behind_toggle() {
+    let surface = FakeSurface::active();
+    let mut avatar = PlanetaryAvatar::at(Vec3::new(0.0, 9.0, 0.0));
+    let mut menu = EscapeMenu::opened_on_worlds(Box::new(WorldStudio::empty()));
+    let layout = WorldLayout::new();
+
+    // Default Create World screen renders Faction Showcase (banner + rocket backdrop)
+    let mut utn_ui = QuadCapture::empty();
+    menu.emit_ui(&avatar, &mut utn_ui);
+    assert!(utn_ui.count() > 100, "Faction showcase must render banner, crest, rocket, and controls");
+
+    // Switching faction via ArrowRight changes the showcase to MIR
+    assert_eq!(menu.handle_key(KeyCode::ArrowRight, false, &surface, &mut avatar), ModalDirective::ContinueSession);
+    let mut mir_ui = QuadCapture::empty();
+    menu.emit_ui(&avatar, &mut mir_ui);
+    assert_ne!(utn_ui.count(), mir_ui.count(), "Each faction showcase must emit its own rocket and banner geometry");
+
+    // Typing while on the Faction Showcase is ignored until WORLD OPTIONS is opened
+    menu.handle_text("IGNORED");
+    let opt_btn = layout.options_button();
+    menu.move_cursor(ScreenPoint::new(opt_btn.center_x(), opt_btn.center_y()));
+    assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
+
+    let mut options_ui = QuadCapture::empty();
+    menu.emit_ui(&avatar, &mut options_ui);
+    assert!(
+        options_ui.count() < mir_ui.count() / 2,
+        "Opening WORLD OPTIONS must swap 3D spacecraft showcase for name/size/seed fields"
+    );
+
+    // Clicking BACK inside WORLD OPTIONS returns to Faction Showcase without leaving creation
+    let back_btn = layout.create_back_button();
+    menu.move_cursor(ScreenPoint::new(back_btn.center_x(), back_btn.center_y()));
+    assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
+    let mut returned_ui = QuadCapture::empty();
+    menu.emit_ui(&avatar, &mut returned_ui);
+    assert!(
+        returned_ui.count() > options_ui.count() * 2,
+        "BACK from WORLD OPTIONS must return to the 3D MIR spacecraft showcase"
     );
 }

@@ -119,14 +119,13 @@ impl MagBootLock {
         self,
         clearance: Option<f32>,
         world_hull_up: Vec3,
-        jump_kick: bool,
         fictitious_accel_sq: f32,
         normal_vel: f32,
     ) -> Self {
         if !self.armed() {
             return Self::disengaged();
         }
-        if jump_kick || fictitious_accel_sq >= MAG_LOCK_MIN_ACCEL_SQ {
+        if fictitious_accel_sq >= MAG_LOCK_MIN_ACCEL_SQ {
             return self.release_contact();
         }
         let Some(h) = clearance else {
@@ -230,20 +229,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cabin_mag_boots_latch_capture_and_release_on_kick() {
+    fn cabin_mag_boots_latch_capture_and_yield_to_thrust() {
         let armed = MagBootLock::standby();
-        let latched = armed.engage_cabin(Some(0.0), Vec3::Y, false, 0.0, 0.0);
+        let latched = armed.engage_cabin(Some(0.0), Vec3::Y, 0.0, 0.0);
         assert!(latched.latched());
         assert_eq!(latched.hud_status(true), SuitBootsState::Locked);
 
-        let kicked = latched.engage_cabin(Some(0.0), Vec3::Y, true, 0.0, 0.0);
-        assert!(kicked.armed() && !kicked.latched());
-        assert_eq!(kicked.hud_status(true), SuitBootsState::Armed);
+        let disarmed = latched.disarm();
+        assert!(!disarmed.armed() && !disarmed.latched());
+        assert_eq!(disarmed.hud_status(true), SuitBootsState::Off);
 
-        let thrust = armed.engage_cabin(Some(0.0), Vec3::Y, false, 96.0, 0.0);
+        let thrust = armed.engage_cabin(Some(0.0), Vec3::Y, 96.0, 0.0);
         assert!(!thrust.latched() && !thrust.active_contact());
 
-        let capturing = armed.engage_cabin(Some(0.8), Vec3::Y, false, 0.0, 0.1);
+        let capturing = armed.engage_cabin(Some(0.8), Vec3::Y, 0.0, 0.1);
         assert!(capturing.active_contact() && !capturing.latched());
         let (_, vel, _) = capturing.step_cabin(Vec3::new(0.0, 0.8, 0.0), Vec3::ZERO, 0.1, || {
             (Vec3::new(0.0, 0.8, 0.0), Vec3::new(0.5, 0.0, 0.0), Vec3::Y)

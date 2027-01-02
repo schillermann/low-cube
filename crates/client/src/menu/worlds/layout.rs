@@ -69,46 +69,54 @@ impl WorldLayout {
         ScreenBounds::new(0.02, -0.64, 0.60, -0.52)
     }
 
-    pub fn name_field(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.60, 0.34, 0.34, 0.44)
-    }
-
-    pub fn clear_name_button(&self) -> ScreenBounds {
-        ScreenBounds::new(0.38, 0.34, 0.60, 0.44)
-    }
-
     pub fn faction_button(&self, slot: usize) -> ScreenBounds {
         let step = 0.305;
         let left = -0.60 + (slot as f32) * step;
-        ScreenBounds::new(left, 0.14, left + 0.285, 0.24)
+        ScreenBounds::new(left, 0.36, left + 0.285, 0.46)
+    }
+
+    pub fn showcase_panel(&self) -> ScreenBounds {
+        ScreenBounds::new(-0.60, -0.26, 0.60, 0.32)
+    }
+
+    pub fn name_field(&self) -> ScreenBounds {
+        ScreenBounds::new(-0.60, 0.24, 0.34, 0.35)
+    }
+
+    pub fn clear_name_button(&self) -> ScreenBounds {
+        ScreenBounds::new(0.38, 0.24, 0.60, 0.35)
     }
 
     pub fn size_prev_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.60, -0.11, -0.42, -0.01)
+        ScreenBounds::new(-0.60, 0.02, -0.42, 0.13)
     }
 
     pub fn size_readout(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.38, -0.11, 0.38, -0.01)
+        ScreenBounds::new(-0.38, 0.02, 0.38, 0.13)
     }
 
     pub fn size_next_button(&self) -> ScreenBounds {
-        ScreenBounds::new(0.42, -0.11, 0.60, -0.01)
+        ScreenBounds::new(0.42, 0.02, 0.60, 0.13)
     }
 
     pub fn seed_field(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.60, -0.31, 0.26, -0.21)
+        ScreenBounds::new(-0.60, -0.20, 0.26, -0.09)
     }
 
     pub fn random_seed_button(&self) -> ScreenBounds {
-        ScreenBounds::new(0.30, -0.31, 0.60, -0.21)
+        ScreenBounds::new(0.30, -0.20, 0.60, -0.09)
     }
 
     pub fn create_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.60, -0.49, 0.60, -0.37)
+        ScreenBounds::new(-0.60, -0.46, 0.60, -0.33)
+    }
+
+    pub fn options_button(&self) -> ScreenBounds {
+        ScreenBounds::new(-0.60, -0.63, -0.02, -0.51)
     }
 
     pub fn create_back_button(&self) -> ScreenBounds {
-        ScreenBounds::new(-0.34, -0.64, 0.34, -0.53)
+        ScreenBounds::new(0.02, -0.63, 0.60, -0.51)
     }
 
     pub(super) fn select_roster(&self, pointer: ScreenPoint, paged: bool) -> RosterChoice {

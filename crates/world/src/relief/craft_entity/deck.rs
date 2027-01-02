@@ -113,30 +113,39 @@ impl DeckFrame {
             return None;
         }
         let local = pose.local_point_of(world_pos);
+        let spatial = blueprint.spatial();
+        let foot_y = local.y - player_height;
+        if (!spatial.encloses_point(local) && !spatial.encloses_point(local - Vec3::Y * player_height))
+            || foot_y > spatial.max_y() + 3.0
+        {
+            return None;
+        }
         let (u, v) = (local.x + 0.25, local.z + 0.25);
         let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|gu, gv| (gu, gv));
-        let foot_y = local.y - player_height;
         let lift = blueprint.wheel_ground_lift();
         let mut deck_below = false;
         let mut in_hatch_threshold = false;
-        let mut max_ceil = f32::NEG_INFINITY;
-        for part in blueprint.parts() {
-            if let Some((_, ceil_h)) = part.any_ceiling(lift) {
-                max_ceil = max_ceil.max(ceil_h);
-            }
-            if part.block_medium() == crate::block::BlockMedium::BoardingLadder {
-                continue;
-            }
-            if part.covers_hatch_cell((cu, cv), local.y, lift) {
-                in_hatch_threshold = true;
-            }
-            if let Some((floor_h, _)) = part.cell_top_at(cu, cv, lift) {
-                if floor_h <= foot_y + 0.75 {
-                    deck_below = true;
+        spatial.visit_region(
+            blueprint.parts(),
+            (cu - 1, cu + 1),
+            (cv - 1, cv + 1),
+            |part| {
+                if part.block_medium() == crate::block::BlockMedium::BoardingLadder {
+                    return false;
                 }
-            }
-        }
-        if !deck_below || in_hatch_threshold || foot_y > max_ceil + 3.0 {
+                if part.covers_hatch_cell((cu, cv), local.y, lift) {
+                    in_hatch_threshold = true;
+                    return true;
+                }
+                if let Some((floor_h, _)) = part.cell_top_at(cu, cv, lift) {
+                    if floor_h <= foot_y + 0.75 {
+                        deck_below = true;
+                    }
+                }
+                false
+            },
+        );
+        if !deck_below || in_hatch_threshold {
             return None;
         }
         Some(Self::with_dynamics(blueprint.identity(), pose, local, dynamics))
@@ -182,7 +191,8 @@ impl<'a> HullVolume<'a> {
     /// Returns whether `local_point` lies inside the approach corridor of an open airlock hatch.
     pub fn open_hatch_approach(&self, local_point: Vec3) -> bool {
         let spatial = self.blueprint.spatial();
-        if !spatial.encloses_point(local_point) {
+        let reach = Vec3::splat(4.2);
+        if !spatial.overlaps_box(local_point - reach, local_point + reach) {
             return false;
         }
         let (u, v) = (local_point.x + 0.25, local_point.z + 0.25);
@@ -191,8 +201,8 @@ impl<'a> HullVolume<'a> {
         let mut hit = false;
         spatial.visit_region(
             self.blueprint.parts(),
-            (cu - 2, cu + 2),
-            (cv - 2, cv + 2),
+            (cu - 9, cu + 9),
+            (cv - 9, cv + 9),
             |part| {
                 if super::super::PartFootprint::new(part).open_hatch_approach((u, v), local_point.y, lift) {
                     hit = true;

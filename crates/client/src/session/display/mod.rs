@@ -1,6 +1,8 @@
 mod allowance;
 mod crane_terminal;
 mod digital_screen;
+mod frame_probe;
+mod hull_worker;
 mod launch_monitor;
 mod pass;
 mod radiance;

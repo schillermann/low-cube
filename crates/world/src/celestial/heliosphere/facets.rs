@@ -144,6 +144,12 @@ impl TerrainMesh for HeliosphereWorld {
         let sun_dir = (spin.apparent_sun_center(sun.center(), viewer.as_dvec3()) - viewer.as_dvec3())
             .as_vec3()
             .normalize_or_zero();
+        let mut earth_lights = Vec::new();
+        if earth_centered && !earth_voxel_active {
+            crate::PlanetaryWorld::collect_medium_sites(&self.earth, crate::BlockMedium::CabinLight, &mut earth_lights);
+            crate::PlanetaryWorld::collect_medium_sites(&self.earth, crate::BlockMedium::LaserBeacon, &mut earth_lights);
+            crate::PlanetaryWorld::collect_medium_sites(&self.earth, crate::BlockMedium::ArcFurnace, &mut earth_lights);
+        }
         for snap in snaps {
             match snap.nature() {
                 SurfaceNature::GasGiant { .. } => {
@@ -151,7 +157,7 @@ impl TerrainMesh for HeliosphereWorld {
                 }
                 SurfaceNature::Homeworld => {
                     OrbitalEarthShell::new(snap, spin, sun_dir, earth_centered)
-                        .emit(viewer, earth_voxel_active, target);
+                        .emit(viewer, earth_voxel_active, &earth_lights, target);
                 }
                 _ => {
                     CosmicBodyCube::new(snap, spin).emit_for_viewer(viewer, uploaded_ids, target);

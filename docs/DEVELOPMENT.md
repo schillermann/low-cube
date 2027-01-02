@@ -68,6 +68,10 @@ Launch directly from the repository root using `cargo`:
 
   # Low gravity world with double-sized World-Cube
   cargo run -p client -- --gravity 5 --size 2
+
+  # Enable per-second FPS & frame-spike telemetry logging to reports/frame_profile.log
+  cargo run -p client -- --profile
+  cargo run --release -p client -- --profile
   ```
   *See the [Server & Game Settings Guide](SETTINGS.md) for full configuration options.*
 

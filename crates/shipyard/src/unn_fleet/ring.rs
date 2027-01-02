@@ -3,19 +3,19 @@ use world::VehiclePart;
 use crate::hull_cell::HullCell;
 
 /// Focused 1-method contract for composable UNN Earth-built spacecraft hull section stages.
-pub(super) trait UnnSection {
+pub(crate) trait UnnSection {
     fn assemble(&self, parts: &mut Vec<VehiclePart>);
 }
 
 /// Shared UNN chemical propulsion skirt mounting main bell, landing struts, faired belly optic, and ladder (`2` fields).
-pub(super) struct ChemicalSkirt {
+pub(crate) struct ChemicalSkirt {
     ladder_top_layer: i32,
     belly_coat: SurfaceCoat,
 }
 
 impl ChemicalSkirt {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(ladder_top_layer: i32, belly_coat: SurfaceCoat) -> Self {
+    pub(crate) const fn new(ladder_top_layer: i32, belly_coat: SurfaceCoat) -> Self {
         Self { ladder_top_layer, belly_coat }
     }
 }
@@ -45,13 +45,13 @@ impl UnnSection for ChemicalSkirt {
 }
 
 /// Composite `UnnSection` assembling an ordered slice of structural stages (`1` field).
-pub(super) struct UnnStages<'a> {
+pub(crate) struct UnnStages<'a> {
     sections: &'a [&'a dyn UnnSection],
 }
 
 impl<'a> UnnStages<'a> {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(sections: &'a [&'a dyn UnnSection]) -> Self {
+    pub(crate) const fn new(sections: &'a [&'a dyn UnnSection]) -> Self {
         Self { sections }
     }
 }
@@ -66,18 +66,18 @@ impl UnnSection for UnnStages<'_> {
 
 /// Immutable single-layer UNN octagonal hull ring stencil using Earth-native `AlloyHull` (`2` fields).
 #[derive(Clone, Copy)]
-pub(super) struct UnnHullRing {
+pub(crate) struct UnnHullRing {
     layer: i32,
     radius: i32,
 }
 
 impl UnnHullRing {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(layer: i32, radius: i32) -> Self {
+    pub(crate) const fn new(layer: i32, radius: i32) -> Self {
         Self { layer, radius }
     }
 
-    pub(super) fn part(
+    pub(crate) fn part(
         ox: i32,
         oy: i32,
         layer: i32,
@@ -88,7 +88,7 @@ impl UnnHullRing {
         HullCell::new(ox, oy, layer).part(arch, heading, medium)
     }
 
-    pub(super) fn coated_part(
+    pub(crate) fn coated_part(
         ox: i32,
         oy: i32,
         layer: i32,
@@ -100,7 +100,7 @@ impl UnnHullRing {
         HullCell::new(ox, oy, layer).coated(arch, heading, medium, coat)
     }
 
-    pub(super) fn coated(
+    pub(crate) fn coated(
         ox: i32,
         oy: i32,
         layer: i32,
@@ -111,7 +111,7 @@ impl UnnHullRing {
         HullCell::new(ox, oy, layer).alloy(arch, heading, coat)
     }
 
-    pub(super) fn push_walls(self, parts: &mut Vec<VehiclePart>, arch: MoldArchetype, coat: SurfaceCoat) {
+    pub(crate) fn push_walls(self, parts: &mut Vec<VehiclePart>, arch: MoldArchetype, coat: SurfaceCoat) {
         let (l, r, span) = (self.layer, self.radius, self.radius - 1);
         for oy in -span..=span {
             parts.push(Self::coated(-r, oy, l, arch, WedgeHeading::West, coat));
@@ -123,7 +123,7 @@ impl UnnHullRing {
         }
     }
 
-    pub(super) fn push_chamfers(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
+    pub(crate) fn push_chamfers(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
         let (l, r) = (self.layer, self.radius);
         parts.push(Self::coated(-r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::North, coat));
         parts.push(Self::coated(r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::West, coat));
@@ -131,7 +131,7 @@ impl UnnHullRing {
         parts.push(Self::coated(-r, r, l, MoldArchetype::VerticalChamfer, WedgeHeading::East, coat));
     }
 
-    pub(super) fn push_corner_rcs(self, parts: &mut Vec<VehiclePart>) {
+    pub(crate) fn push_corner_rcs(self, parts: &mut Vec<VehiclePart>) {
         let (l, r) = (self.layer, self.radius);
         parts.push(Self::part(-r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::North, BlockMedium::RocketNozzle));
         parts.push(Self::part(r, -r, l, MoldArchetype::VerticalChamfer, WedgeHeading::West, BlockMedium::RocketNozzle));
@@ -139,7 +139,7 @@ impl UnnHullRing {
         parts.push(Self::part(-r, r, l, MoldArchetype::VerticalChamfer, WedgeHeading::East, BlockMedium::RocketNozzle));
     }
 
-    pub(super) fn push_steep_corners(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
+    pub(crate) fn push_steep_corners(self, parts: &mut Vec<VehiclePart>, coat: SurfaceCoat) {
         let (l, r) = (self.layer, self.radius);
         parts.push(Self::coated(-r, -r, l, MoldArchetype::SteepCornerWedge, WedgeHeading::North, coat));
         parts.push(Self::coated(r, -r, l, MoldArchetype::SteepCornerWedge, WedgeHeading::West, coat));
@@ -147,7 +147,7 @@ impl UnnHullRing {
         parts.push(Self::coated(-r, r, l, MoldArchetype::SteepCornerWedge, WedgeHeading::East, coat));
     }
 
-    pub(super) fn push_wedges(
+    pub(crate) fn push_wedges(
         self,
         parts: &mut Vec<VehiclePart>,
         arch: MoldArchetype,
@@ -165,7 +165,7 @@ impl UnnHullRing {
         }
     }
 
-    pub(super) fn push_hollow_r1(self, parts: &mut Vec<VehiclePart>, body_coat: SurfaceCoat, front_center: SurfaceCoat) {
+    pub(crate) fn push_hollow_r1(self, parts: &mut Vec<VehiclePart>, body_coat: SurfaceCoat, front_center: SurfaceCoat) {
         let l = self.layer;
         parts.push(Self::coated(0, 1, l, MoldArchetype::HullPlate, WedgeHeading::North, front_center));
         parts.push(Self::coated(0, -1, l, MoldArchetype::HullPlate, WedgeHeading::South, body_coat));
@@ -174,7 +174,7 @@ impl UnnHullRing {
         Self::new(l, 1).push_chamfers(parts, body_coat);
     }
 
-    pub(super) fn push_cockpit_interior(parts: &mut Vec<VehiclePart>, floor_layer: i32, hatch: BlockMedium) {
+    pub(crate) fn push_cockpit_interior(parts: &mut Vec<VehiclePart>, floor_layer: i32, hatch: BlockMedium) {
         parts.push(Self::part(0, 0, floor_layer, MoldArchetype::FullCube, WedgeHeading::East, BlockMedium::CrashCouch));
         parts.push(Self::part(
             0, -2, floor_layer, HatchForm::FloorPocket.sealed_archetype(), WedgeHeading::South, hatch,

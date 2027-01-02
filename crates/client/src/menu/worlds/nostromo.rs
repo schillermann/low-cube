@@ -8,6 +8,7 @@ use crate::menu::nostromo_button::{
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{WorldSlug, WorldSpec};
 use super::draft::WorldDraft;
+use super::faction_stage::FactionShowcase;
 use super::focus::RosterFocus;
 use super::layout::WorldLayout;
 
@@ -107,19 +108,34 @@ impl<'a> CreateWorldNostromo<'a> {
 
     pub(super) fn emit(self, frame: &LimbFrame, target: &mut dyn MeshTarget) {
         let layout = WorldLayout::new();
+        if self.draft.options_open() {
+            self.emit_world_options(layout, frame, target);
+        } else {
+            self.emit_faction_showcase(layout, frame, target);
+        }
 
-        let (nx, ny) = point_to_tablet(-0.13, 0.48);
-        DaylightInk::new(SlabInk::meta(MUTED_BLUE)).center("WORLD NAME", nx, ny, frame, target);
-        NostromoField::new(layout.name_field(), &self.draft.name_caption(), self.draft.name_focused())
-            .emit(COBALT, ICE_BLUE, frame, target);
-        let clear_b = layout.clear_name_button();
-        NostromoButton::new("", "CLEAR", clear_b, HAZARD_RED, NostromoStyle::Hazard)
-            .emit(frame, clear_b.contains(self.pointer), false, target);
+        let create_b = layout.create_button();
+        NostromoButton::new("", "CREATE WORLD", create_b, COBALT, NostromoStyle::Hero)
+            .emit(frame, create_b.contains(self.pointer), true, target);
 
+        let opt_b = layout.options_button();
+        let opt_label = if self.draft.options_open() { "FACTION VIEW" } else { "WORLD OPTIONS" };
+        let opt_accent = if self.draft.options_open() { AMBER } else { COBALT };
+        NostromoButton::new("", opt_label, opt_b, opt_accent, NostromoStyle::Command)
+            .emit(frame, opt_b.contains(self.pointer), self.draft.options_open(), target);
+
+        let back_b = layout.create_back_button();
+        NostromoButton::new("", "BACK", back_b, COBALT, NostromoStyle::Command)
+            .emit(frame, back_b.contains(self.pointer), false, target);
+    }
+
+    fn emit_faction_showcase(
+        &self,
+        layout: WorldLayout,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
         let selected = self.draft.faction();
-        let (_, fy) = point_to_tablet(0.0, 0.27);
-        DaylightInk::new(SlabInk::meta(MUTED_BLUE))
-            .center("FACTION (LOCKED ON START)", 0.0, fy, frame, target);
         for (slot, faction) in FactionOrigin::all().into_iter().enumerate() {
             let bounds = layout.faction_button(slot);
             let active = faction == selected;
@@ -128,11 +144,30 @@ impl<'a> CreateWorldNostromo<'a> {
             NostromoButton::new("", faction.tag(), bounds, accent, style)
                 .emit(frame, bounds.contains(self.pointer), active, target);
         }
-        let (_, fcy) = point_to_tablet(0.0, 0.09);
-        let spawn_line = format!("{} // {}", selected.title(), selected.spawn_caption());
-        DaylightInk::new(SlabInk::meta(AMBER)).center(&spawn_line, 0.0, fcy, frame, target);
+        let summary = self.draft.options_summary();
+        FactionShowcase::new(selected, layout.showcase_panel(), &summary).emit(frame, target);
+    }
 
-        let (_, sy) = point_to_tablet(0.0, 0.02);
+    fn emit_world_options(
+        &self,
+        layout: WorldLayout,
+        frame: &LimbFrame,
+        target: &mut dyn MeshTarget,
+    ) {
+        let selected = self.draft.faction();
+        let (_, fy) = point_to_tablet(0.0, 0.44);
+        let header = format!("WORLD OPTIONS // {} ({})", selected.tag(), selected.spawn_caption());
+        DaylightInk::new(SlabInk::meta(AMBER)).center(&header, 0.0, fy, frame, target);
+
+        let (nx, ny) = point_to_tablet(-0.13, 0.38);
+        DaylightInk::new(SlabInk::meta(MUTED_BLUE)).center("WORLD NAME", nx, ny, frame, target);
+        NostromoField::new(layout.name_field(), &self.draft.name_caption(), self.draft.name_focused())
+            .emit(COBALT, ICE_BLUE, frame, target);
+        let clear_b = layout.clear_name_button();
+        NostromoButton::new("", "CLEAR", clear_b, HAZARD_RED, NostromoStyle::Hazard)
+            .emit(frame, clear_b.contains(self.pointer), false, target);
+
+        let (_, sy) = point_to_tablet(0.0, 0.16);
         DaylightInk::new(SlabInk::meta(MUTED_BLUE)).center("WORLD SIZE", 0.0, sy, frame, target);
         let prev_b = layout.size_prev_button();
         NostromoButton::new("", "<", prev_b, COBALT, NostromoStyle::Command)
@@ -144,20 +179,12 @@ impl<'a> CreateWorldNostromo<'a> {
         NostromoButton::new("", ">", next_b, COBALT, NostromoStyle::Command)
             .emit(frame, next_b.contains(self.pointer), false, target);
 
-        let (sx, sdy) = point_to_tablet(-0.17, -0.18);
+        let (sx, sdy) = point_to_tablet(-0.17, -0.06);
         DaylightInk::new(SlabInk::meta(MUTED_BLUE)).center("WORLD SEED", sx, sdy, frame, target);
         NostromoField::new(layout.seed_field(), &self.draft.seed_caption(), self.draft.seed_focused())
             .emit(COBALT, ICE_BLUE, frame, target);
         let rand_b = layout.random_seed_button();
         NostromoButton::new("", "RANDOM", rand_b, AMBER, NostromoStyle::Command)
             .emit(frame, rand_b.contains(self.pointer), false, target);
-
-        let create_b = layout.create_button();
-        NostromoButton::new("", "CREATE WORLD", create_b, COBALT, NostromoStyle::Hero)
-            .emit(frame, create_b.contains(self.pointer), true, target);
-
-        let back_b = layout.create_back_button();
-        NostromoButton::new("", "BACK", back_b, COBALT, NostromoStyle::Command)
-            .emit(frame, back_b.contains(self.pointer), false, target);
     }
 }

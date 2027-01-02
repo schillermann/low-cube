@@ -98,7 +98,6 @@ impl ShipDeckFrame {
         let next_boots = boots.engage_cabin(
             deck_clearance,
             hull_up_world,
-            order.jump_active(),
             static_accel_sq,
             local_vel.y,
         );

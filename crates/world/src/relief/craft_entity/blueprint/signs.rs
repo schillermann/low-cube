@@ -1,4 +1,4 @@
-use crate::block::{BlockMedium, GridCell, WallDisplayMesh};
+use crate::block::{GridCell, WallDisplayMesh};
 use crate::{SignAnchor, SignInscription, WallDisplayBoard};
 use super::super::super::vehicle_assembly::VehiclePart;
 use super::super::identity::CraftIdentity;
@@ -30,16 +30,14 @@ impl<'a> BlueprintSigns<'a> {
     }
 
     fn collect_boards(&self, pose: CraftPose, out: &mut Vec<WallDisplayBoard>) {
-        if !self.blueprint.parts().iter().any(|p| p.block_medium() == BlockMedium::WallDisplay) {
+        let spatial = self.blueprint.spatial();
+        if !spatial.displays_present() {
             return;
         }
         let car_frame = pose.surface_frame();
         let shift = pose.origin() - car_frame.point_at(0.25, 0.25, 0.0);
         let lift = self.blueprint.wheel_ground_lift();
-        for part in self.blueprint.parts() {
-            if part.block_medium() != BlockMedium::WallDisplay {
-                continue;
-            }
+        spatial.visit_displays(self.blueprint.parts(), |part| {
             let ((cu, cv), floor_elev, heading) = part.seat_slot();
             let cell = GridCell::new(cu, cv);
             let (cx, cy) = cell.center();
@@ -49,7 +47,7 @@ impl<'a> BlueprintSigns<'a> {
                 .screen_at(cell, floor_elev + lift, &car_frame)
                 .shifted(shift);
             out.push(WallDisplayBoard::new(screen, self.lookup(key)));
-        }
+        });
     }
 
     fn inscribe_wire(&self, out: &mut Vec<u8>) {

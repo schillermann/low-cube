@@ -4,6 +4,7 @@ mod orbital_pod;
 mod ring;
 mod vanguard;
 
+pub(crate) use self::ring::{ChemicalSkirt, UnnHullRing, UnnSection, UnnStages};
 pub use self::ascent_pod::UnnAscentPodBlueprint;
 pub use self::earth_capsule::EarthCapsuleBlueprint;
 pub use self::orbital_pod::UnnOrbitalPodBlueprint;

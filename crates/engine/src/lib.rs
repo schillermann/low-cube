@@ -55,7 +55,8 @@ pub use self::power_profile::GpuPowerProfile;
 pub use self::quad_batch::{AxisQuadPack, DistinctCornerPack, QuadBatch, QuadPacking};
 pub use self::radiance_volume::{
     AirNeighborhoodProbe, DarkCavityField, OccludedLightField, RadianceAnchor, RadianceField,
-    RadianceProbe, RadianceVolume, SkyColumnField, VoxelOcclusion, VoxelProbe, RADIANCE_BYTES,
+    RadianceLoom, RadianceProbe, RadianceVolume, SkyColumnField, VoxelOcclusion, VoxelProbe,
+    RADIANCE_BYTES,
     RADIANCE_DIM, RADIANCE_SPAN, RADIANCE_STEP,
 };
 pub use self::sector_mesh::SectorGridMesh;

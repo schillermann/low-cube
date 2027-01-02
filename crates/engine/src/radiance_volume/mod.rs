@@ -2,6 +2,7 @@ mod decorators;
 mod probe;
 mod ring_queue;
 mod scan;
+mod worker;
 #[cfg(test)]
 mod tests;
 
@@ -9,6 +10,7 @@ use glam::Vec3;
 pub use decorators::{DarkCavityField, OccludedLightField, SkyColumnField};
 pub use probe::{AirNeighborhoodProbe, RadianceProbe, VoxelProbe};
 pub use scan::ColumnScan;
+pub use worker::RadianceLoom;
 
 /// Side length (`32` voxels = `16.0 m` at `0.5 m` step) of the camera-anchored 3D radiance volume (`128 KB` `Rgba8Unorm`).
 pub const RADIANCE_DIM: usize = 32;
@@ -209,23 +211,8 @@ impl RadianceVolume {
         occlusion: &dyn VoxelOcclusion,
         field: &dyn RadianceField,
     ) {
-        let next_anchor = if self.anchor.within_deadzone(viewer) {
-            self.anchor
-        } else {
-            RadianceAnchor::snapped(viewer)
-        };
-        let axis = occlusion.sky_axis();
-        let axis_bits = ((axis.x * 4.0).round() as i64 as u64)
-            ^ (((axis.y * 4.0).round() as i64 as u64).rotate_left(16))
-            ^ (((axis.z * 4.0).round() as i64 as u64).rotate_left(32));
-        let next_geo_sig = next_anchor
-            .grid_hash()
-            .wrapping_mul(0x517C_C1B7_2722_0A95)
-            ^ world_edit_rev.rotate_left(7)
-            ^ axis_bits
-            ^ u64::from(occlusion.vacuum_ambient());
-        let next_emitter_sig = field.fingerprint();
-
+        let (next_anchor, next_geo_sig, next_emitter_sig) =
+            self.signatures_for(viewer, world_edit_rev, occlusion, field);
         let geo_dirty = !self.anchor.active() || next_geo_sig != self.stamp.geometry_sig;
         let emitter_dirty = geo_dirty || next_emitter_sig != self.stamp.emitter_sig;
         if !emitter_dirty {

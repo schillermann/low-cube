@@ -255,11 +255,15 @@ impl ScenePass for ShadedScenePass {
         modal: &dyn SessionModal,
         sight_scale: f32,
     ) {
+        let t0 = std::time::Instant::now();
         let mask = avatar.visible_slices(world);
         self.ensure_horizon_slices(surface, world, mask);
+        let t1 = std::time::Instant::now();
         self.populate_actors(surface, world, avatar, sight_scale);
+        let t2 = std::time::Instant::now();
         let viewer = avatar.sight_cone().observe_from(|eye| eye);
         let radiance = self.horizon.radiance_mut().sync(surface, world, viewer, self.actors.steady_lights());
+        let t3 = std::time::Instant::now();
         use crate::rayleigh_shell::{EphemerisSync, SkyProjection, SolarSkyProjection};
         SolarSkyProjection::from_atlas(world.celestial_atlas())
             .project_from(viewer)
@@ -273,6 +277,17 @@ impl ScenePass for ShadedScenePass {
             (self.actors.lights(), radiance, self.actors.cockpit_screen()),
             avatar,
             modal,
+        );
+        let t4 = std::time::Instant::now();
+        self.horizon.probe_mut().record(
+            [
+                t1.duration_since(t0).as_micros() as u64,
+                t2.duration_since(t1).as_micros() as u64,
+                t3.duration_since(t2).as_micros() as u64,
+                t4.duration_since(t3).as_micros() as u64,
+                t4.duration_since(t0).as_micros() as u64,
+            ],
+            viewer,
         );
     }
 }

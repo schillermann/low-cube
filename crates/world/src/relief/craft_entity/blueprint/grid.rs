@@ -1,15 +1,16 @@
 use glam::Vec3;
-use crate::block::GridCell;
+use crate::block::{BlockMedium, GridCell};
 use super::super::super::vehicle_assembly::VehiclePart;
 
 const AABB_MARGIN: f32 = 1.25;
 
-/// Immutable column-indexed spatial accelerator and local AABB for a `CraftBlueprint` (`3` private fields).
+/// Immutable column-indexed spatial accelerator, wall-display index, and local AABB for a `CraftBlueprint` (`4` fields).
 #[derive(Clone, Debug, PartialEq)]
 pub struct HullGrid {
     bounds: (Vec3, Vec3),
     columns: Vec<((i32, i32), u16, u16)>,
     ordered_indices: Vec<u16>,
+    display_indices: Vec<u16>,
 }
 
 impl HullGrid {
@@ -18,18 +19,20 @@ impl HullGrid {
         bounds: (Vec3, Vec3),
         columns: Vec<((i32, i32), u16, u16)>,
         ordered_indices: Vec<u16>,
+        display_indices: Vec<u16>,
     ) -> Self {
-        Self { bounds, columns, ordered_indices }
+        Self { bounds, columns, ordered_indices, display_indices }
     }
 
     /// Secondary constructor indexing all parts by planar `(u, v)` column (lowest-floor sole first per column).
     pub fn of(parts: &[VehiclePart], wheel_lift: f32) -> Self {
         if parts.is_empty() {
-            return Self::new((Vec3::ZERO, Vec3::ZERO), Vec::new(), Vec::new());
+            return Self::new((Vec3::ZERO, Vec3::ZERO), Vec::new(), Vec::new(), Vec::new());
         }
         let mut min_p = Vec3::splat(f32::INFINITY);
         let mut max_p = Vec3::splat(f32::NEG_INFINITY);
         let mut keyed: Vec<((i32, i32), f32, u16)> = Vec::with_capacity(parts.len());
+        let mut display_indices = Vec::new();
         for (idx, part) in parts.iter().enumerate() {
             let (col, floor, _) = part.seat_slot();
             let cx = (col.0 as f32) * GridCell::SPAN;
@@ -39,6 +42,9 @@ impl HullGrid {
             max_p = max_p.max(Vec3::new(cx, cy + GridCell::SPAN, cz));
             if let Ok(slot) = u16::try_from(idx) {
                 keyed.push((col, floor, slot));
+                if part.block_medium() == BlockMedium::WallDisplay {
+                    display_indices.push(slot);
+                }
             }
         }
         keyed.sort_unstable_by(|a, b| {
@@ -60,7 +66,7 @@ impl HullGrid {
             columns.push((col, start, len));
         }
         let margin = Vec3::new(AABB_MARGIN, AABB_MARGIN + 1.5, AABB_MARGIN);
-        Self::new((min_p - margin, max_p + margin), columns, ordered_indices)
+        Self::new((min_p - margin, max_p + margin), columns, ordered_indices, display_indices)
     }
 
     pub fn encloses_point(&self, local: Vec3) -> bool {
@@ -71,6 +77,10 @@ impl HullGrid {
             && local.y <= self.bounds.1.y
             && local.z >= self.bounds.0.z
             && local.z <= self.bounds.1.z
+    }
+
+    pub const fn max_y(&self) -> f32 {
+        self.bounds.1.y
     }
 
     pub fn overlaps_box(&self, min_b: Vec3, max_b: Vec3) -> bool {
@@ -89,6 +99,18 @@ impl HullGrid {
                 if let Some(part) = parts.get(usize::from(idx)) {
                     visitor(part);
                 }
+            }
+        }
+    }
+
+    pub fn displays_present(&self) -> bool {
+        !self.display_indices.is_empty()
+    }
+
+    pub fn visit_displays(&self, parts: &[VehiclePart], mut visitor: impl FnMut(&VehiclePart)) {
+        for &idx in &self.display_indices {
+            if let Some(part) = parts.get(usize::from(idx)) {
+                visitor(part);
             }
         }
     }

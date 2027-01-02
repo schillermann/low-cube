@@ -13,9 +13,10 @@ pub(super) enum DraftOutcome {
     Back,
 }
 
-/// Active keyboard input target on the `CREATE WORLD` configurator screen.
+/// Active view and keyboard focus on the `CREATE WORLD` configurator screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CreationFocus {
+    FactionShowcase,
     NameField,
     SeedField,
 }
@@ -58,7 +59,7 @@ impl WorldDraft {
             WorldTitle::numbered(ordinal),
             ScaleTier::moonlet(),
             SeedPhrase::rolled(entropy),
-            CreationFocus::NameField,
+            CreationFocus::FactionShowcase,
         )
     }
 
@@ -66,8 +67,24 @@ impl WorldDraft {
         self.cosmos.faction
     }
 
+    pub const fn options_open(&self) -> bool {
+        !matches!(self.focus, CreationFocus::FactionShowcase)
+    }
+
     pub fn select_faction(&mut self, faction: FactionOrigin) {
         self.cosmos.faction = faction;
+    }
+
+    pub fn toggle_options(&mut self) {
+        self.focus = if self.options_open() {
+            CreationFocus::FactionShowcase
+        } else {
+            CreationFocus::NameField
+        };
+    }
+
+    pub fn close_options(&mut self) {
+        self.focus = CreationFocus::FactionShowcase;
     }
 
     pub fn focus_name(&mut self) {
@@ -80,8 +97,8 @@ impl WorldDraft {
 
     pub fn toggle_focus(&mut self) {
         self.focus = match self.focus {
+            CreationFocus::FactionShowcase | CreationFocus::SeedField => CreationFocus::NameField,
             CreationFocus::NameField => CreationFocus::SeedField,
-            CreationFocus::SeedField => CreationFocus::NameField,
         };
     }
 
@@ -123,8 +140,18 @@ impl WorldDraft {
         self.cosmos.phrase.field_caption(self.seed_focused())
     }
 
+    pub fn options_summary(&self) -> String {
+        format!(
+            "WORLD: {} // {} // SEED: {}",
+            self.title.field_caption(false),
+            self.cosmos.tier.banner(),
+            self.cosmos.phrase.field_caption(false),
+        )
+    }
+
     pub fn backspace(&mut self) {
         match self.focus {
+            CreationFocus::FactionShowcase => {}
             CreationFocus::NameField => self.title = self.title.popped(),
             CreationFocus::SeedField => self.cosmos.phrase = self.cosmos.phrase.popped(),
         }
@@ -132,6 +159,7 @@ impl WorldDraft {
 
     pub fn append_text(&mut self, raw: &str) {
         match self.focus {
+            CreationFocus::FactionShowcase => {}
             CreationFocus::NameField => self.title = self.title.appended(raw),
             CreationFocus::SeedField => self.cosmos.phrase = self.cosmos.phrase.appended(raw),
         }
@@ -139,11 +167,28 @@ impl WorldDraft {
 
     pub(super) fn press_pointer(&mut self, pointer: ScreenPoint) -> DraftOutcome {
         let layout = WorldLayout::new();
-        for (slot, faction) in FactionOrigin::all().into_iter().enumerate() {
-            if layout.faction_button(slot).contains(pointer) {
-                self.select_faction(faction);
+        if layout.create_button().contains(pointer) {
+            return DraftOutcome::Commit;
+        }
+        if layout.options_button().contains(pointer) {
+            self.toggle_options();
+            return DraftOutcome::Stay;
+        }
+        if layout.create_back_button().contains(pointer) {
+            if self.options_open() {
+                self.close_options();
                 return DraftOutcome::Stay;
             }
+            return DraftOutcome::Back;
+        }
+        if !self.options_open() {
+            for (slot, faction) in FactionOrigin::all().into_iter().enumerate() {
+                if layout.faction_button(slot).contains(pointer) {
+                    self.select_faction(faction);
+                    return DraftOutcome::Stay;
+                }
+            }
+            return DraftOutcome::Stay;
         }
         if layout.name_field().contains(pointer) {
             self.focus_name();
@@ -157,10 +202,6 @@ impl WorldDraft {
             self.focus_seed();
         } else if layout.random_seed_button().contains(pointer) {
             self.reroll_seed(WallEpoch::new().nanos().wrapping_add(17));
-        } else if layout.create_button().contains(pointer) {
-            return DraftOutcome::Commit;
-        } else if layout.create_back_button().contains(pointer) {
-            return DraftOutcome::Back;
         }
         DraftOutcome::Stay
     }
@@ -171,6 +212,16 @@ impl WorldDraft {
         ctrl_held: bool,
         clipboard: &dyn TextClipboard,
     ) -> DraftOutcome {
+        if !self.options_open() {
+            match code {
+                KeyCode::ArrowLeft | KeyCode::ArrowUp => self.cosmos.faction = self.cosmos.faction.prev(),
+                KeyCode::ArrowRight | KeyCode::ArrowDown => self.cosmos.faction = self.cosmos.faction.next(),
+                KeyCode::Tab => self.toggle_options(),
+                KeyCode::Enter | KeyCode::NumpadEnter => return DraftOutcome::Commit,
+                _ => {}
+            }
+            return DraftOutcome::Stay;
+        }
         if ctrl_held && code == KeyCode::KeyV {
             let pasted = clipboard.read_text();
             if !pasted.is_empty() {

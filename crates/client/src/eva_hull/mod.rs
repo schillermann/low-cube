@@ -142,4 +142,41 @@ impl<'a> EvaHullGuard<'a> {
     pub(crate) fn step_clear(&self, origin: Vec3, delta: Vec3, velocity: Vec3) -> (Vec3, Vec3) {
         CapsuleSweep::eva().slide(origin, delta, velocity, |p| self.overlap_push(p))
     }
+
+    /// Steps along a Mag-Boot surface and automatically climbs 1-block (`<= 0.55 m`) hull ledges without Space kick-off.
+    pub(crate) fn step_mag_clear(
+        &self,
+        origin: Vec3,
+        delta: Vec3,
+        velocity: Vec3,
+    ) -> (Vec3, Vec3) {
+        let (flat_pos, flat_vel) = self.step_clear(origin, delta, velocity);
+        let up = if self.surface_up.length_squared() > 1e-4 {
+            self.surface_up.normalize()
+        } else {
+            return (flat_pos, flat_vel);
+        };
+        let tangent_req = delta - up * delta.dot(up);
+        let req_len = tangent_req.length();
+        if req_len <= 1e-4 {
+            return (flat_pos, flat_vel);
+        }
+        let flat_disp = flat_pos - origin;
+        let flat_tangent = (flat_disp - up * flat_disp.dot(up)).length();
+        if flat_tangent >= req_len * 0.65 {
+            return (flat_pos, flat_vel);
+        }
+        let lifted = origin + up * 0.56;
+        if !self.clear_at(lifted) {
+            return (flat_pos, flat_vel);
+        }
+        let (stepped_pos, stepped_vel) = self.step_clear(lifted, tangent_req, velocity);
+        let step_disp = stepped_pos - lifted;
+        let step_tangent = (step_disp - up * step_disp.dot(up)).length();
+        if step_tangent > flat_tangent + 1e-3 {
+            (stepped_pos, stepped_vel)
+        } else {
+            (flat_pos, flat_vel)
+        }
+    }
 }

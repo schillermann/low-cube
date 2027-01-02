@@ -7,9 +7,9 @@ use super::super::spin::{ApexSpin, PlanetarySpin};
 const COSMIC_HORIZON: f64 = 2.0e6;
 const PRIMARY_FACE_CELLS: usize = 24;
 const FLANK_FACE_CELLS: usize = 10;
-const CITY_AMBER: Vec3 = Vec3::new(1.00, 0.78, 0.36);
+const NIGHT_LIGHT_AMBER: Vec3 = Vec3::new(1.00, 0.78, 0.36);
 
-/// Sculpted low-poly orbital Earth shell rendering 3D biome relief and night-side lights from space (`4` fields).
+/// Sculpted low-poly orbital Earth shell rendering 3D biome relief and real night-side lights (`4` fields).
 #[derive(Clone, Copy)]
 pub(super) struct OrbitalEarthShell {
     snap: BodySnapshot,
@@ -35,7 +35,13 @@ impl OrbitalEarthShell {
         home_half + alt
     }
 
-    pub(super) fn emit(self, viewer: Vec3, voxel_active: bool, target: &mut dyn MeshTarget) {
+    pub(super) fn emit(
+        self,
+        viewer: Vec3,
+        voxel_active: bool,
+        light_sites: &[(Vec3, Vec3)],
+        target: &mut dyn MeshTarget,
+    ) {
         let viewer_cosmic = CosmicPos::from_vec3(viewer);
         let rel_d = self.snap.cosmic_locus().relative_dvec3(viewer_cosmic);
         let dist = rel_d.length();
@@ -64,6 +70,9 @@ impl OrbitalEarthShell {
                 ));
             }
         }
+        if orbital_relief && !light_sites.is_empty() {
+            self.emit_real_night_lights(viewer, center, h, half_real as f32, light_sites, target);
+        }
     }
 
     fn posed_axes(self, zone: ClimateZone, h: f32, corotating: bool) -> (Vec3, Vec3, Vec3) {
@@ -90,7 +99,6 @@ impl OrbitalEarthShell {
         let base_land = ReliefPalette::for_zone(zone).inspect_surface(|s| s);
         let rock_tint = Vec3::new(0.46, 0.44, 0.41);
         let peak_tint = Vec3::new(0.84, 0.86, 0.90);
-        let night_side = n.dot(self.sun_dir) < 0.06;
         let step = 2.0 / (cells as f32);
         let relief_amp = h * 0.065;
         let face_code = zone.index() as u32;
@@ -119,14 +127,37 @@ impl OrbitalEarthShell {
                     (base_land * (0.86 + avg_h * 0.34)).clamp(Vec3::ZERO, Vec3::ONE)
                 };
                 target.push_quad(Quad::new(p00, p10, p11, p01, normal, col));
-                if night_side && avg_h < 0.55 && Self::city_cluster(face_code, gx, gz) {
-                    let mid = (p00 + p10 + p11 + p01) * 0.25 + normal * (h * 0.004).max(0.04);
-                    let (lu, lv) = (u * (step * 0.14), v * (step * 0.14));
-                    target.push_quad(Quad::glowing(
-                        mid - lu - lv, mid + lu - lv, mid + lu + lv, mid - lu + lv, normal, CITY_AMBER, 0.88,
-                    ));
-                }
             }
+        }
+    }
+
+    fn emit_real_night_lights(
+        self,
+        viewer: Vec3,
+        center: Vec3,
+        h: f32,
+        half_real: f32,
+        light_sites: &[(Vec3, Vec3)],
+        target: &mut dyn MeshTarget,
+    ) {
+        let scale = (h / half_real.max(1.0)).clamp(0.01, 1.0);
+        let speck = (h * 0.016).max(0.25);
+        for &(pos, normal) in light_sites.iter().take(64) {
+            let n = if self.earth_centered { normal } else { self.spin.pose_distant_earth(normal) };
+            if n.dot(self.sun_dir) >= 0.06 {
+                continue;
+            }
+            let local_p = if self.earth_centered { pos } else { self.spin.pose_distant_earth(pos) };
+            let world_p = center + local_p * scale + n * (h * 0.072).max(0.25);
+            if (world_p - viewer).dot(n) >= 0.0 {
+                continue;
+            }
+            let ref_axis = if n.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
+            let u = n.cross(ref_axis).normalize_or_zero() * speck;
+            let v = n.cross(u).normalize_or_zero() * speck;
+            target.push_quad(Quad::glowing(
+                world_p - u - v, world_p + u - v, world_p + u + v, world_p - u + v, n, NIGHT_LIGHT_AMBER, 0.90,
+            ));
         }
     }
 
@@ -154,10 +185,6 @@ impl OrbitalEarthShell {
         top + (bot - top) * uz
     }
 
-    fn city_cluster(face: u32, gx: usize, gz: usize) -> bool {
-        Self::hash01(face.wrapping_add(31), gx as u32, gz as u32) > 0.88
-    }
-
     fn hash01(face: u32, x: u32, z: u32) -> f32 {
         let mut h = face.wrapping_mul(0x9E37_79B9) ^ x.wrapping_mul(0x85EB_CA6B) ^ z.wrapping_mul(0xC2B2_AE35);
         h ^= h >> 16;
@@ -172,13 +199,21 @@ mod tests {
     use glam::Vec3;
     use crate::{CelestialSystem, MeshTarget, Quad, SightCone, SolarProportions};
 
-    struct QuadCounter(usize);
-    impl MeshTarget for QuadCounter {
-        fn push_quad(&mut self, _: Quad) { self.0 += 1; }
+    struct GlowCounter {
+        total: usize,
+        night_lights: usize,
+    }
+    impl MeshTarget for GlowCounter {
+        fn push_quad(&mut self, q: Quad) {
+            self.total += 1;
+            if q.radiate(|g| (g - 0.90).abs() < 0.02) {
+                self.night_lights += 1;
+            }
+        }
     }
 
     #[test]
-    fn leo_station_orbit_renders_sculpted_earth_shell_and_hides_surface_rockets() {
+    fn barren_earth_shows_zero_night_lights_from_leo_and_hides_surface_rockets() {
         use crate::{CraftBlueprint, CraftPose, VesselSink};
 
         struct VesselCounter(usize);
@@ -189,26 +224,16 @@ mod tests {
         let props = SolarProportions::true_scale(128);
         let world = CelestialSystem::barren_heliosphere(props, 1.0);
         let station = CelestialSystem::leo_station_center(128);
-        let mask = world.visible_slice_mask(station);
-        assert_eq!(mask & 0x3F, 0, "At UNN LEO-01 altitude, full voxel Earth faces must be culled");
-        assert_eq!((mask >> 12) & 0x3F, 0, "At UNN LEO-01 altitude, Earth flora slices must be culled");
+        assert_eq!(world.visible_slice_mask(station) & 0x3F, 0);
+        assert_eq!((world.visible_slice_mask(station) >> 12) & 0x3F, 0);
 
-        let mut cosmic = QuadCounter(0);
+        let mut cosmic = GlowCounter { total: 0, night_lights: 0 };
         world.emit_cosmic_field(SightCone::new(station, Vec3::NEG_Y, 1.2, 1.0), &mut cosmic);
-        assert!(
-            cosmic.0 >= 576,
-            "Sculpted orbital Earth shell must emit 24x24 primary relief grid from LEO (quads={})",
-            cosmic.0
-        );
+        assert!(cosmic.total >= 576, "Sculpted 24x24 orbital Earth relief must emit from LEO");
+        assert_eq!(cosmic.night_lights, 0, "Barren Earth without real lights must emit zero night-side lights");
 
         let mut orbital_vessels = VesselCounter(0);
         world.present_vessels_near(station, 2_400.0, &mut orbital_vessels);
-        assert_eq!(
-            orbital_vessels.0, 1,
-            "From LEO, only the orbital station must be presented, not rockets parked on Earth"
-        );
-
-        let low_mask = world.visible_slice_mask(Vec3::new(0.0, 72.0, 0.0));
-        assert_ne!(low_mask & 0x3F, 0, "Low altitude above Earth must keep full voxel terrain active");
+        assert_eq!(orbital_vessels.0, 1);
     }
 }

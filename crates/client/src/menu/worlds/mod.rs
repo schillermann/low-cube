@@ -1,5 +1,6 @@
 mod contract;
 mod draft;
+mod faction_stage;
 mod focus;
 mod layout;
 mod nostromo;

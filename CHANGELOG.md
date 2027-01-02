@@ -8,6 +8,17 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.247.0] - 2027-01-02
+
+### Added
+- Added sculpted low-poly `OrbitalEarthShell` (`24×24` primary / `10×10` flank 3D biome relief) in `world::celestial::heliosphere::orbital_earth` with real night-side surface light projection (`CabinLight`, `LaserBeacon`, `ArcFurnace`) and orbital voxel/flora/surface-craft handoff (`voxel_handoff`).
+- Added column-indexed `HullGrid` spatial & `WallDisplay` accelerator in `CraftBlueprint` / `HullDigest`, accelerating `local_solid`, `local_floor_y`, `open_hatch_approach`, `probe_with_dynamics`, `HullCapsule::resolve_blueprint`, `PosedHull::medium_at_world`, `touches_world_floor`, and `BlueprintSigns::collect_boards`.
+- Added stateless background threads `RadianceLoom` (`engine::radiance_volume::worker`) for non-blocking `32³` radiance BFS with vacuum fast-path and `HullFoundry` / `HullMeshDeck` (`client::session::display::hull_worker`) for async large-station hull remeshing.
+- Added CLI-gated `--profile` frame telemetry recorder (`FrameProbe` in `client::session::display::frame_probe`) writing per-second FPS and spike summaries to `reports/frame_profile.log` (documented in `docs/DEVELOPMENT.md`).
+- Added 1-block (`<= 0.55 m`) Mag-Boots auto-step-up across `HullCabinWalls::step_up_ledge` and `EvaHullGuard::step_mag_clear` plus authentic *The Expanse* Mag-Boots locking (pressing `Space` while Mag-Boots are locked stays anchored until disarmed with `KeyB`).
+- Added 1:1 flyable `SmtcHeavyCapsuleBlueprint` (Variant D commercial compact capsule with twin side pods) and `ShardSkeletalBlueprint` (Variant C Belter skeletal strap-on rocket) to `crates/shipyard`.
+- Added 3D turntable faction showcase (`FactionShowcase`, `CraftMiniature` in `client::menu::worlds::faction_stage`) on the `CREATE WORLD` Nostromo tablet displaying each faction's real 1:1 `shipyard` spacecraft, and moved extra world settings (`WORLD NAME`, `WORLD SIZE`, `WORLD SEED`) behind a collapsible `WORLD OPTIONS` toggle (`WorldDraft`, `WorldLayout`, `CreateWorldNostromo`).
+
 ## [0.246.0] - 2027-01-02
 
 ### Added

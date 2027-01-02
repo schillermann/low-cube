@@ -53,6 +53,11 @@ fn test_lobby_gate_decorator_guards_startup_and_create_world_configures_name_siz
     assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
 
     let layout = WorldLayout::new();
+    // Open hidden WORLD OPTIONS panel to customize world name, size, and seed
+    let options_btn = layout.options_button();
+    menu.move_cursor(ScreenPoint::new(options_btn.center_x(), options_btn.center_y()));
+    assert_eq!(menu.press_mouse(&surface, &mut avatar), ModalDirective::ContinueSession);
+
     let clear_btn = layout.clear_name_button();
     menu.move_cursor(ScreenPoint::new(clear_btn.center_x(), clear_btn.center_y()));
     let _ = menu.press_mouse(&surface, &mut avatar);
