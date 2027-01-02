@@ -1,5 +1,6 @@
 use std::net::SocketAddr;
 use sanctuary::{JoinTarget, PortalCode};
+use world::FactionOrigin;
 use crate::menu::clipboard::TextClipboard;
 
 /// Directive returned from interactive Co-op / Server join & NAT hole-punch studio actions.
@@ -12,7 +13,7 @@ pub enum PortalDirective {
     ReturnToPauseMenu,
     ResumeWaitingInWorld,
     CancelPunchDial,
-    ConnectToWorld(JoinTarget),
+    ConnectToWorld(JoinTarget, FactionOrigin),
     PunchGuest(SocketAddr),
 }
 

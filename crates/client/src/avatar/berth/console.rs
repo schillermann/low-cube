@@ -8,24 +8,24 @@ use crate::controls::{
 use crate::drive::{CraneDockStatus, VehiclePilot};
 use crate::menu::{
     ControlsSlate, ControlsTablet, GuidanceReadout, HaloInkTarget, IntercomPortrait,
-    ShortcutDockHud, SlateContext, SuitStatusPanel, SuitTelemetry, VisorBoot,
+    ShortcutDockHud, SlateContext, SuitTelemetry, VisorHud, VisorNoticeKind,
 };
 use crate::posture::AvatarPosture;
 use super::super::helm_optics::HelmOptics;
 use super::super::sight::AvatarSight;
 
-/// Encapsulated cockpit optics channels, handheld controls glass tablet, EVA visor boot, and dock status (`4` private fields).
+/// Encapsulated cockpit optics channels, handheld controls glass tablet, EVA visor HUD, and dock status (`4` private fields).
 pub(super) struct CockpitConsole {
     optics: HelmOptics,
     slate: ControlsSlate,
-    visor_boot: VisorBoot,
+    visor: VisorHud,
     dock: CraneDockStatus,
 }
 
 impl CockpitConsole {
     /// Primary constructor doing nothing except assigning arguments to fields.
-    pub(super) const fn new(optics: HelmOptics, slate: ControlsSlate, visor_boot: VisorBoot) -> Self {
-        Self { optics, slate, visor_boot, dock: CraneDockStatus::Unavailable }
+    pub(super) const fn new(optics: HelmOptics, slate: ControlsSlate, visor: VisorHud) -> Self {
+        Self { optics, slate, visor, dock: CraneDockStatus::Unavailable }
     }
 
     pub(super) fn sync_dock(&mut self, dock: CraneDockStatus) {
@@ -33,21 +33,29 @@ impl CockpitConsole {
     }
 
     pub(super) fn cockpit() -> Self {
-        Self::new(HelmOptics::cockpit(), ControlsSlate::stowed(), VisorBoot::online())
+        Self::new(HelmOptics::cockpit(), ControlsSlate::stowed(), VisorHud::online())
     }
 
     pub(super) fn reset(&mut self) {
         self.optics.reset();
-        self.visor_boot = VisorBoot::booting();
+        self.visor.trigger_boot();
     }
 
     pub(super) fn trigger_visor_boot(&mut self) {
-        self.visor_boot = VisorBoot::booting();
+        self.visor.trigger_boot();
+    }
+
+    pub(super) fn post_visor_notice(&mut self, kind: VisorNoticeKind) {
+        self.visor.post_notice(kind);
+    }
+
+    pub(super) fn reconcile_jetpack_notice(&mut self, equipped: bool) {
+        self.visor.reconcile_jetpack(equipped);
     }
 
     pub(super) fn step(&mut self, dt: f32) {
         self.slate = self.slate.step(dt);
-        self.visor_boot = self.visor_boot.advanced(dt);
+        self.visor.advance(dt);
     }
 
     pub(super) fn close_slate(&mut self) {
@@ -191,7 +199,7 @@ impl CockpitConsole {
             let mut halo = HaloInkTarget::hud(target);
             self.optics.emit_hud(pilot, posture, self.dock, sight, bindings, vp, frame, &mut halo);
             if !pilot.driving() && !posture.perished() {
-                SuitStatusPanel::new(suit, bindings, frame, self.visor_boot).emit(&mut halo);
+                self.visor.emit(suit, bindings, frame, &mut halo);
             }
         }
         ShortcutDockHud::new(bindings).emit_for_frame(frame, target);

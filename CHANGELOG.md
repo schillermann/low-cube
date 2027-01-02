@@ -8,6 +8,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## [Unreleased]
 
+## [0.246.0] - 2027-01-02
+
+### Added
+- Added four immutable starting factions (`FactionOrigin`: `UTN` United Terran Nations, `MIR` Martian Independent Republic, `SMTC` Schiller Minerals & Transit Corp, and `SHARD`) selectable once during world creation (`CreateWorldNostromo`, `WorldDraft`, `WorldSpec`) and persisted in `world.toml`.
+- Added faction homeworld spawn outposts (`FactionOutpost`, `StationSpawn`, `CelestialSystem::heliosphere_for_faction`): pressurized Mars habitat dome (`MirHabitatDomeBlueprint`), Ceres asteroid station (`ShardAsteroidStationBlueprint`), and Mars-Jupiter deep-space transit station (`SmtcTransitStationBlueprint`) with airlocks, `ArcFurnace`, `AssemblyBench`, `CargoPod`, consoles, and propellant tanks.
+- Added first-join multiplayer/co-op faction selection on the `JOIN HOST` terminal (`PortalDraft`, `PortalNostromo`, `PortalDial::begin_for_faction`, `FactionPassport`, `KnockFrame`) with authoritative server-side faction locking in `CohortDirectory::admit_knock` and remote outpost mounting in `RemotePlanet::from_cosmos_link`.
+- Added welding torch concept art (`welding_torches_variants.jpg`) and integration tests (`faction_spawn_tests`).
+
 ## [0.245.0] - 2027-01-01
 
 ### Added

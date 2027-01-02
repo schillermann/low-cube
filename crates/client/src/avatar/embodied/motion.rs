@@ -1,6 +1,7 @@
 use world::PlanetaryWorld;
 use crate::controls::KeyboardControls;
-use crate::eva_hull::ClearHorizon;
+use crate::eva_hull::{ClearHorizon, EvaContact, EvaHullSurvey};
+use crate::menu::VisorNoticeKind;
 use crate::order::LocomotionOrder;
 use super::EmbodiedAvatar;
 
@@ -80,6 +81,22 @@ impl EmbodiedAvatar {
             world,
         );
         self.gear.sync_jetpack_plume(self.body.jetpack_firing());
+        self.body.reconcile_jetpack_notice(rig.jetpack_equipped());
+        if !rig.jetpack_equipped()
+            && !landable
+            && deck_or_hull_up.is_none()
+            && self.body.latched_hull_up().is_none()
+            && order.thrust_commanded()
+            && matches!(EvaHullSurvey::new(motion_up, world).contact(final_pos, false), EvaContact::FreeDrift)
+        {
+            let in_pack = self.gear.survivor_manifest().count_of(world::EVA_JETPACK_CODE) > 0;
+            let kind = if in_pack {
+                VisorNoticeKind::NoJetpackInPack
+            } else {
+                VisorNoticeKind::NoJetpackMissing
+            };
+            self.body.post_visor_notice(kind);
+        }
         self.sight_line.advance_lens(&order, self.body.posture(), dt);
         if let Some(hull_up) = self.body.latched_hull_up() {
             self.sight_line.reorient_cockpit(hull_up, dt);

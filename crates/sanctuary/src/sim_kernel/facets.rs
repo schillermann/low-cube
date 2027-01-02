@@ -141,7 +141,9 @@ impl PlanetaryWorld for LoopbackPlanet {
     fn collect_offworld_medium_sites(&self, medium: BlockMedium, out: &mut Vec<(BodyId, Vec3, Vec3)>) {
         self.kernel().world().collect_offworld_medium_sites(medium, out);
     }
-    fn assigned_spawn_point(&self) -> Option<Vec3> { self.assigned_earth_beacon() }
+    fn assigned_spawn_point(&self) -> Option<Vec3> {
+        self.kernel().world().assigned_spawn_point().or_else(|| self.assigned_earth_beacon())
+    }
     fn assigned_survivor(&self) -> Option<SurvivorWelcome> { Some(self.owner().welcome()) }
     fn step_surface(&mut self, dt: f32) -> bool { self.kernel_mut().step(dt) }
     fn step_active_zones(&mut self, dt: f32, earth_zone_mask: u8, active_bodies: &[BodyId]) -> bool {

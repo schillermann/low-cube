@@ -1,7 +1,7 @@
 use std::net::SocketAddr;
 use glam::Vec3;
 use sanctuary::{JoinPreview, JoinTarget};
-use world::MeshTarget;
+use world::{FactionOrigin, MeshTarget};
 use crate::attire::LimbFrame;
 #[cfg(test)]
 use crate::menu::glyph::PixelStamp;
@@ -9,20 +9,44 @@ use crate::menu::nostromo_button::{NostromoField, COBALT, ICE_BLUE};
 use crate::menu::widget::ScreenBounds;
 use super::invite::PortalInvite;
 
-/// Encapsulated join/punch input draft auto-grouping 12-character codes into `XXXX-XXXX-XXXX` blocks.
+/// Encapsulated join/punch input draft auto-grouping 12-character codes and first-join `FactionOrigin` (`2` fields).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PortalDraft {
     raw: String,
+    faction: FactionOrigin,
 }
 
 impl PortalDraft {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_faction(raw: String, faction: FactionOrigin) -> Self {
+        Self { raw, faction }
+    }
+
     pub const fn new(raw: String) -> Self {
-        Self { raw }
+        Self::with_faction(raw, FactionOrigin::Utn)
     }
 
     pub const fn empty() -> Self {
         Self::new(String::new())
+    }
+
+    pub const fn faction(&self) -> FactionOrigin {
+        self.faction
+    }
+
+    pub fn step_faction(&mut self, forward: bool) {
+        self.faction = if forward { self.faction.next() } else { self.faction.prev() };
+    }
+
+    pub fn select_faction_at(&mut self, pointer: crate::menu::widget::ScreenPoint) -> bool {
+        let bounds = super::layout::PortalBounds::compact();
+        for (slot, faction) in FactionOrigin::all().into_iter().enumerate() {
+            if bounds.faction_button(slot).contains(pointer) {
+                self.faction = faction;
+                return true;
+            }
+        }
+        false
     }
 
     pub fn blank(&self) -> bool {

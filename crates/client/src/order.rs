@@ -165,6 +165,13 @@ impl LocomotionOrder {
         }
     }
 
+    /// Reports whether any translation, vertical thrust, or roll input is commanded in free space.
+    pub fn thrust_commanded(&self) -> bool {
+        self.direction.length_squared() > 1e-4
+            || self.vertical_thrust().abs() > 1e-4
+            || self.eva_roll().abs() > 1e-4
+    }
+
     /// Advances avatar posture towards this order's active gait across elapsed time.
     pub fn advance_posture(&self, posture: AvatarPosture, dt: f32) -> AvatarPosture {
         self.gait.shape_posture(posture, dt)

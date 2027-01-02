@@ -10,6 +10,7 @@ mod chronicle;
 mod contracts;
 mod cosmic_pos;
 mod display_board;
+mod faction;
 pub(crate) mod frame {
     pub use voxel_prism::SurfaceFrame;
 }
@@ -61,14 +62,16 @@ pub use celestial::{
     ActiveVicinity, AlienWorld, ApexSpin, AsteroidBelt, AtlasMode, AwakenedBody, BeltAndReach,
     BeltRock, BinaryGravity, BinaryPlanet, BoardingGate, BoardingGateSurvey, BodyId,
     BodyKinematics, BodyPhysique, BodySnapshot, Brad64, CelestialAtlas, CelestialSystem,
-    CosmicFrame, EllipticShape, FrameHandoff, GravityBubble, HatchAnchor, HeliosphereWorld,
-    KeplerAnomaly,
-    LunarCraterRelief, LunarWorld, OrbitElements, OrbitalFleetWorld, OrbitalLocus, OrbitalPlane,
-    OrbitalSpec, PlanetarySpin, RadialWell, SignalKind, SkySignal, SolarCatalog, SolarEphemeris,
-    SolarProportions, SurfaceNature, TranslatedWorld, UnnOrbitalStationBlueprint, VicinityCache,
-    BOARDING_GATE_RANGE, DEEP_SPACE_SECTOR_SPAN, MAJOR_BODY_COUNT, OFFWORLD_IDLE_TTL_SECS,
-    UNN_LEO_STATION_CODE,
+    CosmicFrame, EllipticShape, FactionOutpost, FrameHandoff, GravityBubble, HatchAnchor,
+    HeliosphereWorld, KeplerAnomaly, LunarCraterRelief, LunarWorld, MirHabitatDomeBlueprint,
+    OrbitElements, OrbitalFleetWorld, OrbitalLocus, OrbitalPlane, OrbitalSpec, PlanetarySpin,
+    RadialWell, ShardAsteroidStationBlueprint, SignalKind, SkySignal, SmtcTransitStationBlueprint,
+    SolarCatalog, SolarEphemeris, SolarProportions, StationSpawn, SurfaceNature, TranslatedWorld,
+    UnnOrbitalStationBlueprint, VicinityCache, BOARDING_GATE_RANGE, DEEP_SPACE_SECTOR_SPAN,
+    MAJOR_BODY_COUNT, MIR_DOME_CODE, OFFWORLD_IDLE_TTL_SECS, SHARD_STATION_CODE,
+    SMTC_STATION_CODE, UNN_LEO_STATION_CODE,
 };
+pub use faction::FactionOrigin;
 pub use voxel_prism::HullIntegrity;
 pub use block::{
     AttitudeNozzleMesh, BellFinish, BlackBoxPodMesh, BlockMedium, BlockMold,

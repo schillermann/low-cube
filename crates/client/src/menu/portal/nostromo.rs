@@ -1,6 +1,6 @@
 use glam::Vec3;
 use sanctuary::JoinPreview;
-use world::MeshTarget;
+use world::{FactionOrigin, MeshTarget};
 use crate::attire::LimbFrame;
 use crate::holo_slate::{DaylightInk, GlassSlab, SlabInk, TabletInk};
 use crate::menu::nostromo_button::{
@@ -115,10 +115,26 @@ impl<'a> PortalNostromo<'a> {
             return;
         }
         let bounds = PortalBounds::compact();
-        let (_, y_hint) = point_to_tablet(0.0, 0.27);
+        let selected = self.draft.faction();
+        let (_, y_fac) = point_to_tablet(0.0, 0.45);
+        DaylightInk::new(SlabInk::meta(MUTED_BLUE))
+            .center("FIRST-JOIN FACTION (LOCKED BY SERVER)", 0.0, y_fac, frame, target);
+        for (slot, faction) in FactionOrigin::all().into_iter().enumerate() {
+            let btn = bounds.faction_button(slot);
+            let active = faction == selected;
+            let style = if active { NostromoStyle::Hero } else { NostromoStyle::Command };
+            let accent = if active { AMBER } else { COBALT };
+            NostromoButton::new("", faction.tag(), btn, accent, style)
+                .emit(frame, btn.contains(self.pointer), active, target);
+        }
+        let (_, y_spawn) = point_to_tablet(0.0, 0.26);
+        let spawn_caption = format!("{} // {}", selected.title(), selected.spawn_caption());
+        DaylightInk::new(SlabInk::meta(AMBER)).center(&spawn_caption, 0.0, y_spawn, frame, target);
+
+        let (_, y_hint) = point_to_tablet(0.0, 0.21);
         DaylightInk::new(SlabInk::meta(MUTED_BLUE))
             .center("TYPE 12 CODE CHARS, TICKET, OR IP", 0.0, y_hint, frame, target);
-        self.draft.emit_nostromo_box(ScreenBounds::new(-0.60, 0.06, 0.60, 0.20), frame, target);
+        self.draft.emit_nostromo_box(ScreenBounds::new(-0.60, 0.04, 0.60, 0.17), frame, target);
 
         NostromoButton::new("", "PASTE", bounds.paste_button(), COBALT, NostromoStyle::Command)
             .emit(frame, bounds.paste_button().contains(self.pointer), false, target);

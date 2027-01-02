@@ -66,7 +66,7 @@ fn test_in_game_menu_supports_twelve_char_code_fritzbox_punch_clipboard_paste_an
     menu.move_cursor(ScreenPoint::new(connect_btn.center_x(), connect_btn.center_y()));
     assert_eq!(
         menu.press_mouse(&surface, &mut avatar),
-        ModalDirective::JoinPortal(JoinTarget::Ticket(sample_ticket))
+        ModalDirective::JoinPortal(JoinTarget::Ticket(sample_ticket), world::FactionOrigin::Utn)
     );
 
     let clear_btn = bounds.clear_button();
@@ -76,7 +76,7 @@ fn test_in_game_menu_supports_twelve_char_code_fritzbox_punch_clipboard_paste_an
     menu.handle_text(&remote_code.encode().replace('-', "").to_ascii_lowercase());
     assert_eq!(
         menu.handle_key(KeyCode::Enter, false, &surface, &mut avatar),
-        ModalDirective::JoinPortal(JoinTarget::Wormhole(remote_code))
+        ModalDirective::JoinPortal(JoinTarget::Wormhole(remote_code), world::FactionOrigin::Utn)
     );
 
     let back_to_mp = bounds.back_button();

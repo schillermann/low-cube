@@ -145,13 +145,28 @@ impl HullCapsule {
         if blueprint.parts().is_empty() || self.radius <= 0.0 {
             return Vec3::ZERO;
         }
+        let spatial = blueprint.spatial();
+        let pad = Vec3::splat(self.radius + 0.5);
+        if !spatial.overlaps_box(self.a.min(self.b) - pad, self.a.max(self.b) + pad) {
+            return Vec3::ZERO;
+        }
         let lift = blueprint.wheel_ground_lift();
         let (mut a, mut b) = (self.a, self.b);
         let mut total = Vec3::ZERO;
         for _ in 0..6 {
+            let min_p = a.min(b) - pad;
+            let max_p = a.max(b) + pad;
+            let u0 = crate::block::GridCell::at_planar(min_p.x + 0.25, min_p.z + 0.25)
+                .feed_coordinates(|cu, _| cu) - 1;
+            let v0 = crate::block::GridCell::at_planar(min_p.x + 0.25, min_p.z + 0.25)
+                .feed_coordinates(|_, cv| cv) - 1;
+            let u1 = crate::block::GridCell::at_planar(max_p.x + 0.25, max_p.z + 0.25)
+                .feed_coordinates(|cu, _| cu) + 1;
+            let v1 = crate::block::GridCell::at_planar(max_p.x + 0.25, max_p.z + 0.25)
+                .feed_coordinates(|_, cv| cv) + 1;
             let mut deepest = Vec3::ZERO;
             let mut deepest_sq = 0.0_f32;
-            for part in blueprint.parts() {
+            spatial.visit_region(blueprint.parts(), (u0, u1), (v0, v1), |part| {
                 super::super::PartFootprint::new(part).visit_solid_boxes(lift, &mut |min, max| {
                     if let Some(push) = SolidBox::new(min, max).push_out_capsule(a, b, self.radius) {
                         let sq = push.length_squared();
@@ -161,7 +176,8 @@ impl HullCapsule {
                         }
                     }
                 });
-            }
+                false
+            });
             if deepest_sq <= 1e-10 {
                 break;
             }

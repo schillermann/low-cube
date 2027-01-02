@@ -1,5 +1,4 @@
 use glam::{Quat, Vec3};
-use crate::relief::ReliefPalette;
 use crate::{ClimateZone, CosmicPos, MeshTarget, Quad};
 use super::super::alien_worlds::AlienWorld;
 use super::super::catalog::{BodyId, SurfaceNature};
@@ -7,7 +6,6 @@ use super::super::ephemeris::BodySnapshot;
 use super::super::spin::{ApexSpin, PlanetarySpin};
 
 const COSMIC_HORIZON: f64 = 2.0e6;
-pub(super) const EARTH_VOXEL_HANDOFF: f32 = 40_000.0;
 
 /// Gas-giant nested cloud-cube and concentric cubic Saturn-ring emitter at camera-relative `CosmicPos` (`2` fields).
 pub(super) struct GiantCloudShell {
@@ -116,12 +114,10 @@ impl CosmicBodyCube {
         self,
         viewer: Vec3,
         uploaded_ids: [Option<BodyId>; 2],
-        earth_voxel_active: bool,
         target: &mut dyn MeshTarget,
     ) {
         match self.snap.nature() {
             SurfaceNature::SolarStar => self.emit_solar_star(viewer, target),
-            SurfaceNature::Homeworld => self.emit_distant_earth(viewer, earth_voxel_active, target),
             SurfaceNature::RockyWorld if !uploaded_ids.contains(&Some(self.snap.id())) => {
                 self.emit_rocky_cube(viewer, target);
             }
@@ -152,34 +148,6 @@ impl CosmicBodyCube {
             target.push_quad(Quad::glowing(fc - u - v, fc + u - v, fc + u + v, fc - u + v, n, rim_col, 1.0));
             let (uc, vc, lift) = (u * 0.80, v * 0.80, fc + n * (h * 0.012));
             target.push_quad(Quad::glowing(lift - uc - vc, lift + uc - vc, lift + uc + vc, lift - uc + vc, n, core_col, 1.0));
-        }
-    }
-
-    fn emit_distant_earth(self, viewer: Vec3, earth_voxel_active: bool, target: &mut dyn MeshTarget) {
-        let viewer_cosmic = CosmicPos::from_vec3(viewer);
-        let rel_d = self.snap.cosmic_locus().relative_dvec3(viewer_cosmic);
-        let dist = rel_d.length();
-        let min_dist = if earth_voxel_active {
-            f64::from(EARTH_VOXEL_HANDOFF - 50.0)
-        } else {
-            self.snap.half_size() * 1.02
-        };
-        if dist <= min_dist {
-            return;
-        }
-        let k = (COSMIC_HORIZON / dist).min(1.0);
-        let c = viewer + (rel_d * k).as_vec3();
-        let h = ((self.snap.half_size() * k) as f32).max(0.05);
-        for zone in ClimateZone::all() {
-            let n = self.spin.pose_distant_earth(zone.normal());
-            let fc = c + n * h;
-            if (fc - viewer).dot(n) >= 0.0 {
-                continue;
-            }
-            let u = self.spin.pose_distant_earth(zone.tangent()) * h;
-            let v = self.spin.pose_distant_earth(zone.bitangent()) * h;
-            let col = ReliefPalette::for_zone(zone).inspect_surface(|s| s);
-            target.push_quad(Quad::glowing(fc - u - v, fc + u - v, fc + u + v, fc - u + v, n, col, 0.24));
         }
     }
 

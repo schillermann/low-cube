@@ -46,6 +46,7 @@ impl<'a> HostSocket<'a> {
         callsign: Callsign,
         proportions: SolarProportions,
         starter_kit: world::SatchelManifest,
+        faction: world::FactionOrigin,
     ) -> std::io::Result<SanctuaryHost> {
         if let Some(parent) = journal_path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -54,7 +55,7 @@ impl<'a> HostSocket<'a> {
         let surv_path = std::path::PathBuf::from(format!("{}.survivors", journal_path.display()));
         let keys = HandshakeIdentity::load_or_create(&host_key_path);
         let bevel = (proportions.earth_half() * 0.125).clamp(0.5, 1.0);
-        let mut world = world::CelestialSystem::heliosphere(proportions, bevel);
+        let mut world = world::CelestialSystem::heliosphere_for_faction(proportions, bevel, faction);
         let disk = crate::chronicle_decorators::DiskVaultChronicle::replay_and_open(
             journal_path,
             CompactedChronicle::wrapping(ChronicleLog::empty()),

@@ -86,8 +86,42 @@ impl PassportStamp {
 /// Focused client keyring contract storing per-server issued identities and preferred player callsign.
 pub trait PassportVault: Send {
     fn preferred_callsign(&self) -> Callsign;
+    fn preferred_faction(&self) -> world::FactionOrigin {
+        world::FactionOrigin::Utn
+    }
     fn claim_for(&self, target: JoinTarget) -> PassportClaim;
     fn store_issued(&mut self, stamp: PassportStamp);
+}
+
+/// `PassportVault` decorator attaching a first-join `FactionOrigin` selection without mutating credentials (`2` fields).
+pub struct FactionPassport {
+    origin: Box<dyn PassportVault>,
+    faction: world::FactionOrigin,
+}
+
+impl FactionPassport {
+    /// Primary constructor doing nothing except assigning arguments to fields.
+    pub fn new(origin: Box<dyn PassportVault>, faction: world::FactionOrigin) -> Self {
+        Self { origin, faction }
+    }
+}
+
+impl PassportVault for FactionPassport {
+    fn preferred_callsign(&self) -> Callsign {
+        self.origin.preferred_callsign()
+    }
+
+    fn preferred_faction(&self) -> world::FactionOrigin {
+        self.faction
+    }
+
+    fn claim_for(&self, target: JoinTarget) -> PassportClaim {
+        self.origin.claim_for(target)
+    }
+
+    fn store_issued(&mut self, stamp: PassportStamp) {
+        self.origin.store_issued(stamp);
+    }
 }
 
 /// Stateless single-session `PassportVault` for programmatic links and isolated tests (`<= 4` fields).

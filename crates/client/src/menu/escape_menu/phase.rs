@@ -145,7 +145,7 @@ impl ModalPhase {
             PortalDirective::ReturnToPauseMenu => (Self::EscapePause, ModalDirective::ContinueSession),
             PortalDirective::ResumeWaitingInWorld => (habitation.waiting_destination(), ModalDirective::ContinueSession),
             PortalDirective::CancelPunchDial => (habitation.portal_parent(), ModalDirective::CancelJoin),
-            PortalDirective::ConnectToWorld(target) => (self, ModalDirective::JoinPortal(target)),
+            PortalDirective::ConnectToWorld(target, faction) => (self, ModalDirective::JoinPortal(target, faction)),
             PortalDirective::PunchGuest(peer) => (self, ModalDirective::PunchGuest(peer)),
         }
     }

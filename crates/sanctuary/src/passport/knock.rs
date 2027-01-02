@@ -1,5 +1,5 @@
 use std::net::{SocketAddr, UdpSocket};
-use world::Callsign;
+use world::{Callsign, FactionOrigin};
 use crate::seal::{HandshakeIdentity, SessionSeal};
 use crate::survivor_ledger::SurvivorStore;
 use crate::ticket::JoinTarget;
@@ -35,18 +35,50 @@ impl KnockIntent {
     }
 }
 
-/// Parsed `LKNK` datagram uniting guest X25519 public key, `KnockIntent`, and preferred `Callsign` (`<= 4` fields).
+/// Parsed `LKNK` datagram uniting guest X25519 public key, `KnockIntent`, preferred `Callsign`, and first-join `FactionOrigin` (`4` fields).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KnockFrame {
     guest_pub: [u8; 32],
     intent: KnockIntent,
     callsign: Callsign,
+    faction: FactionOrigin,
 }
 
 impl KnockFrame {
     /// Primary constructor doing nothing except assigning arguments to fields.
+    pub const fn with_faction(
+        guest_pub: [u8; 32],
+        intent: KnockIntent,
+        callsign: Callsign,
+        faction: FactionOrigin,
+    ) -> Self {
+        Self { guest_pub, intent, callsign, faction }
+    }
+
     pub const fn new(guest_pub: [u8; 32], intent: KnockIntent, callsign: Callsign) -> Self {
-        Self { guest_pub, intent, callsign }
+        Self::with_faction(guest_pub, intent, callsign, FactionOrigin::Utn)
+    }
+
+    pub const fn faction(self) -> FactionOrigin {
+        self.faction
+    }
+
+    const fn faction_code(faction: FactionOrigin) -> u8 {
+        match faction {
+            FactionOrigin::Utn => 0,
+            FactionOrigin::Mir => 1,
+            FactionOrigin::Smtc => 2,
+            FactionOrigin::Shard => 3,
+        }
+    }
+
+    const fn faction_from_code(code: u8) -> FactionOrigin {
+        match code {
+            1 => FactionOrigin::Mir,
+            2 => FactionOrigin::Smtc,
+            3 => FactionOrigin::Shard,
+            _ => FactionOrigin::Utn,
+        }
     }
 
     pub fn needs_minted_identity(&self, store: &dyn SurvivorStore) -> bool {
@@ -63,12 +95,13 @@ impl KnockFrame {
 
     pub fn inscribe(&self, out: &mut Vec<u8>) {
         out.clear();
-        out.reserve(64);
+        out.reserve(65);
         out.extend_from_slice(b"LKNK");
         out.extend_from_slice(&self.guest_pub);
         out.push(KNOCK_PASSPORT_TAG);
         out.push(self.intent.wire_code());
         self.callsign.inscribe(out);
+        out.push(Self::faction_code(self.faction));
     }
 
     pub fn decode(pkt: &[u8]) -> Option<Self> {
@@ -78,8 +111,17 @@ impl KnockFrame {
         let mut guest_pub = [0u8; 32];
         guest_pub.copy_from_slice(&pkt[4..36]);
         let intent = KnockIntent::from_wire(pkt[37])?;
-        let (raw_callsign, _) = Callsign::decode(&pkt[38..])?;
-        Some(Self::new(guest_pub, intent, Callsign::sanitized(raw_callsign.as_str())))
+        let (raw_callsign, used) = Callsign::decode(&pkt[38..])?;
+        let faction = pkt
+            .get(38 + used)
+            .copied()
+            .map_or(FactionOrigin::Utn, Self::faction_from_code);
+        Some(Self::with_faction(
+            guest_pub,
+            intent,
+            Callsign::sanitized(raw_callsign.as_str()),
+            faction,
+        ))
     }
 }
 
@@ -109,10 +151,11 @@ impl KnockPassport {
 
     pub fn emit_knock(&self, target: JoinTarget, socket: &UdpSocket) {
         let mut pkt = Vec::with_capacity(64);
-        KnockFrame::new(
+        KnockFrame::with_faction(
             self.keys.public_bytes(),
             self.intent,
             self.vault.preferred_callsign(),
+            self.vault.preferred_faction(),
         )
         .inscribe(&mut pkt);
         match target {

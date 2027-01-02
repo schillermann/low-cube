@@ -67,21 +67,10 @@ impl PortalStudio {
         self.draft.formatted()
     }
 
-    pub fn hosted_active(&self) -> bool {
-        self.invite.active()
-    }
-
-    pub const fn beacon(&self) -> &PunchBeacon {
-        self.status.beacon()
-    }
-
-    pub const fn awaiting_host_punch(&self) -> bool {
-        self.status.listening()
-    }
-
-    pub fn step(&mut self, dt: f32) {
-        self.status.advance(dt);
-    }
+    pub fn hosted_active(&self) -> bool { self.invite.active() }
+    pub const fn beacon(&self) -> &PunchBeacon { self.status.beacon() }
+    pub const fn awaiting_host_punch(&self) -> bool { self.status.listening() }
+    pub fn step(&mut self, dt: f32) { self.status.advance(dt); }
 
     pub fn announce_hosted(&mut self, invite: PortalInvite) {
         self.status.silence_beacon();
@@ -185,7 +174,7 @@ impl PortalStudio {
         if let Some(target) = self.draft.parse_target() {
             self.status.silence_beacon();
             self.status.record_notice(PortalNotice::Idle);
-            PortalDirective::ConnectToWorld(target)
+            PortalDirective::ConnectToWorld(target, self.draft.faction())
         } else {
             self.status.record_notice(PortalNotice::InvalidTarget);
             PortalDirective::StayInPortal
@@ -216,6 +205,8 @@ impl PortalStudio {
                 self.status.record_notice(PortalNotice::Idle);
                 PortalDirective::StayInPortal
             }
+            KeyCode::ArrowUp => { self.draft.step_faction(false); PortalDirective::StayInPortal }
+            KeyCode::ArrowDown => { self.draft.step_faction(true); PortalDirective::StayInPortal }
             KeyCode::Enter | KeyCode::NumpadEnter => self.submit_draft(),
             _ => PortalDirective::StayInPortal,
         }
@@ -258,7 +249,9 @@ impl PortalStudio {
                 .map_or(PortalDirective::StayInPortal, |choice| self.activate_waiting(choice));
         }
         let bounds = PortalBounds::compact();
-        if bounds.paste_button().contains(pointer) {
+        if self.draft.select_faction_at(pointer) {
+            PortalDirective::StayInPortal
+        } else if bounds.paste_button().contains(pointer) {
             self.paste_from_clipboard()
         } else if bounds.clear_button().contains(pointer) {
             self.draft.clear();

@@ -156,31 +156,60 @@ impl<'a> HullVolume<'a> {
 
     /// Evaluates whether `local_point` in ship-local coordinates lies inside a solid hull, bulkhead, or sealed hatch.
     pub fn local_solid(&self, local_point: Vec3) -> bool {
-        if self.blueprint.parts().is_empty() {
+        let spatial = self.blueprint.spatial();
+        if !spatial.encloses_point(local_point) {
             return false;
         }
         let (u, v) = (local_point.x + 0.25, local_point.z + 0.25);
         let cell = GridCell::at_planar(u, v).feed_coordinates(|cu, cv| (cu, cv));
         let lift = self.blueprint.wheel_ground_lift();
-        self.blueprint.parts().iter().any(|part| part.solid_at((u, v), cell, local_point.y, lift))
+        let mut hit = false;
+        spatial.visit_region(
+            self.blueprint.parts(),
+            (cell.0 - 1, cell.0 + 1),
+            (cell.1 - 1, cell.1 + 1),
+            |part| {
+                if part.solid_at((u, v), cell, local_point.y, lift) {
+                    hit = true;
+                    return true;
+                }
+                false
+            },
+        );
+        hit
     }
 
     /// Returns whether `local_point` lies inside the approach corridor of an open airlock hatch.
     pub fn open_hatch_approach(&self, local_point: Vec3) -> bool {
-        if self.blueprint.parts().is_empty() {
+        let spatial = self.blueprint.spatial();
+        if !spatial.encloses_point(local_point) {
             return false;
         }
         let (u, v) = (local_point.x + 0.25, local_point.z + 0.25);
+        let (cu, cv) = GridCell::at_planar(u, v).feed_coordinates(|gu, gv| (gu, gv));
         let lift = self.blueprint.wheel_ground_lift();
-        self.blueprint
-            .parts()
-            .iter()
-            .any(|part| super::super::PartFootprint::new(part).open_hatch_approach((u, v), local_point.y, lift))
+        let mut hit = false;
+        spatial.visit_region(
+            self.blueprint.parts(),
+            (cu - 2, cu + 2),
+            (cv - 2, cv + 2),
+            |part| {
+                if super::super::PartFootprint::new(part).open_hatch_approach((u, v), local_point.y, lift) {
+                    hit = true;
+                    return true;
+                }
+                false
+            },
+        );
+        hit
     }
 
     /// Resolves ship-local standing support elevation (`floor_top + player_height`) directly without world round-trips.
     pub fn local_floor_y(&self, local_pos: Vec3, player_height: f32) -> Option<f32> {
-        if self.blueprint.parts().is_empty() {
+        let spatial = self.blueprint.spatial();
+        if !spatial.encloses_point(local_pos - Vec3::Y * player_height)
+            && !spatial.encloses_point(local_pos)
+        {
             return None;
         }
         let (u, v) = (local_pos.x + 0.25, local_pos.z + 0.25);
@@ -190,14 +219,20 @@ impl<'a> HullVolume<'a> {
         let lift = self.blueprint.wheel_ground_lift();
         let foot_elev = local_pos.y - player_height;
         let mut top_support: Option<f32> = None;
-        for part in self.blueprint.parts() {
-            let cur = top_support.unwrap_or(f32::NEG_INFINITY);
-            if let Some(next) = part.constrain_support_at((cu, cv), frac, lift, cur, (foot_elev, player_height)) {
-                if next.is_finite() {
-                    top_support = Some(next);
+        spatial.visit_region(
+            self.blueprint.parts(),
+            (cu - 1, cu + 1),
+            (cv - 1, cv + 1),
+            |part| {
+                let cur = top_support.unwrap_or(f32::NEG_INFINITY);
+                if let Some(next) = part.constrain_support_at((cu, cv), frac, lift, cur, (foot_elev, player_height)) {
+                    if next.is_finite() {
+                        top_support = Some(next);
+                    }
                 }
-            }
-        }
+                false
+            },
+        );
         top_support.map(|h| h + player_height)
     }
 

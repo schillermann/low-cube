@@ -60,6 +60,12 @@ impl PortalBounds {
         }
     }
 
+    pub fn faction_button(&self, slot: usize) -> ScreenBounds {
+        let step = 0.305;
+        let left = -0.60 + (slot as f32) * step;
+        ScreenBounds::new(left, 0.31, left + 0.285, 0.41)
+    }
+
     pub fn paste_button(&self) -> ScreenBounds {
         ScreenBounds::new(-0.60, -0.14, -0.02, -0.01)
     }

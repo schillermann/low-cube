@@ -8,6 +8,7 @@ mod bubble;
 mod catalog;
 mod cosmic_frame;
 mod ephemeris;
+mod faction_outposts;
 mod gravity;
 mod heliosphere;
 mod kepler;
@@ -32,6 +33,11 @@ pub use self::catalog::{
     BodyId, BodyPhysique, OrbitalSpec, SolarCatalog, SurfaceNature, MAJOR_BODY_COUNT,
 };
 pub use self::ephemeris::{BodyKinematics, BodySnapshot, SolarEphemeris};
+pub use self::faction_outposts::{
+    FactionOutpost, MirHabitatDomeBlueprint, ShardAsteroidStationBlueprint,
+    SmtcTransitStationBlueprint, StationSpawn, MIR_DOME_CODE, SHARD_STATION_CODE,
+    SMTC_STATION_CODE,
+};
 pub use self::gravity::{BinaryGravity, RadialWell};
 pub use self::heliosphere::{
     ActiveVicinity, AwakenedBody, HeliosphereWorld, VicinityCache, OFFWORLD_IDLE_TTL_SECS,
@@ -143,12 +149,31 @@ impl CelestialSystem {
         ))
     }
 
+    /// Authoritative full Solar System (`HeliosphereWorld`) scaled to `proportions` anchored for `faction`.
+    pub fn heliosphere_for_faction(
+        proportions: SolarProportions,
+        margin: f32,
+        faction: crate::FactionOrigin,
+    ) -> Box<dyn PlanetaryWorld> {
+        let earth = BiomedCubeWorld::seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
+        let outpost = FactionOutpost::new(faction, proportions);
+        let frame = outpost.home_frame();
+        let eph = SolarEphemeris::with_frame(proportions, 0.0, frame);
+        let leo = Self::leo_station_center(proportions.earth_blocks());
+        let mut world = OrbitalFleetWorld::with_faction_outpost(
+            HeliosphereWorld::assembled(earth, eph, true),
+            outpost,
+            leo,
+        );
+        if let Some(spawn) = world.assigned_spawn_point() {
+            world.anchor_to_frame(frame, spawn);
+        }
+        Box::new(world)
+    }
+
     /// Authoritative full Solar System (`HeliosphereWorld`) scaled to `proportions`.
     pub fn heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
-        let earth = BiomedCubeWorld::seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
-        let eph = SolarEphemeris::new(proportions, 0.0);
-        let leo = Self::leo_station_center(proportions.earth_blocks());
-        Box::new(OrbitalFleetWorld::with_leo_station(HeliosphereWorld::assembled(earth, eph, true), leo))
+        Self::heliosphere_for_faction(proportions, margin, crate::FactionOrigin::Utn)
     }
 
     /// Flora-free authoritative full Solar System for fast physics, slingshot, and map tests.
@@ -159,11 +184,30 @@ impl CelestialSystem {
         Box::new(OrbitalFleetWorld::with_leo_station(HeliosphereWorld::assembled(earth, eph, true), leo))
     }
 
+    /// Zero-knowledge client full Solar System anchored for `faction`'s home outpost.
+    pub fn hollow_heliosphere_for_faction(
+        proportions: SolarProportions,
+        margin: f32,
+        faction: crate::FactionOrigin,
+    ) -> Box<dyn PlanetaryWorld> {
+        let earth = BiomedCubeWorld::hollow_seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
+        let outpost = FactionOutpost::new(faction, proportions);
+        let frame = outpost.home_frame();
+        let eph = SolarEphemeris::with_frame(proportions, 0.0, frame);
+        let leo = Self::leo_station_center(proportions.earth_blocks());
+        let mut world = OrbitalFleetWorld::with_faction_outpost(
+            HeliosphereWorld::assembled(earth, eph, false),
+            outpost,
+            leo,
+        );
+        if let Some(spawn) = world.assigned_spawn_point() {
+            world.anchor_to_frame(frame, spawn);
+        }
+        Box::new(world)
+    }
+
     /// Zero-knowledge client full Solar System without unexposed subterranean ores.
     pub fn hollow_heliosphere(proportions: SolarProportions, margin: f32) -> Box<dyn PlanetaryWorld> {
-        let earth = BiomedCubeWorld::hollow_seeded_beveled(proportions.earth_blocks(), margin, proportions.seed());
-        let eph = SolarEphemeris::new(proportions, 0.0);
-        let leo = Self::leo_station_center(proportions.earth_blocks());
-        Box::new(OrbitalFleetWorld::with_leo_station(HeliosphereWorld::assembled(earth, eph, false), leo))
+        Self::hollow_heliosphere_for_faction(proportions, margin, crate::FactionOrigin::Utn)
     }
 }

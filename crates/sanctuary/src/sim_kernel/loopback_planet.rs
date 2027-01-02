@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 use glam::Vec3;
 use world::{
-    Callsign, CelestialSystem, PilotCraft, PlanetaryWorld, SatchelManifest, SolarProportions,
+    Callsign, CelestialSystem, FactionOrigin, PilotCraft, PlanetaryWorld, SatchelManifest,
+    SolarProportions,
 };
 use crate::admin_ward::SpawnBeacons;
 use crate::chronicle_decorators::{CompactedChronicle, DiskVaultChronicle};
@@ -41,6 +42,17 @@ impl LoopbackPlanet {
         proportions: SolarProportions,
         starter_kit: SatchelManifest,
     ) -> std::io::Result<Self> {
+        Self::open_for_faction(journal_path, callsign, proportions, starter_kit, FactionOrigin::Utn)
+    }
+
+    /// Replays `<journal_path>` anchored to `faction`'s immutable homeworld/station on a `120 Hz` `SimKernel`.
+    pub fn open_for_faction(
+        journal_path: impl AsRef<Path>,
+        callsign: Callsign,
+        proportions: SolarProportions,
+        starter_kit: SatchelManifest,
+        faction: FactionOrigin,
+    ) -> std::io::Result<Self> {
         let journal = journal_path.as_ref().to_path_buf();
         if let Some(parent) = journal.parent() {
             std::fs::create_dir_all(parent)?;
@@ -49,7 +61,7 @@ impl LoopbackPlanet {
         let surv_path = PathBuf::from(format!("{}.survivors", journal.display()));
         let keys = HandshakeIdentity::load_or_create(&host_key_path);
         let bevel = (proportions.earth_half() * 0.125).clamp(0.5, 1.0);
-        let mut world = CelestialSystem::heliosphere(proportions, bevel);
+        let mut world = CelestialSystem::heliosphere_for_faction(proportions, bevel, faction);
         let disk = DiskVaultChronicle::replay_and_open(
             &journal,
             CompactedChronicle::wrapping(ChronicleLog::empty()),

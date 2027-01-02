@@ -38,6 +38,7 @@ mod version_stamp;
 mod view;
 mod viewfinder;
 mod visor_box;
+mod visor_notice;
 mod wall_display;
 mod widget;
 mod worlds;
@@ -104,7 +105,8 @@ pub use stage::{StudioAnimation, TurntableStage};
 #[cfg(test)]
 pub use studio::{SavedWardrobe, WardrobePanel, WardrobeStudio};
 pub use suit_foundry::SuitFoundryOverlay;
-pub use suit_status::{SuitBootsState, SuitStatusPanel, SuitTelemetry, VisorBoot};
+pub use suit_status::{SuitBootsState, SuitTelemetry};
+pub use visor_notice::{VisorHud, VisorNoticeKind};
 pub use wall_display::WallDisplayOverlay;
 #[cfg(test)]
 pub use version_stamp::VersionStamp;

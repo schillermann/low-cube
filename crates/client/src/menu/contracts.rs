@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 use sanctuary::JoinTarget;
 use winit::keyboard::KeyCode;
 use engine::FramePass;
-use world::{MeshTarget, PlanetaryWorld};
+use world::{FactionOrigin, MeshTarget, PlanetaryWorld};
 use crate::avatar::Avatar;
 use crate::controls::{InputTrigger, KeyboardControls};
 use crate::surface::{DisplayFrame, PlatformSurface, UiScale};
@@ -17,7 +17,7 @@ pub enum ModalDirective {
     ActivateWorld(WorldSpec),
     EvictWorld(WorldSlug),
     OpenPortal,
-    JoinPortal(JoinTarget),
+    JoinPortal(JoinTarget, FactionOrigin),
     CancelJoin,
     PunchGuest(SocketAddr),
     ExitGame,

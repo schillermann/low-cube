@@ -80,9 +80,10 @@ impl VesselDeck for HeliosphereWorld {
     }
 
     fn present_vessels_near(&self, center: Vec3, radius: f32, sink: &mut dyn VesselSink) {
-        if self.ephemeris.frame().earth_centered()
-            && (self.near_earth(center) || center.length() <= self.ephemeris.proportions().earth_half() + radius)
-        {
+        let handoff = super::orbital_earth::OrbitalEarthShell::voxel_handoff(
+            self.ephemeris.proportions().earth_half(),
+        );
+        if self.ephemeris.frame().earth_centered() && center.length() <= handoff {
             self.earth.present_vessels_near(center, radius, sink);
         }
         let vic = self.vicinity.borrow();

@@ -199,6 +199,7 @@ impl CohortGate for GuestCohort {
         peer: SocketAddr,
         knock: KnockFrame,
     ) -> CohortAdmission {
+        let desired_faction = knock.faction();
         let (_, desired_callsign) = knock.transfer(|pk, cs| (pk, cs));
         let (cid, survivor_pub, minted_secret, knock_retry) =
             self.identities.resolve_knock(knock, self.survivors.as_ref());
@@ -211,19 +212,36 @@ impl CohortGate for GuestCohort {
             .values()
             .map(|(w, _)| (w.guest_pubkey(), w.callsign()))
             .collect();
-        let welcome = match self.wards.get(&cid) {
+        let mut welcome = match self.wards.get(&cid) {
             Some((w, _)) if knock_retry && !w.established_traffic() => SurvivorWelcome::FreshKit(w.manifest()),
             _ => self.survivors.admit_or_restore(survivor_pub),
         };
         let callsign = self.survivors.resolve_callsign(survivor_pub, desired_callsign, &active);
         let half = (identity.blocks_per_edge() as f32) * 0.5;
-        let (kin, beacon_stand) = match welcome.restored_record() {
-            Some(rec) => (PresenceKinematics::new(rec.position(), Quat::IDENTITY, Quat::IDENTITY, (0.0, 0.0)), None),
-            None => aura.beacons_mut().allocate_kinematics(half),
+        let (kin, beacon_stand, spawn_frame) = match welcome.restored_record() {
+            Some(rec) => (
+                PresenceKinematics::new(rec.position(), Quat::IDENTITY, Quat::IDENTITY, (0.0, 0.0)),
+                None,
+                rec.frame(),
+            ),
+            None if desired_faction != world::FactionOrigin::Utn => {
+                let outpost = world::FactionOutpost::new(desired_faction, identity.proportions());
+                let frame = outpost.home_frame();
+                let (_, _, deck) = outpost.build(glam::Vec3::ZERO);
+                let pos = deck.locus().unwrap_or(glam::Vec3::new(0.0, 1.0, 0.0));
+                let initial = SurvivorRecord::with_callsign(frame, pos, welcome.manifest(), callsign);
+                self.survivors.seal(survivor_pub, initial);
+                welcome = SurvivorWelcome::Restored(initial);
+                (PresenceKinematics::new(pos, Quat::IDENTITY, Quat::IDENTITY, (0.0, 0.0)), Some(pos), frame)
+            }
+            None => {
+                let (k, stand) = aura.beacons_mut().allocate_kinematics(half);
+                (k, stand, CosmicFrame::earth())
+            }
         };
-        if minted_secret.is_some() && !knock_retry {
+        if minted_secret.is_some() && !knock_retry && desired_faction == world::FactionOrigin::Utn {
             let spawn_pos = kin.transfer(|p, _, _, _, _| p);
-            let initial = SurvivorRecord::with_callsign(CosmicFrame::earth(), spawn_pos, welcome.manifest(), callsign);
+            let initial = SurvivorRecord::with_callsign(spawn_frame, spawn_pos, welcome.manifest(), callsign);
             self.survivors.seal(survivor_pub, initial);
             #[cfg(not(test))]
             println!("[SANCTUARY] Issued identity #{} to '{}' (slot P{cid})", HexKey::new(survivor_pub).short_tag(), callsign.as_str());
@@ -237,9 +255,8 @@ impl CohortGate for GuestCohort {
         if !self.wards.contains_key(&cid) {
             let seal = identity.keys().establish(survivor_pub, false);
             let pres = CompanionPresence::new(cid, kin, (0.0, 0.0, 0.0, 0.0), PresenceAttire::astronaut());
-            let frame = welcome.restored_record().map_or(CosmicFrame::earth(), |r| r.frame());
             let vitals = WardVitals::named_survivor(survivor_pub, callsign, welcome.manifest());
-            let ward = GuestWard::with_locus(seal, (peer, frame), CompanionGlide::awaiting_first(pres), vitals);
+            let ward = GuestWard::with_locus(seal, (peer, spawn_frame), CompanionGlide::awaiting_first(pres), vitals);
             self.wards.insert(cid, (ward, HorizonStream::empty()));
         }
         let grant = match minted_secret {

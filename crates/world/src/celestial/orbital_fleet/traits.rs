@@ -257,7 +257,9 @@ impl<W: PlanetaryWorld> PlanetaryWorld for OrbitalFleetWorld<W> {
     fn collect_offworld_medium_sites(&self, medium: crate::BlockMedium, out: &mut Vec<(crate::BodyId, Vec3, Vec3)>) {
         self.inner().collect_offworld_medium_sites(medium, out);
     }
-    fn assigned_spawn_point(&self) -> Option<Vec3> { self.inner().assigned_spawn_point() }
+    fn assigned_spawn_point(&self) -> Option<Vec3> {
+        self.home_spawn().locus().or_else(|| self.inner().assigned_spawn_point())
+    }
     fn assigned_survivor(&self) -> Option<crate::SurvivorWelcome> { self.inner().assigned_survivor() }
     fn anchor_to_frame(&mut self, frame: crate::CosmicFrame, local_pos: Vec3) {
         self.inner_mut().anchor_to_frame(frame, local_pos);

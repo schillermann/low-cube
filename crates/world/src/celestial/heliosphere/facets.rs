@@ -5,8 +5,9 @@ use crate::{
 };
 use super::super::belt::AsteroidBelt;
 use super::super::catalog::SurfaceNature;
-use super::super::spin::ApexSpin;
-use super::cosmic_sky::{CosmicBodyCube, GiantCloudShell, EARTH_VOXEL_HANDOFF};
+use super::super::spin::{ApexSpin, PlanetarySpin};
+use super::cosmic_sky::{CosmicBodyCube, GiantCloudShell};
+use super::orbital_earth::OrbitalEarthShell;
 use super::HeliosphereWorld;
 
 impl TerrainMesh for HeliosphereWorld {
@@ -131,27 +132,39 @@ impl TerrainMesh for HeliosphereWorld {
             let vic = self.vicinity.borrow();
             (vic.active_ids(), vic.uploaded_ids())
         };
-        let earth_voxel_active = self.ephemeris.frame().earth_centered();
-        if earth_voxel_active {
+        let earth_centered = self.ephemeris.frame().earth_centered();
+        let home_half = self.ephemeris.proportions().earth_half();
+        let earth_voxel_active =
+            earth_centered && viewer.length() <= OrbitalEarthShell::voxel_handoff(home_half);
+        if earth_centered {
             use crate::PlanetaryWeather as _;
-            crate::TroposphereDeck::new(self.ephemeris.proportions().earth_half(), epoch)
-                .emit_around(cone, target);
-        }
-        for snap in snaps {
-            if matches!(snap.nature(), SurfaceNature::GasGiant { .. }) {
-                GiantCloudShell::new(snap, epoch).emit_near(viewer, target);
-            } else {
-                CosmicBodyCube::new(snap, spin).emit_for_viewer(viewer, uploaded_ids, earth_voxel_active, target);
-            }
+            crate::TroposphereDeck::new(home_half, epoch).emit_around(cone, target);
         }
         let sun = snaps[0];
+        let sun_dir = (spin.apparent_sun_center(sun.center(), viewer.as_dvec3()) - viewer.as_dvec3())
+            .as_vec3()
+            .normalize_or_zero();
+        for snap in snaps {
+            match snap.nature() {
+                SurfaceNature::GasGiant { .. } => {
+                    GiantCloudShell::new(snap, epoch).emit_near(viewer, target);
+                }
+                SurfaceNature::Homeworld => {
+                    OrbitalEarthShell::new(snap, spin, sun_dir, earth_centered)
+                        .emit(viewer, earth_voxel_active, target);
+                }
+                _ => {
+                    CosmicBodyCube::new(snap, spin).emit_for_viewer(viewer, uploaded_ids, target);
+                }
+            }
+        }
         AsteroidBelt::new(self.ephemeris.proportions(), self.ephemeris.epoch_secs())
             .emit_local_field(cone, sun.center(), sun.gm(), active_ids, target);
         if !self.vicinity.borrow().authoritative() {
             return;
         }
         let mut beacons = Vec::new();
-        if earth_voxel_active {
+        if earth_centered {
             crate::PlanetaryWorld::collect_medium_sites(&self.earth, crate::BlockMedium::LaserBeacon, &mut beacons);
         }
         {
@@ -187,17 +200,15 @@ impl TerrainMesh for HeliosphereWorld {
         }
         let home_half = self.ephemeris.proportions().earth_half();
         let earth_dist = position.length();
-        if self.ephemeris.frame().earth_centered() && earth_dist <= EARTH_VOXEL_HANDOFF {
+        let voxel_handoff = OrbitalEarthShell::voxel_handoff(home_half);
+        if self.ephemeris.frame().earth_centered() && earth_dist <= voxel_handoff {
             let continental = home_half > 128.0;
-            let orbital = earth_dist > home_half + 96.0;
-            let show_flora = !continental && earth_dist <= home_half + 420.0;
+            let show_flora = !continental && earth_dist <= voxel_handoff;
             let up = self.earth.surface_up_at(position);
             for (idx, zone) in ClimateZone::all().into_iter().enumerate() {
                 let n = zone.normal();
                 let visible = if continental {
-                    n.dot(up) > 0.2
-                        || position.dot(n) >= home_half - 180.0
-                        || (orbital && position.dot(n) > -home_half * 0.25)
+                    n.dot(up) > 0.2 || position.dot(n) >= home_half - 180.0
                 } else {
                     position.dot(n) > -home_half * 0.45 || n.dot(up) > -0.5
                 };

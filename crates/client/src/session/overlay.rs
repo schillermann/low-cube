@@ -166,8 +166,8 @@ impl StageOverlay {
                 self.dial.cancel();
                 OverlayTransition::OpenLivePortal
             }
-            ModalDirective::JoinPortal(target) => {
-                let (dial, outcome) = PortalDial::begin(target);
+            ModalDirective::JoinPortal(target, faction) => {
+                let (dial, outcome) = PortalDial::begin_for_faction(target, faction);
                 self.dial = dial;
                 match outcome {
                     DialOutcome::Connected(remote) => OverlayTransition::Connected(remote),

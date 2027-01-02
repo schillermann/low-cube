@@ -3,6 +3,7 @@ mod cosmic_sky;
 mod earthworks;
 mod facets;
 mod gravity;
+mod orbital_earth;
 mod scanner;
 mod vault;
 mod vessel_deck;

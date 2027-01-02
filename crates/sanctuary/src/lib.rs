@@ -83,8 +83,9 @@ pub use hosted_planet::HostedPlanet;
 pub use mailbox::{PortalBeat, PortalMailbox, SocketLoop};
 pub use nat::{GatewayLease, NatAperture, StunProbe};
 pub use passport::{
-    DiskPassports, FixedPassport, HexKey, KnockFrame, KnockIntent, KnockPassport, MemoryPassports,
-    PassportClaim, PassportDocument, PassportStamp, PassportVault, KNOCK_PASSPORT_TAG,
+    DiskPassports, FactionPassport, FixedPassport, HexKey, KnockFrame, KnockIntent, KnockPassport,
+    MemoryPassports, PassportClaim, PassportDocument, PassportStamp, PassportVault,
+    KNOCK_PASSPORT_TAG,
 };
 pub use remote_link::RemoteLink;
 pub use remote_planet::RemotePlanet;

@@ -211,3 +211,64 @@ fn retro_flip_keeps_camera_when_stationary_or_engine_offline() {
     assert!(!console.handle_trigger(&mut coasting, InputTrigger::Key(KeyCode::KeyR), &bindings));
     assert_eq!(console.push_hull_camera_rays(&coasting, &mut Vec::new()), nose);
 }
+
+#[test]
+fn free_vacuum_thrust_without_jetpack_triggers_top_right_visor_notice() {
+    use crate::avatar::{AvatarMotor as _, PlanetaryAvatar, SatchelPort};
+    use crate::controls::{KeyboardControls, LocomotionTarget};
+    use crate::flight::SurfaceFlight;
+    use crate::zero_g_flight::ZeroGFlight;
+
+    struct ForwardKeys;
+    impl KeyboardControls for ForwardKeys {
+        fn drive_locomotion(&self, fwd: Vec3, _right: Vec3, target: &mut dyn LocomotionTarget) {
+            target.travel(fwd);
+        }
+    }
+
+    struct TopRightProbe(usize);
+    impl MeshTarget for TopRightProbe {
+        fn push_quad(&mut self, quad: Quad) {
+            quad.transfer(|v0, _, v2, _, _, _| {
+                let c = (v0 + v2) * 0.5;
+                if c.x > 0.30 && c.y > 0.70 {
+                    self.0 += 1;
+                }
+            });
+        }
+    }
+
+    let props = world::SolarProportions::true_scale(64);
+    let world = world::CelestialSystem::barren_heliosphere(props, 1.0);
+    let open_space = world::CelestialSystem::leo_station_center(64) + Vec3::new(0.0, 4.0, -28.0);
+    let mut eva = PlanetaryAvatar::with_flight(
+        open_space,
+        Box::new(ZeroGFlight::wrapping(SurfaceFlight::calibrated(0.522, 9.81, 1.0))),
+    );
+    let mut m = eva.snapshot_manifest();
+    m.credit_code(world::EVA_JETPACK_CODE, 1);
+    eva.commit_manifest(m);
+
+    let mut before = TopRightProbe(0);
+    eva.emit_reticle_for_frame(DisplayFrame::hd(), &mut before);
+    assert_eq!(before.0, 0, "Top-right visor alert area must start clear");
+
+    for _ in 0..25 {
+        eva.step_motion(0.02, &ForwardKeys, world.as_ref());
+    }
+    let mut active = TopRightProbe(0);
+    eva.emit_reticle_for_frame(DisplayFrame::hd(), &mut active);
+    assert!(
+        active.0 > 40,
+        "Attempting to move in open space without equipped jetpack must fly in top-right visor alert (quads={})",
+        active.0
+    );
+
+    let mut equipped = eva.snapshot_manifest();
+    assert!(equipped.equip_suit_code(world::EVA_JETPACK_CODE));
+    eva.commit_manifest(equipped);
+    eva.step_motion(0.02, &ForwardKeys, world.as_ref());
+    let mut cleared = TopRightProbe(0);
+    eva.emit_reticle_for_frame(DisplayFrame::hd(), &mut cleared);
+    assert_eq!(cleared.0, 0, "Equipping EVA jetpack must immediately clear the top-right alert");
+}

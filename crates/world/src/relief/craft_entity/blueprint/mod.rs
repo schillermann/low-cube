@@ -1,4 +1,5 @@
 mod digest;
+mod grid;
 mod mount;
 mod optics;
 mod readiness;
@@ -78,6 +79,9 @@ impl CraftBlueprint {
     pub fn part_count(&self) -> usize { self.parts.len() }
     pub fn drivable(&self) -> bool { !self.parts.is_empty() }
     pub const fn spacefaring(&self) -> bool { self.digest.spacefaring() }
+    pub(in crate::relief::craft_entity) const fn spatial(&self) -> &grid::HullGrid {
+        self.digest.spatial()
+    }
     pub fn fusion_equipped(&self) -> bool { self.parts.iter().any(VehiclePart::fusion_torch) }
     pub fn attitude_capable(&self) -> bool { self.parts.iter().any(VehiclePart::attitude_pod) }
     pub fn aerospace_framed(&self) -> bool {

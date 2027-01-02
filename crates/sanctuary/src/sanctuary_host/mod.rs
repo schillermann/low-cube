@@ -93,7 +93,20 @@ impl SanctuaryHost {
         proportions: SolarProportions,
         starter_kit: world::SatchelManifest,
     ) -> std::io::Result<Self> {
-        HostSocket::new(bind_addr).bind_journaled_cosmos(journal_path.as_ref(), callsign, proportions, starter_kit)
+        let faction = world::FactionOrigin::Utn;
+        Self::bind_journaled_cosmos_for_faction(bind_addr, journal_path, callsign, proportions, starter_kit, faction)
+    }
+
+    pub fn bind_journaled_cosmos_for_faction(
+        bind_addr: &str,
+        journal_path: impl AsRef<std::path::Path>,
+        callsign: Callsign,
+        proportions: SolarProportions,
+        starter_kit: world::SatchelManifest,
+        faction: world::FactionOrigin,
+    ) -> std::io::Result<Self> {
+        HostSocket::new(bind_addr)
+            .bind_journaled_cosmos(journal_path.as_ref(), callsign, proportions, starter_kit, faction)
     }
 
     pub fn bind_with_endpoint(

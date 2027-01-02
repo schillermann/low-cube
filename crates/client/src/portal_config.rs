@@ -123,8 +123,9 @@ impl PortalDial {
         (Self::Punching { link, elapsed: 0.0 }, reply_code)
     }
 
-    pub fn begin(target: JoinTarget) -> (Self, DialOutcome) {
-        let vault = ClientPassportBook::from_process().open_vault();
+    pub fn begin_for_faction(target: JoinTarget, faction: world::FactionOrigin) -> (Self, DialOutcome) {
+        let base_vault = ClientPassportBook::from_process().open_vault();
+        let vault: Box<dyn PassportVault> = Box::new(sanctuary::FactionPassport::new(base_vault, faction));
         let Ok(mut link) = RemoteLink::bind_with_vault(target, vault) else {
             return (Self::Idle, DialOutcome::Failed);
         };

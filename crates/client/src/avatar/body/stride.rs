@@ -13,6 +13,14 @@ impl super::AvatarBody {
         self.berth.sync_visor_cues(eye, view_dir, world);
     }
 
+    pub fn post_visor_notice(&mut self, kind: crate::menu::VisorNoticeKind) {
+        self.berth.post_visor_notice(kind);
+    }
+
+    pub fn reconcile_jetpack_notice(&mut self, equipped: bool) {
+        self.berth.reconcile_jetpack_notice(equipped);
+    }
+
     pub fn toggle_crane_dock(
         &mut self,
         trigger: crate::controls::InputTrigger,

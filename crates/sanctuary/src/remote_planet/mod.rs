@@ -41,7 +41,11 @@ impl RemotePlanet {
     }
 
     pub fn from_cosmos_link(link: RemoteLink, proportions: world::SolarProportions, bevel_margin: f32) -> Self {
-        let world = CelestialSystem::hollow_heliosphere(proportions, bevel_margin);
+        let faction = link
+            .assigned_survivor()
+            .and_then(|w| w.restored_record())
+            .map_or(world::FactionOrigin::Utn, |r| world::FactionOrigin::from_frame(r.frame()));
+        let world = CelestialSystem::hollow_heliosphere_for_faction(proportions, bevel_margin, faction);
         Self::new(world, link, VecDeque::new())
     }
 

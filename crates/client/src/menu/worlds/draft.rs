@@ -1,4 +1,5 @@
 use winit::keyboard::KeyCode;
+use world::FactionOrigin;
 use crate::menu::clipboard::TextClipboard;
 use crate::menu::widget::ScreenPoint;
 use crate::world_vault::{ScaleTier, SeedPhrase, WallEpoch, WorldSpec, WorldTitle};
@@ -19,12 +20,25 @@ pub enum CreationFocus {
     SeedField,
 }
 
-/// Pure domain form state for configuring a new player world (`4` fields).
+/// Immutable cosmos draft parameters grouped to keep `WorldDraft` within 4 fields (`3` fields).
+#[derive(Clone, Debug)]
+struct DraftCosmos {
+    tier: ScaleTier,
+    phrase: SeedPhrase,
+    faction: FactionOrigin,
+}
+
+impl DraftCosmos {
+    const fn new(tier: ScaleTier, phrase: SeedPhrase, faction: FactionOrigin) -> Self {
+        Self { tier, phrase, faction }
+    }
+}
+
+/// Pure domain form state for configuring a new player world (`3` fields).
 #[derive(Clone, Debug)]
 pub struct WorldDraft {
     title: WorldTitle,
-    tier: ScaleTier,
-    phrase: SeedPhrase,
+    cosmos: DraftCosmos,
     focus: CreationFocus,
 }
 
@@ -36,7 +50,7 @@ impl WorldDraft {
         phrase: SeedPhrase,
         focus: CreationFocus,
     ) -> Self {
-        Self { title, tier, phrase, focus }
+        Self { title, cosmos: DraftCosmos::new(tier, phrase, FactionOrigin::Utn), focus }
     }
 
     pub fn fresh(ordinal: usize, entropy: u64) -> Self {
@@ -46,6 +60,14 @@ impl WorldDraft {
             SeedPhrase::rolled(entropy),
             CreationFocus::NameField,
         )
+    }
+
+    pub const fn faction(&self) -> FactionOrigin {
+        self.cosmos.faction
+    }
+
+    pub fn select_faction(&mut self, faction: FactionOrigin) {
+        self.cosmos.faction = faction;
     }
 
     pub fn focus_name(&mut self) {
@@ -77,20 +99,20 @@ impl WorldDraft {
     }
 
     pub fn reroll_seed(&mut self, entropy: u64) {
-        self.phrase = SeedPhrase::rolled(entropy);
+        self.cosmos.phrase = SeedPhrase::rolled(entropy);
         self.focus = CreationFocus::SeedField;
     }
 
     pub fn prev_scale(&mut self) {
-        self.tier = self.tier.prev();
+        self.cosmos.tier = self.cosmos.tier.prev();
     }
 
     pub fn next_scale(&mut self) {
-        self.tier = self.tier.next();
+        self.cosmos.tier = self.cosmos.tier.next();
     }
 
     pub fn size_banner(&self) -> String {
-        self.tier.banner()
+        self.cosmos.tier.banner()
     }
 
     pub fn name_caption(&self) -> String {
@@ -98,25 +120,31 @@ impl WorldDraft {
     }
 
     pub fn seed_caption(&self) -> String {
-        self.phrase.field_caption(self.seed_focused())
+        self.cosmos.phrase.field_caption(self.seed_focused())
     }
 
     pub fn backspace(&mut self) {
         match self.focus {
             CreationFocus::NameField => self.title = self.title.popped(),
-            CreationFocus::SeedField => self.phrase = self.phrase.popped(),
+            CreationFocus::SeedField => self.cosmos.phrase = self.cosmos.phrase.popped(),
         }
     }
 
     pub fn append_text(&mut self, raw: &str) {
         match self.focus {
             CreationFocus::NameField => self.title = self.title.appended(raw),
-            CreationFocus::SeedField => self.phrase = self.phrase.appended(raw),
+            CreationFocus::SeedField => self.cosmos.phrase = self.cosmos.phrase.appended(raw),
         }
     }
 
     pub(super) fn press_pointer(&mut self, pointer: ScreenPoint) -> DraftOutcome {
         let layout = WorldLayout::new();
+        for (slot, faction) in FactionOrigin::all().into_iter().enumerate() {
+            if layout.faction_button(slot).contains(pointer) {
+                self.select_faction(faction);
+                return DraftOutcome::Stay;
+            }
+        }
         if layout.name_field().contains(pointer) {
             self.focus_name();
         } else if layout.clear_name_button().contains(pointer) {
@@ -153,6 +181,8 @@ impl WorldDraft {
         match code {
             KeyCode::Backspace => self.backspace(),
             KeyCode::Tab => self.toggle_focus(),
+            KeyCode::ArrowUp => self.cosmos.faction = self.cosmos.faction.prev(),
+            KeyCode::ArrowDown => self.cosmos.faction = self.cosmos.faction.next(),
             KeyCode::ArrowLeft => self.prev_scale(),
             KeyCode::ArrowRight => self.next_scale(),
             KeyCode::Enter | KeyCode::NumpadEnter => return DraftOutcome::Commit,
@@ -164,7 +194,7 @@ impl WorldDraft {
     pub fn mint_spec(&self, fallback_ordinal: usize, fallback_entropy: u64) -> WorldSpec {
         let title = self.title.resolved(fallback_ordinal);
         let slug = title.derive_slug();
-        let phrase = self.phrase.resolved(fallback_entropy);
-        WorldSpec::new(slug, title, self.tier, phrase)
+        let phrase = self.cosmos.phrase.resolved(fallback_entropy);
+        WorldSpec::with_faction(slug, title, self.cosmos.tier, phrase, self.cosmos.faction)
     }
 }

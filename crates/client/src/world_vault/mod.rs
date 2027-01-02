@@ -156,11 +156,12 @@ impl RealmPort for DiskWorldVault {
     fn mount_solitary(&self, spec: &WorldSpec) -> Box<dyn PlanetaryWorld> {
         let callsign = ClientPassportBook::from_process().host_callsign();
         let proportions = spec.proportions(self.belt_density);
-        let loopback = LoopbackPlanet::open(
+        let loopback = LoopbackPlanet::open_for_faction(
             spec.slug().journal_in(&self.root),
             callsign,
             proportions,
             self.starter_kit,
+            spec.faction(),
         )
         .expect("Failed to open saved player world on 120 Hz SimKernel");
         Box::new(loopback)
@@ -169,12 +170,13 @@ impl RealmPort for DiskWorldVault {
     fn mount_hosted(&self, spec: &WorldSpec) -> (Box<dyn PlanetaryWorld>, PortalInvite) {
         let callsign = ClientPassportBook::from_process().host_callsign();
         let proportions = spec.proportions(self.belt_density);
-        let host = SanctuaryHost::bind_journaled_cosmos(
+        let host = SanctuaryHost::bind_journaled_cosmos_for_faction(
             "0.0.0.0:0",
             spec.slug().journal_in(&self.root),
             callsign,
             proportions,
             self.starter_kit,
+            spec.faction(),
         )
         .expect("Failed to bind live co-op portal socket for saved world");
         let code = host.code().encode();

@@ -114,6 +114,12 @@ impl CockpitBerth {
 
     pub(super) fn step_console(&mut self, dt: f32) { self.console.step(dt); }
     pub(super) fn trigger_visor_boot(&mut self) { self.console.trigger_visor_boot(); }
+    pub(super) fn post_visor_notice(&mut self, kind: crate::menu::VisorNoticeKind) {
+        self.console.post_visor_notice(kind);
+    }
+    pub(super) fn reconcile_jetpack_notice(&mut self, equipped: bool) {
+        self.console.reconcile_jetpack_notice(equipped);
+    }
     pub(super) fn close_controls_tablet(&mut self) { self.console.close_slate(); }
     pub(super) fn snap_stowed_controls_tablet(&mut self) { self.console.snap_stowed_slate(); }
     pub(super) const fn controls_tablet_open(&self) -> bool { self.console.slate_open() }
